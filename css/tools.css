@@ -270,3 +270,7 @@ body.tstpin:not(.phone) .app{width:calc(100vw - var(--tstw,380px))}
 .tstplan{font-size:10.5px;font-weight:600;color:#7c3aed;border:1px solid color-mix(in srgb,#7c3aed 40%,transparent);border-radius:99px;padding:0 6px}
 .tstit.planned{border-left-color:#7c3aed;border-style:dashed solid dashed solid}
 .tstrep{margin-top:4px;font-size:12px;padding:4px 6px;border-radius:6px;background:color-mix(in srgb,#2563eb 9%,transparent)}
+/* backup zip in the header ⚙ options (part 25) */
+.hdpop .xpsec{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.hdpop .xpsec select{font-size:13px;padding:4px 8px}.hdpop .xpsec .chk{font-size:12.5px;margin:0}
+.hdpop .xpsec button{min-height:32px}.hdpop .xpsec .mute{margin:0;font-size:12px;line-height:1.35}

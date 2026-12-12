@@ -27,6 +27,7 @@ const PARTS = [
   '21-undo-home-ui.js',
   '23-tests.js',
   '24-round14.js',
+  '25-export.js',
   '22-boot.js',
 ];
 

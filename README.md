@@ -56,5 +56,6 @@ into the files below with no change in behaviour, look, data or link. The last s
 | `js/21-undo-home-ui.js` | round 13: undo / redo, Home tab, hover help, measurements window, sections window, grids, Display, glass, view cube, axes from lines, walk, rail, Compare tab |
 | `js/23-tests.js` | test checklist: a floating window (Tests button in the side panel header) to tick features while testing; items and results in db `tests` |
 | `js/24-round14.js` | round 14 (from the test checklist): loading bar, Ctrl+H toggle, richer Select same, measurements picked from the list or 3D, legs for the selected one, shaded areas, movable measurements window |
+| `js/25-export.js` | backup download (⚙ Options in the side panel header): one zip with IFC models, PDF sheets, comment pictures and records as JSON |
 | `js/22-boot.js` | boot: connects to the library storage and starts listening |
 | `js/loader.js` | loads the libraries and runs the parts above as one module |
