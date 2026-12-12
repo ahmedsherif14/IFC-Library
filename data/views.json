@@ -1,0 +1,186 @@
+[
+ {
+  "id": "v-mxhtzwvlv3vw",
+  "updatedAt": "2026-12-11T15:41:48.412119Z",
+  "data": {
+   "activeId": "m-chl-copings-co4-co6-rev03",
+   "appear": "shaded",
+   "camera": {
+    "pos": [
+     37.486740172158676,
+     10.340496904397954,
+     -14.290880821484823
+    ],
+    "target": [
+     19.147642383578326,
+     -2.8846620100881837,
+     3.1539285761323628
+    ]
+   },
+   "classesOff": [],
+   "coordId": "cm-1ij0eoi",
+   "createdAt": "2026-12-10T17:28:56.625Z",
+   "folder": "General",
+   "hidden": {},
+   "iso": null,
+   "models": [
+    {
+     "ghost": false,
+     "modelId": "m-chl-copings-co4-co6-rev03",
+     "pin": null,
+     "visible": true
+    },
+    {
+     "ghost": false,
+     "modelId": "m-chl-front-facade-brick-rev33",
+     "pin": null,
+     "visible": true
+    },
+    {
+     "ghost": false,
+     "modelId": "m-chl-gate-rev05",
+     "pin": null,
+     "visible": true
+    }
+   ],
+   "name": "CHL-IFCs",
+   "project": "Castle Hill Library",
+   "section": 1000,
+   "updatedAt": "2026-12-10T17:28:56.624Z",
+   "use": {
+    "camera": true,
+    "look": true,
+    "meas": true,
+    "sec": true,
+    "vis": true
+   },
+   "xray": false
+  }
+ },
+ {
+  "id": "v-mxj4asgnkwnl",
+  "updatedAt": "2026-12-11T15:26:36.991952Z",
+  "data": {
+   "activeId": "m-chl-copings-co4-co6-rev03",
+   "appear": "shaded",
+   "camera": {
+    "pos": [
+     37.486740172158676,
+     10.340496904397954,
+     -14.290880821484823
+    ],
+    "target": [
+     19.147642383578326,
+     -2.8846620100881837,
+     3.1539285761323628
+    ]
+   },
+   "classesOff": [],
+   "coordId": "cm-1ij0eoi",
+   "createdAt": "2026-12-11T15:05:06.455Z",
+   "folder": "General",
+   "frame": {
+    "rx": 0,
+    "ry": 0,
+    "rz": 0
+   },
+   "hidden": {},
+   "iso": null,
+   "look": "",
+   "markups": [],
+   "models": [
+    {
+     "ghost": false,
+     "modelId": "m-chl-copings-co4-co6-rev03",
+     "pin": null,
+     "visible": true
+    },
+    {
+     "ghost": false,
+     "modelId": "m-chl-front-facade-brick-rev33",
+     "pin": null,
+     "visible": true
+    },
+    {
+     "ghost": false,
+     "modelId": "m-chl-gate-rev05",
+     "pin": null,
+     "visible": true
+    }
+   ],
+   "name": "CHL-IFCs2",
+   "ortho": false,
+   "proj": "auto",
+   "project": "Castle Hill Library",
+   "sections": [],
+   "sheetLinks": [],
+   "sheetsOn": [],
+   "showMarkups": true,
+   "updatedAt": "2026-12-11T15:05:06.455Z",
+   "xray": false
+  }
+ },
+ {
+  "id": "v-mxj4b2z6sypa",
+  "updatedAt": "2026-12-11T15:26:39.158553Z",
+  "data": {
+   "activeId": "m-chl-copings-co4-co6-rev03",
+   "appear": "shaded",
+   "camera": {
+    "pos": [
+     42.30606881676948,
+     -5.307704357947393,
+     11.070793822114947
+    ],
+    "target": [
+     34.614239778634946,
+     -5.307704357947394,
+     11.070793822114947
+    ]
+   },
+   "classesOff": [],
+   "coordId": "cm-1ij0eoi",
+   "createdAt": "2026-12-11T15:05:20.083Z",
+   "folder": "General",
+   "frame": {
+    "rx": 0,
+    "ry": 0,
+    "rz": 0
+   },
+   "hidden": {},
+   "iso": null,
+   "look": "",
+   "markups": [],
+   "models": [
+    {
+     "ghost": false,
+     "modelId": "m-chl-copings-co4-co6-rev03",
+     "pin": null,
+     "visible": true
+    },
+    {
+     "ghost": false,
+     "modelId": "m-chl-front-facade-brick-rev33",
+     "pin": null,
+     "visible": true
+    },
+    {
+     "ghost": false,
+     "modelId": "m-chl-gate-rev05",
+     "pin": null,
+     "visible": true
+    }
+   ],
+   "name": "CHL-IFCsX",
+   "ortho": true,
+   "proj": "auto",
+   "project": "Castle Hill Library",
+   "sections": [],
+   "sheetLinks": [],
+   "sheetsOn": [],
+   "showMarkups": true,
+   "updatedAt": "2026-12-11T15:05:20.082Z",
+   "xray": false
+  }
+ }
+]

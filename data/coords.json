@@ -1,0 +1,41 @@
+[
+ {
+  "id": "cm-1ij0eoi",
+  "updatedAt": "2026-12-11T20:34:37.140645Z",
+  "data": {
+   "createdAt": "2026-12-10T17:28:56.625Z",
+   "folders": [
+    "General"
+   ],
+   "models": [
+    {
+     "modelId": "m-chl-copings-co4-co6-rev03",
+     "pin": null
+    },
+    {
+     "modelId": "m-chl-front-facade-brick-rev33",
+     "pin": null
+    },
+    {
+     "modelId": "m-chl-gate-rev05",
+     "pin": null
+    },
+    {
+     "modelId": "m-mxj6cr3fhe1s",
+     "pin": null
+    },
+    {
+     "modelId": "m-mxj68abkr7xf",
+     "pin": null
+    },
+    {
+     "modelId": "m-mxjele209n3p",
+     "pin": null
+    }
+   ],
+   "name": "CHL-IFCs",
+   "project": "Castle Hill Library",
+   "updatedAt": "2026-12-11T20:34:36.871Z"
+  }
+ }
+]

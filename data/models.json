@@ -1,0 +1,236 @@
+[
+ {
+  "id": "m-chl-copings-co4-co6-rev03",
+  "updatedAt": "2026-12-10T18:08:15.595063Z",
+  "data": {
+   "addedAt": "2026-12-10T15:13:00.000Z",
+   "description": "Coping stones CO-4 and CO-6. IFC4, 141 elements.",
+   "name": "Copings CO-4 / CO-6",
+   "project": "Castle Hill Library",
+   "updatedAt": "2026-12-10T18:20:00.000Z",
+   "versions": [
+    {
+     "addedAt": "2026-12-10T15:13:00.000Z",
+     "assetId": "87217ba2b2d1718d6784caaad87ec446",
+     "fileName": "CHL_Copings_CO-4_CO-6_IFC4_Rev03.ifc",
+     "n": 1,
+     "note": "",
+     "rev": "Rev03",
+     "sizeBytes": 623894,
+     "source": "Uploaded in IFC Library setup chat"
+    },
+    {
+     "addedAt": "2026-12-10T16:45:00.000Z",
+     "assetId": "48391f594796a8056eb4d6751fa791aa",
+     "fileName": "CHL_Copings_CO-4_CO-6_IFC4_Rev04.ifc",
+     "n": 2,
+     "note": "Comment #1: CO-6 rear roof north wall copings #01–#06 shifted 1 3/16\" toward the roof side; top re-profiled as a two-way wash (ridge 3 1/2\" from roof-side edge, 1/4\" fall each way); mitres re-cut at NW and NE corners.",
+     "rev": "Rev04",
+     "sizeBytes": 624030,
+     "source": "IFC Library review — comment #1"
+    },
+    {
+     "addedAt": "2026-12-10T18:20:00.000Z",
+     "assetId": "8a39bdedb1de74b0f512cafd808bcd87",
+     "fileName": "CHL_Copings_CO-4_CO-6_IFC4_Rev05.ifc",
+     "n": 3,
+     "note": "Comment #2: CO-6 NORTH (a) extended west to the CO-6 WEST coping on the 48\" module (+4 pieces; old #01 now a standard piece; run renumbered #01–#10 west to east). West end piece notched around the west coping. REAR ROOF EAST WALL #07 trimmed to butt the north (a) coping with a 3/8\" joint.",
+     "rev": "Rev05",
+     "sizeBytes": 637692,
+     "source": "IFC Library review — comment #2"
+    }
+   ]
+  }
+ },
+ {
+  "id": "m-chl-front-facade-brick-rev33",
+  "updatedAt": "2026-12-10T20:22:55.39962Z",
+  "data": {
+   "addedAt": "2026-12-10T15:13:01.000Z",
+   "description": "Front facade brick model. IFC4, 10,402 elements.",
+   "name": "Front Facade Brick Model",
+   "project": "Castle Hill Library",
+   "updatedAt": "2026-12-10T20:35:00.000Z",
+   "versions": [
+    {
+     "addedAt": "2026-12-10T15:13:01.000Z",
+     "assetId": "8e59b295068b5a464afb153a6106c074",
+     "fileName": "CHL_Front_Facade_Brick_Model_IFC4_Rev33.ifc",
+     "n": 1,
+     "note": "",
+     "rev": "Rev33",
+     "sizeBytes": 19470801,
+     "source": "Uploaded in IFC Library setup chat"
+    },
+    {
+     "addedAt": "2026-12-10T19:15:00.000Z",
+     "assetId": "5417b9eb7bb4ecc6fcc13156d1ece514",
+     "fileName": "CHL_Front_Facade_Brick_Model_IFC4_Rev34.ifc",
+     "n": 2,
+     "note": "Comments #1-#4: 4 GFRC ceiling/soffit panels and their empty assembly removed; 2 HSS beams removed; all 527 HB-213-2X anchors at manufacturer LOD (HB-213 1\" backplate w/ legs + eyelets, 400H-2X 3/16\" 2X-Hook); curved north jamb rebuilt per A-655 Bulletin 1.2 (CU3+CU2+CU2 cut on R2'-1\", CU1+CU1 cut on R2'-0\", B.2 at window edge) with 22'-3\" clear masonry opening.",
+     "rev": "Rev34",
+     "sizeBytes": 19713831,
+     "source": "IFC Library review — comments #1-#4"
+    },
+    {
+     "addedAt": "2026-12-10T20:35:00.000Z",
+     "assetId": "d65366bada419bbb9ed791dcd22c70e3",
+     "fileName": "CHL_Front_Facade_Brick_Model_IFC4_Rev35.ifc",
+     "n": 3,
+     "note": "Comment #5: Vestibule 101 thin-brick ceiling (all 285 BR-2 C VEST units) shifted 1/24\" south so the ceiling rows line up with the W1 / W4a wall unit joints; cut edges along the storefront diagonal re-trimmed to the same line; head joints already aligned with the north fascia.",
+     "rev": "Rev35",
+     "sizeBytes": 19850793,
+     "source": "IFC Library review — comment #5"
+    }
+   ]
+  }
+ },
+ {
+  "id": "m-chl-gate-rev05",
+  "updatedAt": "2026-12-10T19:15:17.452032Z",
+  "data": {
+   "addedAt": "2026-12-10T15:10:00.000Z",
+   "description": "NYPL Castle Hill - pivot entry gate (high LOD) with embossed NYPL lion dot pattern on both faces. Rev04: interior dots aligned with exterior pattern as seen from the sidewalk. Rev05: leaf bottom level at its highest point (+0.38\" at lock end) instead of following the slab pitch; sweep, bottom pivot and flush bolt adjusted.",
+   "name": "Main Entrance Gate 100",
+   "project": "Castle Hill Library",
+   "updatedAt": "2026-12-10T19:12:00.000Z",
+   "versions": [
+    {
+     "addedAt": "2026-12-10T15:10:00.000Z",
+     "assetId": "a80658917b9ae34478832283857456e0",
+     "fileName": "CHL_Main_Entrance_Gate_IFC4_Rev05.ifc",
+     "n": 1,
+     "note": "",
+     "rev": "Rev05",
+     "sizeBytes": 4994430,
+     "source": "Brick shop drawings / IFC models chat"
+    },
+    {
+     "addedAt": "2026-12-10T19:12:00.000Z",
+     "assetId": "7c2c2b347372c9cb1dce4e77ece5b792",
+     "fileName": "CHL_Main_Entrance_Gate_IFC4_Rev06.ifc",
+     "n": 2,
+     "note": "Comment #1: threshold strike plate (gate hold-open) removed. Flush bolt and everything else unchanged from Rev05.",
+     "rev": "Rev06",
+     "sizeBytes": 4981083,
+     "source": "IFC Library review — comment #1"
+    }
+   ]
+  }
+ },
+ {
+  "id": "m-mxj68abkr7xf",
+  "updatedAt": "2026-12-11T15:59:09.207412Z",
+  "data": {
+   "addedAt": "2026-12-11T15:59:08.864Z",
+   "description": "",
+   "name": "CHL-3D-AF-WALLS-FRAMING",
+   "project": "Castle Hill Library",
+   "updatedAt": "2026-12-11T15:59:08.864Z",
+   "versions": [
+    {
+     "addedAt": "2026-12-11T15:59:08.864Z",
+     "assetId": "ec72f767d0b87f8e68e13c0c024d7654",
+     "enc": "ifczip-b64",
+     "fileName": "CHL-3D-AF-WALLS-FRAMING.ifc",
+     "n": 1,
+     "rev": null,
+     "sizeBytes": 33114163,
+     "source": "Uploaded by hand",
+     "storedBytes": 8265980
+    }
+   ]
+  }
+ },
+ {
+  "id": "m-mxj6cr3fhe1s",
+  "updatedAt": "2026-12-11T17:50:59.764864Z",
+  "data": {
+   "addedAt": "2026-12-11T16:02:37.227Z",
+   "description": "",
+   "name": "CHL-3D-AF-STEEL",
+   "project": "Castle Hill Library",
+   "transform": {
+    "m": [
+     0.9961642143072529,
+     0,
+     -0.08750347498021716,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0.08750347498021716,
+     0,
+     0.9961642143072529,
+     0,
+     82.464275,
+     0,
+     -94.62134999999999,
+     1
+    ],
+    "updatedAt": "2026-12-11T17:50:59.495Z"
+   },
+   "updatedAt": "2026-12-11T17:50:59.495Z",
+   "versions": [
+    {
+     "addedAt": "2026-12-11T16:02:37.227Z",
+     "assetId": "a2b6ecc08886caf4e6b198bdebf85efd",
+     "enc": "ifczip-b64",
+     "fileName": "CHL-3D-AF-STEEL.ifc",
+     "n": 1,
+     "rev": null,
+     "sizeBytes": 73279622,
+     "source": "Uploaded by hand",
+     "storedBytes": 16127664
+    }
+   ]
+  }
+ },
+ {
+  "id": "m-mxjele209n3p",
+  "updatedAt": "2026-12-11T19:53:17.4403Z",
+  "data": {
+   "addedAt": "2026-12-11T19:53:17.160Z",
+   "description": "",
+   "name": "CHL-WALLS",
+   "project": "Castle Hill Library",
+   "updatedAt": "2026-12-11T19:53:17.160Z",
+   "versions": [
+    {
+     "addedAt": "2026-12-11T19:53:17.160Z",
+     "assetId": "fbd128b1de21b8f28bd9efc203fc787b",
+     "enc": "ifczip-b64",
+     "fileName": "CHL-WALLS.ifc",
+     "n": 1,
+     "rev": null,
+     "sizeBytes": 9299848,
+     "source": "Uploaded by hand",
+     "storedBytes": 2860160
+    }
+   ]
+  }
+ },
+ {
+  "id": "m-sample-two-storey",
+  "updatedAt": "2026-12-10T16:47:15.895882Z",
+  "data": {
+   "addedAt": "2026-12-10T15:04:00.000Z",
+   "description": "Test model: 2 storeys, 8 walls, 2 slabs, 2 columns, with Pset_WallCommon / Pset_SlabCommon.",
+   "name": "Sample two-storey box",
+   "project": "Samples",
+   "updatedAt": "2026-12-10T15:04:00.000Z",
+   "versions": [
+    {
+     "addedAt": "2026-12-10T15:04:00.000Z",
+     "assetId": "2aeca2e7bbf227aa742490c9669819e2",
+     "fileName": "sample.ifc",
+     "n": 1,
+     "note": "",
+     "sizeBytes": 13778,
+     "source": "Library setup chat"
+    }
+   ]
+  }
+ }
+]

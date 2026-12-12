@@ -1,0 +1,2857 @@
+[
+ {
+  "id": "c-mxhrues7cbid",
+  "updatedAt": "2026-12-10T17:32:14.569634Z",
+  "data": {
+   "camera": {
+    "pos": [
+     4.820445247236172,
+     -1.316021952201612,
+     -8.427657788642897
+    ],
+    "target": [
+     3.9934592977359906,
+     -1.3642804474817167,
+     -8.382156878639101
+    ]
+   },
+   "closedAt": "2026-12-10T17:32:14.335Z",
+   "createdAt": "2026-12-10T16:28:40.664Z",
+   "elementCount": 6,
+   "elements": [
+    {
+     "cls": "IfcCovering",
+     "guid": "3R3jEWKtD6ggEOJTyOyTvd",
+     "id": 3473,
+     "name": "CO-6 REAR ROOF NORTH WALL #01"
+    },
+    {
+     "cls": "IfcCovering",
+     "guid": "0OkbaOXGLFqhJjq4oG1NDT",
+     "id": 3501,
+     "name": "CO-6 REAR ROOF NORTH WALL #02"
+    },
+    {
+     "cls": "IfcCovering",
+     "guid": "2_cSgUhmz1Ouz$Yba7SDhw",
+     "id": 3529,
+     "name": "CO-6 REAR ROOF NORTH WALL #03"
+    },
+    {
+     "cls": "IfcCovering",
+     "guid": "3nZipzxIf1kwFROnbnJITg",
+     "id": 3557,
+     "name": "CO-6 REAR ROOF NORTH WALL #04"
+    },
+    {
+     "cls": "IfcCovering",
+     "guid": "3A1RMBzM5Do8STWwZEB6wJ",
+     "id": 3585,
+     "name": "CO-6 REAR ROOF NORTH WALL #05"
+    },
+    {
+     "cls": "IfcCovering",
+     "guid": "0m5jHUaJL2JwXgA5bNMvGI",
+     "id": 3613,
+     "name": "CO-6 REAR ROOF NORTH WALL #06"
+    }
+   ],
+   "fileName": "CHL_Copings_CO-4_CO-6_IFC4_Rev03.ifc",
+   "modelId": "m-chl-copings-co4-co6-rev03",
+   "modelName": "Copings CO-4 / CO-6",
+   "n": 1,
+   "project": "Castle Hill Library",
+   "reply": "Applied in V2 (Rev04): shifted 1 3/16\" toward roof side; two-way wash with ridge 3 1/2\" from roof-side edge (most of the slope outward). Adjoining mitre pieces re-cut.",
+   "resolution": "Applied in Rev04: shifted 1 3/16\" toward roof side; two-way wash with ridge 3 1/2\" from roof-side edge (7\" outward wash). Adjoining mitre pieces re-cut.",
+   "resolvedAt": "2026-12-10T16:45:00.000Z",
+   "resolvedIn": 2,
+   "status": "closed",
+   "text": "Shift the selected copping 1 3/16\" to south (in direction perpendicular to the copping, not actual project south)\n\nalso the profile \n\nprofile top should be slopped both ways but most slope is outword",
+   "version": 1
+  }
+ },
+ {
+  "id": "c-mxhv7ffj22kk",
+  "updatedAt": "2026-12-10T20:58:56.22177Z",
+  "data": {
+   "camera": {
+    "pos": [
+     7.841305410876807,
+     0.5048858197662502,
+     -5.152459995709131
+    ],
+    "target": [
+     3.67149617190685,
+     -1.1712816829636066,
+     -0.8628706322290188
+    ]
+   },
+   "closedAt": "2026-12-10T20:58:55.970Z",
+   "createdAt": "2026-12-10T18:02:46.879Z",
+   "elementCount": 1,
+   "elements": [
+    {
+     "cls": "IfcCovering",
+     "guid": "1RaYLlenL9ZuOFBkWqQN4j",
+     "id": 2987,
+     "name": "CO-6 NORTH (a) #01"
+    }
+   ],
+   "fileName": "CHL_Copings_CO-4_CO-6_IFC4_Rev04.ifc",
+   "images": [
+    {
+     "assetId": "a5752638ac77c5c50b6d385711753c75",
+     "name": "view-snapshot.jpg"
+    }
+   ],
+   "modelId": "m-chl-copings-co4-co6-rev03",
+   "modelName": "Copings CO-4 / CO-6",
+   "n": 2,
+   "project": "Castle Hill Library",
+   "reply": "Applied in V3 (Rev05): north (a) extended west to the CO-6 WEST coping (4 new pieces on the 48\" module, west end notched around the west coping, run renumbered #01-#10; this piece is now #05, full 47 5/8\"). Rear roof east wall #07 trimmed to a 3/8\" joint against it.",
+   "resolvedAt": "2026-12-10T18:20:00.000Z",
+   "resolvedIn": 3,
+   "status": "closed",
+   "text": "Copping should extend all the way project west till it meets the west wall copping",
+   "version": 2
+  }
+ },
+ {
+  "id": "c-mxhvfqvou5lo",
+  "updatedAt": "2026-12-10T20:17:31.102663Z",
+  "data": {
+   "camera": {
+    "pos": [
+     22.019858470827383,
+     0.3459483500570517,
+     8.486086838865203
+    ],
+    "target": [
+     26.389512198133644,
+     -4.42388438447691,
+     13.24208998844903
+    ]
+   },
+   "closedAt": "2026-12-10T20:17:30.789Z",
+   "createdAt": "2026-12-10T18:09:14.965Z",
+   "elementCount": 4,
+   "elements": [
+    {
+     "cls": "IfcCovering",
+     "guid": "2HUrHXznX0MRB8ESayf_lk",
+     "id": 184566,
+     "name": "GFRC soffit panel - Vestibule 101 north soffit"
+    },
+    {
+     "cls": "IfcCovering",
+     "guid": "3U6_Ac_BL2ERIAelWbiMC2",
+     "id": 176031,
+     "name": "GFRC ceiling panel - Vestibule 101"
+    },
+    {
+     "cls": "IfcCovering",
+     "guid": "2r$80K2LPCMx1hOzZrrLos",
+     "id": 176055,
+     "name": "GFRC ceiling panel - Entry 100"
+    },
+    {
+     "cls": "IfcCovering",
+     "guid": "2MIoGekO5D5xUzk$BpGYbx",
+     "id": 184589,
+     "name": "GFRC soffit panel - Vestibule 101 info board niche soffit"
+    }
+   ],
+   "fileName": "CHL_Front_Facade_Brick_Model_IFC4_Rev33.ifc",
+   "images": [],
+   "modelId": "m-chl-front-facade-brick-rev33",
+   "modelName": "Front Facade Brick Model",
+   "n": 1,
+   "project": "Castle Hill Library",
+   "reply": "Removed in V2 (Rev34): all 4 GFRC panels, plus the now-empty 'Main entrance - GFRC panel backing' assembly.",
+   "resolvedAt": "2026-12-10T19:15:00.000Z",
+   "resolvedIn": 2,
+   "status": "closed",
+   "text": "Remove or delete",
+   "version": 1
+  }
+ },
+ {
+  "id": "c-mxhvg3zoypjg",
+  "updatedAt": "2026-12-10T20:17:29.441709Z",
+  "data": {
+   "camera": {
+    "pos": [
+     23.50706446233838,
+     0.28193142868912524,
+     4.779425842367658
+    ],
+    "target": [
+     28.603613495499204,
+     -5.281366701690185,
+     10.326593825553347
+    ]
+   },
+   "closedAt": "2026-12-10T20:17:29.145Z",
+   "createdAt": "2026-12-10T18:09:31.957Z",
+   "elementCount": 2,
+   "elements": [
+    {
+     "cls": "IfcBuildingelementproxy",
+     "guid": "0aU_SNvI19eR7KaivfrpJg",
+     "id": 114222,
+     "name": "HSS beam - Door"
+    },
+    {
+     "cls": "IfcBuildingelementproxy",
+     "guid": "0oi5Jc1FHF7f5vbBqFzs78",
+     "id": 114693,
+     "name": "HSS beam - Window"
+    }
+   ],
+   "fileName": "CHL_Front_Facade_Brick_Model_IFC4_Rev33.ifc",
+   "images": [],
+   "modelId": "m-chl-front-facade-brick-rev33",
+   "modelName": "Front Facade Brick Model",
+   "n": 2,
+   "project": "Castle Hill Library",
+   "reply": "Removed in V2 (Rev34): HSS beam - Door and HSS beam - Window. Rest of the concealed lintel support kept.",
+   "resolvedAt": "2026-12-10T19:15:00.000Z",
+   "resolvedIn": 2,
+   "status": "closed",
+   "text": "remove or delete",
+   "version": 1
+  }
+ },
+ {
+  "id": "c-mxhvhnc83xux",
+  "updatedAt": "2026-12-10T20:17:27.860398Z",
+  "data": {
+   "camera": {
+    "pos": [
+     13.662300444959307,
+     17.49589315660742,
+     -5.126578419102727
+    ],
+    "target": [
+     30.018696908546325,
+     -5.135734601761196,
+     7.063232004810913
+    ]
+   },
+   "closedAt": "2026-12-10T20:17:27.544Z",
+   "createdAt": "2026-12-10T18:10:43.689Z",
+   "elementCount": 1,
+   "elements": [
+    {
+     "cls": "IfcMechanicalfastener",
+     "guid": "1nlx$mYOz4qfKkfIGo_Fca",
+     "id": 121377,
+     "name": "HB-213-2X anchor W7 x313.08 z193.21"
+    }
+   ],
+   "fileName": "CHL_Front_Facade_Brick_Model_IFC4_Rev33.ifc",
+   "images": [],
+   "modelId": "m-chl-front-facade-brick-rev33",
+   "modelName": "Front Facade Brick Model",
+   "n": 3,
+   "project": "Castle Hill Library",
+   "reply": "V2 (Rev34): all 527 HB-213-2X anchors (W7 + W8) now show HB-213 (1\") 14 ga backplate with 2 x 9/32\" holes, tapered legs and eyelets, and a 400H-2X 3/16\" 2X-Hook (legs through eyelets, tip 5/8\" from brick face). Slip-Set stabilizers unchanged.",
+   "resolvedAt": "2026-12-10T19:15:00.000Z",
+   "resolvedIn": 2,
+   "status": "closed",
+   "text": "can we increase the LOD of that piece as per the manufacturer )typical for all",
+   "version": 1
+  }
+ },
+ {
+  "id": "c-mxhvsbiw4ngn",
+  "updatedAt": "2026-12-10T20:17:22.770932Z",
+  "data": {
+   "camera": {
+    "pos": [
+     37.13493947220567,
+     -7.935197484867688,
+     4.960629995285066
+    ],
+    "target": [
+     25.566778361448378,
+     -3.0490931923061506,
+     5.4942823170903425
+    ]
+   },
+   "closedAt": "2026-12-10T20:17:22.266Z",
+   "createdAt": "2026-12-10T18:19:01.592Z",
+   "editedAt": "2026-12-10T18:25:13.517Z",
+   "elementCount": 126,
+   "elements": [
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "05pryBoJf7qQtIa4YPng0d",
+     "id": 109538,
+     "name": "CU3 26-5615 R01 C01"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3XkvE4_Cn4hBwankrG__Zk",
+     "id": 109588,
+     "name": "CU2 26-5614 R01 C01"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1bPZAaPHnApeyvMxBDGqr3",
+     "id": 109621,
+     "name": "CU2 26-5614 CUT R01 C01"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2FCoMDg251JPeta2J8O8$u",
+     "id": 109648,
+     "name": "B.2 at window edge R01 C01"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0p01ZywPT9sgpqxsHlaMLe",
+     "id": 109696,
+     "name": "CU2 26-5614 SET BACK R01 C02"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2gR4Qb1Ur8Vu7sbTZerslg",
+     "id": 109736,
+     "name": "CU2 26-5614 SET BACK CUT R01 C02"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0dTUhunuPCr9ElX9rXOMEd",
+     "id": 109763,
+     "name": "B.2 at window edge R01 C02"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1yAcwloer4uQAfASucbn8v",
+     "id": 109813,
+     "name": "CU3 26-5615 R01 C03"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3nVOH4iXb2dvptl6bInPOZ",
+     "id": 109863,
+     "name": "CU2 26-5614 R01 C03"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0_3zWp5YL6L8KoaZ6xaAHo",
+     "id": 109896,
+     "name": "CU2 26-5614 CUT R01 C03"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2O5A2MF1rEYQcZV3GcOs4W",
+     "id": 109916,
+     "name": "B.2 at window edge R01 C03"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3dmxkUTq1AIuUfJK0uvZBJ",
+     "id": 109964,
+     "name": "CU2 26-5614 SET BACK R02 C04"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0gsId8d9f9VPKt3JPiQJIA",
+     "id": 110004,
+     "name": "CU2 26-5614 SET BACK CUT R02 C04"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Je3T4oNX1$PKdAiVZkMa9",
+     "id": 110024,
+     "name": "B.2 at window edge R02 C04"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2gwBa6RI9CIAha4snJsS7h",
+     "id": 110074,
+     "name": "CU3 26-5615 R02 C05"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3LX3y0pUfF2heAWprC2A7f",
+     "id": 110124,
+     "name": "CU2 26-5614 R02 C05"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0ypn8BRv58SABDaSZG3VG6",
+     "id": 110157,
+     "name": "CU2 26-5614 CUT R02 C05"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0TdXYrBCL6xx1Qyr$Lw9YB",
+     "id": 110177,
+     "name": "B.2 at window edge R02 C05"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0eADyFdb94NuBBT0qlN5hE",
+     "id": 110225,
+     "name": "CU2 26-5614 SET BACK R02 C06"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0v1Pvu4q9BXPirYTxl_5rp",
+     "id": 110265,
+     "name": "CU2 26-5614 SET BACK CUT R02 C06"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Dr0WLmmTEGQzyDTBY6myz",
+     "id": 110285,
+     "name": "B.2 at window edge R02 C06"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3FKzNoElL7Sg4ZksmpsKt6",
+     "id": 110335,
+     "name": "CU3 26-5615 R03 C07"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "04ZDkvWon9Xv2sw3qKPk55",
+     "id": 110385,
+     "name": "CU2 26-5614 R03 C07"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Xppx84ob7QP6mTTzj$F7h",
+     "id": 110418,
+     "name": "CU2 26-5614 CUT R03 C07"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0ydytKc6rBKwJxsnDvdlGx",
+     "id": 110438,
+     "name": "B.2 at window edge R03 C07"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0tsj4cDLXChA5dcXin2C2A",
+     "id": 110486,
+     "name": "CU2 26-5614 SET BACK R03 C08"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Tb$96WkDDP8N2nxmi74FM",
+     "id": 110526,
+     "name": "CU2 26-5614 SET BACK CUT R03 C08"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2lTNYvTVbCIRJcuPyG6bWt",
+     "id": 110546,
+     "name": "B.2 at window edge R03 C08"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "26erNf7_1Ag8mkcK6lkG6x",
+     "id": 110596,
+     "name": "CU3 26-5615 R03 C09"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "28JdsoHvT9Zxgdc1SnVIU_",
+     "id": 110646,
+     "name": "CU2 26-5614 R03 C09"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3D5ipx4Qv3dRG6wVXmDEKK",
+     "id": 110679,
+     "name": "CU2 26-5614 CUT R03 C09"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "023UsCDBn6gvL0mSdY4nGx",
+     "id": 110699,
+     "name": "B.2 at window edge R03 C09"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2LDY6Xy4n2PeODPn46ddX2",
+     "id": 110747,
+     "name": "CU2 26-5614 SET BACK R04 C10"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Gp9Pyh9562vMe8mB6NFuw",
+     "id": 110787,
+     "name": "CU2 26-5614 SET BACK CUT R04 C10"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2smtu_1AL8euU7AnwZgVy$",
+     "id": 110807,
+     "name": "B.2 at window edge R04 C10"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3_9NsPr3DExwdzfq4B91Gi",
+     "id": 110857,
+     "name": "CU3 26-5615 R04 C11"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3yAiqWFaj8Wwr4QA7m798z",
+     "id": 110907,
+     "name": "CU2 26-5614 R04 C11"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2uuHgap6PFquXCH_MSA_FF",
+     "id": 110940,
+     "name": "CU2 26-5614 CUT R04 C11"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2EDBY1gpD5Qx3gl9FZVI5S",
+     "id": 110960,
+     "name": "B.2 at window edge R04 C11"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1w8UJz4Fb6tAdugKTkEAuA",
+     "id": 111008,
+     "name": "CU2 26-5614 SET BACK R04 C12"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3KNBwA7cP0HxllVKuFaFeJ",
+     "id": 111048,
+     "name": "CU2 26-5614 SET BACK CUT R04 C12"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0X_bBYP$X8NBGE2vJcN_De",
+     "id": 111068,
+     "name": "B.2 at window edge R04 C12"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Ue_v7U3f3qf$_FaNEjbFP",
+     "id": 111118,
+     "name": "CU3 26-5615 R05 C13"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1KVpC3h1H0OAcVfFw4UZaR",
+     "id": 111168,
+     "name": "CU2 26-5614 R05 C13"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1WVgoikhr90h_S2zRedNtC",
+     "id": 111201,
+     "name": "CU2 26-5614 CUT R05 C13"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "37AUrq6pT0rBAfLKzSoBq6",
+     "id": 111221,
+     "name": "B.2 at window edge R05 C13"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Slfw4ly1AyBGErxv4vOK2",
+     "id": 111269,
+     "name": "CU2 26-5614 SET BACK R05 C14"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2y748pEOvF5hiXqtO_OyxS",
+     "id": 111309,
+     "name": "CU2 26-5614 SET BACK CUT R05 C14"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2mruXjETf7MAMSylBdm1zz",
+     "id": 111329,
+     "name": "B.2 at window edge R05 C14"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1tT_0S6xX5vhVqLEowmuuQ",
+     "id": 111379,
+     "name": "CU3 26-5615 R05 C15"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1dELxnbUHCjO9a3w_H2IpU",
+     "id": 111429,
+     "name": "CU2 26-5614 R05 C15"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1icGHTLtP7pwy4X3$0UM4Z",
+     "id": 111462,
+     "name": "CU2 26-5614 CUT R05 C15"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1OZkBqLPn6pRd9re4Osh__",
+     "id": 111482,
+     "name": "B.2 at window edge R05 C15"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2wKAzAean0_ut$fDV49F51",
+     "id": 111530,
+     "name": "CU2 26-5614 SET BACK R06 C16"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3WweBKLhvDZe7t2Znf1uyF",
+     "id": 111570,
+     "name": "CU2 26-5614 SET BACK CUT R06 C16"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1V0VskLg9AZOJ5uCsThc10",
+     "id": 111590,
+     "name": "B.2 at window edge R06 C16"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1pKJrZX0DD0uTg_iaKcS6M",
+     "id": 111640,
+     "name": "CU3 26-5615 R06 C17"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2TS_m4rdP1SeUhoJSNJ1um",
+     "id": 111690,
+     "name": "CU2 26-5614 R06 C17"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0QDHvpkjLExwVys2WPjsdL",
+     "id": 111723,
+     "name": "CU2 26-5614 CUT R06 C17"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3pJLwwmnXCjAEMfg0dR8kV",
+     "id": 111743,
+     "name": "B.2 at window edge R06 C17"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0z$RxW9qL5tB8d0A0kfDGj",
+     "id": 111791,
+     "name": "CU2 26-5614 SET BACK R06 C18"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3CQaKYtE99_xwneZHDW$MM",
+     "id": 111831,
+     "name": "CU2 26-5614 SET BACK CUT R06 C18"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "36fERenSbB0A6LdHo7a5Yv",
+     "id": 111851,
+     "name": "B.2 at window edge R06 C18"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2oSBe3xpX7oOkSA6DOy65e",
+     "id": 111901,
+     "name": "CU3 26-5615 R07 C19"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3_VuJo7654DxRCn0hxVXZ9",
+     "id": 111951,
+     "name": "CU2 26-5614 R07 C19"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1P9bEzex10veciDIg_3YUQ",
+     "id": 111984,
+     "name": "CU2 26-5614 CUT R07 C19"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0TGY1756nE58VzQlZRiyXA",
+     "id": 112004,
+     "name": "B.2 at window edge R07 C19"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3QRmJHXiHF_veO1EDq_m$3",
+     "id": 112052,
+     "name": "CU2 26-5614 SET BACK R07 C20"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0zQd0U5yL5ZR1scnLKPntC",
+     "id": 112092,
+     "name": "CU2 26-5614 SET BACK CUT R07 C20"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Vns468PnAnwMIhS244ao9",
+     "id": 112112,
+     "name": "B.2 at window edge R07 C20"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2DOT36JiH33831Tmo1Qz5h",
+     "id": 112162,
+     "name": "CU3 26-5615 R07 C21"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3$KABKZAnBfupQiGhVJ4FP",
+     "id": 112212,
+     "name": "CU2 26-5614 R07 C21"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Kv1yHLyXDmgMPDPQTZ8cs",
+     "id": 112245,
+     "name": "CU2 26-5614 CUT R07 C21"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0Qi34k9X15_hLIB$m5nuZd",
+     "id": 112265,
+     "name": "B.2 at window edge R07 C21"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1PPneXfcnFm9ztUUh3dIqw",
+     "id": 112313,
+     "name": "CU2 26-5614 SET BACK R08 C22"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0OaKsFKMn9jPe5PXjBbHI9",
+     "id": 112353,
+     "name": "CU2 26-5614 SET BACK CUT R08 C22"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1rHjHC7bj3lPE8kl9aO4bk",
+     "id": 112373,
+     "name": "B.2 at window edge R08 C22"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3Zszle5gf4BOVbkinFrIYi",
+     "id": 112423,
+     "name": "CU3 26-5615 R08 C23"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0panSir9LFafRl6meICb_f",
+     "id": 112473,
+     "name": "CU2 26-5614 R08 C23"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3729$8UlT6UB2yjtu4SUqn",
+     "id": 112506,
+     "name": "CU2 26-5614 CUT R08 C23"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1UlyIu_MXDCgsyxaJPXT15",
+     "id": 112526,
+     "name": "B.2 at window edge R08 C23"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3BFMYs9p19bBpXpzHjD2TM",
+     "id": 112574,
+     "name": "CU2 26-5614 SET BACK R08 C24"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0O6kcqHizFLeRHQVCmvD$p",
+     "id": 112614,
+     "name": "CU2 26-5614 SET BACK CUT R08 C24"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1SuZYuHxLBJu4SLGBPD1FD",
+     "id": 112634,
+     "name": "B.2 at window edge R08 C24"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2qSidFxgL1qPZVN4YH02IN",
+     "id": 112684,
+     "name": "CU3 26-5615 R09 C25"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1p19Nba0f4rxWbFF48HV0N",
+     "id": 112734,
+     "name": "CU2 26-5614 R09 C25"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3$TEcmiNPDdvxRWlUgb_27",
+     "id": 112767,
+     "name": "CU2 26-5614 CUT R09 C25"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1MK4$TQO108R0D6af6AbXA",
+     "id": 112787,
+     "name": "B.2 at window edge R09 C25"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2$k3Mk0fT6OA2aE8RKcw9t",
+     "id": 112835,
+     "name": "CU2 26-5614 SET BACK R09 C26"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0j5NxAbLb8pRRyFi06Mof1",
+     "id": 112875,
+     "name": "CU2 26-5614 SET BACK CUT R09 C26"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2WONOK1O9BWPjAGtkpWlSz",
+     "id": 112895,
+     "name": "B.2 at window edge R09 C26"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0PdfnhXi5E88743O0xFOlo",
+     "id": 112945,
+     "name": "CU3 26-5615 R09 C27"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1JoIydaA90iQcFHSgQHHCE",
+     "id": 112995,
+     "name": "CU2 26-5614 R09 C27"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Boij_u_TBrOMsLzpPVy2u",
+     "id": 113028,
+     "name": "CU2 26-5614 CUT R09 C27"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0o_Cq73rjA4vAU5VjCBxXs",
+     "id": 113048,
+     "name": "B.2 at window edge R09 C27"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Y4DLIuWvEpACAMVhEX9_B",
+     "id": 113096,
+     "name": "CU2 26-5614 SET BACK R10 C28"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2F3oaMdHTByO2ZZB5TpFem",
+     "id": 113136,
+     "name": "CU2 26-5614 SET BACK CUT R10 C28"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1XWmyx9WT0G8hLHPA$YOTq",
+     "id": 113156,
+     "name": "B.2 at window edge R10 C28"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1eIJY2dvT86AmyscPvn_gL",
+     "id": 113206,
+     "name": "CU3 26-5615 R10 C29"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "23rBA9J7b1selstspRrXzU",
+     "id": 113256,
+     "name": "CU2 26-5614 R10 C29"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0q3ilQ$kj0BvkMA7_5AxfW",
+     "id": 113289,
+     "name": "CU2 26-5614 CUT R10 C29"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3DzFBgH6D0EQKQbeMFOhGN",
+     "id": 113309,
+     "name": "B.2 at window edge R10 C29"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0vZ1uC1IPEO8rFd64leSHC",
+     "id": 113357,
+     "name": "CU2 26-5614 SET BACK R10 C30"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0M16Q6fmzC2OcjtE0lfTti",
+     "id": 113397,
+     "name": "CU2 26-5614 SET BACK CUT R10 C30"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "38GyodM$52KfoBPTWY$q5P",
+     "id": 113417,
+     "name": "B.2 at window edge R10 C30"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2tVkA$SF1DDB6r$7BxUwbS",
+     "id": 113467,
+     "name": "CU3 26-5615 R11 C31"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "386lxsSXz1SeCZ4jpa8tvH",
+     "id": 113517,
+     "name": "CU2 26-5614 R11 C31"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1pmMrbij99DhQlRULbe9vV",
+     "id": 113550,
+     "name": "CU2 26-5614 CUT R11 C31"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0uU85P4LvEswOu249XBw5i",
+     "id": 113570,
+     "name": "B.2 at window edge R11 C31"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2qAucbGab6GB8h_lEXUYwE",
+     "id": 113618,
+     "name": "CU2 26-5614 SET BACK R11 C32"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2h6KLvVwTDUQ$fI8IKAggF",
+     "id": 113658,
+     "name": "CU2 26-5614 SET BACK CUT R11 C32"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3_t8vOU9vBsueTOkaiPqNB",
+     "id": 113678,
+     "name": "B.2 at window edge R11 C32"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0OJO3ujevFaxP3SBKzUB5t",
+     "id": 113728,
+     "name": "CU3 26-5615 R11 C33"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0q5M2iHnbFKwvP5L_XgsCc",
+     "id": 113778,
+     "name": "CU2 26-5614 R11 C33"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "39D_RoUN52megddlRL1VEa",
+     "id": 113811,
+     "name": "CU2 26-5614 CUT R11 C33"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "16_55xfqj2bRvU$4Ivg5V4",
+     "id": 113831,
+     "name": "B.2 at window edge R11 C33"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0GPB6Hjhn9POMZ8fs84oeP",
+     "id": 113879,
+     "name": "CU2 26-5614 SET BACK R12 C34"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "22$o7NvS9D8PY3FEsEyKAV",
+     "id": 113919,
+     "name": "CU2 26-5614 SET BACK CUT R12 C34"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0EHTwJJJzFDOrjAxXPewjE",
+     "id": 113939,
+     "name": "B.2 at window edge R12 C34"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "07ZFrfzVj9cweS2pIAlsgG",
+     "id": 113989,
+     "name": "CU3 26-5615 R12 C35"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0PynI0DqH8c90df61Fd2mB",
+     "id": 114039,
+     "name": "CU2 26-5614 R12 C35"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2kBgBu2Gz8ZR6iIWYSynNV",
+     "id": 114072,
+     "name": "CU2 26-5614 CUT R12 C35"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1JadqJm5H0WOAMgyo50P3c",
+     "id": 114092,
+     "name": "B.2 at window edge R12 C35"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Rq752DYLAARDv3AByMPMC",
+     "id": 114140,
+     "name": "CU2 26-5614 SET BACK R12 C36"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1BJtUJ6xP5oQNRs_4fBlm0",
+     "id": 114200,
+     "name": "B.2 at window edge R12 C36"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0vBExExXvEOBrpEn57GXBc",
+     "id": 114180,
+     "name": "CU2 26-5614 SET BACK CUT R12 C36"
+    }
+   ],
+   "fileName": "CHL_Front_Facade_Brick_Model_IFC4_Rev33.ifc",
+   "images": [
+    {
+     "assetId": "5fbfe99ba7917c836c8561411ea6507e",
+     "name": "view-snapshot.jpg"
+    }
+   ],
+   "markups": [
+    {
+     "n": [
+      -0.08743266436654022,
+      0,
+      -0.9961704318046025
+     ],
+     "pts": [
+      [
+       27.72938175304232,
+       -3.8025832005182902,
+       9.926277041558293
+      ],
+      [
+       27.1691077481061,
+       -3.7248041458765666,
+       3.1503695250788013
+      ],
+      [
+       27.763557621328786,
+       -3.7248041458765666,
+       9.923277467262647
+      ]
+     ],
+     "type": "perp"
+    }
+   ],
+   "modelId": "m-chl-front-facade-brick-rev33",
+   "modelName": "Front Facade Brick Model",
+   "n": 4,
+   "project": "Castle Hill Library",
+   "reopenedAt": "2026-12-10T18:27:22.009Z",
+   "reply": "V2 (Rev34): only the 126 selected units changed. Outward courses CU3 (8\" straight) + CU2 + CU2 cut on R2'-1\"; inward courses now CU1 + CU1 cut on R2'-0\" (were CU2 set back), shapes traced from A-655 Bulletin 1.2. B.2 at window edge moved 1/8\" in and 11/16\" toward the window: clear opening now 22'-3\".",
+   "resolvedAt": "2026-12-10T19:15:00.000Z",
+   "resolvedIn": 2,
+   "status": "closed",
+   "text": "Curved bricks layout or shapes aren't correct\n\nthe bricks should follow the attached contract dwgs, the clear window opening dimension should be 22' 3\" (from small bricks (left of the window and screen) to the cut straight bricks capping the curved brick on the other side)\n\nthe selected items only are incorrect and should be updated, don't modify any other brick",
+   "version": 1
+  }
+ },
+ {
+  "id": "c-mxhxipgdi4i4",
+  "updatedAt": "2026-12-11T15:46:52.339741Z",
+  "data": {
+   "camera": {
+    "pos": [
+     -0.5275774943712428,
+     0.5652754177686524,
+     0.267502866134305
+    ],
+    "target": [
+     -0.06181464407444875,
+     0.13999613716621812,
+     -0.1761808417207653
+    ]
+   },
+   "closedAt": "2026-12-11T15:46:52.128Z",
+   "createdAt": "2026-12-10T19:07:32.317Z",
+   "elementCount": 1,
+   "elements": [
+    {
+     "cls": "IfcDiscreteaccessory",
+     "guid": "3WFbGDeavETfxftyygpr4U",
+     "id": 108091,
+     "name": "Threshold strike plate (gate hold-open)"
+    }
+   ],
+   "fileName": "CHL_Main_Entrance_Gate_IFC4_Rev05.ifc",
+   "images": [],
+   "markups": [],
+   "modelId": "m-chl-gate-rev05",
+   "modelName": "Main Entrance Gate 100",
+   "n": 1,
+   "project": "Castle Hill Library",
+   "reply": "Removed in V2 (Rev06): threshold strike plate. Flush bolt and the rest of the gate unchanged from Rev05.",
+   "resolvedAt": "2026-12-10T19:12:00.000Z",
+   "resolvedIn": 2,
+   "status": "closed",
+   "text": "remove item",
+   "version": 1
+  }
+ },
+ {
+  "id": "c-mxi00b0vho1j",
+  "updatedAt": "2026-12-11T12:12:45.711981Z",
+  "data": {
+   "camera": {
+    "pos": [
+     -4.906217256911686,
+     -0.4564919895315349,
+     -4.870653439026257
+    ],
+    "target": [
+     -3.838399343412372,
+     -1.1203555172364923,
+     -4.554552731904375
+    ]
+   },
+   "closedAt": "2026-12-11T12:12:45.514Z",
+   "createdAt": "2026-12-10T20:17:12.656Z",
+   "elementCount": 279,
+   "elements": [
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2TrVP70_f54uDWiACuyDLG",
+     "id": 161871,
+     "name": "BR-2 C VEST R01 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2KZMG334j38uhFzbQErWit",
+     "id": 161900,
+     "name": "BR-2 C VEST R01 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0DRW5zN7r5CP2N$nats4Cj",
+     "id": 161929,
+     "name": "BR-2 C VEST R01 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1$iQ_wiCH4KA62ZyGvOsBx",
+     "id": 161958,
+     "name": "BR-2 C VEST R01 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1S46afZ2DFOAbnWz0OKUsH",
+     "id": 161987,
+     "name": "BR-2 C VEST R01 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1_dozaZ1T0yRpCdvsJOIfN",
+     "id": 162016,
+     "name": "BR-2 C VEST R01 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2LpeWhLWTFAOtQ8zM$ucVh",
+     "id": 162045,
+     "name": "BR-2 C VEST R01 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2kTwA2Trn4qgwrRWUTMrpT",
+     "id": 162103,
+     "name": "BR-2 C VEST R02 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3bhDy5bGbCpeU5mmuIL_LU",
+     "id": 162132,
+     "name": "BR-2 C VEST R02 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "32$Srui$11gxeRMJbCWUFH",
+     "id": 162161,
+     "name": "BR-2 C VEST R02 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0NApdpB0TE2xKV59lHE22n",
+     "id": 162190,
+     "name": "BR-2 C VEST R02 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1LKZc0$ef6jxByNQFjQuel",
+     "id": 162219,
+     "name": "BR-2 C VEST R02 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2vrXWklN524wOSt2kWVe60",
+     "id": 162248,
+     "name": "BR-2 C VEST R02 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0kzxydOJz8SfLSfS4yXxdK",
+     "id": 162277,
+     "name": "BR-2 C VEST R02 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1gck_fR5vAcBsdgv4nS13M",
+     "id": 162364,
+     "name": "BR-2 C VEST R03 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "06$Ttpqqr5mQOS5U6CXOVq",
+     "id": 162393,
+     "name": "BR-2 C VEST R03 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "380n4qre9FPeWRC27rYkEm",
+     "id": 162422,
+     "name": "BR-2 C VEST R03 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "05zBECuYbBxR$6SFno1f71",
+     "id": 162451,
+     "name": "BR-2 C VEST R03 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0Slm5lMu9AdBfQTSUHTWUm",
+     "id": 162480,
+     "name": "BR-2 C VEST R03 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3j3zpkKybDiufLSvAYJ41v",
+     "id": 162509,
+     "name": "BR-2 C VEST R03 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2nwtWJTYL7uhyyHl99PP8I",
+     "id": 162538,
+     "name": "BR-2 C VEST R03 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0qdijI9rn8veUySSvFH9gZ",
+     "id": 162596,
+     "name": "BR-2 C VEST R04 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2NzB3l78LEaQdFT2uOEnYy",
+     "id": 162625,
+     "name": "BR-2 C VEST R04 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2QUYJXRobBcOesTA_yem4W",
+     "id": 162654,
+     "name": "BR-2 C VEST R04 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0w9qi_iPL4D9TSGQzLRP4c",
+     "id": 162683,
+     "name": "BR-2 C VEST R04 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0b8RQnkl16c9Lt2SkM6sJh",
+     "id": 162712,
+     "name": "BR-2 C VEST R04 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "271AVBOFH63QVRKiHdMawQ",
+     "id": 162741,
+     "name": "BR-2 C VEST R04 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2C5oEE2af6MfAT6TazfJ9Y",
+     "id": 162770,
+     "name": "BR-2 C VEST R04 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1CqQEdVEvBDuHGeN$McbsS",
+     "id": 162857,
+     "name": "BR-2 C VEST R05 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2ZPCoqrmD9i8lSVKvQZl0A",
+     "id": 162886,
+     "name": "BR-2 C VEST R05 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2OdZGw2Fr5HO18E2qvDJNG",
+     "id": 162915,
+     "name": "BR-2 C VEST R05 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1ClKPrbxXD$fwSJqHJUEFt",
+     "id": 162944,
+     "name": "BR-2 C VEST R05 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3pbYRL8OP6Qfprdx9whH0b",
+     "id": 162973,
+     "name": "BR-2 C VEST R05 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "33$W7Jy8HBQviPKRFHXnBu",
+     "id": 163002,
+     "name": "BR-2 C VEST R05 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2qbBoaw8bAVfUp459G7DVW",
+     "id": 163031,
+     "name": "BR-2 C VEST R05 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "17zJdis$z9YOQPQp34NaW_",
+     "id": 163089,
+     "name": "BR-2 C VEST R06 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "37Z59m7iH9XgSl5W7hh8YP",
+     "id": 163118,
+     "name": "BR-2 C VEST R06 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3f$GLNzb9EVQ402oN95IE3",
+     "id": 163147,
+     "name": "BR-2 C VEST R06 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2DC5v8zs9ApP6SaAJr$850",
+     "id": 163176,
+     "name": "BR-2 C VEST R06 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0icAhTNDzDq81FcddR_JyW",
+     "id": 163205,
+     "name": "BR-2 C VEST R06 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2y$KqN$Y5DxhCTOLRx31Eb",
+     "id": 163234,
+     "name": "BR-2 C VEST R06 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1pguytfJX6Yea_sJGMyFva",
+     "id": 163263,
+     "name": "BR-2 C VEST R06 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0JX9VSXSfCZhoPeflyTIpS",
+     "id": 163350,
+     "name": "BR-2 C VEST R07 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0KbnkKlT95avKOX6VXvl3e",
+     "id": 163379,
+     "name": "BR-2 C VEST R07 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3uXV_Wb$H7483zxaLRJzTD",
+     "id": 163408,
+     "name": "BR-2 C VEST R07 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0DpbnE2QvF59VqbLil$YdT",
+     "id": 163437,
+     "name": "BR-2 C VEST R07 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0SQedsug17SxCnjJJlVL0O",
+     "id": 163466,
+     "name": "BR-2 C VEST R07 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1vbOA30zD03RwyfPpkzAVl",
+     "id": 163495,
+     "name": "BR-2 C VEST R07 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "390Hjmysr7OP9z4Uo7e1p0",
+     "id": 163524,
+     "name": "BR-2 C VEST R07 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1qLNbzfQb0_upFivVAJSqF",
+     "id": 163582,
+     "name": "BR-2 C VEST R08 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2UWb_0yaH2XAPDQ28S1_xO",
+     "id": 163611,
+     "name": "BR-2 C VEST R08 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3aAmLtjS503ReQIu6oEAcX",
+     "id": 163640,
+     "name": "BR-2 C VEST R08 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "28zYkKFFf7fw98k3KQzVog",
+     "id": 163669,
+     "name": "BR-2 C VEST R08 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3tGpsD0pP63evgHWXMwL_m",
+     "id": 163698,
+     "name": "BR-2 C VEST R08 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2unIvOPpL4oR5CGZWOu1P5",
+     "id": 163727,
+     "name": "BR-2 C VEST R08 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3xHCCBeIv62vseU0wSdYhm",
+     "id": 163756,
+     "name": "BR-2 C VEST R08 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "21xesJ7A5A6fgb4CChiQl$",
+     "id": 163843,
+     "name": "BR-2 C VEST R09 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0Kjs6tka9Ee8K7oUKgE_Uw",
+     "id": 163872,
+     "name": "BR-2 C VEST R09 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3Yb6onTOLAtODuzIQ1UTHB",
+     "id": 163901,
+     "name": "BR-2 C VEST R09 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0oknLq9Er8w8yac_sJaqdt",
+     "id": 163930,
+     "name": "BR-2 C VEST R09 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2gO3VYjY1FLPjDH0dxWIVM",
+     "id": 163959,
+     "name": "BR-2 C VEST R09 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2YJGJlhePFDQUBxzx7nuNc",
+     "id": 163988,
+     "name": "BR-2 C VEST R09 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "22JVdKNqb7OwpPody5n4n6",
+     "id": 164017,
+     "name": "BR-2 C VEST R09 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3ROpfvfAb2Z83DcDuyPiKT",
+     "id": 164075,
+     "name": "BR-2 C VEST R10 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2dBeKSTXT2G9DbVULPR5sC",
+     "id": 164104,
+     "name": "BR-2 C VEST R10 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3GQeLhD9vA4Pyn0q3GUwGz",
+     "id": 164133,
+     "name": "BR-2 C VEST R10 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3CuaxI9lT7OR22B_VnCiJY",
+     "id": 164162,
+     "name": "BR-2 C VEST R10 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0uCQBFX_H85vjcKxFFodou",
+     "id": 164191,
+     "name": "BR-2 C VEST R10 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "383Pq3kJzBIOesrUOP5lYJ",
+     "id": 164220,
+     "name": "BR-2 C VEST R10 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2KOk$SiFn2evjLmtJk526O",
+     "id": 164249,
+     "name": "BR-2 C VEST R10 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "38BO6IaqfCV9Er5v0gY3mm",
+     "id": 164336,
+     "name": "BR-2 C VEST R11 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0h4dQ8vIXBShLZcBzKrrBH",
+     "id": 164365,
+     "name": "BR-2 C VEST R11 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3XNzUdRAX3dPQGfozWY01n",
+     "id": 164394,
+     "name": "BR-2 C VEST R11 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1djiGXytz3YeWpxlh2cYrn",
+     "id": 164423,
+     "name": "BR-2 C VEST R11 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3RpOPe2CP5tR0aS2xH_ydP",
+     "id": 164452,
+     "name": "BR-2 C VEST R11 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0eOYp5KOP4RvpYCBJwHpsI",
+     "id": 164481,
+     "name": "BR-2 C VEST R11 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3Msi0jkq1CchN3njRlws7N",
+     "id": 164510,
+     "name": "BR-2 C VEST R11 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0cImdbYGr9h979M5Vf8QxK",
+     "id": 164568,
+     "name": "BR-2 C VEST R12 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "07xKEQWaH1rgpflIp_jtye",
+     "id": 164597,
+     "name": "BR-2 C VEST R12 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2EaKCcr9zCrP_i73n$1Wec",
+     "id": 164626,
+     "name": "BR-2 C VEST R12 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3nsXNVjYz89g1xupeckcPQ",
+     "id": 164655,
+     "name": "BR-2 C VEST R12 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "10OF_hGP98EBYcwkMfmE6Y",
+     "id": 164684,
+     "name": "BR-2 C VEST R12 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0jdKMqc5T18AkwQxymTLXI",
+     "id": 164713,
+     "name": "BR-2 C VEST R12 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1sErJya3XAQeCa93$7ckIy",
+     "id": 164742,
+     "name": "BR-2 C VEST R12 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2pk23hpO1Ai9tdrFzeKJoF",
+     "id": 164829,
+     "name": "BR-2 C VEST R13 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2xtA20DAnChebUquiUAkv2",
+     "id": 164858,
+     "name": "BR-2 C VEST R13 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3Zy8MHWwL0hRMdt48QHefD",
+     "id": 164887,
+     "name": "BR-2 C VEST R13 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "08yY8C_Y54PAw9FNUU34pu",
+     "id": 164916,
+     "name": "BR-2 C VEST R13 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2yPNo_Oo19euX1_a9WQ1rP",
+     "id": 164945,
+     "name": "BR-2 C VEST R13 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2gSW1kOjf4s9F9rbIfz6nx",
+     "id": 164974,
+     "name": "BR-2 C VEST R13 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1OFyjUQPD1oxdkqXPc$5$9",
+     "id": 165061,
+     "name": "BR-2 C VEST R14 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "09Tgr3cT53XeWbce7Ez7_G",
+     "id": 165090,
+     "name": "BR-2 C VEST R14 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3ujcmxlUPC_QTQbje5jc7_",
+     "id": 165119,
+     "name": "BR-2 C VEST R14 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0pDHzDldD1JhwYAPdGwjyD",
+     "id": 165148,
+     "name": "BR-2 C VEST R14 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0iB0eXQZLChvdrOVyGh9lU",
+     "id": 165177,
+     "name": "BR-2 C VEST R14 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0Mg30q_0j1GenugvP7W37N",
+     "id": 165206,
+     "name": "BR-2 C VEST R14 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3iLIryZKr5mB51l7qUZJ0C",
+     "id": 165235,
+     "name": "BR-2 C VEST R14 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1fX_JokELDjw$9xvtPrT6D",
+     "id": 165322,
+     "name": "BR-2 C VEST R15 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1x5QAajnj0LOIkVTc$2eKM",
+     "id": 165351,
+     "name": "BR-2 C VEST R15 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1efKgv38j9OwzS$$QTUsKP",
+     "id": 165380,
+     "name": "BR-2 C VEST R15 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3TZH_i3JHCjA8qkLA_3wbt",
+     "id": 165409,
+     "name": "BR-2 C VEST R15 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0x34L6_9z0RBn7SX__P7wn",
+     "id": 165438,
+     "name": "BR-2 C VEST R15 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "21Ft9FeGL8fRa9XstZYVr4",
+     "id": 165467,
+     "name": "BR-2 C VEST R15 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0uBjntvgr9dPrT5mNWROrb",
+     "id": 165554,
+     "name": "BR-2 C VEST R16 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3$kHnwgWT56u0Bi7tA4H8D",
+     "id": 165583,
+     "name": "BR-2 C VEST R16 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0Nnlt5V2r0hfCT6jAk06x0",
+     "id": 165612,
+     "name": "BR-2 C VEST R16 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2JLFy6iSjEofz7OAEOZgVR",
+     "id": 165641,
+     "name": "BR-2 C VEST R16 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0h13ZIKvzC6QiU5GsiwYRc",
+     "id": 165670,
+     "name": "BR-2 C VEST R16 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1idBdBFG5FW8hM1UtKntto",
+     "id": 165699,
+     "name": "BR-2 C VEST R16 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2QUBHVRErEefAe$R$ZKOWe",
+     "id": 165728,
+     "name": "BR-2 C VEST R16 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2x9o2BAZ981AgE8sc5a4zn",
+     "id": 165815,
+     "name": "BR-2 C VEST R17 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0bQQn6aW19JfpWB_dM6Xse",
+     "id": 165844,
+     "name": "BR-2 C VEST R17 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1ju7iSMST7MfxYzD5cj3Ty",
+     "id": 165873,
+     "name": "BR-2 C VEST R17 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "13I2ANsiP88hGvDJGPiBuP",
+     "id": 165902,
+     "name": "BR-2 C VEST R17 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Tl6VlAcT82xlOWYhmK0id",
+     "id": 165931,
+     "name": "BR-2 C VEST R17 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0ypdJxBrX2PveeCxr9EXvR",
+     "id": 165960,
+     "name": "BR-2 C VEST R17 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0QbYKQ8GH9GfeP_T2hY1lw",
+     "id": 165989,
+     "name": "BR-2 C VEST R17 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1KRqGN0$vCT9H5l6n5P7jB",
+     "id": 166047,
+     "name": "BR-2 C VEST R18 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3jHpYsBuj6BuMHjirpkGZe",
+     "id": 166076,
+     "name": "BR-2 C VEST R18 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2c89hoeALAxQpCk1bmzosO",
+     "id": 166105,
+     "name": "BR-2 C VEST R18 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Y3hLQrkb8cxb5N_DO_0sz",
+     "id": 166134,
+     "name": "BR-2 C VEST R18 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "28oyW23$nBiPSfjIBUEOUA",
+     "id": 166163,
+     "name": "BR-2 C VEST R18 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "19k__MUqX27vqewZG5C6TY",
+     "id": 166192,
+     "name": "BR-2 C VEST R18 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2xbfDoMdr9pg9t39lGjiup",
+     "id": 166221,
+     "name": "BR-2 C VEST R18 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2PfZFtknn4P9fcUq1bPmg8",
+     "id": 166308,
+     "name": "BR-2 C VEST R19 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3i72EeglT44xbLPJ0MzMu8",
+     "id": 166337,
+     "name": "BR-2 C VEST R19 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0CzKpBJv97xA8HKZlcnziE",
+     "id": 166366,
+     "name": "BR-2 C VEST R19 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1jm035SGn5DgrN8FMQMBhD",
+     "id": 166395,
+     "name": "BR-2 C VEST R19 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2ChhbUd3D9T88uZT2i_B8L",
+     "id": 166424,
+     "name": "BR-2 C VEST R19 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0RjNvm3ZH2CQzU1BNVyrQH",
+     "id": 166453,
+     "name": "BR-2 C VEST R19 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3Fl1HxRr95wBFtyZxdzMAb",
+     "id": 166482,
+     "name": "BR-2 C VEST R19 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3G$VuZjs5AJAAaVad0rhZV",
+     "id": 166540,
+     "name": "BR-2 C VEST R20 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1t1XO8FBL7hfCKRYc4YVUE",
+     "id": 166569,
+     "name": "BR-2 C VEST R20 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3f9ZS82sD1$Q58lzckx87g",
+     "id": 166598,
+     "name": "BR-2 C VEST R20 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "06gGvi4gHBWxV6W1ucHImg",
+     "id": 166627,
+     "name": "BR-2 C VEST R20 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3QFXWgzp5DdfcyKUXMx4nf",
+     "id": 166656,
+     "name": "BR-2 C VEST R20 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3QJy8bbZP3egLm2y9k$IZF",
+     "id": 166685,
+     "name": "BR-2 C VEST R20 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0WfCoKpT55vO4SWJCg_bZv",
+     "id": 166714,
+     "name": "BR-2 C VEST R20 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1zD3HeMiz4EhWtDWfxLKv2",
+     "id": 166801,
+     "name": "BR-2 C VEST R21 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3PtpUVS7vFS8hkrOCgEvly",
+     "id": 166830,
+     "name": "BR-2 C VEST R21 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0JjHHaxzz1uvCj1jhsVM9j",
+     "id": 166859,
+     "name": "BR-2 C VEST R21 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1ckvCUXADDxuSd77L0WKv2",
+     "id": 166888,
+     "name": "BR-2 C VEST R21 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3PDob1a6rATxIhwQizKggk",
+     "id": 166917,
+     "name": "BR-2 C VEST R21 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Efg6gNAT2VOO6WMR6EQpV",
+     "id": 166946,
+     "name": "BR-2 C VEST R21 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3Ij$l_9t175Q29zyAVPS3s",
+     "id": 166976,
+     "name": "BR-2 C VEST R21 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1qqdK689r4VO$qkAuPo9DZ",
+     "id": 167034,
+     "name": "BR-2 C VEST R22 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "04Q3XBAC1FlPpNK5kkoCxB",
+     "id": 167063,
+     "name": "BR-2 C VEST R22 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "10IPPEJsP4pPEwTI_vLPTS",
+     "id": 167092,
+     "name": "BR-2 C VEST R22 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2UsC0FO2X1If36aQCuNiau",
+     "id": 167121,
+     "name": "BR-2 C VEST R22 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3JLEdy2Fj1hvgpWx2B_Yr1",
+     "id": 167150,
+     "name": "BR-2 C VEST R22 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2LNHCC12bBjuR7EcEkc_Aq",
+     "id": 167179,
+     "name": "BR-2 C VEST R22 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3Kb93ZPQn48Bu$zDpsA2JS",
+     "id": 167208,
+     "name": "BR-2 C VEST R22 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "24$KrSnLXDeR4XUzusJSKV",
+     "id": 167266,
+     "name": "BR-2 C VEST R23 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2E01yt1CnD0fMaErfzz_8$",
+     "id": 167295,
+     "name": "BR-2 C VEST R23 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2ToQq45lv6hhNPiuQqwdFQ",
+     "id": 167324,
+     "name": "BR-2 C VEST R23 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2AKcEnVUn57e60Xda6W9do",
+     "id": 167353,
+     "name": "BR-2 C VEST R23 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "01JqOa6g1AHwVgGYs_zOPZ",
+     "id": 167382,
+     "name": "BR-2 C VEST R23 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2vGv2h50rEAQs8BVzGBBUN",
+     "id": 167412,
+     "name": "BR-2 C VEST R23 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1zRGZbbS13Uv0Q6wb9Eph0",
+     "id": 167440,
+     "name": "BR-2 C VEST R23 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3AkmV7yZj5tw03voIuM8ol",
+     "id": 167498,
+     "name": "BR-2 C VEST R24 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2CMJQ3j2r1QAu$RohZvG4W",
+     "id": 167527,
+     "name": "BR-2 C VEST R24 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1GaYOAghL6aP_gDwDhzmL_",
+     "id": 167556,
+     "name": "BR-2 C VEST R24 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "00du96TuTCHAuugflcrW3v",
+     "id": 167585,
+     "name": "BR-2 C VEST R24 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2npTYqGiL8R8TKLwsEKDe2",
+     "id": 167614,
+     "name": "BR-2 C VEST R24 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "25$1yre055UuLoaTXmIV2r",
+     "id": 167643,
+     "name": "BR-2 C VEST R24 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2MqyJBgI5FUhw5wa3cpsai",
+     "id": 167672,
+     "name": "BR-2 C VEST R24 x-40.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "32g9sVTNLDeQMC2wzxXyRh",
+     "id": 167730,
+     "name": "BR-2 C VEST R25 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1naOZwKAv7h8bSDefC_53o",
+     "id": 167759,
+     "name": "BR-2 C VEST R25 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3wQz4saWP2N8HuCFFEEsVE",
+     "id": 167788,
+     "name": "BR-2 C VEST R25 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1_uel77hb4ERaAi57g$B9h",
+     "id": 167817,
+     "name": "BR-2 C VEST R25 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1lGH3graH0EhA80SCwVZ9M",
+     "id": 167846,
+     "name": "BR-2 C VEST R25 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2MqWKKqzb178fTxmRH9VrA",
+     "id": 167875,
+     "name": "BR-2 C VEST R25 x-48.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1VYGG57M50J8UmBTjUcUgP",
+     "id": 168049,
+     "name": "BR-2 C VEST R26 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3oOJrVtfDC_Pot0EVBQVmS",
+     "id": 168078,
+     "name": "BR-2 C VEST R26 x-56.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2UKe9bxD16OgrLsqwHcReD",
+     "id": 168223,
+     "name": "BR-2 C VEST R27 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2t80l1joz0eg5M0FN6GtPI",
+     "id": 168252,
+     "name": "BR-2 C VEST R27 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0EwbeZuNvF8u2jC4hjMjOg",
+     "id": 168427,
+     "name": "BR-2 C VEST R28 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2prLVkBc10rRERYzvrzDbo",
+     "id": 168573,
+     "name": "BR-2 C VEST R29 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1fBa8qLcH7ShET90GI_YTn",
+     "id": 168601,
+     "name": "BR-2 C VEST R29 x-64.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0otkZ1cwD2nfLsR92ZPWQU",
+     "id": 167991,
+     "name": "BR-2 C VEST R26 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3fQInRbkn1s9bnoQpOcFbU",
+     "id": 168020,
+     "name": "BR-2 C VEST R26 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3Gp$0NRqP7VvCPxMWfgFI0",
+     "id": 168165,
+     "name": "BR-2 C VEST R27 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Kh0tFspz9UQ$Pe6XElPlS",
+     "id": 168194,
+     "name": "BR-2 C VEST R27 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2GHk83uBHBE8PyTShKXlUg",
+     "id": 168368,
+     "name": "BR-2 C VEST R28 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1JbD4SCQHB_f3oQWgroBp9",
+     "id": 168397,
+     "name": "BR-2 C VEST R28 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1vYimhPdn8pQG6r_Wm7oc1",
+     "id": 168514,
+     "name": "BR-2 C VEST R29 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0p5QzINAj2BulFr2RuxzOK",
+     "id": 168543,
+     "name": "BR-2 C VEST R29 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0PCcWkadj5XPyQyqPLdXcd",
+     "id": 168717,
+     "name": "BR-2 C VEST R30 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "24BRFmRPT5jgWGGnSG3X2o",
+     "id": 168746,
+     "name": "BR-2 C VEST R30 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1KBQmVmQ1APhYk4c9eFjLA",
+     "id": 168775,
+     "name": "BR-2 C VEST R30 x-72.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0kJ_sMjHT1C8fjVhGvoOpR",
+     "id": 168862,
+     "name": "BR-2 C VEST R31 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0vuny2mYb0efz6V_JZ$T84",
+     "id": 168891,
+     "name": "BR-2 C VEST R31 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1GPEK7feHA0P5H1G0HuywQ",
+     "id": 168920,
+     "name": "BR-2 C VEST R31 x-80.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0z2kSCHmL3jfiDJBMZgCJX",
+     "id": 169036,
+     "name": "BR-2 C VEST R32 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0B2LXaYgjFMR8KErKYMDHM",
+     "id": 169065,
+     "name": "BR-2 C VEST R32 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3IFBo61$T0Lx4vpMXKmBGW",
+     "id": 167962,
+     "name": "BR-2 C VEST R26 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1lzoR0A0vDQ8kts6ody8IR",
+     "id": 168136,
+     "name": "BR-2 C VEST R27 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1bEYHrMd5FFP0j2FB7$Wxh",
+     "id": 168339,
+     "name": "BR-2 C VEST R28 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1tg22UflDBquD73Nt087SK",
+     "id": 168485,
+     "name": "BR-2 C VEST R29 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2GeQx21UDEhPRjdaZ1kS4p",
+     "id": 168688,
+     "name": "BR-2 C VEST R30 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2r4lioqHX2Xvcjr0zsJRXw",
+     "id": 168833,
+     "name": "BR-2 C VEST R31 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2vIBpHvwTE9gp3X4QyJWMx",
+     "id": 169007,
+     "name": "BR-2 C VEST R32 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1qNfHHQRz03epqa_OH8gWm",
+     "id": 169123,
+     "name": "BR-2 C VEST R33 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0TlnS5RpT6uwsnJTnMcoEZ",
+     "id": 169152,
+     "name": "BR-2 C VEST R33 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0XGNZCP2vCMf2_Fsrk2glB",
+     "id": 169181,
+     "name": "BR-2 C VEST R33 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1UAXt$nEzF0frXXya3CoiV",
+     "id": 169268,
+     "name": "BR-2 C VEST R34 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1hO00MLtzEgvFGR3xwr5n9",
+     "id": 169298,
+     "name": "BR-2 C VEST R34 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "35FYBmw6b8kw1tWMI0wLAr",
+     "id": 169326,
+     "name": "BR-2 C VEST R34 x-88.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1qbgUakzn9gwThTdI$DU_9",
+     "id": 169384,
+     "name": "BR-2 C VEST R35 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3pQQQJLLz4ZesXejxoY2G6",
+     "id": 169413,
+     "name": "BR-2 C VEST R35 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3WlOES6yfFIeY$AMz0v92Z",
+     "id": 169442,
+     "name": "BR-2 C VEST R35 x-96.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2l2KecoG97fwey36vP8GeS",
+     "id": 167933,
+     "name": "BR-2 C VEST R26 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1eh6D5CVTAIveBWZOmviAc",
+     "id": 168310,
+     "name": "BR-2 C VEST R28 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0NPoJnZTvEHfY1RSXf0wpP",
+     "id": 168659,
+     "name": "BR-2 C VEST R30 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0gFuV8K$v3wPSLFv1MRYit",
+     "id": 168978,
+     "name": "BR-2 C VEST R32 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0Apoqz5Tf4kv3PszDhtqCD",
+     "id": 169239,
+     "name": "BR-2 C VEST R34 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1je5KZNt52UPasJUNHGuu0",
+     "id": 169500,
+     "name": "BR-2 C VEST R36 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3pIfDKH2f0UfAFypsXIqeP",
+     "id": 169529,
+     "name": "BR-2 C VEST R36 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2ZoJUk$1L9_fosikmJYIsg",
+     "id": 169558,
+     "name": "BR-2 C VEST R36 x-104.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2k9WBGrQD8HfcOHftUQFzg",
+     "id": 169618,
+     "name": "BR-2 C VEST R37 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1HsmRre3f92OyjtEtTH3Z2",
+     "id": 169647,
+     "name": "BR-2 C VEST R37 x-112.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2_i6xXMc11Zh4gmupy$0hf",
+     "id": 169705,
+     "name": "BR-2 C VEST R38 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1fSMFX6$5FnuG2lD9K9vic",
+     "id": 169734,
+     "name": "BR-2 C VEST R38 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Tl3VPYaz2EOJ3tQfKwsDK",
+     "id": 169094,
+     "name": "BR-2 C VEST R33 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2xocYARy15puzq2$ybQAo3",
+     "id": 169355,
+     "name": "BR-2 C VEST R35 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3xbM0sNDbFYRtotfPw3cog",
+     "id": 169589,
+     "name": "BR-2 C VEST R37 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "11lc9rITX8Lvy1FOOCN2in",
+     "id": 169763,
+     "name": "BR-2 C VEST R39 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0cKAHK1gX1qxJYcmkOKDBy",
+     "id": 169793,
+     "name": "BR-2 C VEST R39 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1IkuDmnMvDYxKLNLvoSC28",
+     "id": 169880,
+     "name": "BR-2 C VEST R40 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2$3e3_KZv79e_bfDnImlr3",
+     "id": 169908,
+     "name": "BR-2 C VEST R40 x-120.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1SvJHR8HzFSwtVthm0wXsj",
+     "id": 169937,
+     "name": "BR-2 C VEST R41 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1xL6VB60LFUOAbQlOzyt_1",
+     "id": 169966,
+     "name": "BR-2 C VEST R41 x-128.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0sqWUd_2L5_gHAjEN6lYRS",
+     "id": 170024,
+     "name": "BR-2 C VEST R42 x-136.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2juhaq_v5438crgPaMdNeD",
+     "id": 162828,
+     "name": "BR-2 C VEST R05 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3iEvwIiyrAxgOqT_LxWi_q",
+     "id": 163321,
+     "name": "BR-2 C VEST R07 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "174LOO0qHE7wFilFLYqEp8",
+     "id": 163814,
+     "name": "BR-2 C VEST R09 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3qGrO3A810IBgzANhhk23m",
+     "id": 164307,
+     "name": "BR-2 C VEST R11 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3V8o5uxkTAGvqYlSqwBRC3",
+     "id": 164800,
+     "name": "BR-2 C VEST R13 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2uB_CWS3T2TPVXWESLRKW5",
+     "id": 165293,
+     "name": "BR-2 C VEST R15 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0XeSsJYzL0ihfr2n$$F83O",
+     "id": 165786,
+     "name": "BR-2 C VEST R17 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1CQvmiLOL4hexC5bJ2S7Hm",
+     "id": 166279,
+     "name": "BR-2 C VEST R19 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3ujAQwB0f6t8jl7ltRhFfx",
+     "id": 166772,
+     "name": "BR-2 C VEST R21 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0XY4_GBxDCdRNH_QlNheEd",
+     "id": 167237,
+     "name": "BR-2 C VEST R23 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "35HIHqW992zP$$8lf0NwU7",
+     "id": 167701,
+     "name": "BR-2 C VEST R25 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3Y3nKwDgj99vvGdVN6vukW",
+     "id": 168107,
+     "name": "BR-2 C VEST R27 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0TpHhn_oLCpfvi6NySj7rU",
+     "id": 168456,
+     "name": "BR-2 C VEST R29 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Q5g5tki15XRD6_XtreXHa",
+     "id": 168804,
+     "name": "BR-2 C VEST R31 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Lk3uUvObC1fDiy1hz92pv",
+     "id": 162306,
+     "name": "BR-2 C VEST R02 x-24.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "03VBphOS5D98wVcm6mIXWu",
+     "id": 162799,
+     "name": "BR-2 C VEST R04 x-24.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2fO5V_AA55deT$w50nmALA",
+     "id": 163292,
+     "name": "BR-2 C VEST R06 x-24.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1bEyIyTyjBcQXsT7RKyBos",
+     "id": 163785,
+     "name": "BR-2 C VEST R08 x-24.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3vzeqXCP1Ap92pRzg_Zs9K",
+     "id": 164278,
+     "name": "BR-2 C VEST R10 x-24.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3Kk2xTWQ51hw0UFpi582k1",
+     "id": 164771,
+     "name": "BR-2 C VEST R12 x-24.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "04miiorm16vOpyjjmg2Kn8",
+     "id": 165003,
+     "name": "BR-2 C VEST R13 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2xhZ2xv7j83xUnM5xWQhEc",
+     "id": 165264,
+     "name": "BR-2 C VEST R14 x-24.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2PnGT$enn6jOYEQVAy$Rk4",
+     "id": 165496,
+     "name": "BR-2 C VEST R15 x-32.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1SGi3oikT5_9KT$6U0sU$F",
+     "id": 165757,
+     "name": "BR-2 C VEST R16 x-24.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Hm18OZAv8iB$V$VnTwV2X",
+     "id": 166250,
+     "name": "BR-2 C VEST R18 x-24.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0YmuxWtRnC0wGD7UthqeHt",
+     "id": 166743,
+     "name": "BR-2 C VEST R20 x-24.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "258zBthL17NBs23qMdB1j5",
+     "id": 169471,
+     "name": "BR-2 C VEST R36 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1eLx8sWJv23OGFR7crPCLv",
+     "id": 169210,
+     "name": "BR-2 C VEST R34 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0Py_utuTr67xC_yuYvM9Qu",
+     "id": 168949,
+     "name": "BR-2 C VEST R32 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2bQ_8OvAL6wwtMBAVt3DzG",
+     "id": 168630,
+     "name": "BR-2 C VEST R30 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2Qg1fgOcXDS9jsnnfZrrsw",
+     "id": 168281,
+     "name": "BR-2 C VEST R28 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0IwbvLHTjC4veo0v2D7PWL",
+     "id": 167904,
+     "name": "BR-2 C VEST R26 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2JAGu9ElH5lxdbQSPSQc7a",
+     "id": 167469,
+     "name": "BR-2 C VEST R24 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3uMM5MNfnEMQGRQciYtvzR",
+     "id": 167005,
+     "name": "BR-2 C VEST R22 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1OAN0giCv6D8i79YUnmDJd",
+     "id": 166511,
+     "name": "BR-2 C VEST R20 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0B7VJ4bwD3aeEk0STcAoEm",
+     "id": 166018,
+     "name": "BR-2 C VEST R18 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0Kz6I0okf1AgjcUgU70rGj",
+     "id": 165525,
+     "name": "BR-2 C VEST R16 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0mwSKadDj9oA$aPlSdrIQ2",
+     "id": 165032,
+     "name": "BR-2 C VEST R14 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1XUVVl5pT4PgnnVHAZkOt5",
+     "id": 164539,
+     "name": "BR-2 C VEST R12 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "03PEQ6cMj48hThFHk1FvGO",
+     "id": 164046,
+     "name": "BR-2 C VEST R10 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1Has7GHSj899su$TScp9AF",
+     "id": 163553,
+     "name": "BR-2 C VEST R08 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "0TNATA3E10LAUYSnJOVmWH",
+     "id": 163060,
+     "name": "BR-2 C VEST R06 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "1CS$EONUH3IAUbyOI3s5rI",
+     "id": 162567,
+     "name": "BR-2 C VEST R04 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3K6TSxjnj1qQD3E0QeNgc2",
+     "id": 162335,
+     "name": "BR-2 C VEST R03 x-144.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "3yavjflgD6qhlNB50qeMsV",
+     "id": 162074,
+     "name": "BR-2 C VEST R02 x-152.4"
+    },
+    {
+     "cls": "IfcBuildingelementpart",
+     "guid": "2LlHYH8T94wOQluQK2$9N4",
+     "id": 161842,
+     "name": "BR-2 C VEST R01 x-144.4"
+    }
+   ],
+   "fileName": "CHL_Front_Facade_Brick_Model_IFC4_Rev34.ifc",
+   "images": [],
+   "markups": [],
+   "modelId": "m-chl-front-facade-brick-rev33",
+   "modelName": "Front Facade Brick Model",
+   "n": 5,
+   "project": "Castle Hill Library",
+   "reopenedAt": "2026-12-10T20:25:30.960Z",
+   "reply": "The 1/16\" was measured on V2 (Rev34): the real offset there is 0.042\" (1/24\"), which the measure tool rounds to 1/16\". V3 (Rev35) already removes it - all 40 wall unit edges on W1 / W4a now line up with the ceiling row edges to within 0.0001\". Please switch the model to V3 to check; no further change made.",
+   "resolvedAt": "2026-12-10T20:30:00.000Z",
+   "resolvedIn": 3,
+   "status": "closed",
+   "text": "ceiling bricks here are slightly miss-aligned with the adjacent wall bricks, ceiling bricks should move slightly to align with the walls tiles",
+   "thread": [
+    {
+     "at": "2026-12-10T20:25:37.208Z",
+     "by": "you",
+     "images": [
+      {
+       "assetId": "ed464fa29b47ee844961ab462ee42131",
+       "name": "view-snapshot.jpg"
+      }
+     ],
+     "text": "there are still 1/16\" difference"
+    }
+   ],
+   "version": 2
+  }
+ }
+]

@@ -1,0 +1,1002 @@
+[
+ {
+  "id": "n01",
+  "updatedAt": "2026-12-12T13:39:54.155917Z",
+  "data": {
+   "area": "Loading",
+   "check": "Loading bar when opening a model",
+   "from": "t01",
+   "how": "Open a model: a bar under the top bar shows Downloading with a %, then Building geometry with a moving bar until it appears.",
+   "note": "",
+   "order": -100,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n02",
+  "updatedAt": "2026-12-12T13:39:54.162769Z",
+  "data": {
+   "area": "Glass",
+   "check": "Dark theme over a light background is readable",
+   "from": "t09",
+   "how": "Dark theme, Liquid glass, light 3D background: side panel, top bar and windows use dark glass with light text, all equally see-through.",
+   "note": "",
+   "order": -99,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n03",
+  "updatedAt": "2026-12-12T13:39:54.169165Z",
+  "data": {
+   "area": "Sections",
+   "check": "Section plane names dropdown is readable",
+   "from": "t06",
+   "how": "Open the Plane dropdown in the top bar: options sit on a solid panel colour, in light and dark.",
+   "note": "",
+   "order": -98,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n04",
+  "updatedAt": "2026-12-12T13:39:54.17672Z",
+  "data": {
+   "area": "Checklist",
+   "check": "Checklist window resizes",
+   "from": "t11",
+   "how": "Drag the striped corner at the bottom-right of this window.",
+   "note": "",
+   "order": -97,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n05",
+  "updatedAt": "2026-12-12T13:39:54.18413Z",
+  "data": {
+   "area": "Checklist",
+   "check": "Pin the checklist to the right edge",
+   "from": "t11",
+   "how": "Click 📌 in this window's header: it docks on the right and the 3D view makes room. Drag its left edge to change the width. Click 📌 again to float.",
+   "note": "",
+   "order": -96,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n06",
+  "updatedAt": "2026-12-12T13:39:54.191636Z",
+  "data": {
+   "area": "Hide",
+   "check": "Ctrl+H again shows what you just hid",
+   "from": "t12",
+   "how": "Select items, Ctrl+H: they hide but stay selected. Ctrl+H again: they come back.",
+   "note": "",
+   "order": -95,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n07",
+  "updatedAt": "2026-12-12T13:39:54.198954Z",
+  "data": {
+   "area": "Select same",
+   "check": "Select same with more parameters",
+   "from": "t15",
+   "how": "Home → Same ▾: all attributes plus every property of the item (with a filter box). Tick several, Select with match all or any. Double-click a line to use it alone.",
+   "note": "",
+   "order": -94,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n08",
+  "updatedAt": "2026-12-12T13:39:54.204845Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Click a measurement in the list to fly to it",
+   "from": "t13",
+   "how": "Click a row in the Measurements list: it highlights and the view flies to it. Click again to unselect.",
+   "note": "",
+   "order": -93,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n09",
+  "updatedAt": "2026-12-12T13:39:54.210464Z",
+  "data": {
+   "area": "Measurements",
+   "check": "X, Y, Z deltas only for the selected one",
+   "from": "t13",
+   "how": "Deltas are hidden in the list except on the selected row. With XYZ legs on (ruler options), legs show in 3D for the selected measurement only.",
+   "note": "",
+   "order": -92,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n10",
+  "updatedAt": "2026-12-12T13:39:54.216919Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Select a measurement in 3D",
+   "from": "t13",
+   "how": "Click a measurement's label in the 3D view: it is selected in the list. Click empty space to unselect.",
+   "note": "",
+   "order": -91,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n11",
+  "updatedAt": "2026-12-12T13:39:54.222348Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Area is shaded",
+   "from": "t13",
+   "how": "Measure an area: the area is filled with a light pink shade, also while drawing it.",
+   "note": "",
+   "order": -90,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n12",
+  "updatedAt": "2026-12-12T13:39:54.227998Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Bigger snap point, cursor ring follows at once",
+   "from": "t13",
+   "how": "Measure: snap dots are larger and a ring follows the cursor with no delay. Snapping itself can still lag a little on very big models.",
+   "note": "",
+   "order": -89,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n13",
+  "updatedAt": "2026-12-12T13:39:54.234091Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Units and precision icon",
+   "from": "t13",
+   "how": "The options button in the Measurements header is now a ruler.",
+   "note": "",
+   "order": -88,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "n14",
+  "updatedAt": "2026-12-12T13:39:54.239692Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Move and resize the Measurements window",
+   "from": "t13",
+   "how": "Drag the window by its header, resize from its corner. Double-click the header to put it back.",
+   "note": "",
+   "order": -87,
+   "result": "todo",
+   "round": "Round 14: fixed from your notes"
+  }
+ },
+ {
+  "id": "p01",
+  "updatedAt": "2026-12-12T13:39:54.2455Z",
+  "data": {
+   "area": "Docking",
+   "check": "Dock any tab or window anywhere",
+   "from": "t04, t06, t11, t13",
+   "how": "Drag a tab or window to an edge or into a tab group and split it vertically or horizontally; dock on the right too; pin the Measurements and other windows the same way.",
+   "note": "",
+   "order": -60,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p02",
+  "updatedAt": "2026-12-12T13:39:54.253094Z",
+  "data": {
+   "area": "Docking",
+   "check": "Clear drop guides instead of the pink dashed line",
+   "from": "t04",
+   "how": "While dragging a tab, show where it will land (docking guides) instead of the pink dashed line.",
+   "note": "",
+   "order": -59,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p03",
+  "updatedAt": "2026-12-12T13:39:54.259981Z",
+  "data": {
+   "area": "Sections",
+   "check": "Sections tab and top bar stay in sync",
+   "from": "t06",
+   "how": "Options and the selected plane are the same in the Sections tab and the top bar.",
+   "note": "",
+   "order": -58,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p04",
+  "updatedAt": "2026-12-12T13:39:54.265876Z",
+  "data": {
+   "area": "Sections",
+   "check": "Main section controls on top; one Add section button",
+   "from": "t06",
+   "how": "Main controls first; Add section collapses into one button that expands.",
+   "note": "",
+   "order": -57,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p05",
+  "updatedAt": "2026-12-12T13:39:54.271316Z",
+  "data": {
+   "area": "Sections",
+   "check": "ACC-style section settings",
+   "from": "t06",
+   "how": "Cut hatch or pattern, cut line colour, rotate planes about 3 axes, and more like ACC.",
+   "note": "",
+   "order": -56,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p06",
+  "updatedAt": "2026-12-12T13:39:54.27703Z",
+  "data": {
+   "area": "Sections",
+   "check": "Select one plane or box in the Sections tab",
+   "from": "t06",
+   "how": "Selecting a plane or box makes only it active (Show all stays an option), with move and rotate handles shown for that one.",
+   "note": "",
+   "order": -55,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p07",
+  "updatedAt": "2026-12-12T13:39:54.282782Z",
+  "data": {
+   "area": "Move",
+   "check": "Navisworks-style move handles in 3D",
+   "from": "t14",
+   "how": "Drag arrows and rings on the selected items, lock to an axis, type a value next to the handles.",
+   "note": "",
+   "order": -54,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p08",
+  "updatedAt": "2026-12-12T13:39:54.288394Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Isolate, sort, rename, label and folders",
+   "from": "t13",
+   "how": "Organise measurements: isolate, sort, rename or add a label, group in folders.",
+   "note": "",
+   "order": -53,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p09",
+  "updatedAt": "2026-12-12T13:39:54.294525Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Tidy measurement options (two Grids buttons)",
+   "from": "t13",
+   "how": "Options sorted clearly in the tab; one Grids button.",
+   "note": "",
+   "order": -52,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p10",
+  "updatedAt": "2026-12-12T13:39:54.301545Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Temporary reference face for perpendicular measuring",
+   "from": "t13",
+   "how": "Set a face once, then take several perpendicular measurements to its plane, even from points not on it.",
+   "note": "",
+   "order": -51,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p11",
+  "updatedAt": "2026-12-12T13:39:54.308125Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Angles in 3D and an icon per type",
+   "from": "t13",
+   "how": "Angle arcs drawn in 3D; each measurement type has its own icon in the list.",
+   "note": "",
+   "order": -50,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p12",
+  "updatedAt": "2026-12-12T13:39:54.314712Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Clearer volume tool",
+   "from": "t13",
+   "how": "Simpler, step-by-step volume measuring.",
+   "note": "",
+   "order": -49,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "p13",
+  "updatedAt": "2026-12-12T13:39:54.321807Z",
+  "data": {
+   "area": "Axes",
+   "check": "Clearer working-axes window",
+   "from": "t13",
+   "how": "Numbered steps and plain options for setting axes from lines.",
+   "note": "",
+   "order": -48,
+   "planned": true,
+   "result": "todo",
+   "round": "Next: planned from your notes"
+  }
+ },
+ {
+  "id": "t01",
+  "updatedAt": "2026-12-12T13:44:18.335373Z",
+  "data": {
+   "area": "Glass",
+   "check": "App loads after the file split",
+   "how": "Open the library: projects, models, comments and saved views open as before.",
+   "note": "show a loading bar to see progress when oppening models ",
+   "order": 1,
+   "reply": "Loading bar added: see Round 14 at the top.",
+   "result": "pass",
+   "round": "Today",
+   "updatedAt": "2026-12-12T13:44:18.865Z"
+  }
+ },
+ {
+  "id": "t02",
+  "updatedAt": "2026-12-12T12:56:30.807806Z",
+  "data": {
+   "area": "Glass",
+   "check": "Liquid glass over the top bar",
+   "how": "Display → Glass → Liquid. The model shows blurred through the top bar.",
+   "note": "",
+   "order": 2,
+   "result": "pass",
+   "round": "Today",
+   "updatedAt": "2026-12-12T12:56:31.329Z"
+  }
+ },
+ {
+  "id": "t03",
+  "updatedAt": "2026-12-12T12:56:48.293727Z",
+  "data": {
+   "area": "Glass",
+   "check": "Liquid glass over the docked side panel",
+   "how": "Liquid on, side panel docked left. Pan the model under the panel: it shows blurred through it.",
+   "note": "",
+   "order": 3,
+   "result": "pass",
+   "round": "Today",
+   "updatedAt": "2026-12-12T12:56:48.797Z"
+  }
+ },
+ {
+  "id": "t04",
+  "updatedAt": "2026-12-12T13:40:00.60709Z",
+  "data": {
+   "area": "Glass",
+   "check": "Side panel on the right",
+   "how": "Move the side panel to the right and repeat the check above.",
+   "note": "when moving a specefic tab, a pink dash line appears on the side panel, also can't pin the pull tab to the right (either return back or floating)\n\nneed option to snap to place the tab anywhere (split existing tab group (vertically or horizontaly, bottom.......)",
+   "order": 4,
+   "reply": "Docking anywhere and drop guides are planned (see Next). Not built yet.",
+   "result": "partly",
+   "round": "Today",
+   "updatedAt": "2026-12-12T13:01:08.923Z"
+  }
+ },
+ {
+  "id": "t05",
+  "updatedAt": "2026-12-12T13:01:23.727573Z",
+  "data": {
+   "area": "Glass",
+   "check": "Status bar see-through",
+   "how": "Liquid on: the model shows through the status bar at the bottom.",
+   "note": "",
+   "order": 5,
+   "result": "pass",
+   "round": "Today",
+   "updatedAt": "2026-12-12T13:01:24.248Z"
+  }
+ },
+ {
+  "id": "t06",
+  "updatedAt": "2026-12-12T13:40:00.61313Z",
+  "data": {
+   "area": "Glass",
+   "check": "Framing unchanged",
+   "how": "Zoom to fit, click items, check pins and section handles land where they should.",
+   "note": "all good, but need as well to be able to pin the tab wherever i need, same for issue above\n\noptions should sync with top bar as well\n\ndrop down menu of section planes names is white and text is white and not clear\n\nshow the main control optoons on top, collapse add section in one bot the expands\n\nadd more section settings like ACC (show hatch or cut patterns, choose the cut line color, rotate the section planes in 3 directions, check what else can we add, \n\nallow to select a section plane or box from the sections tab, only its plane is then active, show all planes is still an option, add controls to move or rotate (which shows the plane), might be confusing, sort it out\n\nand the selected section plane in the tab should sync with the one in the top bar",
+   "order": 6,
+   "reply": "Dropdown readability fixed (Round 14). Section sync, layout, ACC settings, single-plane select and docking are planned (see Next).",
+   "result": "partly",
+   "round": "Today",
+   "updatedAt": "2026-12-12T13:09:36.616Z"
+  }
+ },
+ {
+  "id": "t07",
+  "updatedAt": "2026-12-12T13:10:21.590633Z",
+  "data": {
+   "area": "Glass",
+   "check": "See-through tabs",
+   "how": "Side tabs, sub-tabs and ribbon tabs are see-through; the selected tab is a glass pill with a pink underline.",
+   "note": "",
+   "order": 7,
+   "result": "pass",
+   "round": "Today",
+   "updatedAt": "2026-12-12T13:10:22.097Z"
+  }
+ },
+ {
+  "id": "t08",
+  "updatedAt": "2026-12-12T13:10:54.111377Z",
+  "data": {
+   "area": "Glass",
+   "check": "Buttons, fields and cards",
+   "how": "Inside panels: buttons, search fields and comment cards are see-through.",
+   "note": "",
+   "order": 8,
+   "result": "pass",
+   "round": "Today",
+   "updatedAt": "2026-12-12T13:10:54.626Z"
+  }
+ },
+ {
+  "id": "t09",
+  "updatedAt": "2026-12-12T13:40:00.61904Z",
+  "data": {
+   "area": "Glass",
+   "check": "Dark theme",
+   "how": "Switch to dark: glass is still readable.",
+   "note": "I believe their is a bug in the theme, when choosed a light background, the side panel wasn't as transparent as the top or floating windows, also text became un readable due to its light colors",
+   "order": 9,
+   "reply": "Fixed: glass now follows the theme, dark glass with light text in dark mode, and the side panel is as see-through as the rest.",
+   "result": "partly",
+   "round": "Today",
+   "updatedAt": "2026-12-12T13:14:23.019Z"
+  }
+ },
+ {
+  "id": "t10",
+  "updatedAt": "2026-12-12T13:15:14.575643Z",
+  "data": {
+   "area": "Glass",
+   "check": "Off and Frosted unchanged",
+   "how": "Switch Glass to Off, then Frosted: layout is as before.",
+   "note": "",
+   "order": 10,
+   "result": "pass",
+   "round": "Today",
+   "updatedAt": "2026-12-12T13:15:15.116Z"
+  }
+ },
+ {
+  "id": "t11",
+  "updatedAt": "2026-12-12T13:40:00.625234Z",
+  "data": {
+   "area": "Checklist",
+   "check": "This checklist window",
+   "how": "Drag it, resize it, filter To test / To fix, add a note: it stays after reloading the page.",
+   "note": "not resizable, can't pin",
+   "order": 11,
+   "reply": "Fixed: resize from the corner, and 📌 pins it to the right edge.",
+   "result": "partly",
+   "round": "Today",
+   "updatedAt": "2026-12-12T13:16:23.106Z"
+  }
+ },
+ {
+  "id": "t12",
+  "updatedAt": "2026-12-12T13:40:00.631762Z",
+  "data": {
+   "area": "Undo / redo",
+   "check": "Hide and isolate",
+   "how": "Hide or isolate items, undo, then redo.",
+   "note": "re-pressing CNTRL H should unhide what i just hidden (it should be still selected)",
+   "order": 12,
+   "reply": "Fixed: hidden items stay selected, Ctrl+H again shows them.",
+   "result": "partly",
+   "round": "Round 13",
+   "updatedAt": "2026-12-12T13:17:00.970Z"
+  }
+ },
+ {
+  "id": "t13",
+  "updatedAt": "2026-12-12T13:40:00.63799Z",
+  "data": {
+   "area": "Undo / redo",
+   "check": "Sections and measurements",
+   "how": "Add a section and a measurement, undo each, then redo.",
+   "note": "logo for unit and precison is not good\n\nneed to be able to select dimensiosn from the list, it jumps to the dimension in 3d, also, auto hide the Deltas in xyz unless an option is checked and it is active for 3d only and shows in the list for tyhe selected one only, add option to isolate, sort, rename or add label, group under folders\n\ntje check boxes and options are still badly sorted in the tab and confusing, i see to grids bottons \n\nwindow is not resizable, or movable and can't pin it ofcoarse as the issue witht the others\n\nthe snap point is small, very laggy when following my cursor\n\noption to select measurement in 3d space\n\nadd option to temp set perpendicular face to measure for several measurements (even if picked face isn't aligning, confirm you got this)\n\nshow angles in 3d space and list with different icons, same for all types\n\nshow a slight shade for the area\n\nvolume tool logic is confusing\n\nthe axes window options is confusing or no clear sequence or options onw hat to do there\n\nplease add each of my comments as a seperate items in the list to review",
+   "order": 13,
+   "reply": "Split into separate items: 7 fixed in Round 14, 6 planned in Next.",
+   "result": "partly",
+   "round": "Round 13",
+   "updatedAt": "2026-12-12T13:30:45.011Z"
+  }
+ },
+ {
+  "id": "t14",
+  "updatedAt": "2026-12-12T13:40:00.644101Z",
+  "data": {
+   "area": "Undo / redo",
+   "check": "Moves and colour overrides",
+   "how": "Move an item on screen and override a colour, undo, then redo.",
+   "note": "i need to see contols in  the 3d space to drag the item(s) like navisworks, with option to to lock movement in axis direction and enter the value in the 3d spcae beside the menu as well",
+   "order": 14,
+   "reply": "Navisworks-style move handles are planned (see Next).",
+   "result": "partly",
+   "round": "Round 13",
+   "updatedAt": "2026-12-12T13:32:20.994Z"
+  }
+ },
+ {
+  "id": "t15",
+  "updatedAt": "2026-12-12T13:45:12.621154Z",
+  "data": {
+   "area": "Home tab",
+   "check": "Selection tools",
+   "how": "Select all, none, invert, same type.",
+   "note": "select same should include more options or parameters to use",
+   "order": 15,
+   "reply": "Fixed: Same ▾ now lists every attribute and property; tick several.",
+   "result": "pass",
+   "round": "Round 13",
+   "updatedAt": "2026-12-12T13:45:13.197Z"
+  }
+ },
+ {
+  "id": "t16",
+  "updatedAt": "2026-12-12T12:52:28.697705Z",
+  "data": {
+   "area": "Home tab",
+   "check": "Icons and panel buttons",
+   "how": "New icons are clear; buttons open their panels.",
+   "note": "",
+   "order": 16,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t17",
+  "updatedAt": "2026-12-12T12:52:28.712346Z",
+  "data": {
+   "area": "Hover help",
+   "check": "Tool tips",
+   "how": "Hover a tool: its name, what it does and its shortcut appear.",
+   "note": "",
+   "order": 17,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t18",
+  "updatedAt": "2026-12-12T12:52:28.723548Z",
+  "data": {
+   "area": "Measurements",
+   "check": "Measurements window",
+   "how": "Header shows a count, the list folds, options sit behind ⚙.",
+   "note": "",
+   "order": 18,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t19",
+  "updatedAt": "2026-12-12T12:52:28.734428Z",
+  "data": {
+   "area": "Sections",
+   "check": "Add from window, move window",
+   "how": "Add sections from the sections window and drag the window around.",
+   "note": "",
+   "order": 19,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t20",
+  "updatedAt": "2026-12-12T12:52:28.745438Z",
+  "data": {
+   "area": "Sections",
+   "check": "Rotation handle and active plane",
+   "how": "Rotation handle shows only when asked for; active-plane tools work.",
+   "note": "",
+   "order": 20,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t21",
+  "updatedAt": "2026-12-12T12:52:28.758314Z",
+  "data": {
+   "area": "Grids",
+   "check": "Own group under View",
+   "how": "Grids have their own group in the View tab.",
+   "note": "",
+   "order": 21,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t22",
+  "updatedAt": "2026-12-12T12:52:28.769656Z",
+  "data": {
+   "area": "Grids",
+   "check": "Level modes",
+   "how": "Switch between the grid's own level and a fixed height (Navisworks-style).",
+   "note": "",
+   "order": 22,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t23",
+  "updatedAt": "2026-12-12T12:52:28.789669Z",
+  "data": {
+   "area": "Grids",
+   "check": "Colours and labels",
+   "how": "Change the two grid colours and the label options.",
+   "note": "",
+   "order": 23,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t24",
+  "updatedAt": "2026-12-12T12:52:28.810061Z",
+  "data": {
+   "area": "Display",
+   "check": "Display window groups",
+   "how": "Groups fold; more background choices are offered.",
+   "note": "",
+   "order": 24,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t25",
+  "updatedAt": "2026-12-12T12:52:28.822859Z",
+  "data": {
+   "area": "On-screen tools",
+   "check": "Show or hide tools",
+   "how": "Show/hide the view cube, home button, measurements, sections window and status bar.",
+   "note": "",
+   "order": 25,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t26",
+  "updatedAt": "2026-12-12T12:52:28.837769Z",
+  "data": {
+   "area": "View cube",
+   "check": "Your own home view and front",
+   "how": "Right-click the cube: set home view and front. Home then flies to your view.",
+   "note": "",
+   "order": 26,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t27",
+  "updatedAt": "2026-12-12T12:52:28.851731Z",
+  "data": {
+   "area": "Axes",
+   "check": "Working axes from two lines",
+   "how": "Pick a wall edge for X and a column edge for Z; views and cube follow.",
+   "note": "",
+   "order": 27,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t28",
+  "updatedAt": "2026-12-12T12:52:28.865446Z",
+  "data": {
+   "area": "Walk",
+   "check": "Enscape-style walk",
+   "how": "Smooth speed; Space toggles fly/gravity; Ctrl slower, Shift faster; + / − change speed.",
+   "note": "",
+   "order": 28,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t29",
+  "updatedAt": "2026-12-12T12:52:28.877392Z",
+  "data": {
+   "area": "Side rail",
+   "check": "Rail and pin",
+   "how": "Tabs on a thin rail; the panel opens beside it and folds away; pinned keeps it open.",
+   "note": "",
+   "order": 29,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t30",
+  "updatedAt": "2026-12-12T12:52:28.888153Z",
+  "data": {
+   "area": "Settings",
+   "check": "Appearance section",
+   "how": "Glass, rail, on-screen tools and \"Model behind the side panel\" all work.",
+   "note": "",
+   "order": 30,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t31",
+  "updatedAt": "2026-12-12T12:52:28.897507Z",
+  "data": {
+   "area": "Compare",
+   "check": "What to show and select changes",
+   "how": "In the Compare tab choose what to show, then select the changed items.",
+   "note": "",
+   "order": 31,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t32",
+  "updatedAt": "2026-12-12T12:52:28.905653Z",
+  "data": {
+   "area": "Compare",
+   "check": "Changes and property differences",
+   "how": "List of changes and property differences between versions.",
+   "note": "",
+   "order": 32,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t33",
+  "updatedAt": "2026-12-12T12:52:28.914291Z",
+  "data": {
+   "area": "Compare",
+   "check": "Copy for Claude",
+   "how": "Copy the summary and paste it in a chat.",
+   "note": "",
+   "order": 33,
+   "result": "todo",
+   "round": "Round 13"
+  }
+ },
+ {
+  "id": "t34",
+  "updatedAt": "2026-12-12T12:52:28.924376Z",
+  "data": {
+   "area": "Colours",
+   "check": "True file colours",
+   "how": "Models show their real IFC colours.",
+   "note": "",
+   "order": 34,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t35",
+  "updatedAt": "2026-12-12T12:52:28.935583Z",
+  "data": {
+   "area": "Display",
+   "check": "Background presets and gradient",
+   "how": "View tab → Display: try presets and the gradient.",
+   "note": "",
+   "order": 35,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t36",
+  "updatedAt": "2026-12-12T12:52:28.946484Z",
+  "data": {
+   "area": "Display",
+   "check": "Ambient shading",
+   "how": "Change ambient shading quality and strength.",
+   "note": "",
+   "order": 36,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t37",
+  "updatedAt": "2026-12-12T12:52:28.95429Z",
+  "data": {
+   "area": "Display",
+   "check": "Lighting and faster navigation",
+   "how": "Change lighting; turn faster navigation on and orbit a big model.",
+   "note": "",
+   "order": 37,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t38",
+  "updatedAt": "2026-12-12T12:52:28.96252Z",
+  "data": {
+   "area": "Grids",
+   "check": "Grids from the model",
+   "how": "A model with IfcGrid shows its grid lines.",
+   "note": "",
+   "order": 38,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t39",
+  "updatedAt": "2026-12-12T12:52:28.971725Z",
+  "data": {
+   "area": "Grids",
+   "check": "Grids from a separate IFC",
+   "how": "Import grids from another IFC file.",
+   "note": "",
+   "order": 39,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t40",
+  "updatedAt": "2026-12-12T12:52:28.979253Z",
+  "data": {
+   "area": "Grids",
+   "check": "Measure snaps to grids",
+   "how": "Measure between grid lines: it snaps to them.",
+   "note": "",
+   "order": 40,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t41",
+  "updatedAt": "2026-12-12T12:52:28.986434Z",
+  "data": {
+   "area": "Arrow keys",
+   "check": "Move the view",
+   "how": "Arrow keys move the view like Navisworks.",
+   "note": "",
+   "order": 41,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t42",
+  "updatedAt": "2026-12-12T12:52:28.993256Z",
+  "data": {
+   "area": "Arrow keys",
+   "check": "Nudge selected items",
+   "how": "Open Move, select items, nudge with arrows by the step you set.",
+   "note": "",
+   "order": 42,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t43",
+  "updatedAt": "2026-12-12T12:52:29.000141Z",
+  "data": {
+   "area": "Sheets library",
+   "check": "Search and sort",
+   "how": "Search sheets and change the sort.",
+   "note": "",
+   "order": 43,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t44",
+  "updatedAt": "2026-12-12T12:52:29.007253Z",
+  "data": {
+   "area": "Sheets library",
+   "check": "Groups and folders",
+   "how": "Group by project, folder, discipline, status; use folders; fold groups.",
+   "note": "",
+   "order": 44,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ },
+ {
+  "id": "t45",
+  "updatedAt": "2026-12-12T12:52:29.014435Z",
+  "data": {
+   "area": "Colours panel",
+   "check": "Profile first, then quick colour",
+   "how": "Open the Colours panel: profile on top, quick colour under it.",
+   "note": "",
+   "order": 45,
+   "result": "todo",
+   "round": "Round 12"
+  }
+ }
+]

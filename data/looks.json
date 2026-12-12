@@ -1,0 +1,624 @@
+[
+ {
+  "id": "mat-Castle_Hill_Library",
+  "updatedAt": "2026-12-11T20:56:01.80462Z",
+  "data": {
+   "by": {
+    "Material:Gypsum Wall Board": {
+     "color": "#efefee",
+     "opacity": 0
+    },
+    "Material:Metal Stud Layer / Plywood, Sheathing": {
+     "color": "#c6c7c3",
+     "opacity": 0
+    },
+    "Material:Mortar": {
+     "color": "#c7c8c6",
+     "opacity": 0.17
+    },
+    "Material:Plywood, Sheathing": {
+     "color": "#ebe2d6",
+     "opacity": 0.1
+    },
+    "Material:Rigid insulation": {
+     "color": "#f4f4f4",
+     "opacity": 0.1
+    },
+    "Material:Tile, 6\", bEIGE": {
+     "color": "#e3d8c4",
+     "opacity": 0.12
+    },
+    "Material:Tiles 15 x 15": {
+     "color": "#b6b6b6",
+     "opacity": 0.06
+    }
+   },
+   "kind": "materials",
+   "project": "Castle Hill Library",
+   "updatedAt": "2026-12-11T20:56:01.360Z"
+  }
+ },
+ {
+  "id": "ovr-Castle_Hill_Library",
+  "updatedAt": "2026-12-11T21:06:47.467317Z",
+  "data": {
+   "items": {
+    "m-mxj6cr3fhe1s": {
+     "02vasjcRH8iOPEr1OSvNY4": {
+      "o": 0.25
+     },
+     "03$gxwwWL3PuVMMTIHp805": {
+      "o": 0.25
+     },
+     "033aFz4Vj7Bf4X4cAF4J80": {
+      "o": 0.25
+     },
+     "0695oWEyX0W8Qa26UJlJC4": {
+      "o": 0.25
+     },
+     "06y9HDXwbCtAS8ArYqP$sb": {
+      "o": 0.25
+     },
+     "080iyh7q5FZwrqnKDoqUCm": {
+      "o": 0.25
+     },
+     "09WOlhUEvF4f7fMkOPJB9t": {
+      "o": 0.25
+     },
+     "0BJKuEKqj1eBFz0fLDjOcc": {
+      "o": 0.25
+     },
+     "0Celzsatv6mAzRNJMW2RR3": {
+      "o": 0.25
+     },
+     "0DPWxtxmr0rfz8ReNF46TQ": {
+      "o": 0.25
+     },
+     "0DPg_lO4f7Rw$pTZ_rkyyr": {
+      "o": 0.25
+     },
+     "0Dq_0E4GbCoQ$BLCTkExzK": {
+      "o": 0.25
+     },
+     "0E2M89KeXECAyYQNcAXSK9": {
+      "o": 0.25
+     },
+     "0I6vFDqo1FWudWcPCwUDO_": {
+      "o": 0.25
+     },
+     "0IoCXIq2f6gfMqpVoa7GpR": {
+      "o": 0.25
+     },
+     "0JWT1DKVn53hUEDN7cVMX3": {
+      "o": 0.25
+     },
+     "0Jt6olez52_RlWl34Ms8eq": {
+      "o": 0.25
+     },
+     "0LMH_68Cf65Qh0_eoZwio0": {
+      "o": 0.25
+     },
+     "0OHcn_P5T6ugsPyHcE56jd": {
+      "o": 0.25
+     },
+     "0ONNh4r_v7BOFqt$UHTgMe": {
+      "o": 0.25
+     },
+     "0PUcW8EAT7afyZvCprpgPB": {
+      "o": 0.25
+     },
+     "0PxUrN7hn2AO3CLaJJ_DVC": {
+      "o": 0.25
+     },
+     "0Spw2vgVn0L82J1wkASSNx": {
+      "o": 0.25
+     },
+     "0Ur0qwotXEd88z7d743MMk": {
+      "o": 0.25
+     },
+     "0X_pawq4v1JgxW75OlWRMf": {
+      "o": 0.25
+     },
+     "0_D9jZf$12NxVDMGCNV5Qh": {
+      "o": 0.25
+     },
+     "0_Ob7ViVXEF97WynOLWwkM": {
+      "o": 0.25
+     },
+     "0aL1qY_bb9SAeyOFHSxArt": {
+      "o": 0.25
+     },
+     "0bu3QruJr5MfJtk7sPjjpR": {
+      "o": 0.25
+     },
+     "0c0_Q2dq1DUf3DxLTl0c6h": {
+      "o": 0.25
+     },
+     "0cf96WGRL5Dx_navGDsqX1": {
+      "o": 0.25
+     },
+     "0gwLwUHZf5RwZcSdKnsGLR": {
+      "o": 0.25
+     },
+     "0gxJyLb5n3HOWPbWapBi5L": {
+      "o": 0.25
+     },
+     "0h57DACDj4ivaOEvOs9r$8": {
+      "o": 0.25
+     },
+     "0hS4wRPiP9jRiXpWdkR4Bu": {
+      "o": 0.25
+     },
+     "0idVg7RIv9BOYMqbvUyKgc": {
+      "o": 0.25
+     },
+     "0mDNlLi0L2iAgTF_9kJ1E3": {
+      "o": 0.25
+     },
+     "0mLDsTFRPDUvncZbcwADKm": {
+      "o": 0.25
+     },
+     "0nLXwUnGz55AL8GiYBuB0I": {
+      "o": 0.25
+     },
+     "0sEr3Pfnf6HfpZ$EzX2SJC": {
+      "o": 0.25
+     },
+     "0uBHFkQg9EOvAciQyFDZ6w": {
+      "o": 0.25
+     },
+     "0ua5Hql_11gwEdvdiQzUr1": {
+      "o": 0.25
+     },
+     "0untDFx8r0Bu0MV6FMq2RA": {
+      "o": 0.25
+     },
+     "0v_pd605z5eR$NzhJ4XL5u": {
+      "o": 0.25
+     },
+     "0wHKNXH_H2iPYG6LuLj7$e": {
+      "o": 0.25
+     },
+     "0xSNH$T7HFSfXLgXlMz_KF": {
+      "o": 0.25
+     },
+     "0zZGt6Y698zBGXwwQgV1T8": {
+      "o": 0.25
+     },
+     "0zqo0YT_D2quDvktwD1BWt": {
+      "o": 0.25
+     },
+     "1$jhnK0aD6E96Q6n8RDphr": {
+      "o": 0.25
+     },
+     "1$pZH9NyT9GQRxSvIFow$2": {
+      "o": 0.25
+     },
+     "10VyAUHaTEQ9hpdsdjHZyA": {
+      "o": 0.25
+     },
+     "11eqDsboXAse$ttyZhXZ25": {
+      "o": 0.25
+     },
+     "16NKdVpmTEsAxz6bYCI4gB": {
+      "o": 0.25
+     },
+     "17$1v1BiDBLwLeoWnTOXQh": {
+      "o": 0.25
+     },
+     "184g5JR3b4F8IICtrvBbTE": {
+      "o": 0.25
+     },
+     "18CIViOp14feSxvaQD$XG3": {
+      "o": 0.25
+     },
+     "18OKg0$PbFquhxYSx4A7vF": {
+      "o": 0.25
+     },
+     "1BpPYIHav8M9kvKldLPrcl": {
+      "o": 0.25
+     },
+     "1CAS6CM1PClwE5IiI2rFxg": {
+      "o": 0.25
+     },
+     "1DMH1Q0KP2IOPzy9K$vJQl": {
+      "o": 0.25
+     },
+     "1DRTUMJAf89QisGKsatKD_": {
+      "o": 0.25
+     },
+     "1E7Zg5XsHFBg$zot$QWM38": {
+      "o": 0.25
+     },
+     "1G5mxjNNjBZQw0esrxr_7p": {
+      "o": 0.25
+     },
+     "1GIUnOVF952uxr6$FeCacD": {
+      "o": 0.25
+     },
+     "1H$J1J6qX6MfllXFWCYdj9": {
+      "o": 0.25
+     },
+     "1IcGQVADb5xv1vwILzxy1i": {
+      "o": 0.25
+     },
+     "1O_qJTsj90PO0Ar3QruiSI": {
+      "o": 0.25
+     },
+     "1Q7KuNPlvCyupmv9Z0vHwQ": {
+      "o": 0.25
+     },
+     "1RkfmZbTn9rQE$wN9CjRvy": {
+      "o": 0.25
+     },
+     "1USKSMFgH2_fz5tMxz9XZL": {
+      "o": 0.25
+     },
+     "1Ul7cRw$98XArYshHj63D8": {
+      "o": 0.25
+     },
+     "1VEafmK294meU_LFAg_QFd": {
+      "o": 0.25
+     },
+     "1ZdV3hpSz8l8YO3THHvpGa": {
+      "o": 0.25
+     },
+     "1bwBXqFsX1hA_XsznoweFu": {
+      "o": 0.25
+     },
+     "1bx4xFq6X0iOM3vSD9Wqyd": {
+      "o": 0.25
+     },
+     "1cLkc6dRX3Nwe4$xskQfJo": {
+      "o": 0.25
+     },
+     "1dFb82KlrD3xTnXiq7kPkL": {
+      "o": 0.25
+     },
+     "1gtZkyMm1Ap9uY7cHZJQVD": {
+      "o": 0.25
+     },
+     "1jBISS7z1CEREpjRu5kg6J": {
+      "o": 0.25
+     },
+     "1jxD12yVnCghfb8eQBUHfu": {
+      "o": 0.25
+     },
+     "1lVukjv012W8O61_A_55tV": {
+      "o": 0.25
+     },
+     "1p$uM3LbP2cQ9m2juxgTYT": {
+      "o": 0.25
+     },
+     "1rcDr2xxn8ThusN_GGN9DP": {
+      "o": 0.25
+     },
+     "1sOAy4MEr4pgfHLlVB30Hk": {
+      "o": 0.25
+     },
+     "1sawVxMIb90Rcw27PRPw$x": {
+      "o": 0.25
+     },
+     "1uF7$0dHnCTvsBGxusC3sT": {
+      "o": 0.25
+     },
+     "1vgK0CDkXDtRWsjGxkJgDY": {
+      "o": 0.25
+     },
+     "1wD_iTh_58VQTMR76XYBli": {
+      "o": 0.25
+     },
+     "1x5nENsezCyvGuq3$OGsdV": {
+      "o": 0.25
+     },
+     "1xkY95tVL37xInNxstKogt": {
+      "o": 0.25
+     },
+     "1yDGvkmuT61P0H8CQ8uGsT": {
+      "o": 0.25
+     },
+     "1zNfQLeyj8zxyOkEUuBoSX": {
+      "o": 0.25
+     },
+     "1z_F0JnJb98RqjWW7f8UbH": {
+      "o": 0.25
+     },
+     "1zvva99Ib5TOvQtHQMiyIL": {
+      "o": 0.25
+     },
+     "21LqNWMnX7fwUEe67oaAtS": {
+      "o": 0.25
+     },
+     "22Naggkj541984fb3Veimm": {
+      "o": 0.25
+     },
+     "236iqL7U177gEWh_fZK1Fv": {
+      "o": 0.25
+     },
+     "2799Cgut5AsAg37vHSRhHE": {
+      "o": 0.25
+     },
+     "29R8ObqGD9fBeoxrDWCGme": {
+      "o": 0.25
+     },
+     "2A1tfMbfz9TvU2lDjFSDul": {
+      "o": 0.25
+     },
+     "2B4azVT1D02fx8GHwvfqwo": {
+      "o": 0.25
+     },
+     "2Ck78990DCMQJSqLK6peVz": {
+      "o": 0.25
+     },
+     "2CuZ1l8D55XuVsSS3OJhkh": {
+      "o": 0.25
+     },
+     "2EW6t3Hdf9d9tDLN6lhIRC": {
+      "o": 0.25
+     },
+     "2FcU6i2S9DEvcYiinNK5fx": {
+      "o": 0.25
+     },
+     "2HVvwujZb7_vkEt817TXJV": {
+      "o": 0.25
+     },
+     "2ILrHtmtn2aQYLOTGHL58I": {
+      "o": 0.25
+     },
+     "2JstHEBoP3kglGpCCWY23l": {
+      "o": 0.25
+     },
+     "2KP3ZbBbX0QAaYu86$iw_u": {
+      "o": 0.25
+     },
+     "2NhCcrfuXFSP1ot3JWeObQ": {
+      "o": 0.25
+     },
+     "2OqahA5d16KQ990$EvBUeQ": {
+      "o": 0.25
+     },
+     "2Qg$R60ZnEpwk73spDu2UN": {
+      "o": 0.25
+     },
+     "2Qns6PvTjBevMR9oJSARwi": {
+      "o": 0.25
+     },
+     "2RQ9$S7kP3AAvmTBektVk9": {
+      "o": 0.25
+     },
+     "2SGevOdKLCXQ3qjtVdJ$bT": {
+      "o": 0.25
+     },
+     "2Vy4pMcNbF_vgEfBzivq$G": {
+      "o": 0.25
+     },
+     "2_0HdClv545vYb4X7FQCnY": {
+      "o": 0.25
+     },
+     "2_O2uHQCP4be5UuI8Vm2L6": {
+      "o": 0.25
+     },
+     "2_iSSYQHrEteo5r4WHOqqB": {
+      "o": 0.25
+     },
+     "2aE2SHsYP9WhM24k7n3cO2": {
+      "o": 0.25
+     },
+     "2aMX7cgD98n9O3x4PRPIi6": {
+      "o": 0.25
+     },
+     "2cD_0v5ZX7FhVay4stZ0OU": {
+      "o": 0.25
+     },
+     "2cOntv0APDM9SshylTM6Ex": {
+      "o": 0.25
+     },
+     "2dR$lt1nTFgQ4psO7CFBNK": {
+      "o": 0.25
+     },
+     "2fhTlW52fCRfkGmqoX6AlH": {
+      "o": 0.25
+     },
+     "2hKRrtXaT19Ak3f7qHB4Io": {
+      "o": 0.25
+     },
+     "2hg_BDybr35emoE6iwll2A": {
+      "o": 0.25
+     },
+     "2hj0jc4X55OPf4nphe6$os": {
+      "o": 0.25
+     },
+     "2kKU2BStv2vRTlsCHbqV4r": {
+      "o": 0.25
+     },
+     "2klazdvKD9avVmu7O8GFbY": {
+      "o": 0.25
+     },
+     "2lF8TYJ9vB5wD4C_BaaZNK": {
+      "o": 0.25
+     },
+     "2lZ5MNmKX3MvzIQGqFNi9k": {
+      "o": 0.25
+     },
+     "2n7xdhIC13q8wluSx1ETUP": {
+      "o": 0.25
+     },
+     "2nKq8U92P548j0kM1NDr3M": {
+      "o": 0.25
+     },
+     "2p8zxnbbvEERU49ngWZcbQ": {
+      "o": 0.25
+     },
+     "2qhJpB93D6wR8Yu_WCBeJv": {
+      "o": 0.25
+     },
+     "2qvme_UZb0TfF40TQi0m7h": {
+      "o": 0.25
+     },
+     "2sK0N_yKfBNAigQDqYRH2h": {
+      "o": 0.25
+     },
+     "2spqvVT990rR7IxTaG_3mz": {
+      "o": 0.25
+     },
+     "2svJL48qf0SeafwqJsfrKf": {
+      "o": 0.25
+     },
+     "2uXc_uI3jCvuhxZ13jgj8C": {
+      "o": 0.25
+     },
+     "2vzDqu03D7lep7RbNSoDip": {
+      "o": 0.25
+     },
+     "2waJ8SEtTApB35lJBmDnhj": {
+      "o": 0.25
+     },
+     "2xHtz9R857vge1UIGm4sm8": {
+      "o": 0.25
+     },
+     "2xuH_bYa10$8yCH1XA4$Ji": {
+      "o": 0.25
+     },
+     "2z4aXBxWr2hOKRHnf1Pn8c": {
+      "o": 0.25
+     },
+     "3$Oyg_xED87QeAWgsm$B7C": {
+      "o": 0.25
+     },
+     "31262hwDvDvAkq5_AN9ZLQ": {
+      "o": 0.25
+     },
+     "34uwbaoaHDbuffAz2zXewj": {
+      "o": 0.25
+     },
+     "36DlB82WTCQuXPb9wWZYUB": {
+      "o": 0.25
+     },
+     "36ZXmEYtj62vuHwBcgqR9k": {
+      "o": 0.25
+     },
+     "39a2_ZV0f1Yvwmn_WhekIA": {
+      "o": 0.25
+     },
+     "3BnvfBnU541RmpGU$EfQTe": {
+      "o": 0.25
+     },
+     "3DfxKMF0bCI9Nq85Ly4leP": {
+      "o": 0.25
+     },
+     "3HNGDmS2r3xx$QdgEridiN": {
+      "o": 0.25
+     },
+     "3J0lgZYD53cwcCYhbRklTL": {
+      "o": 0.25
+     },
+     "3JXmFVFbP82RCD7tyGYJ1E": {
+      "o": 0.25
+     },
+     "3M$oG5zOL9$B220_RWCU0Y": {
+      "o": 0.25
+     },
+     "3MEWIgtA93qOIX28LNu2Is": {
+      "o": 0.25
+     },
+     "3PyCvRC_v8V8ShKg9nkvFZ": {
+      "o": 0.25
+     },
+     "3RF7ZLzNLFOfMvFTb_L9j5": {
+      "o": 0.25
+     },
+     "3UAifgKT1A9hzIXlHA5DuF": {
+      "o": 0.25
+     },
+     "3UZ8Qfgbb9LfGFIUiJ29Z$": {
+      "o": 0.25
+     },
+     "3W62_mqsv4huVi31EMrsFC": {
+      "o": 0.25
+     },
+     "3XboPdSlPCIPyckYP$_pJx": {
+      "o": 0.25
+     },
+     "3_Pg2BfoLDfQmNmJxtMwys": {
+      "o": 0.25
+     },
+     "3a0q7_nSz5LP0NOWVDKCJw": {
+      "o": 0.25
+     },
+     "3aT$3tOVrD4xbRyaMM5wyg": {
+      "o": 0.25
+     },
+     "3bLVczGRD2CPM$rdr1wVYp": {
+      "o": 0.25
+     },
+     "3bpSvDyxv7yPaVywyZsj88": {
+      "o": 0.25
+     },
+     "3cyChRnBf5rAh0$N3VHp10": {
+      "o": 0.25
+     },
+     "3dl9HqVZL1AevT1cHtQmsb": {
+      "o": 0.25
+     },
+     "3gEk7T6mz4UOg9L50n1PEJ": {
+      "o": 0.25
+     },
+     "3gjJrG57bALRS7BcRj6sMx": {
+      "o": 0.25
+     },
+     "3h20xcfur5PxUavQhQfrWK": {
+      "o": 0.25
+     },
+     "3ihoSTRN9ANuewR7Eot4Yb": {
+      "o": 0.25
+     },
+     "3j6U6X5Aj0mRnaupCl7BnK": {
+      "o": 0.25
+     },
+     "3k4N54pVfCveFHbTVBwArd": {
+      "o": 0.25
+     },
+     "3kQ$w95IHDjOr3ViJGNmtT": {
+      "o": 0.25
+     },
+     "3mqOb6VHbC_veZmxAi58fz": {
+      "o": 0.25
+     },
+     "3omLWv3MXD1hLqptoMHIDy": {
+      "o": 0.25
+     },
+     "3rRlUlCoX04B3bH6Mqacb_": {
+      "o": 0.25
+     },
+     "3tpymM7qb7FuOWigydXyfc": {
+      "o": 0.25
+     },
+     "3uSRRxS$1FKPNj$jXShheq": {
+      "o": 0.25
+     },
+     "3v3ZRl0uz21ufRGfSAZ8Xl": {
+      "o": 0.25
+     },
+     "3vAc1ZXJ16_QzMDhFpmIKP": {
+      "o": 0.25
+     },
+     "3vbg5NaE59khtaeyzdrSE0": {
+      "o": 0.25
+     },
+     "3xQoW9GSD9tPyhtZj_nSoX": {
+      "o": 0.25
+     },
+     "3y5ErBNgH4PBnUR_yL_GiZ": {
+      "o": 0.25
+     },
+     "3zaEBodFj24RECEMxyPxt8": {
+      "o": 0.25
+     }
+    }
+   },
+   "kind": "overrides",
+   "project": "Castle Hill Library",
+   "updatedAt": "2026-12-11T21:06:47.150Z"
+  }
+ }
+]
