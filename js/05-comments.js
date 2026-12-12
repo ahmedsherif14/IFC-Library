@@ -1,0 +1,188 @@
+'use strict';
+/* IFC Library, part 05-comments.js: comments.
+   A classic script: every part shares one global scope and runs in the order index.html lists it. See README.md. */
+/* ================= comments ================= */
+let comments = [], unsubC = null, subFor = null, cFilter = store.get('cfilter2', 'active'), anchors = [];
+const statusOf = c => c.status === 'done' ? 'closed' : c.status === 'resolved' ? 'review' : (c.status || 'open');
+const ST = {open:'Open', review:'Resolved by Claude — needs your review', closed:'Closed'};
+function subscribeComments() {
+  const ids = [...new Set(views.filter(v => v.role === 'view' && v.doc.id).map(v => v.doc.id))].sort(), id = ids.join(',') || null; if (id === subFor) return renderComments();
+  subFor = id; unsubC?.(); unsubC = null; comments = []; renderComments(); computeAnchors();
+  if (!db || !id) return;
+  const per = new Map(), order = new Map(ids.map((x, i) => [x, i])), uns = [];
+  const merge = () => { comments = [...per.values()].flat().sort((a,b) => (order.get(a.modelId) ?? 0) - (order.get(b.modelId) ?? 0) || (a.n||0) - (b.n||0)); renderComments(); computeAnchors(); };
+  for (const mid of ids) uns.push(db.collection('comments').where('modelId', '==', mid).onSnapshot(s => { per.set(mid, s.docs.map(x => ({id:x.id, ...x.data()}))); merge(); },
+    err => { $('p-cmts').innerHTML = '<p class="mute">Could not load comments: ' + esc(err.message) + '</p>'; }));
+  unsubC = () => uns.forEach(u => u?.());
+}
+let pendingImgs = [];
+function compose() {
+  if (!sel.size) return toast('Select elements first');
+  if (!active?.doc.id) return toast('Comments need a model saved in the library');
+  const keys = [...sel].filter(k => parseKey(k).L === active), dropped = sel.size - keys.length;
+  if (!keys.length) return toast('Select elements of the active model (' + labelOf(active) + ')');
+  if (dropped) toast(dropped + ' selected elements belong to other models and are left out');
+  composing = true; pendingImgs = [];
+  const ids = keys.map(k => parseKey(k).id);
+  $('p-props').innerHTML = '<h3>New comment on ' + ids.length + (ids.length === 1 ? ' element' : ' elements') + ' · ' + esc(labelOf(active)) + '</h3><p class="mute">' + esc(ids.slice(0,6).map(id => nameOf(active, id)).join(', ') + (ids.length > 6 ? '…' : '')) + '</p>' +
+    '<textarea id="ctext" rows="4" placeholder="What should change? Paste screenshots straight in here."></textarea><div class="thumbs thumbs-drop" id="cimgs"></div>' +
+    '<div class="row"><label class="f" for="cimgf" style="text-decoration:underline;cursor:pointer;font-size:14px">Add images</label><input id="cimgf" type="file" accept="image/*" multiple hidden><button id="csnap">Snapshot view</button></div>' +
+    '<div class="row" style="margin-top:6px"><span class="mute">Assign to</span><select id="casg" style="width:auto"><option value="">Nobody yet</option>' + team.map(p => '<option>' + esc(p) + '</option>').join('') + '</select></div>' +
+    '<div class="row" style="margin-top:8px"><button id="csave" class="on">Save comment</button><button id="cno">Cancel</button></div>';
+  $('ctext').focus();
+  const drawImgs = () => { $('cimgs').innerHTML = pendingImgs.map((p,i) => '<div class="t"><img src="' + p.url + '" alt="Attachment ' + (i+1) + '" data-big="' + i + '"><button data-rm="' + i + '" aria-label="Remove image">✕</button></div>').join(''); };
+  const addImgs = files => { for (const f of files) if (/^image\//.test(f.type) && f.size < 32*1024*1024 && pendingImgs.length < 12) pendingImgs.push({blob:f, url:URL.createObjectURL(f), name:f.name || 'image.png'}); drawImgs(); };
+  $('cimgf').onchange = e => addImgs(e.target.files);
+  $('ctext').addEventListener('paste', e => { const fs = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type)); if (fs.length) { e.preventDefault(); addImgs(fs); } });
+  $('cimgs').parentElement.addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  $('cimgs').parentElement.addEventListener('drop', e => { const fs = [...(e.dataTransfer?.files || [])].filter(f => /^image\//.test(f.type)); if (fs.length) { e.preventDefault(); e.stopPropagation(); addImgs(fs); } });
+  $('cimgs').onclick = e => { const r = e.target.dataset.rm, b = e.target.dataset.big; if (r != null) { URL.revokeObjectURL(pendingImgs[r].url); pendingImgs.splice(+r, 1); drawImgs(); } else if (b != null) lightbox(pendingImgs[b].url); };
+  $('csnap').onclick = async () => { const b = await captureCanvas('image/jpeg', 0.92); if (b) addImgs([new File([b], 'view-snapshot.jpg', {type:'image/jpeg'})]); };
+  $('cno').onclick = () => { composing = false; pendingImgs.forEach(p => URL.revokeObjectURL(p.url)); renderProps(); };
+  $('csave').onclick = async () => {
+    const text = $('ctext').value.trim(); if (!text && !pendingImgs.length) return $('ctext').focus(); if (!ensureDb()) return;
+    if (pendingImgs.length && !assets) return toast('Images need edit access');
+    $('csave').disabled = true;
+    try {
+      const images = [];
+      for (const p of pendingImgs) { const a = await assets.upload(p.blob); images.push({assetId:a.id, name:p.name}); }
+      const els = ids.slice(0, 500).map(id => { const l = lineOf(active, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(active, id)}; });
+      const n = comments.reduce((m,c) => Math.max(m, c.n||0), 0) + 1;
+      await db.doc('comments/' + uid('c-')).set({modelId:active.doc.id, modelName:active.doc.name || '', project:active.doc.project || UNSORTED, version:active.n, fileName:active.ver.fileName || '', n, text, status:'open', images, elements:els, elementCount:ids.length,
+        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...($('casg')?.value ? {assignee:$('casg').value} : {}), createdAt:nowISO()});
+      composing = false; pendingImgs.forEach(p => URL.revokeObjectURL(p.url)); pendingImgs = []; renderProps(); tab('cmts'); toast('Comment #' + n + ' saved');
+    } catch (err) { $('csave').disabled = false; toast('Could not save: ' + err.message); }
+  };
+}
+/* comment threads: thread:[{by:'you'|'claude', text, at, images?}] — legacy `reply` shows as Claude's first message */
+let cEdit = null, cReply = null; const drafts = {}, draftImgs = {};
+function threadOf(c) {
+  const th = [...(c.thread || [])];
+  if (c.reply && !th.some(m => m.by === 'claude' && m.text === c.reply)) th.unshift({by:'claude', text:c.reply, at:c.resolvedAt, v:c.resolvedIn});
+  return th.sort((a,b) => String(a.at || '').localeCompare(String(b.at || '')));
+}
+const thumbHtml = (imgs, rm) => imgs.length ? '<div class="thumbs">' + imgs.map((i, k) => '<div class="t"><img src="' + (i.url || '/_blob/' + i.assetId) + '" alt="' + esc(i.name || 'Image') + '" data-big="' + (i.url || '/_blob/' + i.assetId) + '" loading="lazy">' + (rm ? '<button data-irm="' + rm + ':' + k + '" aria-label="Remove image">✕</button>' : '') + '</div>').join('') + '</div>' : '';
+function imgPickerHtml(key) { return thumbHtml(draftImgs[key] || [], key) + '<div class="row"><label class="f" style="text-decoration:underline;cursor:pointer;font-size:13px" for="ip-' + key + '">Add images</label><input id="ip-' + key + '" data-ipick="' + key + '" type="file" accept="image/*" multiple hidden><button data-isnap="' + key + '" style="min-height:28px;font-size:12px;padding:2px 8px">Snapshot view</button><span class="mute" style="font-size:12px">or paste</span></div>'; }
+function addDraftImgs(key, files) { const a = draftImgs[key] ||= []; for (const f of files) if (/^image\//.test(f.type) && f.size < 32*1024*1024 && a.length < 12) a.push({blob:f, url:URL.createObjectURL(f), name:f.name || 'image.png'}); renderComments(); }
+async function uploadDraftImgs(key) { const out = []; for (const p of draftImgs[key] || []) { if (p.assetId) { out.push({assetId:p.assetId, name:p.name}); continue; } if (!assets) throw new Error('Images need edit access'); const a = await assets.upload(p.blob); out.push({assetId:a.id, name:p.name}); } return out; }
+function clearDraft(key) { (draftImgs[key] || []).forEach(p => p.blob && URL.revokeObjectURL(p.url)); delete draftImgs[key]; delete drafts[key]; }
+function renderComments() {
+  const act = comments.filter(c => statusOf(c) !== 'closed'), rv = comments.filter(c => statusOf(c) === 'review');
+  $('cmtn').textContent = act.length ? ' ' + act.length : '';
+  const p = $('p-cmts');
+  if (!active?.doc.id) { p.innerHTML = '<p class="mute">Open a library model to review it with comments.</p>'; return; }
+  const focusId = document.activeElement?.id, caret = document.activeElement?.selectionStart;
+  const f = {active:c => statusOf(c) !== 'closed', open:c => statusOf(c) === 'open', review:c => statusOf(c) === 'review', closed:c => statusOf(c) === 'closed', all:() => true}[cFilter] || (() => true);
+  const list = comments.filter(f), opt = (v,l) => '<option value="' + v + '"' + (cFilter === v ? ' selected' : '') + '>' + l + '</option>';
+  p.innerHTML = '<p class="mute" style="margin:0 0 6px">' + esc(cmtMulti() ? (curCoord()?.name || 'All models in the view') : labelOf(active)) + (rv.length ? ' · <b style="color:var(--ink)">' + rv.length + ' awaiting your review</b>' : '') + '</p>' +
+    '<div class="row"><select id="cfil" aria-label="Filter comments" style="flex:1 1 120px">' + opt('active','Open + to review') + opt('open','Open') + opt('review','To review') + opt('closed','Closed') + opt('all','All') + '</select><button id="ccopy"' + (comments.some(c => statusOf(c) === 'open') ? '' : ' disabled') + '>Copy for Claude</button></div>' +
+    (list.length ? list.map(c => {
+      const s = statusOf(c), id = esc(c.id), imgs = (c.images || []).filter(i => safeId(i.assetId)), th = threadOf(c);
+      let h = '<div class="cm ' + s + '" id="cm-' + id + '"><div class="hd"><span class="no">' + (c.n||'?') + '</span><span>' + (cmtMulti() ? '<b>' + esc(c.modelName || '') + '</b> · ' : '') + esc(fmtDate(c.createdAt)) + (c.version ? ' · on V' + c.version : '') + ' · ' + (c.elementCount || c.elements?.length || 0) + ' el.' + ((c.markups || []).length ? ' · ' + c.markups.length + ' meas.' : '') + (c.editedAt ? ' · edited' : '') + (c.assignee ? ' · → ' + esc(c.assignee) : '') + (c.sheet ? ' · on sheet ' + esc(c.sheet.number || c.sheet.name || '') : '') + '</span><span class="st ' + s + '" style="margin-left:auto">' + (s === 'review' ? 'To review' : ST[s]) + '</span></div>';
+      if (cEdit === c.id) {
+        const k = 'e' + c.id; if (!draftImgs[k]) draftImgs[k] = imgs.map(i => ({assetId:i.assetId, name:i.name}));
+        const selN = [...sel].filter(x => parseKey(x).L === (cmtModel(c) || active)).length;
+        h += '<textarea id="ed-' + id + '" data-draft="' + k + '" rows="4">' + esc(drafts[k] ?? c.text) + '</textarea>' + imgPickerHtml(k) +
+          '<label class="cls"><input type="checkbox" id="edsel-' + id + '"' + (selN ? '' : ' disabled') + '><span>Replace elements with current selection' + (selN ? ' (' + selN + ')' : ' — select elements first') + '</span></label>' +
+          '<label class="cls"><input type="checkbox" id="edmk-' + id + '"><span>Replace measurements and camera with the current ones (' + markups.length + ' meas.)</span></label>' +
+          '<div class="row"><button class="on" data-esave="' + id + '">Save changes</button><button data-ecancel="' + id + '">Cancel</button></div>';
+      } else {
+        h += '<p>' + esc(c.text) + '</p>' + thumbHtml(imgs);
+      }
+      if (th.length) h += '<div class="thread">' + th.map(m => '<div class="msg ' + (m.by === 'claude' ? 'cl' : 'me') + '"><div class="who">' + (m.by === 'claude' ? 'Claude' + (m.v ? ' · V' + m.v : '') : 'You') + (m.at ? ' · ' + esc(fmtDate(m.at)) : '') + '</div><div>' + esc(m.text) + '</div>' + thumbHtml((m.images || []).filter(i => safeId(i.assetId))) + '</div>').join('') + '</div>';
+      if (cReply === c.id) {
+        const k = 'r' + c.id;
+        h += '<textarea id="rp-' + id + '" data-draft="' + k + '" rows="3" placeholder="' + (s === 'review' ? 'What still needs to change? Sending reopens it for Claude.' : 'Add a note for Claude') + '">' + esc(drafts[k] || '') + '</textarea>' + imgPickerHtml(k) +
+          '<div class="row">' + (s === 'review' ? '<button class="on" data-rsend="' + id + '" data-reopen="1">Send &amp; reopen</button><button data-rsend="' + id + '">Add note only</button>' : '<button class="on" data-rsend="' + id + '">Send</button>') + '<button data-rcancel="' + id + '">Cancel</button></div>';
+      }
+      if (cEdit !== c.id) h += '<div class="row"><button data-go="' + id + '">Show</button>' +
+        (s === 'open' ? '<button data-edit="' + id + '">Edit</button><button data-reply="' + id + '">Reply</button><button data-to="closed" data-c="' + id + '">Close</button>'
+          : s === 'review' ? '<button class="on" data-to="closed" data-c="' + id + '">Accept &amp; close</button><button data-reply="' + id + '">Reply</button>' + (c.resolvedIn && c.resolvedIn !== active.n ? '<button data-ver="' + c.resolvedIn + '">View V' + c.resolvedIn + '</button>' : '') + '<button data-to="open" data-c="' + id + '">Reopen</button>'
+          : '<button data-to="open" data-c="' + id + '">Reopen</button>') +
+        asgSelect(c) + '<button data-clink="' + id + '" title="Copy a link that opens this comment">Link</button><button class="danger" data-del="' + id + '">Delete</button></div>';
+      return h + '</div>'; }).join('')
+      : '<p class="mute">' + (comments.length ? 'Nothing in this filter.' : 'No comments yet. Select elements and press Comment (C).') + '</p>') +
+    '<textarea id="cout" rows="6" hidden readonly aria-label="Text for Claude"></textarea>';
+  if (focusId && $(focusId)) { const el = $(focusId); el.focus(); try { if (caret != null) el.setSelectionRange(caret, caret); } catch {} }
+}
+$('p-cmts').addEventListener('input', e => { const k = e.target.dataset.draft; if (k) drafts[k] = e.target.value; });
+$('p-cmts').addEventListener('paste', e => { const k = e.target.dataset?.draft; if (!k) return; const fs = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type)); if (fs.length) { e.preventDefault(); addDraftImgs(k, fs); } });
+$('p-cmts').addEventListener('change', e => {
+  if (e.target.id === 'cfil') { cFilter = e.target.value; store.set('cfilter2', cFilter); renderComments(); }
+  if (e.target.dataset.ipick) addDraftImgs(e.target.dataset.ipick, e.target.files);
+});
+$('p-cmts').addEventListener('click', async e => {
+  const t = e.target.closest('button,[data-big],a') || e.target, c = comments.find(x => x.id === (t.dataset.go || t.dataset.c || t.dataset.del || t.dataset.edit || t.dataset.reply || t.dataset.esave || t.dataset.rsend || t.dataset.ecancel || t.dataset.rcancel));
+  if (t.dataset.big) return lightbox(t.dataset.big);
+  if (t.dataset.irm) { const [k, i] = t.dataset.irm.split(':'); const p = draftImgs[k]?.splice(+i, 1)[0]; if (p?.blob) URL.revokeObjectURL(p.url); return renderComments(); }
+  if (t.dataset.isnap) { const k = t.dataset.isnap, b = await captureCanvas('image/jpeg', 0.92); if (b) addDraftImgs(k, [new File([b], 'view-snapshot.jpg', {type:'image/jpeg'})]); return; }
+  if (t.dataset.edit && c) { cEdit = c.id; cReply = null; return renderComments(); }
+  if (t.dataset.reply && c) { cReply = c.id; cEdit = null; renderComments(); $('rp-' + c.id)?.focus(); return; }
+  if (t.dataset.ecancel) { clearDraft('e' + t.dataset.ecancel); cEdit = null; return renderComments(); }
+  if (t.dataset.rcancel) { clearDraft('r' + t.dataset.rcancel); cReply = null; return renderComments(); }
+  if (t.dataset.esave && c && ensureDb()) {
+    const k = 'e' + c.id, text = (drafts[k] ?? c.text).trim(); t.disabled = true;
+    try {
+      const images = await uploadDraftImgs(k), upd = {text, images, editedAt:nowISO()};
+      if ($('edsel-' + c.id)?.checked) { const cL = cmtModel(c) || active; const ids = [...sel].map(parseKey).filter(x => x.L === cL).map(x => x.id); upd.elements = ids.slice(0, 500).map(id => { const l = lineOf(cL, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(cL, id)}; }); upd.elementCount = ids.length; upd.version = cL.n; }
+      if ($('edmk-' + c.id)?.checked) { upd.markups = markupData(); upd.camera = {pos:camera.position.toArray(), target:controls.target.toArray()}; }
+      const removed = (c.images || []).filter(i => !images.some(x => x.assetId === i.assetId));
+      await db.doc('comments/' + c.id).update(upd);
+      if (assets) for (const i of removed) await assets.delete(i.assetId).catch(() => {});
+      clearDraft(k); cEdit = null; toast('Comment #' + c.n + ' updated'); renderComments();
+    } catch (err) { t.disabled = false; toast('Could not save: ' + err.message); }
+    return;
+  }
+  if (t.dataset.rsend && c && ensureDb()) {
+    const k = 'r' + c.id, text = (drafts[k] || '').trim(); if (!text && !(draftImgs[k] || []).length) return $('rp-' + c.id)?.focus();
+    t.disabled = true;
+    try {
+      const images = await uploadDraftImgs(k), msg = {by:'you', text, at:nowISO(), ...(images.length ? {images} : {})};
+      const upd = {thread:[...(c.thread || []), msg]}; if (t.dataset.reopen) { upd.status = 'open'; upd.reopenedAt = nowISO(); }
+      await db.doc('comments/' + c.id).update(upd);
+      clearDraft(k); cReply = null; toast(t.dataset.reopen ? 'Sent — comment reopened for Claude' : 'Reply added'); renderComments();
+    } catch (err) { t.disabled = false; toast('Could not send: ' + err.message); }
+    return;
+  }
+  if (t.id === 'ccopy') {
+    const open = comments.filter(c => statusOf(c) === 'open');
+    const txt = 'IFC Library review — "' + active.doc.name + '" V' + active.n + ' (project: ' + (active.doc.project || UNSORTED) + ', library id: ' + active.doc.id + ')\nPlease apply these open comments, save the result as a new version of this model, and mark each comment as resolved (pending my review):\n' +
+      open.map(c => { const th = threadOf(c); return '\n#' + c.n + ': ' + c.text + ((c.images || []).length ? '\n   (' + c.images.length + ' image(s) attached in the library)' : '') + (th.length ? '\n   Thread: ' + th.map(m => (m.by === 'claude' ? 'Claude' : 'Me') + ': ' + m.text).join(' | ') : '') + '\n   Elements: ' + (c.elements || []).slice(0, 40).map(x => (x.name || x.cls) + ' [' + x.cls + '] GUID ' + x.guid).join('; ') + ((c.elementCount || 0) > 40 ? ' … (' + c.elementCount + ' total in the library)' : ''); }).join('\n');
+    try { await navigator.clipboard.writeText(txt); toast('Copied — paste it into any chat'); } catch { const o = $('cout'); o.hidden = false; o.value = txt; o.select(); toast('Select and copy the text below'); }
+  } else if (t.dataset.go && c) showComment(c);
+  else if (t.dataset.ver) { const vL = (c && cmtModel(c)) || active; if (vL) switchVersion(vL, +t.dataset.ver); }
+  else if (t.dataset.to && c && ensureDb()) { try { await db.doc('comments/' + c.id).update(t.dataset.to === 'closed' ? {status:'closed', closedAt:nowISO()} : {status:'open', reopenedAt:nowISO()}); } catch (err) { toast(err.message); } }
+  else if (t.dataset.del && c && ensureDb()) { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Click again'; return; } try { await db.doc('comments/' + c.id).delete(); if (assets) for (const i of [...(c.images || []), ...(c.thread || []).flatMap(m => m.images || [])]) await assets.delete(i.assetId).catch(() => {}); } catch (err) { toast(err.message); } }
+});
+function lightbox(src) { $('lbimg').src = src; $('lb').showModal(); }
+$('lbx').onclick = () => $('lb').close();
+$('lb').addEventListener('click', e => { if (e.target === $('lb')) $('lb').close(); });
+const cmtModel = c => views.find(v => v.role === 'view' && v.doc.id === c.modelId) || null;
+const cmtMulti = () => new Set(views.filter(v => v.role === 'view' && v.doc.id).map(v => v.doc.id)).size > 1;
+function keysForComment(c) {
+  const L = cmtModel(c); if (!L) return []; const G = guidMap(L);
+  return (c.elements || []).map(x => G.get(x.guid)?.key).filter(Boolean);
+}
+function showComment(c) {
+  if (c.markups?.length) { setMarkups(c.markups); toast('Showing the measurements saved with comment #' + c.n); }
+  setSel(keysForComment(c));
+  if (c.camera?.pos && c.camera.ortho != null) { if (projMode === 'auto') setOrtho(c.camera.ortho); else setProj(c.camera.ortho ? 'ortho' : 'persp', true); }
+  if (c.camera?.pos) flyTo(new THREE.Vector3(...c.camera.pos), new THREE.Vector3(...c.camera.target)); else fitSel();
+  tab('cmts'); $('cm-' + c.id)?.scrollIntoView({block:'nearest'});
+}
+function computeAnchors() {
+  anchors = [];
+  for (const c of comments) {
+    const s = statusOf(c); if (s === 'closed') continue;
+    const b = new THREE.Box3(); for (const k of keysForComment(c)) { const m = meshByKey.get(k); if (m?.visible) b.union(m.userData.wb); }
+    if (!b.isEmpty()) anchors.push({c, s, p:new THREE.Vector3((b.min.x+b.max.x)/2, b.max.y, (b.min.z+b.max.z)/2)});
+  }
+  $('pins').innerHTML = anchors.map((a,i) => '<button class="pin' + (a.s === 'review' ? ' rv' : '') + '" data-i="' + i + '" title="' + esc((a.s === 'review' ? '[To review] ' : '') + (a.c.text || '').slice(0,120)) + '">' + (a.c.n||'?') + '</button>').join('');
+}
+$('pins').addEventListener('click', e => { const a = anchors[+e.target.dataset.i]; if (a) showComment(a.c); });
+const pv = new THREE.Vector3();
+function drawPins() {
+  if (!anchors.length) return; const w = cv.clientWidth, h = cv.clientHeight, els = $('pins').children;
+  anchors.forEach((a,i) => { const el = els[i]; if (!el) return; pv.copy(a.p).project(camera); const off = pv.z > 1 || clipped(a.p); el.style.display = off ? 'none' : ''; if (!off) { el.style.left = ((pv.x+1)/2*w).toFixed(1) + 'px'; el.style.top = ((1-pv.y)/2*h).toFixed(1) + 'px'; } });
+}
+

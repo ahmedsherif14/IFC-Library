@@ -1,0 +1,20 @@
+/* VOICE: calm technical workbench for a BIM coordinator
+   IDEA: Revit's project browser and properties palette beside a Navisworks review table
+   PICTURE: the live 3D model, with a view cube and numbered review pins
+   COLOUR and TYPE: ice ground, deep ink, hot pink for selection and pins; Space Grotesk + Inter
+   LAYOUT: one left palette (browser over properties), viewport right; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f4f9);--panel:light-dark(#f4fbfd,#0b2d3b);--line:light-dark(#b9d9e4,#1d4a5c);--mute:light-dark(#4a6b78,#8fb3c1);--acc:#ff2e7e;--vp:light-dark(#eaf6fa,#041a23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;min-height:36px}
+button:hover:not(:disabled){border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:16px;width:100%}
+.mute{color:var(--mute);font-size:13px}
+.danger{color:var(--acc);border-color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
