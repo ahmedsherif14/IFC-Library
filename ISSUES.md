@@ -48,7 +48,7 @@ Open:
 ## Colours
 Files: `js/colours/*`
 Open:
-- `t45` Navisworks / Revizto style appearance profiler (fail): the user wants a discussion of the approach before any code.
+- `t45` Navisworks / Revizto style appearance profiler: built as one rule-row profiler (conditions with AND/OR or a saved set per row), live 1797339865-4e11, waiting for retest.
 
 ## Display & grids
 Files: `js/display/*`
