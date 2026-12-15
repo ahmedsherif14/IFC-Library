@@ -67,19 +67,24 @@ function renderSheets_0() {
         '<button data-sa="align" title="Line the sheet up with the model">' + (s.align ? 'Re-align' : 'Align') + '</button><button class="ic" data-sa="edit" title="Name, revisions, delete">⋯</button></div>';
       if (sheetOpen === s.id && s.align) {
         const k = Math.hypot(...s.align.c);
+        /* tabs: Display (look), Layers, Position (where it sits in 3D), Measure; Go to / 2D / Close stay in the footer */
         h += '<div class="shctl" data-sh="' + esc(s.id) + '">' +
-          '<div class="shsec"><b>Display</b><label>Opacity <input type="range" min="5" max="100" value="' + Math.round(sh.opacity*100) + '" data-sa="op"></label>' +
+          '<div class="shsec" data-sht="disp"><b>Display</b><label>Opacity <input type="range" min="5" max="100" value="' + Math.round(sh.opacity*100) + '" data-sa="op"></label>' +
           '<div class="row"><select data-sa="mode2" aria-label="Line colours" style="flex:1 1 130px"><option value="red"' + (sh.mode === 'red' ? ' selected' : '') + '>One colour</option><option value="lines"' + (sh.mode === 'lines' ? ' selected' : '') + '>Original colours</option><option value="paper"' + (sh.mode === 'paper' ? ' selected' : '') + '>Paper</option></select>' +
-          (sh.mode === 'red' ? '<input type="color" data-sa="col" value="' + esc(sh.color || '#e11d48') + '" title="Line colour" aria-label="Line colour">' : '') + '<label class="chk"><input type="checkbox" data-sa="top"' + (sh.top ? ' checked' : '') + '> Draw on top</label></div></div>' +
-          '<div class="shsec"><b>Layers</b>' + layersHtml(s) + '</div>' +
-          '<div class="shsec"><b>Position</b>' + (s.align.kind === 'plan' ? (shLinked(s) ? '<div class="row"><span class="mute" style="flex:1 1 120px">Height follows the section “' + esc(shLinked(s).name) + '”</span><button disabled>−</button><button disabled>＋</button><button disabled>Pick height</button></div>' : '<div class="row"><span class="mute" style="flex:1 1 120px">Sheet height ' + esc(fmtLen(s.align.O[1], true)) + '</span><button data-sa="dn" title="Lower">−</button><button data-sa="up" title="Raise">＋</button><button data-sa="hgt" title="Click the model to set the sheet height">Pick height</button></div>') : '') +
-          '<div class="row"><button data-sa="go">Go to sheet</button><button data-sa="cut" title="Add a section plane at the sheet; the sheet moves with it">Section here</button><button data-sa="tintc" title="Sheet in one colour, model as blue lines">Compare colours</button><button data-sa="crop">Crop…</button></div>' +
-          '<label class="rbl">Moves with section ' + linkSel(s, 'data-sa="lnk"') + '</label></div>' +
-          '<div class="shsec"><b>Scale and measuring</b><p class="mute" style="margin:2px 0">Scale ' + esc(scaleText(k)) + (s.align.err > 0.0005 ? ' · fit error ' + esc(fmtLen(s.align.err)) : '') + (s.align.ref ? ' · aligned on ' + esc(docs.find(d => d.id === s.align.ref)?.name || 'a model') : '') + (s.alignScale ? ' · fixed at ' + esc(s.alignScale) : '') + '</p>' +
-          '<div class="row"><button data-sa="meas">Measure</button><button data-sa="cal">Calibrate</button><button data-sa="twod">Open in 2D</button></div></div>' +
-          '<div class="row"><button data-sa="close">Close</button></div></div>';
-      } else if (sheetOpen === s.id) h += '<div class="shctl" data-sh="' + esc(s.id) + '"><p class="mute">Not aligned yet. Press Align, click two points on the sheet that you can also find in the model (grid intersections work best), then click the same two points in the model.</p>' +
-          '<div class="shsec"><b>Layers</b>' + layersHtml(s) + '</div><div class="row"><button data-sa="meas">Measure</button><button data-sa="cal">Calibrate</button><button data-sa="twod">Open in 2D</button><button data-sa="close">Close</button></div></div>';
+          (sh.mode === 'red' ? '<input type="color" data-sa="col" value="' + esc(sh.color || '#e11d48') + '" title="Line colour" aria-label="Line colour">' : '') + '</div>' +
+          '<div class="row"><label class="chk"><input type="checkbox" data-sa="top"' + (sh.top ? ' checked' : '') + '> Draw on top</label><button data-sa="tintc" title="Sheet in one colour, model as blue lines">Compare colours</button><button data-sa="crop" title="Show only part of the sheet">Crop…</button></div></div>' +
+          '<div class="shsec" data-sht="lay"><b>Layers</b>' + layersHtml(s) + '</div>' +
+          '<div class="shsec" data-sht="pos"><b>Position</b>' + (s.align.kind === 'plan' ? (shLinked(s) ? '<div class="row"><span class="mute" style="flex:1 1 120px">Height follows the section “' + esc(shLinked(s).name) + '”</span><button disabled>−</button><button disabled>＋</button><button disabled>Pick height</button></div>' : '<div class="row"><span class="mute" style="flex:1 1 120px">Sheet height ' + esc(fmtLen(s.align.O[1], true)) + '</span><button data-sa="dn" title="Lower">−</button><button data-sa="up" title="Raise">＋</button><button data-sa="hgt" title="Click the model to set the sheet height">Pick height</button></div>') : '') +
+          '<label class="rbl">Moves with section ' + linkSel(s, 'data-sa="lnk"') + '</label>' +
+          '<div class="row"><button data-sa="cut" title="Add a section plane at the sheet; the sheet moves with it">Section here</button></div>' +
+          '<p class="mute" style="margin:2px 0">Scale ' + esc(scaleText(k)) + (s.align.err > 0.0005 ? ' · fit error ' + esc(fmtLen(s.align.err)) : '') + (s.align.ref ? ' · aligned on ' + esc(docs.find(d => d.id === s.align.ref)?.name || 'a model') : '') + (s.alignScale ? ' · fixed at ' + esc(s.alignScale) : '') + '</p></div>' +
+          '<div class="shsec" data-sht="meas"><b>Measure</b><p class="mute" style="margin:2px 0">Measure on the sheet, or calibrate it if the scale is off (now ' + esc(scaleText(k)) + ').</p>' +
+          '<div class="row"><button data-sa="meas">Measure</button><button data-sa="cal">Calibrate</button></div></div>' +
+          '<div class="row shfoot"><button data-sa="go" title="Turn the camera to face the sheet">Go to sheet</button><button data-sa="twod" title="Open the sheet beside the 3D view">Open in 2D</button><button data-sa="close" class="shclose">Close</button></div></div>';
+      } else if (sheetOpen === s.id) h += '<div class="shctl" data-sh="' + esc(s.id) + '"><p class="mute shhint">Not aligned yet. Press the align button on the row, click two points on the sheet that you can also find in the model (grid intersections work best), then click the same two points in the model.</p>' +
+          '<div class="shsec" data-sht="lay"><b>Layers</b>' + layersHtml(s) + '</div>' +
+          '<div class="shsec" data-sht="meas"><b>Measure</b><div class="row"><button data-sa="meas">Measure</button><button data-sa="cal">Calibrate</button></div></div>' +
+          '<div class="row shfoot"><button data-sa="twod" title="Open the sheet beside the 3D view">Open in 2D</button><button data-sa="close" class="shclose">Close</button></div></div>';
       if (sheetEdit === s.id) {
         h += '<div class="edit" data-she="' + esc(s.id) + '"><label for="shn">Name</label><input id="shn" value="' + esc(s.name || '') + '"><label for="shno">Sheet number (new PDFs with this number become revisions)</label><input id="shno" value="' + esc(s.number || '') + '">' +
           '<label for="shp">Project</label><select id="shp">' + projs.map(n => '<option' + (n === (s.project || UNSORTED) ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
@@ -108,10 +113,10 @@ function wire_sheets_panel() {
 function renderSheets_1() {
   const p = $('p-sheets'); if (!p || p.hidden) return;
   if (document.activeElement?.closest?.('#p-sheets .shctl input[type=text], #p-sheets .edit')) return;
-  const cp = curProj(), all = sheetDocs, mine = cp ? all.filter(inProj(cp)) : all, filt = cp && !shAll && mine.length < all.length;
-  if (filt) sheetDocs = mine;
+  /* sheets belong to a project: show only the open project's sheets (no "Show all projects") */
+  const cp = curProj(), all = sheetDocs;
+  if (cp) sheetDocs = all.filter(inProj(cp));
   try { _renderSheets0(); } finally { sheetDocs = all; }
-  if (cp && mine.length < all.length) p.insertAdjacentHTML('afterbegin', '<div class="scopebar">' + (shAll ? 'Sheets from all projects' : 'Sheets in <b>' + esc(cp) + '</b>') + '<button class="ic" data-scope="sh">' + (shAll ? 'Only this project' : 'Show all projects') + '</button></div>');
 }
 
 function wire_sheets_panel_2() {
@@ -226,8 +231,12 @@ function renderSheets_4(...a) { const f = renderSheets_3;
     /* sort and group: icon buttons */
     for (const [id, ic, nm] of [['shsort', 'sort', 'Sort'], ['shgroup', 'group', 'Group']]) {
       const s = $(id), lab = s?.closest('label'); if (!lab || lab.closest('.shdd')) continue;
-      const d = document.createElement('details'); d.className = 'shdd'; d.innerHTML = '<summary class="ic" title="' + nm + ': ' + esc(s.selectedOptions[0]?.textContent || '') + '" aria-label="' + nm + '">' + SVG(SHI[ic]) + '</summary><div class="shddm"><b>' + nm + '</b></div>';
-      lab.replaceWith(d); d.querySelector('.shddm').append(s); s.size = s.options.length; s.addEventListener('change', () => { d.open = false; });
+      /* a small menu of choices (tick on the current one); picking sets the hidden select so the existing change handler runs */
+      const cur = s.value, act = id === 'shsort' ? cur !== 'number' : cur !== 'project';
+      const d = document.createElement('details'); d.className = 'shdd' + (act ? ' act' : ''); d.innerHTML = '<summary title="' + nm + ': ' + esc(s.selectedOptions[0]?.textContent || '') + '" aria-label="' + nm + '">' + SVG(SHI[ic]) + '</summary><div class="shddm" role="menu"><b>' + nm + ' by</b>' +
+        [...s.options].map(o => '<button type="button" role="menuitemradio" aria-checked="' + (o.value === cur) + '" data-shdd="' + esc(o.value) + '"' + (o.value === cur ? ' class="on"' : '') + '><i>' + (o.value === cur ? SVG('<path d="M5 12l5 5L20 7"/>') : '') + '</i>' + esc(o.textContent) + '</button>').join('') + '</div>';
+      lab.replaceWith(d); s.hidden = true; d.append(s);
+      d.querySelector('.shddm').addEventListener('click', e => { const b = e.target.closest('[data-shdd]'); if (!b) return; e.stopPropagation(); d.open = false; if (s.value !== b.dataset.shdd) { s.value = b.dataset.shdd; s.dispatchEvent(new Event('change', {bubbles:true})); } });
     }
     /* adding a PDF: one slim row */
     const drop = $('shdrop');
@@ -249,10 +258,9 @@ function renderSheets_4(...a) { const f = renderSheets_3;
     /* an open sheet's options as tabs */
     for (const c of p.querySelectorAll('.shctl')) {
       if (c.querySelector('.shtabs')) continue; const secs = [...c.querySelectorAll(':scope > .shsec')]; if (secs.length < 2) continue;
-      const K = ['disp', 'lay', 'pos', 'meas'], L = ['Display', 'Layers', 'Position', 'Measure'];
-      secs.forEach((s, i) => { s.dataset.sht = K[i] || 'x' + i; s.querySelector(':scope > b')?.classList.add('shsech'); });
-      const t = document.createElement('div'); t.className = 'seg2 shtabs'; t.innerHTML = secs.map((s, i) => '<button data-sht="' + (K[i] || 'x' + i) + '">' + esc(L[i] || s.querySelector(':scope > b')?.textContent || 'More') + '</button>').join('');
-      c.prepend(t); c.dataset.sht = secs.some(s => s.dataset.sht === shTab) ? shTab : 'disp';
+      secs.forEach((s, i) => { if (!s.dataset.sht) s.dataset.sht = 'x' + i; s.querySelector(':scope > b')?.classList.add('shsech'); });
+      const t = document.createElement('div'); t.className = 'seg2 shtabs'; t.innerHTML = secs.map(s => '<button data-sht="' + esc(s.dataset.sht) + '">' + esc(s.querySelector(':scope > b')?.textContent || 'More') + '</button>').join('');
+      c.prepend(t); c.dataset.sht = secs.some(s => s.dataset.sht === shTab) ? shTab : secs[0].dataset.sht;
       t.querySelectorAll('[data-sht]').forEach(b => b.classList.toggle('on', b.dataset.sht === c.dataset.sht));
     }
   } catch (err) { console.error('sheets layout', err); }
@@ -282,7 +290,7 @@ function discOf(s) { const f = discOf_0; const k = s?.disc; return k ? k + ' · 
 const shOpenProj = () => { try { return projOf() || active?.doc?.project || ''; } catch { return ''; } };
 
 function renderSheets_5(...a) { const f = renderSheets_4;
-  if (sheetOpen) sheetEdit = sheetOpen; /* Info is part of the open sheet */
+  sheetEdit = sheetOpen || null; /* Info is part of the open sheet: closing the sheet closes Info too */
   const r = f(...a); const p = $('p-sheets'); if (!p || p.hidden) return r;
   try { shInfoLayout(p); } catch (e) { console.error('sheets info', e); }
   return r;

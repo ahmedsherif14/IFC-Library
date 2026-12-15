@@ -670,7 +670,11 @@ body .setdsp .dsppop.dspin .mute{font-size:12px!important}
 .shdd>summary::-webkit-details-marker{display:none}.shdd[open]>summary{border-color:var(--acc);color:var(--acc)}
 .shdd .shddm{position:absolute;right:0;top:34px;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px;min-width:190px}
 .shdd .shddm b{display:block;font-size:12px;color:var(--mute);margin:0 4px 4px}
-.shdd .shddm select{width:100%;border:0;background:none;font-size:12.5px;overflow:auto}
+.shdd .shddm button{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;border-radius:6px;min-height:28px;padding:3px 8px 3px 4px;font-size:12.5px;text-align:left;color:var(--ink);cursor:pointer}
+.shdd .shddm button:hover{background:var(--bg)}.shdd .shddm button.on{font-weight:600;color:var(--acc)}
+.shdd .shddm button i{width:16px;height:16px;flex:none;display:grid;place-items:center}.shdd .shddm button i svg{width:14px;height:14px}
+.shdd>summary,#p-sheets .shaddic{background:var(--panel);color:var(--ink);transition:border-color .12s,color .12s}.shdd>summary:hover,#p-sheets .shaddic:hover{border-color:var(--acc);color:var(--acc)}
+.shdd.act>summary{color:var(--acc)}
 #shdrop[data-slim]{display:flex;align-items:center;gap:6px;padding:4px 6px;min-height:0;font-size:12.5px;border-style:dashed}
 #shdrop[data-slim] label.f{font-weight:600;cursor:pointer;color:var(--acc)}
 #shdrop[data-slim] #shmsg:empty{display:none}
@@ -743,3 +747,9 @@ button.uiclose:hover svg.uix{opacity:1}
 #frpanel .axbody :is(button,select){min-height:28px;font-size:12.5px;padding:2px 10px}
 #frpanel .axbody select{padding:2px 6px}
 #frpanel .lprow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+/* sheets: groups stack full width (.shgrp was also a flex row in viewer.css), options fit the panel */
+.shlib>.shgrp{display:block;min-width:0}.shlib .shrow,.shlib .shctl{min-width:0;max-width:100%;box-sizing:border-box}
+.shctl .shtabs{display:flex}.shctl .shtabs button{flex:1 1 0;min-width:0;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shctl .shsec input[type=color]{flex:none;width:40px;padding:2px}.shctl .shsec label.rbl{flex-wrap:wrap}
+#p-sheets #shfold{white-space:nowrap;flex:none}
+.shctl .shfoot{border-top:1px solid var(--line);padding-top:6px}.shctl .shfoot .shclose{margin-left:auto}
