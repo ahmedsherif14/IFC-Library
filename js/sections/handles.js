@@ -116,7 +116,18 @@ function wire_sections_handles_4() {
 
 function toScreen(p) { const r = cv.getBoundingClientRect(), v = p.clone().project(camera); return v.z > 1 ? null : [(v.x+1)/2*r.width + r.left, (1-v.y)/2*r.height + r.top]; }
 
-function handleAt(x, y) { let best = null; for (const h of secHandles) { const q = toScreen(h.p); if (!q) continue; const d = Math.hypot(q[0]-x, q[1]-y); if (d < 14 && (!best || d < best.d)) best = {...h, d}; } return best; }
+function handleAt(x, y) {
+  let best = null;
+  for (const h of secHandles) {
+    let d;
+    if (h.ring) { d = Infinity; let q0 = null; for (const p of h.ring) { const q = toScreen(p); if (q && q0) d = Math.min(d, secSegD(x, y, q0, q)); q0 = q; } if (d > 8) continue; d += 6; }   // arrows win over rings when both are near
+    else { const q = toScreen(h.p); if (!q) continue; d = Math.hypot(q[0]-x, q[1]-y); if (d >= 14) continue; }
+    if (!best || d < best.d) best = {...h, d};
+  }
+  return best;
+}
+
+function secSegD(x, y, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx*dx + dy*dy, t = L2 ? Math.max(0, Math.min(1, ((x - a[0])*dx + (y - a[1])*dy) / L2)) : 0; return Math.hypot(a[0] + t*dx - x, a[1] + t*dy - y); }
 
 function rayAt(x, y) { const r = cv.getBoundingClientRect(); castRay(new THREE.Vector2((x-r.left)/r.width*2-1, -(y-r.top)/r.height*2+1)); return ray.ray; }
 
@@ -286,11 +297,12 @@ function drawSecHandles_1() {
         }
         continue;
       }
-      const c = secHandleC(s); L = secPx(c, L0); const tip = c.clone().addScaledVector(s.n, L), back = c.clone().addScaledVector(s.n, -L), al = L*0.42;
+      const c = secHandleC(s); L = secPx(c, L0);
+      if (secRotOn) { if (s === sxCur()) secRings(s, c, L * 1.6); secHG.add(dot(c, dotTex, 7)); continue; }   // rings on the selected plane only: that is the one they turn
+      const tip = c.clone().addScaledVector(s.n, L), back = c.clone().addScaledVector(s.n, -L), al = L*0.42;
       const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([back, tip]), hl); ln.renderOrder = 1001; secHG.add(ln);
       secHG.add(secArrow(tip, s.n, al, col), secArrow(back, s.n.clone().negate(), al, col), dot(c, dotTex, 7));
       secHandles.push({s, kind:'move', p:tip.clone().addScaledVector(s.n, al/2)}, {s, kind:'move', p:back.clone().addScaledVector(s.n, -al/2)}, {s, kind:'move', p:c});
-      if (secRotOn && Math.abs(s.n.y) < 0.9) { const u = UP.clone().cross(s.n).normalize(), r = c.clone().addScaledVector(u, L * 2); const l2 = new THREE.Line(new THREE.BufferGeometry().setFromPoints([c, r]), hl); l2.renderOrder = 1001; secHG.add(l2, dot(r, ringTex, 13)); secHandles.push({s, kind:'rot', p:r, c}); }
     }
   }
   secLinkMoved();
@@ -384,6 +396,7 @@ function shLinked(s) { try { const L = shLink.get(s.id); return L && sections.in
 
 /* ---------- section handles: placed where the view is looking, kept there as you move around ---------- */
 function secHandleC(s) {
+  if (typeof sxRotDrag !== 'undefined' && sxRotDrag?.s === s) return sxRotDrag.c.clone();
   const t = controls.target.clone();
   if (sceneBox && !sceneBox.isEmpty()) sceneBox.clampPoint(t, t);
   return t.addScaledVector(s.n, s.d - s.n.dot(t));
@@ -403,22 +416,21 @@ function wire_sections_handles_20() {
 
 function addSectionBox(...a) { const f = addSectionBox_0; const r = f(...a); const b = sections.find(s => s.box)?.box; if (b) { sxBox = b; try { sxApply(); } catch {} } return r; }
 
-/* ================= rotation handle on every plane ================= */
-function drawSecHandles_3(...a) { const f = drawSecHandles_2;
-  const r = f(...a);
-  if (!secRotOn || !showPlanes || !sceneBox || sceneBox.isEmpty()) return r;
-  const L = secSize() * 0.12;
-  for (const s of sections) {
-    if (!s.on || s.box || secHandles.some(h => h.kind === 'rot' && h.s === s)) continue;
-    if (typeof sxHSel !== 'undefined' && sxHSel && sxCur?.() !== s) continue;
-    const A = sxTurnAxis(s), w = A.clone().cross(s.n); if (w.lengthSq() < 1e-6) continue; w.normalize();
-    const c = secCenter(s), p = c.clone().addScaledVector(w, L);
-    const l2 = new THREE.Line(new THREE.BufferGeometry().setFromPoints([c, p]), hLine); l2.renderOrder = 1001; secHG.add(l2, dot(p, ringTex, 13));
-    secHandles.push({s, kind:'rot', p, c, A});
+/* ================= Rotate mode: three rings per plane, like the Move tool (T or Transform › Rotate switches) ================= */
+const SEC_AXC = {x:'#e5484d', y:'#2f9e44', z:'#2563eb'};
+
+/* one ring per project axis (X, Y, Z) round the handle point; the axis square to the plane is left out because turning about it changes nothing */
+function secRings(s, c, R) {
+  for (const k of ['x', 'y', 'z']) {
+    const A = fAxis(k).normalize(); if (Math.abs(A.dot(s.n)) > 0.999) continue;
+    const u = (Math.abs(A.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).cross(A).normalize(), v = A.clone().cross(u), ring = [];
+    for (let i = 0; i <= 72; i++) { const t = i / 72 * Math.PI * 2; ring.push(c.clone().addScaledVector(u, Math.cos(t) * R).addScaledVector(v, Math.sin(t) * R)); }
+    const hot = sxRotDrag?.s === s && sxRotDrag.k === k, col = hot ? '#f59e0b' : SEC_AXC[k];
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring), secMat(col, 'h')); ln.renderOrder = 1003; secHG.add(ln);
+    secHandles.push({s, kind:'rot', p:c, c, A, k, ring});
   }
-  redraw(); return r;
 }
 
 function wire_sections_handles_21() {
-  drawSecHandles = drawSecHandles_3;
+  drawSecHandles = drawSecHandles_2;
 }

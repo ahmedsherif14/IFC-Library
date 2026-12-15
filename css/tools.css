@@ -663,6 +663,33 @@ body .setdsp .dsppop.dspin .mute{font-size:12px!important}
 .sxpop{width:250px;padding:8px 10px;display:grid;gap:4px}.sxpop h4{margin:4px 0 2px;font-size:12px;color:var(--mute)}
 .sxpop .sxtb{font-size:12.5px;justify-content:space-between}
 .sxpop label.sxtb:has(input[type=checkbox]){justify-content:flex-start}
+/* sections, round 33: general vs selected, one icon set per row, Transform group, add menu as a cube */
+#secpanel .sxh{display:flex;align-items:baseline;gap:6px;margin:8px 0 2px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+#secpanel .sxsel b{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#secpanel .sxw-tr summary{cursor:pointer;font-size:12.5px;padding:4px 0}
+#secpanel .sxw-tr>.sxw-r{margin:3px 0}
+#secpanel .sxw-tr.sxdim summary{opacity:.55}
+#secpanel .sxmode{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#secpanel .sxmode button{border:0;border-radius:0;background:none;min-height:26px;padding:0 12px;font-size:12px}
+#secpanel .sxmode button.on{background:var(--ink);color:var(--panel)}
+#secpanel .sxw-o input[type=checkbox]{accent-color:var(--mute)}
+#seclist .secrow{grid-template-columns:auto minmax(0,1fr) minmax(0,auto) auto}
+#seclist .secrow input[type=color]{width:14px;min-width:14px;height:14px;padding:0;border:1px solid var(--line);border-radius:50%;overflow:hidden;cursor:pointer}
+#seclist .secrow input[type=color]::-webkit-color-swatch-wrapper{padding:0}#seclist .secrow input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}#seclist .secrow input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+#seclist .sxri{display:inline-flex;align-items:center;gap:1px}
+#seclist .sxri .ic,#seclist .sxeye{display:inline-flex;align-items:center;justify-content:center;width:26px;min-width:26px;min-height:26px!important;height:26px;padding:0!important;border:0;background:none;border-radius:6px;color:var(--mute);cursor:pointer}
+#seclist .sxri .ic:hover,#seclist .sxeye:hover{background:var(--line);color:var(--ink)}
+#seclist .sxri .ic.danger:hover{color:#dc2626}
+#seclist .sxri svg{width:16px;height:16px;pointer-events:none}
+#seclist .sxeye input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+#seclist .sxeye .sxeye-off{display:none}#seclist .sxeye:has(input:not(:checked)) .sxeye-on{display:none}#seclist .sxeye:has(input:not(:checked)) .sxeye-off{display:inline}
+#seclist .secrow:has(.sxeye input:not(:checked)) .sn{opacity:.5}
+.sxcube{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,auto);gap:3px;padding:2px}
+.sxcube button{min-height:34px!important;padding:0 4px!important;font-size:12px;text-align:center!important;border:1px solid var(--line);border-radius:4px;background:color-mix(in srgb,var(--panel) 85%,var(--ink))}
+.sxcube button:hover{border-color:var(--acc)}
+.sxcube .sxc-top{grid-column:2;grid-row:1}.sxcube .sxc-left{grid-column:1;grid-row:2}.sxcube .sxc-front{grid-column:2;grid-row:2;font-weight:600}.sxcube .sxc-side{grid-column:3;grid-row:2}.sxcube .sxc-back{grid-column:4;grid-row:2}.sxcube .sxc-bottom{grid-column:2;grid-row:3}
+#secpanel .sxaddm{min-width:250px}
+.sxctx{min-width:250px}.sxctx .sxcube{margin:2px 4px}
 /* ---- 39-sheets ---- */
 #p-sheets .shbar{display:flex;align-items:center;gap:6px}
 #p-sheets .shbar #shq{flex:1 1 auto;min-width:0}
