@@ -53,8 +53,8 @@ Open:
 ## Display & grids
 Files: `js/display/*`
 Open:
-- `ti-mxnnez8dq0kv` Display settings still show Grids and Keys sections; the Display block feels isolated and odd when collapsed (fail).
-- `ti-mxnni30f2pa9-display` Display section inside Settings has a different background, no liquid glass (partly; copy).
+- `ti-mxnnez8dq0kv` Display settings still show Grids and Keys sections; the Display block feels isolated and odd when collapsed (fail). **Fixed 15 Dec, live 1797339238-112e, to retest.**
+- `ti-mxnni30f2pa9-display` Display section inside Settings has a different background, no liquid glass (partly; copy). **Fixed 15 Dec, live 1797339238-112e, to retest.**
 
 ## General (tabs, docking, windows, settings, toolbar, formatting)
 Files: `js/ui/*` (except `loading.js`, `menus.js`), `js/core/hooks.js`, `js/core/util.js`, `js/core/keys.js`, `css/base.css`, `css/side.css`, `css/panels.css`, `index.html`
