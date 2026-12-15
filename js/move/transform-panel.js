@@ -23,13 +23,14 @@ function wire_move_transform_panel() {
     if (nudge) { nudge.querySelectorAll('.mute').forEach((s, i) => { if (i) { s.title = s.textContent; s.textContent = '⇧×10 · PgUp/PgDn Z'; } else s.textContent = 'Arrow keys nudge'; }); sMove.append(nudge); }
     if (go) { const rw = document.createElement('div'); rw.className = 'row'; rw.append(go); sMove.append(rw); }
     const sRot = document.createElement('div'); sRot.className = 'trsec'; sRot.dataset.trs = 'rot';
-    sRot.innerHTML = ['x', 'y', 'z'].map(k => '<div class="trrow"><b style="color:' + AXC2[k] + '">About ' + k.toUpperCase() + '</b><span class="frin"><input data-rot="' + k + '" placeholder="0" inputmode="decimal" title="Degrees, counterclockwise looking down the axis"><i>°</i></span><button data-rotq="' + k + '" data-d="-90" title="Turn −90°">−90</button><button data-rotq="' + k + '" data-d="90" title="Turn +90°">+90</button><button data-rotgo="' + k + '" class="on"' + (n ? '' : ' disabled') + '>Turn</button></div>').join('');
+    sRot.innerHTML = ['x', 'y', 'z'].map(k => '<div class="trrow"><b style="color:' + AXC2[k] + '">About ' + k.toUpperCase() + '</b><span class="frin"><input data-rot="' + k + '" placeholder="0" inputmode="decimal" title="Total turn about ' + k.toUpperCase() + ' in degrees (counterclockwise looking down the axis). Type a new value and press Enter."><i>°</i></span><button data-rotq="' + k + '" data-d="-90" title="Turn −90° more">−90</button><button data-rotq="' + k + '" data-d="90" title="Turn +90° more">+90</button></div>').join('') +
+      '<div class="row"><button data-trgo="rot" class="on"' + (n ? '' : ' disabled') + '>Apply</button></div>';
     const sSc = document.createElement('div'); sSc.className = 'trsec'; sSc.dataset.trs = 'sc';
     const scU = store.get('scUni', true);
     sSc.innerHTML = '<label class="chk"><input type="checkbox" data-scuni' + (scU ? ' checked' : '') + '> Same factor on all axes</label>' +
       (scU ? '<div class="trrow"><b>Factor</b><span class="frin"><input data-sc="u" placeholder="1" inputmode="decimal" title="1 = no change, 2 = twice the size, 0.5 = half"><i>×</i></span></div>'
            : ['x', 'y', 'z'].map(k => '<div class="trrow"><b style="color:' + AXC2[k] + '">' + k.toUpperCase() + '</b><span class="frin"><input data-sc="' + k + '" placeholder="1" inputmode="decimal"><i>×</i></span></div>').join('')) +
-      '<div class="row"><button data-scgo class="on"' + (n ? '' : ' disabled') + '>Scale ' + n + ' selected</button></div>';
+      '<div class="row"><button data-scgo class="on"' + (n ? '' : ' disabled') + '>Apply</button></div>';
     const piv = document.createElement('div'); piv.className = 'mvopts trpiv'; piv.innerHTML = '<span class="mute">Pivot</span>'; if (pivSeg) piv.append(pivSeg);
     if (pivSeg) { const L = {sel:'Selection centre', each:'Each item’s centre'}; pivSeg.querySelectorAll('[data-mvo="piv"]').forEach(b => b.textContent = L[b.dataset.v] || b.textContent); }
     raxRow?.remove();
@@ -44,14 +45,14 @@ function wire_move_transform_panel() {
     const t = e.target.closest('button,input'); if (!t) return;
     if (t.dataset.trt) { trSetTab(t.dataset.trt); fwFitOf($('mvpanel')); return; }
     if (t.dataset.rotq) return trRotate(t.dataset.rotq, +t.dataset.d);
-    if (t.dataset.rotgo) { const i = $('mvpanel').querySelector('[data-rot="' + t.dataset.rotgo + '"]'), d = trNum(i.value); if (!isFinite(d) || !d) return toast('Type an angle, e.g. 15 or -90'); trRotate(t.dataset.rotgo, d); i.value = ''; return; }
-    if (t.dataset.scgo != null) { const q = s => trNum($('mvpanel').querySelector('[data-sc="' + s + '"]')?.value); const u = store.get('scUni', true); const fv = u ? [q('u'), q('u'), q('u')] : [q('x'), q('y'), q('z')].map(v => isFinite(v) ? v : 1); trScale(fv); return; }
+    if (t.dataset.trgo) return trApply(t.dataset.trgo);
+    if (t.dataset.scgo != null) return trApply('sc');
   });
   $('mvpanel').addEventListener('change', e => { if (e.target.dataset?.scuni != null) { store.set('scUni', e.target.checked); renderMovePanel(); } });
   $('mvpanel').addEventListener('keydown', e => {
     if (e.key !== 'Enter') return; const t = e.target;
-    if (t.dataset?.rot) { e.preventDefault(); e.stopPropagation(); $('mvpanel').querySelector('[data-rotgo="' + t.dataset.rot + '"]')?.click(); }
-    else if (t.dataset?.sc) { e.preventDefault(); e.stopPropagation(); $('mvpanel').querySelector('[data-scgo]')?.click(); }
+    const tab = t.dataset?.rot ? 'rot' : t.dataset?.sc ? 'sc' : /^mv[xyz]$/.test(t.id) ? 'move' : ''; if (!tab) return;
+    e.preventDefault(); e.stopPropagation(); trApply(tab);
   }, true);
 }
 
@@ -111,8 +112,11 @@ function trSetTab(k) { const f = trSetTab_0; f(k); gzHov = null; gzBuild(); gzBo
 
 function wire_move_transform_panel_3() {
   { const f = renderMovePanel; renderMovePanel = function (...a) {
+    /* keep a value the user is typing (and the caret) through a redraw; an untouched box shows the live total */
+    const p0 = $('mvpanel'), ae = document.activeElement, keep = p0 && ae && p0.contains(ae) && ae.dataset?.trv && ae.value !== (ae.dataset.cur || '') ? {k:ae.dataset.trv, v:ae.value, s:ae.selectionStart} : null;
     const r = f(...a); const p = $('mvpanel'); if (!p || p.hidden) return r;
     try { trUniLayout(p); } catch (e) { console.warn('transform layout', e); }
+    try { trFill(p, keep, ae && ae.dataset?.trv); } catch (e) { console.warn('transform values', e); }
     return r;
   }; }
   mvp = $('mvpanel');
@@ -159,4 +163,87 @@ function wire_move_transform_panel_4() {
     const sSc = t.closest('[data-trs="sc"]'); if (!sSc) return;
     if (store.get('scUni', true)) sSc.querySelectorAll('input[data-sc]').forEach(i => { if (i !== t) i.value = t.value; });
   });
+}
+
+/* ================= the tabs show the current totals per axis (moved / turned / scaled since the file), in the axes chosen above.
+   They follow the 3D handles live, and are worked out again when the axes change. Typing a new value and pressing Enter (or Apply)
+   sets that total; −/+ and −90/+90 still add a step. ================= */
+const TR_MAX = 300;   // items read for the shown totals (all selected items are still transformed)
+
+function trBasis(k) { const A = itemAxes(k); return new THREE.Matrix4().makeBasis(A.x.clone().normalize(), A.y.clone().normalize(), A.z.clone().normalize()); }
+
+/* one item's total change, seen in its reference axes: t = centre shift, r = turns (XYZ order, degrees), s = factors */
+function trState(k) {
+  const m = meshByKey.get(k), mv = moves.get(k), B = trBasis(k), Bi = B.clone().invert(), W = mv ? mv.W : new THREE.Matrix4();
+  const c0 = mv?.c0 ? mv.c0.clone() : (m?.userData.wb ? m.userData.wb.getCenter(new THREE.Vector3()) : new THREE.Vector3());
+  const d = c0.clone().applyMatrix4(W).sub(c0).applyMatrix3(new THREE.Matrix3().setFromMatrix4(Bi));
+  const e = new THREE.Matrix3().setFromMatrix4(Bi.clone().multiply(W).multiply(B)).elements;   // column-major
+  const s = [0, 1, 2].map(i => Math.hypot(e[i], e[i + 3], e[i + 6]) || 1);
+  const R = new THREE.Matrix4().set(e[0] / s[0], e[3] / s[0], e[6] / s[0], 0, e[1] / s[1], e[4] / s[1], e[7] / s[1], 0, e[2] / s[2], e[5] / s[2], e[8] / s[2], 0, 0, 0, 0, 1);
+  const eu = new THREE.Euler().setFromRotationMatrix(R, 'XYZ'), deg = v => { v = normDeg(v * 180 / Math.PI); return Math.abs(v) < 1e-7 ? 0 : v; };
+  return {B, R, t:[d.x, d.y, d.z], r:[deg(eu.x), deg(eu.y), deg(eu.z)], s};
+}
+
+const trFmt = {move:v => Math.abs(v) < 1e-7 ? fmtLen(0) : fmtLen(v, true), rot:v => String(+v.toFixed(3)), sc:v => String(+v.toFixed(4))};
+
+function trFill(p, keep, focusK) {
+  const keys = gzKeys().slice(0, TR_MAX), S = keys.map(trState);
+  const same = (pick, tol) => { if (!S.length) return null; const v0 = pick(S[0]); return S.every(x => Math.abs(pick(x) - v0) <= tol) ? v0 : NaN; };
+  const box = {move:a => $('mv' + a), rot:a => p.querySelector('[data-trs="rot"] input[data-rot="' + a + '"]'), sc:a => p.querySelector('[data-trs="sc"] input[data-sc="' + a + '"]')};
+  const tol = {move:1e-6, rot:1e-4, sc:1e-6}, field = {move:'t', rot:'r', sc:'s'}, none = {move:'0', rot:'0', sc:'1'};
+  for (const tab of ['move', 'rot', 'sc']) ['x', 'y', 'z'].forEach((a, i) => {
+    const inp = box[tab](a); if (!inp) return;
+    const v = same(x => x[field[tab]][i], tol[tab]), txt = v == null || isNaN(v) ? '' : trFmt[tab](v);
+    inp.dataset.trv = tab + a; inp.dataset.cur = txt; inp.value = txt; inp.placeholder = v != null && isNaN(v) ? 'varies' : none[tab];
+    if (tab === 'move') inp.title = 'Total move along ' + a.toUpperCase() + ' since the file. Type a new value (' + unitHint() + ', or 450 mm, 2\'-3") and press Enter.';
+    if (tab === 'sc') inp.title = 'Total scale along ' + a.toUpperCase() + ' (1 = as in the file). Type a new factor and press Enter.';
+  });
+  const go = $('mvgo'); if (go) go.textContent = 'Apply';
+  if (keep) { const i = p.querySelector('[data-trv="' + keep.k + '"]'); if (i) { i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch {} } }
+  else if (focusK) p.querySelector('[data-trv="' + focusK + '"]')?.focus();
+}
+
+/* move each item by a world matrix about nothing (D already holds the pivot) */
+function trPre(k, D) {
+  const m = meshByKey.get(k); if (!m) return null;
+  let mv = moves.get(k); if (!mv) { mv = {W:new THREE.Matrix4(), rot:0, c0:m.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(m.parent.matrixWorld)}; moves.set(k, mv); }
+  mv.W.premultiply(D); mv.edges = null; setMeshMatrix(m, mv.W); return mv;
+}
+
+const trAbout = (piv, M) => new THREE.Matrix4().makeTranslation(piv.x, piv.y, piv.z).multiply(M).multiply(new THREE.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
+
+/* set the typed totals of one tab on every selected item */
+function trApply(tab) {
+  const p = $('mvpanel'), keys = trKeys(); if (!keys.length) return;
+  const box = a => tab === 'move' ? $('mv' + a) : p.querySelector('[data-trs="' + tab + '"] input[data-' + (tab === 'rot' ? 'rot' : 'sc') + '="' + a + '"]');
+  const parse = {move:parseLen, rot:trNum, sc:trNum}[tab], want = [null, null, null];
+  for (const [i, a] of ['x', 'y', 'z'].entries()) {
+    const inp = box(a); if (!inp) continue; const v = inp.value.trim(); if (!v || v === (inp.dataset.cur || '')) continue;
+    const n = parse(v); if (!isFinite(n)) return toast('Could not read “' + v + '”' + (tab === 'move' ? '; try 450 mm or 2\'-3"' : ''));
+    if (tab === 'sc' && n <= 0) return toast('Use factors above 0, for example 1.5 or 0.5');
+    want[i] = n;
+  }
+  if (want.every(v => v == null)) return toast('Type a new value first');
+  const P = gzPivots(keys), about = mvOpt.piv === 'each' ? 'its own centre' : 'the centre of the selection', upW = new THREE.Vector3(0, 1, 0);
+  for (const k of keys) {
+    const st = trState(k), B = st.B, Bi = B.clone().invert();
+    if (tab === 'move') {
+      const dl = new THREE.Vector3(...want.map((v, i) => v == null ? 0 : v - st.t[i])); if (dl.lengthSq() < 1e-16) continue;
+      const dw = dl.applyMatrix3(new THREE.Matrix3().setFromMatrix4(B)); trPre(k, new THREE.Matrix4().makeTranslation(dw.x, dw.y, dw.z));
+    } else if (tab === 'rot') {
+      const r = st.r.map((v, i) => (want[i] == null ? v : want[i]) * Math.PI / 180);
+      const Q = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2], 'XYZ')).multiply(st.R.clone().invert());
+      const Dw = B.clone().multiply(Q).multiply(Bi), q = new THREE.Quaternion().setFromRotationMatrix(Dw); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+      const ang = 2 * Math.acos(Math.min(1, q.w)), sn = Math.sin(ang / 2); if (ang < 1e-9 || sn < 1e-12) continue;
+      const axis = new THREE.Vector3(q.x / sn, q.y / sn, q.z / sn).normalize(), deg = ang * 180 / Math.PI;
+      const mv = trPre(k, trAbout(P.get(k), new THREE.Matrix4().makeRotationAxis(axis, ang))); if (!mv) continue;
+      const up = axis.dot(upW); if (Math.abs(up) > 0.9999) mv.rot += deg * Math.sign(up); else (mv.rots ||= []).push({axis:[+axis.x.toFixed(6), +(-axis.z).toFixed(6), +axis.y.toFixed(6)], deg:+deg.toFixed(6), about});
+    } else {
+      const f = want.map((v, i) => v == null ? 1 : v / st.s[i]); if (f.every(v => Math.abs(v - 1) < 1e-9)) continue;
+      const mv = trPre(k, trAbout(P.get(k), B.clone().multiply(new THREE.Matrix4().makeScale(f[0], f[1], f[2])).multiply(Bi))); if (!mv) continue;
+      const ax = [0, 4, 8].map(j => { const e = B.elements; return [+e[j].toFixed(6), +(-e[j + 2]).toFixed(6), +e[j + 1].toFixed(6)]; });
+      (mv.sc ||= []).push({f:f.map(v => +v.toFixed(6)), axes:ax, about});
+    }
+  }
+  afterMoves(); toast({move:'Moved', rot:'Turned', sc:'Scaled'}[tab] + ' ' + plural(keys.length, 'item') + ' to the typed totals');
 }

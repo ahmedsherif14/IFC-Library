@@ -139,10 +139,7 @@ function wire_move_moves_3() {
   $('mvpanel').addEventListener('click', e => {
     const o = e.target.closest('[data-mvo]'); if (o) { mvOpt[o.dataset.mvo] = o.dataset.v; if (o.dataset.mvo === 'sys' && o.dataset.v === 'local' && mvOpt.piv === 'sel') mvOpt.piv = 'each'; store.set('mvOpt', mvOpt); return renderMovePanel(); }
     if (e.target.id !== 'mvgo') return; e.stopImmediatePropagation();
-    const dx = parseLen(moveIn.x), dy = parseLen(moveIn.y), dz = parseLen(moveIn.z), r = +String(moveIn.r || 0).replace('°', '').replace('−', '-');
-    if ([dx, dy, dz, r].some(v => !isFinite(v))) return toast('One of the values could not be read; try 450 mm or 2\'-3"');
-    if (!dx && !dy && !dz && !r) return toast('Type a distance or an angle first');
-    moveSel2(dx, dy, dz, r);
+    trApply('move');   // the Move boxes hold totals since the file (transform-panel.js)
   }, true);
 }
 
