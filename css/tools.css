@@ -127,7 +127,7 @@ body.uh-stb .mk,body.uh-stb .sec,body.uh-stb #r3to{bottom:10px!important}
 .mkopts .axrow{margin:0!important}.mkopts p.mute{margin:0!important;font-size:11px!important}
 #mklist .mkrow{padding:3px 0;font-size:12.5px}
 /* home button by the cube, cube perspective */
-.home{right:96px!important;top:calc(var(--barh) + 10px)!important;width:28px;height:28px;min-height:28px!important;padding:0!important;display:grid;place-items:center;border-radius:8px}.home svg{width:16px;height:16px}
+.cube{right:calc(22px + var(--cubeoff,0px))}.frtag{right:calc(14px + var(--cubeoff,0px))}.home{right:calc(96px + var(--cubeoff,0px))!important;top:calc(var(--barh) + 10px)!important;width:28px;height:28px;min-height:28px!important;padding:0!important;display:grid;place-items:center;border-radius:8px}.home svg{width:16px;height:16px}
 .cube:not(.ortho){perspective:260px}
 .cubemenu .cubegrid{display:grid!important;grid-template-columns:repeat(3,1fr);gap:2px}.cubemenu .cubegrid button{text-align:center!important;font-size:12px}
 body.uh-cube #cube,body.uh-home #home,body.uh-mk #mkbox,body.uh-sec #secbox,body.uh-stb .stb,body.uh-frtag #frtag{display:none!important}
@@ -150,7 +150,7 @@ body.uh-cube #cube,body.uh-home #home,body.uh-mk #mkbox,body.uh-sec #secbox,body
 .cxt{width:100%;border-collapse:collapse;font-size:12px}.cxt td,.cxt th{border-bottom:1px solid var(--line);padding:3px 4px;text-align:left;vertical-align:top;word-break:break-word}.cxt tr.d td{background:color-mix(in srgb,#f59e0b 14%,transparent)}
 .lprow{flex-wrap:wrap;gap:4px;align-items:center}.lprow select{width:auto}
 /* walk */
-.wstat{font-size:12.5px;margin-bottom:4px}.wkeys{font-size:11px;margin-bottom:6px;max-width:260px}
+.walkhud{flex-direction:column;align-items:stretch!important;gap:6px!important;padding:6px 8px!important;font-size:12px;max-width:min(330px,calc(100% - 24px))}.whd{display:flex;align-items:center;gap:4px}.wstat{flex:1;font-size:12.5px;white-space:nowrap}.wib{min-height:24px!important;min-width:24px;padding:0 6px!important;font-size:12px;border-radius:6px;line-height:1}.wib.on{background:var(--acc);border-color:var(--acc);color:#fff}.wopt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.wopt .chk{font-size:12px;gap:4px}.weye{display:inline-flex;align-items:center;gap:4px;font-size:12px}.weye input{width:72px;font-size:12px;padding:2px 6px;min-height:24px}.wguide{display:flex;gap:10px;align-items:flex-start}.wguide[hidden]{display:none}.wpad{display:grid;grid-template-columns:repeat(3,28px)!important;gap:3px!important}.wpad button{min-height:28px!important;padding:0!important;font-size:12px!important;touch-action:none}.wkeys{display:grid;grid-template-columns:auto auto auto auto;gap:2px 6px;font-size:11px;color:var(--mute);align-items:center}.wkeys span{white-space:nowrap}@media (hover:hover) and (pointer:fine){body:not(.phone) .wpad{display:none}}.wkeys kbd{font:600 10.5px Inter,system-ui,sans-serif;color:var(--ink);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;white-space:nowrap;justify-self:start}body.phone .wpad{grid-template-columns:repeat(3,44px)!important}body.phone .wpad button{min-height:44px!important;font-size:16px!important}
 .stage.walking::after{content:'';position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none;z-index:6}
 /* rail */
 #rail{display:none}
@@ -183,7 +183,7 @@ body.lg .zstrip button.on,body.lg .bar .tb.on{background:rgba(255,255,255,.55);b
  body.lg .side,body.lg .bar,body.lg .stb,body.lg .mk,body.lg .sec,body.lg .svpanel,body.lg .fwin,body.lg .zpop,body.lg .dsppop,body.lg .pnlpop,body.lg .walkhud,body.lg .home,body.lg #rail{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03)),color-mix(in srgb,var(--panel) 50%,transparent)!important;border-color:rgba(255,255,255,.16)!important;box-shadow:0 10px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.18)!important}}
 @media (prefers-reduced-transparency:reduce){body.lg .side,body.lg .bar,body.lg .stb,body.lg .mk,body.lg .sec,body.lg .svpanel,body.lg .fwin{background:var(--panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 .cubemenu>button{display:block;width:100%;text-align:left}
-.walkhud{flex-wrap:wrap}.walkhud .wstat,.walkhud .wkeys{flex-basis:100%;max-width:none}
+
 
 /* liquid glass, round 14: the 3D view runs behind the top bar and the docked side panel (the camera keeps its frame, see lgFit in part 21),
    and tabs, buttons, fields and cards inside glass surfaces are see-through too instead of solid tiles */
@@ -816,3 +816,6 @@ body.phone .twhost>.tstbox{height:auto}
 .tstbox .tsthow,.tstbox .tstrep{line-height:1.4}
 .tstbox .tstit.r-pass .tsttx>*,.tstbox .tstit.st-split .tsttx>*,.tstbox .tstit.st-pass .tsttx>*{opacity:.62}
 .tstbox .tstit.st-archived .tsttx>*{opacity:.55}
+/* navigation modes (camera/navmodes.js) */
+.navmenu{min-width:170px}.navmenu>button{display:block;width:100%;text-align:left}.navmenu>button.on{background:var(--acc);color:#fff}
+#cv[data-nav=look]{cursor:move}#cv[data-nav=zoom]{cursor:ns-resize}#cv[data-nav=zwin]{cursor:crosshair}#cv[data-nav=lookat],#cv[data-nav=focus]{cursor:cell}

@@ -21,6 +21,7 @@ const PARTS = [
   'camera/project-axes.js',
   'camera/projection.js',
   'camera/walk.js',
+  'camera/navmodes.js',
   'colours/by-sets.js',
   'colours/overrides.js',
   'colours/palette.js',

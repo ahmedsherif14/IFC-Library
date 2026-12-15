@@ -51,3 +51,29 @@ function cubeMenuOpen(x, y) {
   cubeMenu.hidden = false; const w = cubeMenu.offsetWidth, h = cubeMenu.offsetHeight;
   cubeMenu.style.left = Math.max(6, Math.min(innerWidth - w - 6, x - w)) + 'px'; cubeMenu.style.top = Math.max(6, Math.min(innerHeight - h - 6, y)) + 'px';
 }
+
+/* ================= keep the view cube (and Home, project axes tag) at the top-right of the 3D area you can see:
+   panels docked or pinned over the right edge of the view push it left instead of covering it ================= */
+let cubeOff = -1;
+
+function cubeFit() {
+  if (typeof stage === 'undefined' || !stage) return; const st = stage.getBoundingClientRect(); if (!st.width) return;
+  const bc = document.body.classList, els = [$('dkR'), document.querySelector('#dkMin .dkpins'), $('rail')];
+  if (!bc.contains('sidefloat')) els.push(document.querySelector('.side'));
+  let lim = st.right;
+  for (const el of els) {
+    if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+    if (r.bottom < st.top + 20 || r.top > st.top + 220) continue;                 // not beside the cube
+    if (r.left >= st.right - 1 || r.right < st.right - 160 || r.left <= st.left + 120) continue;   // not over the right edge of the view
+    const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    lim = Math.min(lim, r.left);
+  }
+  const off = Math.max(0, Math.round(st.right - lim)); if (off === cubeOff) return;
+  cubeOff = off; stage.style.setProperty('--cubeoff', off + 'px');
+}
+
+function wire_camera_cube_2() {
+  cubeFit(); addEventListener('resize', cubeFit); setInterval(cubeFit, 400);
+  if (window.ResizeObserver) new ResizeObserver(cubeFit).observe(stage);
+  new MutationObserver(cubeFit).observe(document.body, {attributes:true, attributeFilter:['class']});
+}

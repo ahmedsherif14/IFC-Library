@@ -1,0 +1,107 @@
+'use strict';
+/* camera/navmodes.js: more navigation modes, like Navisworks: look around, zoom, zoom window, look at, focus, walk, fly */
+
+/* left-drag modes on top of Select / Orbit / Pan. Middle-drag still pans and Shift + middle-drag still orbits in every mode. */
+const NAVX = [
+  ['look', 'Look around', 'Drag to turn the camera where it stands', 'look'],
+  ['zoom', 'Zoom', 'Drag up to zoom in, down to zoom out, towards the point you press on', '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.3-4.3M11 8v6M8 11h6"/>'],
+  ['zwin', 'Zoom window', 'Drag a box: the view zooms to fill it', '<rect x="3" y="5" width="13" height="10" rx="1" stroke-dasharray="3 2"/><path d="M14 13l7 7M17 20h4v-4"/>'],
+  ['lookat', 'Look at', 'Click a point: the camera turns to face it without moving', '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>'],
+  ['focus', 'Focus', 'Click a point: it moves to the centre of the view and becomes the orbit centre', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'],
+];
+const NAVWALK = [['walk', 'Walk', 'Walk at eye height with gravity and collision (Esc stops)'], ['fly', 'Fly', 'Fly freely: W goes where you look (Esc stops)']];
+
+let navMenu, navDrag = null;
+
+const navIsX = () => NAVX.some(m => m[0] === navMode);
+
+function navSync() {
+  const b = $('m-nav'); if (!b) return; const m = NAVX.find(x => x[0] === navMode), wk = !!walk;
+  b.classList.toggle('on', !!m || wk);
+  b.querySelector('span').textContent = (m ? m[1] : wk ? (walkOpt.grav ? 'Walk' : 'Fly') : 'More') + ' ▾';
+  cv.dataset.nav = m ? m[0] : '';
+}
+
+function navSet(k) {
+  if (walk) stopWalk();
+  if (k === 'walk' || k === 'fly') { setMeasure(null); setMode('sel'); startWalk(k === 'fly'); navSync(); return; }
+  setMeasure(null); setMode(k); navSync();
+  const m = NAVX.find(x => x[0] === k); if (m) toast(m[1] + ': ' + m[2].toLowerCase() + '. Esc goes back to Select');
+}
+
+function navMenuOpen() {
+  const r = $('m-nav').getBoundingClientRect();
+  navMenu.innerHTML = '<h4>Navigate</h4>' + [['sel', 'Select', 'Click and box-select'], ['orb', 'Orbit', 'Turn round the model'], ['pan', 'Pan', 'Slide the view']].concat(NAVX).map(([k, l, t]) =>
+    '<button data-nv="' + k + '" class="' + (navMode === k && !walk ? 'on' : '') + '" title="' + esc(t) + '">' + esc(l) + '</button>').join('') + '<hr>' +
+    NAVWALK.map(([k, l, t]) => '<button data-nv="' + k + '" class="' + (walk && (k === 'fly') !== walkOpt.grav ? 'on' : '') + '" title="' + esc(t) + '">' + esc(l) + '</button>').join('');
+  navMenu.hidden = false; const w = navMenu.offsetWidth, h = navMenu.offsetHeight;
+  navMenu.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left)) + 'px'; navMenu.style.top = Math.max(6, Math.min(innerHeight - h - 6, r.bottom + 4)) + 'px';
+}
+
+/* the point a press lands on: what is under the cursor, else the point on that ray as deep as the orbit target */
+function navPoint(x, y) {
+  const h = pick(x, y); if (h) return h.point.clone();
+  const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); const D = Math.max(controls.target.clone().sub(camera.position).dot(fwd), 0.05);
+  const dir = ray.ray.direction.clone(), k = D / Math.max(dir.dot(fwd), 0.05); return ray.ray.origin.clone().addScaledVector(dir, k);
+}
+
+function navLook(dx, dy) {
+  const off = controls.target.clone().sub(camera.position), d = Math.max(off.length(), 1e-3), sp = new THREE.Spherical().setFromVector3(off);
+  const k = 2.2 / Math.max(cv.clientHeight, 300); sp.theta -= dx * k; sp.phi = Math.max(0.02, Math.min(Math.PI - 0.02, sp.phi + dy * k)); sp.radius = d;
+  controls.target.copy(camera.position).add(new THREE.Vector3().setFromSpherical(sp)); controls.update(); redraw();
+}
+
+function navZoom(P, s) {
+  const off = camera.position.clone().sub(P); if (s < 1 && off.length() * s < 0.02) return;
+  camera.position.copy(P).add(off.multiplyScalar(s)); controls.target.sub(P).multiplyScalar(s).add(P);
+  if (!ortho) { const d = camera.position.distanceTo(controls.target); camera.near = Math.min(Math.max(d / 300, 0.0005), 0.5); }
+  camera.updateProjectionMatrix(); controls.update(); redraw();
+}
+
+function navZoomWindow(x0, y0, x1, y1) {
+  const r = cv.getBoundingClientRect(), w = Math.abs(x1 - x0), h = Math.abs(y1 - y0); if (w < 8 || h < 8) return toast('Drag a bigger box');
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, s = Math.max(w / r.width, h / r.height, 0.002);
+  const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+  if (ortho) {
+    camera.updateMatrixWorld(); const hh = orthoHalfH(), hw = hh * camera.aspect, nx = (cx - r.left) / r.width * 2 - 1, ny = -(cy - r.top) / r.height * 2 + 1;
+    const X = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), Y = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const T = controls.target.clone().addScaledVector(X, nx * hw).addScaledVector(Y, ny * hh), off = camera.position.clone().sub(controls.target).multiplyScalar(s);
+    return flyTo(T.clone().add(off), T);
+  }
+  const P = navPoint(cx, cy), D = Math.max(P.clone().sub(camera.position).dot(fwd), 0.05);
+  flyTo(P.clone().addScaledVector(fwd, -D * s), P);
+}
+
+function wire_camera_navmodes() {
+  const pan = $('m-pan'); if (!pan) return;
+  pan.insertAdjacentHTML('afterend', tbBtn('m-nav', '<path d="M12 2l3 6-3-1.5L9 8z"/><circle cx="12" cy="14" r="6"/><path d="M12 11v3l2 2"/>', 'More ▾', 'More ways to navigate: look around, zoom, zoom window, look at, focus, walk, fly'));
+  navMenu = document.createElement('div'); navMenu.className = 'zpop navmenu'; navMenu.hidden = true; document.body.appendChild(navMenu);
+  $('m-nav').onclick = e => { e.stopPropagation(); if (navMenu.hidden) navMenuOpen(); else navMenu.hidden = true; };
+  navMenu.addEventListener('click', e => { const b = e.target.closest('[data-nv]'); if (!b) return; navMenu.hidden = true; navSet(b.dataset.nv); });
+  addEventListener('pointerdown', e => { if (!navMenu.hidden && !navMenu.contains(e.target) && !e.target.closest('#m-nav')) navMenu.hidden = true; }, true);
+  for (const k of ['sel', 'orb', 'pan']) $('m-' + k).addEventListener('click', () => { if (walk) stopWalk(); setTimeout(navSync); });
+
+  /* left button in the extra modes: handled here before select / orbit see it */
+  cv.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || walk || !navIsX() || !views.length || measureMode || sheetPick || framePick || XF.pick || pickFace || orientPick) return;
+    e.stopImmediatePropagation(); e.preventDefault(); tween = null;
+    if (navMode === 'lookat' || navMode === 'focus') {
+      const h = pick(e.clientX, e.clientY); if (!h) return toast('Nothing there to ' + (navMode === 'lookat' ? 'look at' : 'focus on'));
+      if (navMode === 'lookat') { const d = camera.position.distanceTo(h.point); flyTo(camera.position.clone(), h.point.clone()); if (d < 1e-3) return; }
+      else flyTo(camera.position.clone().add(h.point.clone().sub(controls.target)), h.point.clone());
+      return;
+    }
+    navDrag = {id:e.pointerId, x:e.clientX, y:e.clientY, x0:e.clientX, y0:e.clientY, P:navMode === 'zoom' ? navPoint(e.clientX, e.clientY) : null};
+    try { cv.setPointerCapture(e.pointerId); } catch {}
+  }, {capture:true});
+  addEventListener('pointermove', e => {
+    if (!navDrag || e.pointerId !== navDrag.id) return; const dx = e.clientX - navDrag.x, dy = e.clientY - navDrag.y; navDrag.x = e.clientX; navDrag.y = e.clientY;
+    if (navMode === 'look') navLook(dx, dy);
+    else if (navMode === 'zoom') navZoom(navDrag.P, Math.exp(dy * 0.006));
+    else if (navMode === 'zwin') { const r = stage.getBoundingClientRect(), rb = $('rubber'); rb.hidden = false; rb.classList.remove('cross'); Object.assign(rb.style, {left:Math.min(e.clientX, navDrag.x0) - r.left + 'px', top:Math.min(e.clientY, navDrag.y0) - r.top + 'px', width:Math.abs(e.clientX - navDrag.x0) + 'px', height:Math.abs(e.clientY - navDrag.y0) + 'px'}); }
+  }, true);
+  const end = e => { if (!navDrag || e.pointerId !== navDrag.id) return; const d = navDrag; navDrag = null; if (navMode === 'zwin') { $('rubber').hidden = true; if (e.type === 'pointerup') navZoomWindow(d.x0, d.y0, e.clientX, e.clientY); } };
+  addEventListener('pointerup', end, true); addEventListener('pointercancel', end, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !navMenu.hidden) { navMenu.hidden = true; return; } if (e.key === 'Escape' && navIsX() && !walk && !typing() && !measureMode) { if (navDrag) { navDrag = null; $('rubber').hidden = true; } setMode('sel'); navSync(); } }, true);
+  navSync();
+}

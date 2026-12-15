@@ -162,7 +162,7 @@ const T_CATS = [
   ['Colours', /^js\/colours\//],
   ['Display & grids', /^js\/display\//],
   ['Selection & search', /^js\/(search\/|core\/(visibility|undo)|ui\/menus)/],
-  ['Navigation', /^js\/camera\/(cube|walk|projection)/],
+  ['Navigation', /^js\/camera\/(cube|walk|navmodes|projection)/],
   ['Compare', /^js\/compare\//],
   ['Loading & library', /^js\/(library\/|model\/load|ui\/loading)/],
   ['Checklist', /^js\/tests\//],

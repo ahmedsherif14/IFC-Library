@@ -38,12 +38,13 @@ How the files are built:
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `camera/axes-from-lines.js` | 3.6 | working axes picked from two lines | edgeAt, lpDraw, lpStart, lpStop |
-| `camera/cube.js` | 5.2 | view cube: right-click menu, your own home and front | cubeMenuOpen |
+| `camera/cube.js` | 6.4 | view cube: right-click menu, your own home and front; stays top-right of the free 3D area (`--cubeoff`) | cubeMenuOpen, cubeFit |
 | `camera/dims.js` | 3.4 | X / Y / Z lock and legs for dimensions · layered: `lockPt`, `setAxLock`, `legsFor` | lockPt, setAxLock |
 | `camera/frame.js` | 10.9 | working frame: turned X, Y, Z axes for views and sections · layered: `setFrame`, `renderFramePanel` | stopFramePick, framePickClick |
 | `camera/project-axes.js` | 6.2 | global or project axes, project origin | setAxSys, fileToWorld, orgDraw, orgSet, axUI |
 | `camera/projection.js` | 3.7 | perspective / orthographic camera | orthoDepth, castRay, orthoFrame, setOrtho, setProj, autoProj, toggleOrtho, orthoWheel |
-| `camera/walk.js` | 7.3 | walk mode (Enscape style) · layered: `startWalk` | nearMeshes, hitDist, stopWalk, walkWheel, walkTick, startWalk |
+| `camera/navmodes.js` | 7.6 | Home > Navigate > More ▾: look around, zoom, zoom window, look at, focus, walk, fly | navSet, navSync, navLook, navZoom, navZoomWindow |
+| `camera/walk.js` | 9.6 | walk / fly mode (Enscape style): body collision with sliding, eye height, compact HUD with guide (H) · layered: `startWalk` | nearMeshes, hitDist, walkBlocked, walkMove, walkEye, walkGuide, stopWalk, walkWheel, walkTick, startWalk |
 
 ## colours/
 
