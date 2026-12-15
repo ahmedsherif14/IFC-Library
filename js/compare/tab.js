@@ -1,0 +1,157 @@
+'use strict';
+/* compare/tab.js: Compare tab: list of changes, property differences, copy for Claude */
+
+/* ---------- Compare: its own toolbar tab, with a window to pick the model and the two versions ---------- */
+let cmpPanel;
+
+function wire_compare_tab() {
+  cmpPanel = document.createElement('div');
+}
+
+let cmpPick = null;
+
+function renderCmp() {
+  if (cmpPanel.hidden) return;
+  const ls = coLoaded(), c = curCoord();
+  let h = '<div class="aphd"><b>Compare versions</b><button class="ic" data-cmp="close" title="Close">✕</button></div>';
+  if (!ls.length) { cmpPanel.innerHTML = h + '<span class="mute">Open a coordination model or a model from the Library first.</span>'; return; }
+  if (compare) {
+    cmpPanel.innerHTML = h + '<span class="mute">' + esc(compare.head.doc.name || '') + ': V' + compare.head.n + ' against V' + compare.base.n + '</span>' +
+      '<div class="row"><button data-cs="add">Select ' + compare.add.size + ' added</button><button data-cs="mod">Select ' + compare.mod.size + ' changed</button><button data-cs="del">Select ' + compare.del.size + ' removed</button></div>' +
+      '<label class="chk"><input type="checkbox" id="cmpdel"' + (compare.showDel ? ' checked' : '') + '> Show removed elements in red</label>' +
+      '<div class="row"><button data-cmp="end" class="on">End compare</button></div><span class="mute">Changed means the same GlobalId with different geometry, Name, ObjectType or Tag.</span>';
+    return;
+  }
+  const L = ls.find(x => x.doc.id === cmpPick) || (active && ls.includes(active) ? active : ls[0]); cmpPick = L.doc.id;
+  const vs = versionsOf(L.doc).slice().reverse(), o = (n, cur) => '<option value="' + n + '"' + (n === cur ? ' selected' : '') + '>V' + n + '</option>';
+  const head = L.n, base = (vs.find(v => v.n < head) || vs.find(v => v.n !== head))?.n;
+  h += '<label class="rbl">Model' + (c ? ' in ' + esc(c.name) : '') + ' <select id="cmpm">' + ls.map(x => '<option value="' + esc(x.doc.id) + '"' + (x === L ? ' selected' : '') + '>' + esc(x.doc.name || '') + '</option>').join('') + '</select></label>';
+  if (vs.length < 2) { cmpPanel.innerHTML = h + '<span class="mute">This model has a single version. Add a new version to compare.</span>'; return; }
+  cmpPanel.innerHTML = h + '<div class="row"><label class="rbl">Version <select id="cmph">' + vs.map(v => o(v.n, head)).join('') + '</select></label><label class="rbl">against <select id="cmpb">' + vs.map(v => o(v.n, base)).join('') + '</select></label></div>' +
+    '<div class="row"><button data-cmp="go" class="on">Compare</button><button data-cmp="close">Cancel</button></div><span class="mute">Added elements show in green, changed in orange, removed in red.</span>';
+}
+
+function cmpOpen(on) { cmpPanel.hidden = !on; if (on) { $('svpanel').hidden = true; renderCmp(); } for (const b of toolsEl.querySelectorAll('[data-tool="cmp"]')) b.classList.toggle('on', on); }
+
+function wire_compare_tab_2() {
+  cmpPanel.addEventListener('change', e => {
+    if (e.target.id === 'cmpm') { cmpPick = e.target.value; renderCmp(); }
+    if (e.target.id === 'cmpdel' && compare) { compare.showDel = e.target.checked; applyVis(); }
+  });
+  cmpPanel.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.cs && compare) { setSel([...compare[b.dataset.cs]]); fitSel(); return; }
+    const a = b.dataset.cmp;
+    if (a === 'close') return cmpOpen(false);
+    if (a === 'end') { exitCompare(); return renderCmp(); }
+    if (a === 'go') {
+      const h = +$('cmph').value, bs = +$('cmpb').value; if (h === bs) return toast('Pick two different versions');
+      let L = coLoaded().find(x => x.doc.id === cmpPick); if (!L) return;
+      active = L; if (L.n !== h) { await switchVersion(L, h); L = coLoaded().find(x => x.doc.id === cmpPick); if (!L) return; active = L; }
+      await runCompare(bs); renderCmp();
+    }
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !cmpPanel.hidden && !e.target.closest?.('input,select,textarea')) cmpOpen(false); });
+}
+
+function wire_compare_tab_3() {
+  toolsEl.addEventListener('click', e => { const b = e.target.closest('[data-tool="cmp"]'); if (b) { e.stopImmediatePropagation(); cmpOpen(cmpPanel.hidden); } }, true);
+  ribEl.addEventListener('click', e => { const b = e.target.closest('[data-rib-t="compare"]'); if (b) cmpOpen(true); });
+}
+
+function wire_compare_tab_4() {
+  /* ================= Compare tab: what to show, select, list of changes, property differences, copy for Claude ================= */
+  { const g0 = toolsEl.querySelector('.tgp[data-rib="compare"]');
+    ribGroup('compare', '<label class="cxk" title="Show added items (green)"><input type="checkbox" id="cx-add" checked><i style="background:#22b45a"></i>Added</label><label class="cxk" title="Show changed items (orange)"><input type="checkbox" id="cx-mod" checked><i style="background:#f59e0b"></i>Changed</label>' +
+      '<label class="cxk" title="Show removed items (red)"><input type="checkbox" id="cx-del" checked><i style="background:#e11d48"></i>Removed</label><label class="tsel"><select id="cx-unch" aria-label="Unchanged items"><option value="ghost">Faded</option><option value="normal">Normal colours</option><option value="hide">Hidden</option></select><span>Unchanged</span></label>', 'Show');
+    ribGroup('compare', tbBtn('cx-sadd', 'all', 'Added', 'Select the added items') + tbBtn('cx-smod', 'all', 'Changed', 'Select the changed items') + tbBtn('cx-sdel', 'all', 'Removed', 'Select the removed items') + tbBtn('cx-fit', 'fit', 'Fit changes', 'Zoom to everything that changed'), 'Select');
+    ribGroup('compare', tbBtn('cx-list', 'list', 'Changes', 'List every change; click one to zoom to it') + tbBtn('cx-diff', 'diff', 'Properties', 'For the selected item: what is different between the two versions') + tbBtn('cx-csv', 'csv', 'CSV', 'Download the list of changes') + tbBtn('cx-copy', 'copy', 'Copy', 'Copy a summary of the changes to paste for Claude') + tbBtn('cx-end', 'M18 6L6 18M6 6l12 12', 'End', 'End the comparison'), 'Review');
+    if (g0) g0.querySelector('.rbb').textContent = 'Pick versions…';
+  }
+}
+
+const cxF = () => compare ? (compare.fl ||= {add:true, mod:true, unch:'ghost'}) : null;
+
+function cxUI() {
+  const on = !!compare; for (const id of ['cx-add', 'cx-mod', 'cx-del', 'cx-unch', 'cx-sadd', 'cx-smod', 'cx-sdel', 'cx-fit', 'cx-list', 'cx-diff', 'cx-csv', 'cx-copy', 'cx-end']) { const el = $(id); if (el) el.disabled = !on; }
+  if (on) { const fl = cxF(); $('cx-add').checked = fl.add; $('cx-mod').checked = fl.mod; $('cx-del').checked = compare.showDel; $('cx-unch').value = fl.unch; }
+  if (!on) { cxList.hidden = true; cxDiff.hidden = true; $('cx-list')?.classList.remove('on'); $('cx-diff')?.classList.remove('on'); } else { if (!cxList.hidden) renderCxList(); if (!cxDiff.hidden) renderCxDiff(); }
+}
+
+function wire_compare_tab_5() {
+  for (const k of ['add', 'mod']) $('cx-' + k).onchange = e => { cxF()[k] = e.target.checked; applyVis(); };
+  $('cx-del').onchange = e => { if (compare) { compare.showDel = e.target.checked; applyVis(); } };
+  $('cx-unch').onchange = e => { cxF().unch = e.target.value; applyVis(); paint(); };
+  for (const [id, k] of [['cx-sadd', 'add'], ['cx-smod', 'mod'], ['cx-sdel', 'del']]) $(id).onclick = () => { if (!compare) return; if (k === 'del' && !compare.showDel) { compare.showDel = true; applyVis(); } setSel([...compare[k]]); if (compare[k].size) fitSel(); toast(compare[k].size + ' selected'); };
+  $('cx-fit').onclick = () => { if (!compare) return; const ks = [...compare.add, ...compare.mod, ...(compare.showDel ? compare.del : [])]; if (!ks.length) return toast('No changes'); fitBox(boxOf(ks)); };
+  $('cx-end').onclick = () => exitCompare();
+  $('cx-csv').onclick = () => { const b = $('cmpcsv'); if (b) b.click(); else toast('Export is on the comparison banner'); };
+  cxList = document.createElement('div');
+  cxList.className = 'svpanel cxwin';
+  cxList.id = 'cxlist';
+  cxList.hidden = true;
+  $('svpanel').after(cxList);
+  cxDiff = document.createElement('div');
+  cxDiff.className = 'svpanel cxwin cxdiff';
+  cxDiff.id = 'cxdiff';
+  cxDiff.hidden = true;
+  cxList.after(cxDiff);
+  cxList.addEventListener('click', e => {
+    if (e.target.closest('[data-cxx]')) { cxList.hidden = true; $('cx-list').classList.remove('on'); return; }
+    const f = e.target.closest('[data-cxf]'); if (f) { cxFilt = f.dataset.cxf; return renderCxList(); }
+    const r = e.target.closest('.cxr'); if (r) { const k = r.dataset.k; if (compare.del.has(k) && !compare.showDel) { compare.showDel = true; applyVis(); cxUI(); } setSel([k]); fitSel(); if (!cxDiff.hidden) renderCxDiff(); }
+  });
+  cxList.addEventListener('input', e => { if (e.target.id === 'cxq') { cxQ = e.target.value.trim().toLowerCase(); renderCxList(); } });
+  $('cx-list').onclick = () => { if (!cmpPanel.hidden) cmpOpen(false); cxList.hidden = !cxList.hidden; $('cx-list').classList.toggle('on', !cxList.hidden); renderCxList(); };
+  cxDiff.addEventListener('click', e => { if (e.target.closest('[data-cxd]')) { cxDiff.hidden = true; $('cx-diff').classList.remove('on'); } });
+  cxDiff.addEventListener('change', e => { if (e.target.id === 'cxall') { cxAll = e.target.checked; renderCxDiff(); } });
+  $('cx-diff').onclick = () => { if (!cmpPanel.hidden) cmpOpen(false); cxDiff.hidden = !cxDiff.hidden; $('cx-diff').classList.toggle('on', !cxDiff.hidden); renderCxDiff(); };
+}
+
+function cxRows() {
+  if (!compare) return []; const out = [], H = compare.head, B = compare.base, hg = guidMap(H), bg = guidMap(B), why = (g) => { const a = hg.get(g)?.sig.split('|'), b = bg.get(g)?.sig.split('|'); if (!a || !b) return ''; const r = []; if (a[0] !== b[0]) r.push('shape'); else if (a.slice(1, 7).join() !== b.slice(1, 7).join()) r.push(a.slice(1, 4).map((v, i) => +a[4+i] - +v).join() === b.slice(1, 4).map((v, i) => +b[4+i] - +v).join() ? 'moved' : 'size'); if (a[7] !== b[7]) r.push('name'); if (a[8] !== b[8]) r.push('type'); if (a[9] !== b[9]) r.push('tag'); return r.join(', '); };
+  for (const [st, set, L] of [['added', compare.add, H], ['changed', compare.mod, H], ['removed', compare.del, B]]) for (const k of set) { const {id} = parseKey(k), g = val(lineOf(L, id).GlobalId); out.push({st, k, name:nameOf(L, id), cls:ifcClass(L, id), g, why:st === 'changed' ? why(g) : ''}); }
+  return out;
+}
+
+let cxList;
+
+let cxDiff;
+
+let cxFilt = 'all', cxQ = '';
+
+function renderCxList() {
+  if (cxList.hidden || !compare) return; const rows = cxRows(), n = s => rows.filter(r => r.st === s).length;
+  const vis = rows.filter(r => (cxFilt === 'all' || r.st === cxFilt) && (!cxQ || (r.name + ' ' + r.cls + ' ' + r.g).toLowerCase().includes(cxQ)));
+  const ae = document.activeElement?.id === 'cxq';
+  cxList.innerHTML = '<div class="aphd"><b>Changes · V' + compare.head.n + ' vs V' + compare.base.n + '</b><button class="ic" data-cxx title="Close">✕</button></div>' +
+    '<div class="seg2">' + [['all', 'All ' + rows.length], ['added', 'Added ' + n('added')], ['changed', 'Changed ' + n('changed')], ['removed', 'Removed ' + n('removed')]].map(([v, l]) => '<button data-cxf="' + v + '"' + (cxFilt === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+    '<input id="cxq" placeholder="Filter by name, class or GUID" value="' + esc(cxQ) + '" style="width:100%;margin:6px 0">' +
+    '<div class="cxrows">' + vis.slice(0, 800).map(r => '<div class="cxr" data-k="' + esc(r.k) + '"><i class="cx-' + r.st + '"></i><span>' + esc(r.name) + '<small class="mute">' + esc(r.cls) + (r.why ? ' · ' + esc(r.why) : '') + '</small></span></div>').join('') + (vis.length > 800 ? '<p class="mute">First 800 shown.</p>' : '') + (vis.length ? '' : '<p class="mute">Nothing here.</p>') + '</div>';
+  if (ae) { const q = $('cxq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+let cxAll = false;
+
+function renderCxDiff() {
+  if (cxDiff.hidden || !compare) return; const k = [...sel][0];
+  let h = '<div class="aphd"><b>Property differences</b><button class="ic" data-cxd title="Close">✕</button></div>';
+  if (!k) { cxDiff.innerHTML = h + '<p class="mute">Select one item (in the 3D view or from Changes).</p>'; return; }
+  const P = parseKey(k), g = val(lineOf(P.L, P.id).GlobalId), other = P.L === compare.head ? compare.base : compare.head, o = guidMap(other).get(g), Q = o ? parseKey(o.key) : null;
+  const flat = (L, id) => { let e = null; try { e = buildIndex(L).get(id); } catch {} if (!e) return {}; const r = {}; for (const a of ATTRS) if (a !== 'Model') r[a] = e[a]; Object.assign(r, e.props); return r; };
+  const hv = P.L === compare.head ? flat(P.L, P.id) : Q ? flat(Q.L, Q.id) : {}, bv = P.L === compare.base ? flat(P.L, P.id) : Q ? flat(Q.L, Q.id) : {};
+  const keys = [...new Set([...Object.keys(hv), ...Object.keys(bv)])].sort((a, b) => (ATTRS.includes(a) ? 0 : 1) - (ATTRS.includes(b) ? 0 : 1) || a.localeCompare(b));
+  const diff = keys.filter(x => String(hv[x] ?? '') !== String(bv[x] ?? '')), show = cxAll ? keys : diff;
+  h += '<p class="mute" style="margin:2px 0 6px">' + esc(nameOf(P.L, P.id)) + ' · ' + (o || P.L === compare.base ? '' : 'only in V' + compare.head.n + ' · ') + (Q || P.L === compare.head ? '' : 'only in V' + compare.base.n + ' · ') + diff.length + ' different</p>' +
+    '<label class="chk"><input type="checkbox" id="cxall"' + (cxAll ? ' checked' : '') + '> Show all properties</label>' +
+    '<table class="cxt"><tr><th>Property</th><th>V' + compare.base.n + '</th><th>V' + compare.head.n + '</th></tr>' + show.map(x => { const d = String(hv[x] ?? '') !== String(bv[x] ?? ''); return '<tr' + (d ? ' class="d"' : '') + '><td>' + esc(x) + '</td><td>' + esc(String(bv[x] ?? '—')) + '</td><td>' + esc(String(hv[x] ?? '—')) + '</td></tr>'; }).join('') + '</table>' + (show.length ? '' : '<p class="mute">No property differences.</p>');
+  cxDiff.innerHTML = h;
+}
+
+function wire_compare_tab_6() {
+  $('cx-copy').onclick = () => { if (!compare) return; const rows = cxRows(), by = s => rows.filter(r => r.st === s);
+    const t = 'Comparison of ' + (compare.head.doc.name || '') + ' V' + compare.head.n + ' against V' + compare.base.n + ' (IFC Library):\n' +
+      ['added', 'changed', 'removed'].map(s => { const l = by(s); return s[0].toUpperCase() + s.slice(1) + ': ' + l.length + (l.length ? '\n' + l.slice(0, 150).map(r => '- ' + r.name + ' (' + r.cls + ', GUID ' + r.g + ')' + (r.why ? ': ' + r.why : '')).join('\n') + (l.length > 150 ? '\n- …and ' + (l.length - 150) + ' more' : '') : ''); }).join('\n');
+    copyText(t, 'Summary copied — paste it in a chat with Claude'); };
+  cxUI();
+}

@@ -1,0 +1,154 @@
+'use strict';
+/* analyse/schedule.js: 4D sequence and schedule link (XER / XML import, play) */
+
+/* ---------- sequence player (build-up by any property, like a timeline) ---------- */
+let seq, seqSt;
+
+function wire_analyse_schedule() {
+  seq = store.get('seq', {field:'Storey', order:'asc', mode:'build', speed:1});
+  seqSt = null;
+  seqColor = mat({color:new THREE.Color('#22b45a'), ...PO});
+  seqLast = mat({color:new THREE.Color('#f59e0b'), ...PO});
+  $('p-more').addEventListener('change', e => { const t = e.target, m = {sqf:'field', sqo:'order', sqm:'mode', sqs:'speed'}[t.id]; if (m) { seq[m] = t.value; store.set('seq', seq); if (seqSt && m !== 'speed') { seqStop(); seqStart(); } else if (seqSt?.timer) seqPlay(true); } if (t.id === 'sqr') seqGo(+t.value); });
+  $('p-more').addEventListener('input', e => { if (e.target.id === 'sqr') seqGo(+e.target.value); });
+  $('p-more').addEventListener('click', e => { const id = (e.target.closest('button') || e.target).id;
+    if (id === 'sqgo') { seq.field = $('sqf').value || 'Storey'; store.set('seq', seq); seqStart(); } else if (id === 'sqplay') seqPlay(!seqSt?.timer); else if (id === 'sqnext') { seqPlay(false); seqGo(seqSt.i + 1); } else if (id === 'sqprev') { seqPlay(false); seqGo(seqSt.i - 1); } else if (id === 'sqstop') seqStop(); });
+}
+
+let seqColor, seqLast;
+
+function seqValues() {
+  const keys = views.filter(v => v.role === 'view').flatMap(L => [...L.meshes.values()].map(m => m.userData.key)), by = new Map();
+  for (const k of keys) { const m = meshByKey.get(k), e = entryOf(k), v = seq.field === 'Class' ? m.userData.cls : fieldVal(e, seq.field); if (v === '' || v == null) continue; const s = String(v); (by.get(s) || by.set(s, []).get(s)).push(k); }
+  const yOf = ks => ks.reduce((a, k) => a + meshByKey.get(k).userData.wb.min.y, 0) / ks.length, isNum = [...by.keys()].every(v => num(v) != null), isDate = !isNum && [...by.keys()].every(v => !isNaN(Date.parse(v)));
+  const vals = [...by.keys()].sort((a, b) => seq.field === 'Storey' ? yOf(by.get(a)) - yOf(by.get(b)) : isNum ? num(a) - num(b) : isDate ? Date.parse(a) - Date.parse(b) : a.localeCompare(b, undefined, {numeric:true}));
+  if (seq.order === 'desc') vals.reverse();
+  return {vals, by, all:keys};
+}
+
+function seqHtml() {
+  const flds = [...ATTRS.filter(a => a !== 'GlobalId' && a !== 'Model'), ...fieldList().filter(f => !ATTRS.includes(f))], st = seqSt;
+  return '<h3>Sequence player</h3><p class="mute" style="margin:0 0 6px">Builds the model step by step in the order of a property, such as storey, phase, a date or a sequence number.</p>' +
+    '<div class="row"><span class="mute">Step by</span><input id="sqf" list="sqfl" value="' + esc(seq.field) + '" style="flex:1 1 140px"><datalist id="sqfl">' + flds.slice(0, 400).map(f => '<option value="' + esc(f) + '">').join('') + '</datalist></div>' +
+    '<div class="row" style="margin-top:4px"><select id="sqo"><option value="asc"' + (seq.order === 'asc' ? ' selected' : '') + '>Low to high (bottom up)</option><option value="desc"' + (seq.order === 'desc' ? ' selected' : '') + '>High to low</option></select><select id="sqm"><option value="build"' + (seq.mode === 'build' ? ' selected' : '') + '>Build up (hide later steps)</option><option value="hl"' + (seq.mode === 'hl' ? ' selected' : '') + '>Highlight each step only</option></select></div>' +
+    '<div class="row" style="margin-top:6px">' + (st ? '<button id="sqprev">◀</button><button id="sqplay" class="on">' + (st.timer ? 'Pause' : 'Play') + '</button><button id="sqnext">▶</button><button id="sqstop">Stop</button>' : '<button id="sqgo" class="on">Start</button>') +
+    '<span class="mute">Speed</span><select id="sqs">' + [0.5, 1, 2, 4].map(v => '<option value="' + v + '"' + (+seq.speed === v ? ' selected' : '') + '>' + v + ' step' + (v === 1 ? '' : 's') + '/s</option>').join('') + '</select></div>' +
+    (st ? '<input type="range" id="sqr" min="0" max="' + (st.vals.length - 1) + '" value="' + st.i + '" style="width:100%;accent-color:var(--acc)" aria-label="Step"><p class="mute" id="sqlbl">' + seqLabel() + '</p>' : '');
+}
+
+const seqLabel = () => seqSt ? 'Step ' + (seqSt.i + 1) + ' of ' + seqSt.vals.length + ': ' + seq.field + ' = ' + seqSt.vals[seqSt.i] + ' (' + seqSt.by.get(seqSt.vals[seqSt.i]).length + ' items)' : '';
+
+function seqStart() {
+  const r = seqValues(); if (!r.vals.length) return toast('No items have a value for ' + seq.field);
+  seqSt = {...r, i:0, timer:0}; seqApply(); renderMore();
+}
+
+function seqApply() {
+  seqHide = new Set(); seqMat = new Map(); const st = seqSt;
+  if (st) { const cur = st.vals[st.i];
+    st.vals.forEach((v, j) => { for (const k of st.by.get(v)) { if (seq.mode === 'build' && j > st.i) seqHide.add(k); else if (v === cur) seqMat.set(k, seq.mode === 'build' ? seqLast : seqColor); } }); }
+  const t = $('seqtag'); if (t) { t.hidden = !st; t.textContent = seqLabel(); }
+  const l = $('sqlbl'); if (l) l.textContent = seqLabel(); const r = $('sqr'); if (r && st) r.value = st.i;
+  applyVis(); paint();
+}
+
+function seqGo(i) { if (!seqSt) return; seqSt.i = Math.max(0, Math.min(seqSt.vals.length - 1, i)); seqApply(); }
+
+function seqPlay(on) {
+  if (!seqSt) return; clearInterval(seqSt.timer); seqSt.timer = 0;
+  if (on) { if (seqSt.i >= seqSt.vals.length - 1) seqGo(0); seqSt.timer = setInterval(() => { if (!seqSt) return; if (seqSt.i >= seqSt.vals.length - 1) { seqPlay(false); return; } seqGo(seqSt.i + 1); }, 1000 / (+seq.speed || 1)); }
+  const b = $('sqplay'); if (b) b.textContent = seqSt.timer ? 'Pause' : 'Play';
+}
+
+function seqStop() { if (seqSt) clearInterval(seqSt.timer); seqSt = null; seqApply(); renderMore(); }
+
+/* ---------- schedules: Primavera XER, Primavera P6 XML, MS Project XML → [{code, name, start, end}] (dates as ms) ---------- */
+function r3Date(s) { if (!s) return null; const t = String(s).trim(); if (!t) return null; let m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/); if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)); m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return Date.UTC(+m[3], +m[1] - 1, +m[2]); const d = Date.parse(t); return isNaN(d) ? null : d; }
+
+function parseXer(text) {
+  const out = [], wbs = new Map(); let tbl = '', head = [];
+  for (const raw of String(text).split(/\r?\n/)) {
+    const c = raw.split('\t');
+    if (c[0] === '%T') { tbl = c[1]; head = []; continue; } if (c[0] === '%F') { head = c.slice(1); continue; } if (c[0] !== '%R') continue;
+    const r = {}; head.forEach((h, i) => r[h] = c[i + 1] ?? '');
+    if (tbl === 'PROJWBS') wbs.set(r.wbs_id, r.wbs_name || r.wbs_short_name || '');
+    else if (tbl === 'TASK') { const start = r3Date(r.act_start_date) ?? r3Date(r.target_start_date) ?? r3Date(r.early_start_date) ?? r3Date(r.restart_date), end = r3Date(r.act_end_date) ?? r3Date(r.target_end_date) ?? r3Date(r.early_end_date) ?? r3Date(r.reend_date);
+      out.push({code:r.task_code || r.task_id, id:r.task_id, name:r.task_name || '', start, end, wbs:r.wbs_id || '', pct:+r.phys_complete_pct || 0}); }
+  }
+  for (const a of out) { a.wbs = wbs.get(a.wbs) || ''; } return out;
+}
+
+function parseSchedXml(doc) {
+  const root = doc.documentElement, ln = el => el.localName || el.nodeName.replace(/^.*:/, ''), all = (el, n) => { const o = []; const w = e => { for (const c of e.childNodes) if (c.nodeType === 1) { if (ln(c) === n) o.push(c); else w(c); } }; w(el); return o; };
+  const t = (el, n) => r3Text(r3Kid(el, n));
+  const acts = all(root, 'Activity');
+  if (acts.length) return acts.map(a => ({code:t(a, 'Id') || t(a, 'ObjectId'), id:t(a, 'ObjectId'), name:t(a, 'Name'), start:r3Date(t(a, 'ActualStartDate')) ?? r3Date(t(a, 'PlannedStartDate')) ?? r3Date(t(a, 'StartDate')), end:r3Date(t(a, 'ActualFinishDate')) ?? r3Date(t(a, 'PlannedFinishDate')) ?? r3Date(t(a, 'FinishDate')), wbs:t(a, 'WBSName') || t(a, 'WBSCode') || '', pct:+t(a, 'PercentComplete') || 0}));
+  const tasks = all(root, 'Task'); if (!tasks.length) throw new Error('No activities or tasks found in this XML');
+  return tasks.filter(k => t(k, 'Summary') !== '1' && t(k, 'Name')).map(k => ({code:t(k, 'WBS') || t(k, 'ID') || t(k, 'UID'), id:t(k, 'UID'), alt:[t(k, 'ID'), t(k, 'UID'), t(k, 'WBS'), t(k, 'OutlineNumber')].filter(Boolean), name:t(k, 'Name'), start:r3Date(t(k, 'ActualStart')) ?? r3Date(t(k, 'Start')), end:r3Date(t(k, 'ActualFinish')) ?? r3Date(t(k, 'Finish')), wbs:t(k, 'OutlineNumber'), pct:+t(k, 'PercentComplete') || 0}));
+}
+
+function r3SchSync() { const p = r3Proj(); if (R3.sch.proj === p) return; const s = r3Get('sch.' + p, null); Object.assign(R3.sch, {proj:p, acts:s?.acts || [], file:s?.file || '', field:r3Get('schf.' + p, ''), manual:r3Get('schm.' + p, {}), date:null, link:null}); }
+
+function r3SchLink() { // element key → activity
+  r3SchSync();
+  const A = R3.sch.acts, byCode = new Map(), byName = new Map(), out = new Map(); for (const a of A) { if (a.code) byCode.set(String(a.code).toLowerCase(), a); if (a.id) byCode.set(String(a.id).toLowerCase(), a); if (a.name) byName.set(String(a.name).toLowerCase(), a); }
+  const f = R3.sch.field;
+  for (const L of r3VL()) { buildIndex(L); for (const [id, e] of L.idx) { const k = keyOf(L, id); let a = R3.sch.manual[e.GlobalId] ? byCode.get(String(R3.sch.manual[e.GlobalId]).toLowerCase()) : null;
+    if (!a && f) { const v = fieldVal(e, f); if (v != null && v !== '') { const s = String(v).toLowerCase(); a = byCode.get(s) || byName.get(s) || null; } } if (a) out.set(k, a); } }
+  R3.sch.link = out; return out;
+}
+
+function r3SchRange() { let lo = Infinity, hi = -Infinity; for (const a of R3.sch.acts) { if (a.start != null) lo = Math.min(lo, a.start); if (a.end != null) hi = Math.max(hi, a.end); } return isFinite(lo) && isFinite(hi) ? [lo, hi] : null; }
+
+function r3SchApply() {
+  if (!R3.sch.on) return; const link = R3.sch.link || r3SchLink(), d = R3.sch.date; r3Over.clear(); r3OverWhy = 'sched'; r3Ghost = false;
+  let done = 0, wip = 0, todo = 0;
+  for (const [k, a] of link) { if (!meshByKey.has(k)) continue; if (a.end != null && a.end <= d) done++; else if (a.start != null && a.start <= d) { wip++; r3Over.set(k, matWip); } else { todo++; r3Over.set(k, matGhost); } }
+  R3.sch.counts = {done, wip, todo}; paint(); r3ChipUi();
+}
+
+function r3SchStop() { clearInterval(R3.sch.play); R3.sch.play = 0; }
+
+const r3D = t => t == null ? '' : new Date(t).toISOString().slice(0, 10);
+
+function schedHtml() {
+  r3SchSync();
+  const A = R3.sch.acts, rg = r3SchRange(), link = A.length ? (R3.sch.link || r3SchLink()) : new Map(), flds = fieldList();
+  let h = '<h3>Schedule</h3><p class="mute" style="margin:0 0 6px">Load a Primavera (.xer or P6 .xml) or Microsoft Project (.xml) schedule, link activities to elements, then move through the dates. Kept on this device for this project.</p>' +
+    '<div class="r3row"><label class="ic" style="cursor:pointer">Load schedule<input id="r3schf" type="file" accept=".xer,.xml" hidden></label>' + (A.length ? '<span class="mute">' + esc(R3.sch.file) + ' · ' + A.length + ' activities</span>' : '') + '</div>';
+  if (!A.length) return h;
+  h += '<h3>Link</h3><div class="r3row"><label class="mute" style="flex:1 1 100%">Property holding the activity ID or name <input id="r3schfld" list="r3schfl" value="' + esc(R3.sch.field) + '" placeholder="e.g. Identity Data.Phase or Pset.ActivityID"></label><datalist id="r3schfl">' + flds.slice(0, 1500).map(f => '<option value="' + esc(f) + '">').join('') + '</datalist></div>' +
+    '<div class="r3row"><select id="r3scha" style="flex:1 1 200px">' + A.slice(0, 3000).map((a, i) => '<option value="' + i + '">' + esc((a.code || a.id || '') + ' · ' + a.name) + '</option>').join('') + '</select><button data-r3sch="assign"' + (sel.size ? '' : ' disabled') + '>Assign selection</button><button data-r3sch="unassign"' + (sel.size ? '' : ' disabled') + '>Unassign</button></div>' +
+    '<p class="mute">' + link.size + ' element(s) linked to ' + new Set(link.values()).size + ' activit' + (new Set(link.values()).size === 1 ? 'y' : 'ies') + '.</p>';
+  if (rg && link.size) { if (R3.sch.date == null) R3.sch.date = rg[0]; const day = 864e5, c = R3.sch.counts;
+    h += '<h3>Progress on ' + r3D(R3.sch.date) + '</h3><div class="r3row"><input id="r3schd" type="range" min="' + Math.floor(rg[0] / day) + '" max="' + Math.ceil(rg[1] / day) + '" value="' + Math.round(R3.sch.date / day) + '" style="flex:1 1 200px"><input id="r3schdi" type="date" value="' + r3D(R3.sch.date) + '" style="width:auto;flex:none"></div>' +
+      '<div class="r3row"><button data-r3sch="show" class="' + (R3.sch.on ? 'on' : '') + '">' + (R3.sch.on ? 'Showing' : 'Show on model') + '</button><button data-r3sch="play">' + (R3.sch.play ? 'Pause' : 'Play') + '</button><button data-r3sch="off"' + (R3.sch.on ? '' : ' disabled') + '>Stop</button></div>' +
+      (R3.sch.on && c ? '<p class="mute">Built: ' + c.done + ' · in progress: ' + c.wip + ' (orange) · not started: ' + c.todo + ' (grey)</p>' : '');
+    const now = A.filter(a => a.start != null && a.start <= R3.sch.date && (a.end == null || a.end > R3.sch.date)).slice(0, 12);
+    if (now.length) h += '<table class="kv r3t2"><tr><th>Under way</th><th>Finish</th></tr>' + now.map(a => '<tr><td>' + esc((a.code || '') + ' ' + a.name) + '</td><td>' + r3D(a.end) + '</td></tr>').join('') + '</table>'; }
+  else if (!rg) h += '<p class="r3warn">The activities have no dates.</p>';
+  return h;
+}
+
+function wire_analyse_schedule_2() {
+  $('p-more').addEventListener('change', async e => {
+    const t = e.target;
+    if (t.id === 'r3schf' && t.files?.[0]) { const fl = t.files[0];
+      try { const tx = await fl.text(); let acts; if (/\.xer$/i.test(fl.name) || tx.startsWith('ERMHDR')) acts = parseXer(tx); else { const doc = new DOMParser().parseFromString(tx, 'application/xml'); if (doc.getElementsByTagName('parsererror').length) throw new Error('not valid XML'); acts = parseSchedXml(doc); }
+        if (!acts.length) throw new Error('no activities found'); R3.sch.acts = acts; R3.sch.file = fl.name; R3.sch.link = null; R3.sch.date = null; r3Put('sch.' + r3Proj(), {file:fl.name, acts:acts.slice(0, 20000)}); toast(acts.length + ' activities loaded'); r3Rerender('sched');
+      } catch (err) { toast('Could not read that schedule: ' + err.message); } t.value = ''; }
+    else if (t.id === 'r3schfld') { R3.sch.field = t.value.trim(); r3Put('schf.' + r3Proj(), R3.sch.field); R3.sch.link = null; if (R3.sch.on) { r3SchLink(); r3SchApply(); } r3Rerender('sched'); }
+    else if (t.id === 'r3schdi' && t.value) { R3.sch.date = Date.parse(t.value + 'T12:00:00Z'); r3SchApply(); r3Rerender('sched'); }
+  });
+  $('p-more').addEventListener('input', e => { if (e.target.id === 'r3schd') { R3.sch.date = +e.target.value * 864e5 + 432e5; const di = $('r3schdi'); if (di) di.value = r3D(R3.sch.date); r3SchApply(); clearTimeout(R3.sch.rt); R3.sch.rt = setTimeout(() => r3Rerender('sched'), 250); } });
+  $('p-more').addEventListener('click', e => {
+    const t = e.target.closest('[data-r3sch]'); if (!t) return; const a = t.dataset.r3sch;
+    if (a === 'assign' || a === 'unassign') { const act = R3.sch.acts[+$('r3scha').value]; let n = 0; for (const k of sel) { const g = entryOf(k).GlobalId; if (!g) continue; if (a === 'assign' && act) R3.sch.manual[g] = act.code || act.id; else delete R3.sch.manual[g]; n++; }
+      r3Put('schm.' + r3Proj(), R3.sch.manual); R3.sch.link = null; toast(n + ' element(s) ' + (a === 'assign' ? 'linked' : 'unlinked')); if (R3.sch.on) { r3SchLink(); r3SchApply(); } }
+    else if (a === 'show') { if (typeof seqStop === 'function' && seqSt) seqStop(); R3.sch.on = true; r3SchLink(); r3SchApply(); }
+    else if (a === 'off') { r3SchStop(); R3.sch.on = false; r3ClearColours(true); }
+    else if (a === 'play') { if (R3.sch.play) r3SchStop(); else { const rg = r3SchRange(); if (!rg) return; if (!R3.sch.on) { R3.sch.on = true; r3SchLink(); } if (R3.sch.date >= rg[1]) R3.sch.date = rg[0];
+      const step = Math.max(864e5, (rg[1] - rg[0]) / 120); R3.sch.play = setInterval(() => { R3.sch.date = Math.min(rg[1], R3.sch.date + step); r3SchApply(); r3Rerender('sched'); if (R3.sch.date >= rg[1]) { r3SchStop(); r3Rerender('sched'); } }, 400); } }
+    r3Rerender('sched');
+  });
+}
