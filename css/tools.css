@@ -722,3 +722,24 @@ button.uiclose:hover svg.uix{opacity:1}
 .shctl[data-sht="info"] > .shsec.shinfo{display:block}
 .shinfoin{display:flex;flex-direction:column;gap:4px}
 .shinfoin label{font-size:12px;color:var(--mute);margin-top:4px}
+
+/* 45: Project axes window: one Direction option with a method picker, Reset in each section */
+#frpanel{gap:8px}
+#frpanel .axnote{font-size:12px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--acc) 10%,transparent);line-height:1.35}
+#frpanel .axsw{margin:0}
+#frpanel .axsec{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px}
+#frpanel .axhd{display:flex;align-items:center;gap:8px;font-size:12.5px}
+#frpanel .axst{flex:1;min-width:0;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#frpanel .axrst{min-height:24px;padding:0 8px;font-size:12px}
+#frpanel .axmeth{align-self:start;width:max-content}
+#frpanel .axfig{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:start}
+#frpanel .axfig>svg{width:96px;height:52px;color:var(--fg,currentColor);border-radius:6px;background:color-mix(in srgb,var(--line) 35%,transparent)}
+#frpanel .axbody{display:grid;gap:6px;min-width:0}
+#frpanel .axbody .mute{font-size:11.5px;line-height:1.35}
+#frpanel .axbody .row{margin:0}
+#frpanel .frgrid.frang{grid-template-columns:1fr!important}
+#frpanel .frin input{width:64px}
+#frpanel .frgrid.frang label{flex-direction:row!important;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+#frpanel .axbody :is(button,select){min-height:28px;font-size:12.5px;padding:2px 10px}
+#frpanel .axbody select{padding:2px 6px}
+#frpanel .lprow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}

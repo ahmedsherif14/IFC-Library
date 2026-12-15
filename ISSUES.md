@@ -41,8 +41,8 @@ Open:
 ## Working axes
 Files: `js/camera/frame.js`, `js/camera/axes-from-lines.js`, `js/camera/project-axes.js`
 Open:
-- `ti-mxnkbn2gp3t2` Make clear these are project axes, not global; one option with a method picker; small Revit-style illustration; origin separate (partly).
-- `ti-mxnkfnd8rtlm-axes` Window oversized; Done at the end: replace with Reset inside the tab (fail; copy).
+- `ti-mxnkbn2gp3t2` Make clear these are project axes, not global; one option with a method picker; small Revit-style illustration; origin separate (Round 33 fix, to retest).
+- `ti-mxnkfnd8rtlm-axes` Window oversized; Done at the end: replace with Reset inside the tab (Round 33 fix, to retest; copy).
 - `p13` Clearer working-axes window (to test).
 
 ## Colours
