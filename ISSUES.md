@@ -58,7 +58,7 @@ Open:
 
 ## General (tabs, docking, windows, settings, toolbar, formatting)
 Files: `js/ui/*` (except `loading.js`, `menus.js`), `js/core/hooks.js`, `js/core/util.js`, `js/core/keys.js`, `css/base.css`, `css/side.css`, `css/panels.css`, `index.html`
-Fixed in Round 33 (to retest):
+Fixed in Round 33, live 1797339663-3996 (to retest):
 - `ti-mxnkfnd8rtlm` Windows open at the size of their content (width and height), move up when the screen is short, refit when content loads late.
 - `ti-mxnni30f2pa9` Window switches are gone from Settings (checked); the Display background part is the Display copy.
 - `ti-mxnniuqonvcp` Custom shortcuts: search box filters commands by any word.
