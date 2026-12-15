@@ -735,6 +735,10 @@ body .setdsp .dsppop.dspin .mute{font-size:12px!important}
 .lkcond{display:grid;grid-template-columns:38px minmax(0,1.3fr) auto minmax(0,1fr) auto;gap:4px;align-items:center}.lkcond select,.lkcond input{min-width:0;max-width:100%}
 .lkj{font-size:11.5px;color:var(--mute,#888);text-align:right}
 .lkcf{display:flex;gap:6px;align-items:center}.lkcf select{width:auto}
+#p-look{font-size:12.5px}#p-look h3{font-size:13px;margin:8px 0 4px}#p-look .mute{font-size:11.5px}
+#p-look .lked{gap:5px;padding:6px}#p-look .lked input,#p-look .lked select,#p-look .lked button{font-size:12px;padding:3px 6px;min-height:26px}
+#p-look .lktop select{font-size:12.5px}.lkrest{display:flex;gap:6px;align-items:center}.lkrest select{width:auto}
+.lkrh select[data-rk=type]{flex:0 0 auto;width:auto}.lktr{flex:0 1 110px}
 
 /* ---- 42-unify: one icon style ---- */
 .tgp.uniempty{display:none!important}

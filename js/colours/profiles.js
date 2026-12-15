@@ -129,8 +129,8 @@ function renderLooks_0(keepFocus) {
   const unindexed = views.filter(L => L.role === 'view' && !L.idx);
   if (unindexed.length) { p.innerHTML = '<p class="mute">Reading materials and properties…</p>'; setTimeout(() => { unindexed.forEach(buildIndex); renderLooks(); }, 20); return; }
   const cur = currentProfile(), custom = cur && !cur.id.startsWith('p:');
-  let h = '<h3>Appearance profile</h3><div class="row"><select id="lksel" style="flex:1 1 180px">' + profileOptions() + '</select>' + (custom ? '<button id="lkedit">Edit</button>' : cur && !lkDraft ? '<button id="lkcopy" title="Start a new profile from this one">Copy</button>' : '') + '<button id="lknew">＋ New</button>' + (lookSel ? '<button id="lkreset" title="Back to the file colours">Reset</button>' : '') + '</div>' +
-    '<p class="mute lknote" style="margin:4px 0">A profile is a list of rules: items that match conditions, or a saved set, each with its own colour and transparency. Only this viewer changes; the IFC files are not.</p><div id="lklegend">' + legendHtml() + '</div>';
+  let h = '<h3 title="A list of rules: items matching conditions, or a saved set, each with a colour and transparency. Only this viewer changes.">Appearance profile</h3><div class="row lktop"><select id="lksel" style="flex:1 1 180px">' + profileOptions() + '</select>' + (custom ? '<button id="lkedit">Edit</button>' : cur && !lkDraft ? '<button id="lkcopy" title="Start a new profile from this one">Copy</button>' : '') + '<button id="lknew">＋ New</button>' + (lookSel ? '<button id="lkreset" title="Back to the file colours">Reset</button>' : '') + '</div>' +
+    '<span class="lknote"></span><div id="lklegend">' + legendHtml() + '</div>';
   if (lkDraft) h += draftHtml();
   h += materialHtml();
   p.innerHTML = h;
@@ -139,7 +139,7 @@ function renderLooks_0(keepFocus) {
 function legendHtml() {
   if (!legend) return '';
   const rows = legend.rows;
-  return '<div class="mute" style="font-weight:600;margin:6px 0 2px">' + esc(legend.field) + ' · ' + rows.length + ' value' + (rows.length === 1 ? '' : 's') + ' (click to select)</div>' +
+  return '<div class="mute" style="font-weight:600;margin:6px 0 2px">' + esc(legend.field) + ' · ' + rows.length + '</div>' +
     rows.slice(0, 60).map((r, i) => '<button class="lgrow" data-lg="' + i + '"><i style="background:' + r.c + '"></i><span>' + esc(r.v) + '</span><span class="mute">' + r.n + '</span></button>').join('') + (rows.length > 60 ? '<p class="mute">…and ' + (rows.length - 60) + ' more</p>' : '');
 }
 
@@ -154,29 +154,26 @@ function condHtml(c, i, j, join) {
 function ruleHtml(r, i) {
   const sets = projSets(), n = ruleCounts[i]?.length || 0, tr = Math.round((1 - (r.opacity ?? 1)) * 100);
   const head = '<div class="lkrh"><span class="lkgrip" draggable="true" title="Drag to reorder (lower rows win)">⠿</span><input type="checkbox" data-rk="on"' + (r.on !== false ? ' checked' : '') + ' title="Rule on or off" aria-label="Rule on">' +
-    '<select data-rk="type" aria-label="Rule type"><option value="cond"' + (r.type !== 'set' ? ' selected' : '') + '>Items where…</option><option value="set"' + (r.type === 'set' ? ' selected' : '') + '>Saved set</option></select>' +
+    '<select data-rk="type" aria-label="Rule type"><option value="cond"' + (r.type !== 'set' ? ' selected' : '') + '>Items</option><option value="set"' + (r.type === 'set' ? ' selected' : '') + '>Set</option></select>' +
     '<input type="color" data-rk="color" value="' + esc(r.color || '#ff2e7e') + '" title="Colour" aria-label="Colour">' +
-    '<label class="lktr" title="Transparency (100% hides)"><input type="range" min="0" max="100" step="5" data-rk="tr" value="' + tr + '" aria-label="Transparency"><span>' + tr + '%</span></label>' +
+    '<label class="lktr" title="Transparency (100% hides). Lower rows win; drag ⠿ to reorder."><input type="range" min="0" max="100" step="5" data-rk="tr" value="' + tr + '" aria-label="Transparency"><span>' + tr + '%</span></label>' +
     '<button class="lkn" data-rsel title="Items this rule matches: click to select them"' + (n ? '' : ' disabled') + '>' + n + '</button><button class="ic" data-rrm title="Remove this rule" aria-label="Remove rule">✕</button></div>';
   const body = r.type === 'set'
-    ? (sets.length ? '<select data-rk="set" aria-label="Set"><option value="">— pick a saved set —</option>' + sets.map(x => '<option value="' + esc(x.name) + '"' + (x.name === r.set ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + (r.set && !sets.some(x => x.name === r.set) ? '<option selected>' + esc(r.set) + '</option>' : '') + '</select>'
-      : '<span class="mute">No saved sets in this project yet. Make one in the Sets panel (from a search or a selection).</span>')
-    : r.conds.map((c, j) => condHtml(c, i, j, r.join)).join('') + '<div class="lkcf"><button data-cadd>＋ Condition</button>' + (r.conds.length > 1 ? '<select data-rk="join" aria-label="How conditions combine"><option value="and"' + (r.join !== 'or' ? ' selected' : '') + '>Match all (AND)</option><option value="or"' + (r.join === 'or' ? ' selected' : '') + '>Match any (OR)</option></select>' : '') + '</div>';
+    ? (sets.length ? '<select data-rk="set" aria-label="Set"><option value="">— set —</option>' + sets.map(x => '<option value="' + esc(x.name) + '"' + (x.name === r.set ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + (r.set && !sets.some(x => x.name === r.set) ? '<option selected>' + esc(r.set) + '</option>' : '') + '</select>'
+      : '<span class="mute">No sets yet (Sets panel)</span>')
+    : r.conds.map((c, j) => condHtml(c, i, j, r.join)).join('') + '<div class="lkcf"><button data-cadd>＋ Condition</button>' + (r.conds.length > 1 ? '<select data-rk="join" aria-label="How conditions combine"><option value="and"' + (r.join !== 'or' ? ' selected' : '') + '>All (AND)</option><option value="or"' + (r.join === 'or' ? ' selected' : '') + '>Any (OR)</option></select>' : '') + '</div>';
   return '<div class="lkrule2' + (r.on === false ? ' off' : '') + '" data-r="' + i + '">' + head + '<div class="lkrb">' + body + '</div></div>';
 }
 
 function draftHtml() {
   const d = lkDraft;
-  return '<div class="lked"><h3>' + (d.saved ? 'Edit profile' : 'New profile') + '</h3>' +
-    '<input data-d="name" value="' + esc(d.name) + '" placeholder="Profile name, e.g. Fire ratings">' +
-    '<label class="chk"><input type="checkbox" data-d="auto"' + (d.auto ? ' checked' : '') + '> Apply automatically when ' + esc(d.project) + ' models open</label>' +
-    (d.colorBy ? '<div class="row mute"><span>Also colours every value of <b>' + esc(d.colorBy) + '</b> under the rules.</span><button data-dcb>Remove</button><input type="hidden" data-d="colorBy" value="' + esc(d.colorBy) + '"></div>' : '') +
-    '<div class="mute">Rules apply top to bottom; a lower row wins where rules overlap. Drag ⠿ to reorder.</div>' +
-    (d.rules.length ? d.rules.map(ruleHtml).join('') : '<p class="mute">No rules yet. Add items by their properties, or a saved set.</p>') +
-    '<div class="row"><button id="lkradd">＋ Rule by properties</button><button id="lksadd">＋ Set colour</button></div>' +
-    '<label class="mute" style="display:flex;gap:6px;align-items:center">Everything else <select data-d="rest" style="width:auto"><option value="keep"' + (d.rest === 'keep' ? ' selected' : '') + '>as is</option><option value="grey"' + (d.rest === 'grey' ? ' selected' : '') + '>faded grey</option><option value="hide"' + (d.rest === 'hide' ? ' selected' : '') + '>hidden</option></select></label>' +
-    '<div class="row"><button id="lksave" class="on">Save profile</button>' + (d.saved ? '<button id="lkdel" class="danger">Delete</button>' : '') + '<button id="lkcancel">Cancel</button></div>' +
-    '<span class="mute">Conditions work like Search. Comment status (open, review, closed, none) and Moved (yes, no) are conditions too.</span></div>';
+  return '<div class="lked"><div class="row"><input data-d="name" value="' + esc(d.name) + '" placeholder="Profile name" style="flex:1 1 120px">' +
+    '<label class="chk" title="Apply automatically when ' + esc(d.project) + ' models open"><input type="checkbox" data-d="auto"' + (d.auto ? ' checked' : '') + '> Auto</label></div>' +
+    (d.colorBy ? '<div class="row mute"><span>+ every value of <b>' + esc(d.colorBy) + '</b></span><button class="ic" data-dcb title="Remove">✕</button><input type="hidden" data-d="colorBy" value="' + esc(d.colorBy) + '"></div>' : '') +
+    d.rules.map(ruleHtml).join('') +
+    '<div class="row"><button id="lkradd" title="Items matching conditions">＋ Rule</button><button id="lksadd" title="A saved set">＋ Set</button></div>' +
+    '<label class="mute lkrest">Everything else <select data-d="rest" style="width:auto"><option value="keep"' + (d.rest === 'keep' ? ' selected' : '') + '>as is</option><option value="grey"' + (d.rest === 'grey' ? ' selected' : '') + '>faded grey</option><option value="hide"' + (d.rest === 'hide' ? ' selected' : '') + '>hidden</option></select></label>' +
+    '<div class="row"><button id="lksave" class="on">Save profile</button>' + (d.saved ? '<button id="lkdel" class="danger">Delete</button>' : '') + '<button id="lkcancel">Cancel</button></div></div>';
 }
 
 function materialHtml() {
@@ -186,10 +183,10 @@ function materialHtml() {
     const g = groups.get(v) || groups.set(v, {n:0, m}).get(v); g.n++;
   }
   const rows = [...groups].sort((a, b) => b[1].n - a[1].n).slice(0, 200);
-  return '<details class="mtdet"' + (store.get('mtOpen', false) ? ' open' : '') + '><summary><b>Base colours by material, type or class</b></summary><p class="mute" style="margin:4px 0">Changes the starting colour of everything with that material (or type, or class). Each row: its colour swatch, its name, how many items, and a bar for opacity (drag left to make them see-through). Profiles and per-item overrides above paint on top of these.</p><div class="row"><label class="chk"><input type="checkbox" id="mton"' + (matOn ? ' checked' : '') + '> Use edited colours</label><div class="seg2">' + ['Material','Type','Class'].map(b => '<button data-mby="' + b + '"' + (b === by ? ' class="on"' : '') + '>' + (b === 'Class' ? 'Classes' : b + 's') + '</button>').join('') + '</div></div>' +
+  return '<details class="mtdet"' + (store.get('mtOpen', false) ? ' open' : '') + '><summary title="Starting colour per material, type or class, saved for the project; profiles paint on top"><b>Base colours</b></summary><div class="row"><label class="chk"><input type="checkbox" id="mton"' + (matOn ? ' checked' : '') + '> Use edited colours</label><div class="seg2">' + ['Material','Type','Class'].map(b => '<button data-mby="' + b + '"' + (b === by ? ' class="on"' : '') + '>' + (b === 'Class' ? 'Classes' : b + 's') + '</button>').join('') + '</div></div>' +
     (rows.length ? rows.map(([v, g]) => { const ed = me[by + ':' + v]; return '<div class="mtrow' + (ed ? ' ed' : '') + '" data-mk="' + esc(by + ':' + v) + '"><input type="color" value="' + esc(ed?.color || fileColour(g.m)) + '" aria-label="Colour of ' + esc(v) + '"><span title="' + esc(v) + '">' + esc(v) + '</span><span class="mute">' + g.n + '</span><input type="range" min="0" max="100" value="' + Math.round((ed?.opacity ?? 1)*100) + '" title="Opacity: drag left to make them see-through (0 hides)" aria-label="Opacity"><button class="ic" data-mtrm title="Back to the file colour"' + (ed ? '' : ' disabled') + '>↺</button></div>'; }).join('')
       : '<p class="mute">' + (by === 'Material' ? 'No IFC materials in these models — try Types or Classes.' : 'Nothing to list.') + '</p>') +
-    '<p class="mute" style="margin:4px 0">Saved for the ' + esc(projOf()) + ' project in the library, for everyone who opens it. Profiles above draw on top of these colours.</p></details>';
+    '</details>';
 }
 
 function setLook(id, remember = true) {
@@ -280,7 +277,7 @@ function renderLooks_1(keep) { const _looks = renderLooks_0;
     _looks(keep); const p = $('p-look'); if (p.hidden || !views.length || $('lkby')) return;
     const flds = [...ATTRS.filter(a => a !== 'GlobalId'), ...fieldList().filter(f => !ATTRS.includes(f))], cur = lookSel?.startsWith('p:by:') ? decodeURIComponent(lookSel.slice(5)) : '';
     const d = document.createElement('div'); d.className = 'lkby';
-    d.innerHTML = '<h3>Quick colour by property</h3><div class="row">' + fieldSel('id="lkby" aria-label="Property to colour by"', cur, true) + '<button id="lkbygo">Colour</button></div><p class="mute">Each value gets its own colour, with a legend below. Click a legend row to select those items.</p>';
+    d.innerHTML = '<h3 title="Each value gets its own colour; click a legend row to select those items">Quick colour</h3><div class="row">' + fieldSel('id="lkby" aria-label="Property to colour by"', cur, true) + '<button id="lkbygo">Colour</button></div>';
     p.insertBefore(d, p.firstChild);
   }
 
@@ -293,10 +290,10 @@ function wire_colours_profiles_2() {
 function renderLooks_2(keep) { const f = renderLooks_1;
   f(keep); const p = $('p-look'); if (p.hidden || !views.length || $('lkov')) return;
   const n = ovCount(), d = document.createElement('div'); d.id = 'lkov'; d.className = 'lkov';
-  d.innerHTML = '<h3>Selected items: colour and transparency</h3><div class="row"><input type="color" id="ovc" value="' + esc(ovCol) + '" aria-label="Override colour"><button id="ovcgo"' + (sel.size ? '' : ' disabled') + '>Colour ' + (sel.size || '') + ' selected</button></div>' +
+  d.innerHTML = '<h3 title="Paints over the profile and base colours. Saved with the project; also on the right-click menu">Selected items</h3><div class="row"><input type="color" id="ovc" value="' + esc(ovCol) + '" aria-label="Override colour"><button id="ovcgo"' + (sel.size ? '' : ' disabled') + '>Colour ' + (sel.size || '') + ' selected</button></div>' +
     '<div class="row"><label class="chk" style="flex:1 1 150px;margin:0">Transparency <input type="range" id="ovt" min="0" max="90" step="5" value="' + ovTr + '" style="flex:1"> <span id="ovtv">' + ovTr + '%</span></label><button id="ovtgo"' + (sel.size ? '' : ' disabled') + '>Apply</button></div>' +
     '<div class="row"><button id="ovclr"' + (sel.size ? '' : ' disabled') + '>Clear selected</button><button id="ovall"' + (n ? '' : ' disabled') + '>Clear all (' + n + ')</button><button id="ovsel"' + (n ? '' : ' disabled') + '>Select overridden</button></div>' +
-    '<p class="mute" style="margin:2px 0 6px">Paints over the profile and base colours. Saved with the project; the IFC files are not changed. Also on the right-click menu in the 3D view.</p>';
+    '';
   const by = p.querySelector('.lkby'); if (by) by.after(d); else p.prepend(d);
 }
 
@@ -320,7 +317,7 @@ function wire_colours_profiles_4() {
 
 function renderLooks_4(...a) { const f = renderLooks_3;
   mySetsApply(); const r = f(...a); const p = $('p-look'); if (!p || p.hidden || !views.length) return r;
-  const sum = p.querySelector('.mtdet > summary b'); if (sum) sum.textContent = 'Base colours (saved for this project until you reset them)';
+  const sum = p.querySelector('.mtdet > summary b'); if (sum) sum.textContent = 'Base colours';
   return r;
 }
 
