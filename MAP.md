@@ -63,7 +63,8 @@ How the files are built:
 | `comments/comments.js` | 22.9 | comments: compose, thread, pins, images · layered: `renderComments`, `showComment`, `computeAnchors` | subscribeComments, compose, threadOf, imgPickerHtml, addDraftImgs, uploadDraftImgs, clearDraft, lightbox, keysForComment, drawPins |
 | `comments/dashboard.js` | 18.3 | comments dashboard, assignees, links, HTML / CSV export · layered: `exportHtml`, `exportCsv` | renderMore, dashFilter, dashListHtml, dashHtml, openComment, tryPendingCmt, openSelection, selectionLink, asgSelect, exportCsv |
 | `comments/report.js` | 11.1 | issue report PDF | wrapText, makePdf, issueReport, r3PdfLine, r3WrapCanvas, pdfLayout |
-| `comments/sketch.js` | 8 | sketch markups on a snapshot | r3SkCam, r3SkSameCam, r3SkPaint, r3SkDraw, r3SkSetTool, r3SkPng, sketchHtml |
+| `comments/markup-bar.js` | 9.5 | markups on viewpoints: draw bar over the 3D view (pen, arrow, cloud, text typed in place, colours), Save to viewpoint (`views.sketch`), Markup button on each viewpoint row, markup carried by comments (`comments.sketch`) | skData, skShow, mkbOpen, mkbClose, mkbOpenView, mkbSave, mkbRemove, mkbRender, mkbTxtAt, vpMkBtn |
+| `comments/sketch.js` | 8 | sketch markups on the view (strokes, drawing canvas, Sketch panel in Review) | r3SkCam, r3SkSameCam, r3SkPaint, r3SkDraw, r3SkSetTool, r3SkPng, sketchHtml |
 
 ## compare/
 

@@ -31,6 +31,7 @@ const PARTS = [
   'comments/dashboard.js',
   'comments/report.js',
   'comments/sketch.js',
+  'comments/markup-bar.js',
   'compare/compare.js',
   'compare/props.js',
   'compare/tab.js',
