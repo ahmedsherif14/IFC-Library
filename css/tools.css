@@ -805,3 +805,13 @@ button.uiclose:hover svg.uix{opacity:1}
 body.phone .twhost>.tstbox{height:auto}
 /* General: a drop-down that opens inside a panel lifts its panel above pinned and docked panels while it is open */
 :is(.fwin,#dkR,#dkB,.dkfly,.dkpins,.dkpsec):has(.sxaddm:not([hidden]),.shdd[open]){z-index:77!important}
+/* checklist items: tags and result buttons share the first row, the title, steps and Claude's note use the full width below */
+.tstbox .tsttop{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:start}
+.tstbox .tsttx{display:contents;font-size:13px;line-height:1.35}
+.tstbox .tsttx>*{grid-column:1/-1;min-width:0}
+.tstbox .tsttx>.tsttags{grid-column:1;grid-row:1;margin-bottom:0}
+.tstbox .tsttop>.tstres{grid-column:2;grid-row:1}
+.tstbox .tsttx>b{margin-top:3px;font-size:13px;line-height:1.35}
+.tstbox .tsthow,.tstbox .tstrep{line-height:1.4}
+.tstbox .tstit.r-pass .tsttx>*,.tstbox .tstit.st-split .tsttx>*,.tstbox .tstit.st-pass .tsttx>*{opacity:.62}
+.tstbox .tstit.st-archived .tsttx>*{opacity:.55}
