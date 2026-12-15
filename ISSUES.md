@@ -24,12 +24,12 @@ Open:
 
 ## Sheets (PDF)
 Files: `js/sheets/*` (not `on-section.js`)
-Open:
-- `ti-mxnucsl5kgah` Several issues with the PDF tab (fail): full width, upload to open project only, small add icon, merge Info into the other tabs, discipline, no project field.
-- `ti-mxnsq479szo8` PDF option locations confusing (fail).
-- `ti-mxnrv9nlzmgb` Sort and Group icons look outdated (partly).
-- `ti-mxokx0k8ixai` Remove "Show all projects" (fail).
-- `ti-mxokzm54op2s` Clicking a sheet again leaves an Info tab open that will not collapse (fail).
+Open: none (all five fixed, live 1797339333-e8e2, waiting for your retest):
+- `ti-mxnucsl5kgah` full width (group style clash fixed), tabs fit the panel.
+- `ti-mxnsq479szo8` options regrouped by purpose; Go to / 2D / Close in a footer.
+- `ti-mxnrv9nlzmgb` Sort and Group menus with a tick.
+- `ti-mxokx0k8ixai` Show all projects removed.
+- `ti-mxokzm54op2s` closing a sheet closes its Info.
 
 ## Transform (move / rotate / scale)
 Files: `js/move/*`, `js/model/transform.js` (and `nudgeSel` in `js/core/keys.js`)
