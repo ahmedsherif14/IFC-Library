@@ -10,12 +10,12 @@ Live ids are the checklist doc ids (`tests/<id>`). "Open" = you marked it Fail o
 ## Measurements
 Files: `js/measure/*`, `js/camera/dims.js`, `js/analyse/quantities.js` (Takeoff / volume card)
 Open:
-- `p12` Clearer volume tool: fixed, to retest (live 1797339252-9ff7). Measure › Volume adds straight to the list.
-- `ti-mxntrufncv4b` Dashed guidelines on all dimension types: fixed, to retest (live 1797350566-d1d6). Legs, perp helper, angle arc, radius circle.
-- `ti-mxoqlmdqdmhq` No empty default folder: fixed, to retest (live 1797350566-d1d6). Empty folders not stored between sessions.
-- `ti-mxoqmpn6w1sb` Folders in the same list as measurements: fixed, to retest (live 1797350566-d1d6).
-- `ti-mxoqnfiu9z1f` Options show with no measurements: fixed, to retest (live 1797350566-d1d6).
-- `ti-mxoqee8srmwl` Takeoff box on/off (Analyse, done here): fixed, to retest (live 1797350566-d1d6). Off by default; Measurements ⚙ › Takeoff; Off button.
+- `p12` Clearer volume tool: fixed, live 1797351067-4ddc, to retest (live 1797339252-9ff7). Measure › Volume adds straight to the list.
+- `ti-mxntrufncv4b` Dashed guidelines on all dimension types: fixed, live 1797351067-4ddc, to retest (live 1797350566-d1d6). Legs, perp helper, angle arc, radius circle.
+- `ti-mxoqlmdqdmhq` No empty default folder: fixed, live 1797351067-4ddc, to retest (live 1797350566-d1d6). Empty folders not stored between sessions.
+- `ti-mxoqmpn6w1sb` Folders in the same list as measurements: fixed, live 1797351067-4ddc, to retest (live 1797350566-d1d6).
+- `ti-mxoqnfiu9z1f` Options show with no measurements: fixed, live 1797351067-4ddc, to retest (live 1797350566-d1d6).
+- `ti-mxoqee8srmwl` Takeoff box on/off (Analyse, done here): fixed, live 1797351067-4ddc, to retest (live 1797350566-d1d6). Off by default; Measurements ⚙ › Takeoff; Off button.
 - `t40-measure` Measure snaps to grids (to test; copy of `t40`).
 
 ## Sections
@@ -73,7 +73,7 @@ Open:
 
 ## Smaller categories (no open fixes, only items to test)
 - Selection & search: `js/core/visibility.js`, `js/core/undo.js`, `js/search/*`, `js/ui/menus.js`
-- Navigation (view cube, walk, arrow keys): `js/camera/cube.js`, `js/camera/walk.js`, `js/camera/navmodes.js`, `js/camera/projection.js`. 15 Dec: t28 (collision, eye height, small guide), cube beside docked panels (ti-mxoqzv8wm6lg), more modes (ti-mxor6sxnmtqj) fixed, to retest
+- Navigation (view cube, walk, arrow keys): `js/camera/cube.js`, `js/camera/walk.js`, `js/camera/navmodes.js`, `js/camera/projection.js`. 15 Dec: t28 (collision, eye height, small guide), cube beside docked panels (ti-mxoqzv8wm6lg), more modes (ti-mxor6sxnmtqj) fixed, live 1797351067-4ddc, to retest
 - Compare: `js/compare/*`
 - Loading & library (loading card, backup): `js/ui/loading.js`, `js/model/load.js`, `js/library/*`
 - Checklist: `js/tests/*`, plus the `tests` entry in `js/ui/tool-windows.js`. Round 32 (live 1797339481-c6ce): dockable window, categories, Copy for Claude, picker records `ctx`. To test: `r32a`, `r32b`, `r32c`.
