@@ -56,7 +56,7 @@ function wire_display_settings_3() {
 const dspIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 
 function wire_display_settings_4() {
-  $('xray').insertAdjacentHTML('afterend', '<button id="dspbtn" class="tb" title="Background, ambient shading, lighting, glass panels and grids">' + dspIco + '<span>Display</span></button>');
+  $('xray').insertAdjacentHTML('afterend', '<button id="dspbtn" class="tb" title="Background, ambient shading, lighting and glass panels">' + dspIco + '<span>Display</span></button>');
   dspPop = document.createElement('div');
   dspPop.id = 'dsppop';
   dspPop.className = 'dsppop';
@@ -85,7 +85,6 @@ let dspPop;
 function renderDsp_0() {
   const ae = document.activeElement; if (dspPop.contains(ae) && (ae.type === 'range' || ae.type === 'color')) return;
   const o = (v, l, c) => '<option value="' + esc(v) + '"' + (String(v) === String(c) ? ' selected' : '') + '>' + esc(l) + '</option>';
-  const srcs = views.length ? gridSources() : [], nAx = srcs.reduce((n, s) => n + s.g.axes.length, 0), imp = gridImp?.project === projOf() ? gridImp : gridDoc();
   dspPop.innerHTML = '<div class="dsphd"><b>Display</b><button class="ic" data-dx="close" aria-label="Close">✕</button></div>' +
     '<div class="dsps"><b>Background</b><div class="bgsw">' + BGP.map(([k, l, c]) => '<button data-bg="' + k + '" title="' + esc(l) + '" class="' + (dsp.bg === k ? 'on' : '') + '" style="background:' + (c ? (c[0] === c[1] ? c[0] : 'linear-gradient(180deg,' + c[0] + ',' + c[1] + ')') : 'var(--vp)') + '"><span>' + esc(l) + '</span></button>').join('') +
     '<button data-bg="custom" class="' + (dsp.bg === 'custom' ? 'on' : '') + '" style="background:linear-gradient(180deg,' + dsp.bg1 + ',' + (dsp.grad ? dsp.bg2 : dsp.bg1) + ')"><span>Custom</span></button></div>' +
@@ -98,13 +97,7 @@ function renderDsp_0() {
     '<div class="dsps"><b>Lighting</b><label class="chk">Brightness <input type="range" min="60" max="140" step="5" data-dk="light" value="' + Math.round(dsp.light*100) + '"> <span>' + Math.round(dsp.light*100) + '%</span></label></div>' +
     '<div class="dsps"><b>Panels and speed</b><label class="chk"><input type="checkbox" data-dk="glass"' + (dsp.glass ? ' checked' : '') + '> Glass-style panels (frosted, see-through)</label>' +
     '<label class="chk">Lower resolution while moving <select data-dk="fastNav" style="width:auto">' + o('auto', 'Auto (big models)', dsp.fastNav) + o('on', 'Always', dsp.fastNav) + o('off', 'Never', dsp.fastNav) + '</select></label></div>' +
-    '<div class="dsps"><b>Grids</b><label class="chk"><input type="checkbox" data-dk="grids"' + (dsp.grids ? ' checked' : '') + '> Show grid lines' + (views.length ? ' <span class="mute">(' + nAx + ' line' + (nAx === 1 ? '' : 's') + (srcs.length ? ' from ' + esc(srcs.map(s => s.name).join(', ')) : '') + ')</span>' : '') + '</label>' +
-    (views.length && !nAx ? '<span class="mute">The open models have no IFC grids (IfcGrid). Import them from a separate IFC, for example the architectural or grid model.</span>' : '') +
-    '<div class="row"><label class="chk">Show at <select data-dk="gridAt" style="width:auto">' + o('grid', 'Grid’s own level', dsp.gridAt) + gridLevels().map(l => o(l.name, l.name + ' (' + fmtLen(l.z, true) + ')', dsp.gridAt)).join('') + '</select></label><input type="color" data-dk="gridCol" value="' + esc(dsp.gridCol) + '" title="Grid colour" aria-label="Grid colour"></div>' +
-    '<label class="chk"><input type="checkbox" data-dk="gridTop"' + (dsp.gridTop ? ' checked' : '') + '> Draw over the model</label><label class="chk"><input type="checkbox" data-dk="gridSnap"' + (dsp.gridSnap ? ' checked' : '') + '> Measure snaps to grids</label>' +
-    '<div class="row"><label class="f btnl" for="gridfile">Import grids from IFC…</label><input id="gridfile" type="file" accept=".ifc" hidden>' + (imp ? '<button data-dx="gridrm" title="Remove the imported grid file from ' + esc(projOf()) + '">Remove “' + esc(imp.name || 'imported') + '”</button>' : '') + '</div></div>' +
-    '<div class="dsps"><b>Keys</b><span class="mute">Arrows move the view (↑ ↓ forward and back, ← → turn, Shift+arrows slide, Page Up / Down rise and drop). With Move open, arrows nudge the selected items instead.</span></div>';
-  $('gridfile').onchange = e => { const f = e.target.files[0]; if (f) importGrids(f); e.target.value = ''; };
+    '';
 }
 
 function placeDsp() { const b = $('dspbtn').getBoundingClientRect(), w = 320; dspPop.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left)) + 'px'; dspPop.style.top = Math.min(b.bottom + 6, innerHeight - 200) + 'px'; }
@@ -157,11 +150,11 @@ function renderDsp_1() { const f = renderDsp_0;
   f();
   for (const sec of [...dspPop.querySelectorAll(':scope > .dsps')]) {
     const t = sec.querySelector(':scope > b')?.textContent?.trim() || '';
-    if (t === 'Grids') { sec.innerHTML = '<b>Grids</b><span class="mute">Grid lines now have their own group in the View tab: Grids.</span>'; }
     if (t === 'Panels and speed') { const g = sec.querySelector('[data-dk="glass"]')?.closest('label'); if (g) g.outerHTML = '<div class="row"><span class="mute">Glass</span><div class="seg2">' + [['off', 'Off'], ['frost', 'Frosted'], ['liquid', 'Liquid']].map(([v, l]) => '<button data-lgs="' + v + '"' + (glassMode() === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>'; }
     if (t === 'Background' && dsp.bg === 'custom') sec.insertAdjacentHTML('beforeend', '<div class="row"><span class="mute">Style</span><div class="seg2">' + [['grad', 'Gradient'], ['radial', 'Radial'], ['horizon', 'Horizon'], ['solid', 'Solid']].map(([v, l]) => '<button data-bgs="' + v + '"' + ((dsp.bgStyle || (dsp.grad ? 'grad' : 'solid')) === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
       (dsp.bgStyle === 'horizon' ? '<label class="chk">Ground <input type="color" data-bg3 value="' + esc(dsp.bg3 || '#c8c2b5') + '"></label>' : '') + '<div class="row"><button data-bgsave>Save as a preset</button></div>');
     if (t === 'Background' && bgPresets.length) sec.insertAdjacentHTML('beforeend', '<div class="bgsw bgmine">' + bgPresets.map((p, i) => '<button data-bgp="' + i + '" title="Your preset (right-click to delete)" style="background:' + (p.bgStyle === 'horizon' ? 'linear-gradient(180deg,' + p.bg1 + ',' + p.bg2 + ' 58%,' + p.bg3 + ' 58%)' : 'linear-gradient(180deg,' + p.bg1 + ',' + p.bg2 + ')') + '"><span>Mine ' + (i + 1) + '</span></button>').join('') + '</div>');
+    if (dspIn) continue;   // inside Settings: plain sections like the rest of Settings, no folding
     const d = document.createElement('details'); d.className = 'dsps dspd'; d.open = dspOpen[t] ?? false; d.dataset.t = t;
     const sm = document.createElement('summary'); sm.textContent = t; d.append(sm); sec.querySelector(':scope > b')?.remove(); while (sec.firstChild) d.append(sec.firstChild); sec.replaceWith(d);
   }
@@ -230,9 +223,5 @@ function wire_display_settings_10() {
 }
 
 /* ================= Settings ================= */
-/* display options inside Settings: the same look as the other settings; grids and keys live elsewhere */
-function renderDsp(...a) { const f = renderDsp_1;
-  const r = f(...a);
-  dspPop.querySelectorAll('.dsps').forEach(s => { const t = s.querySelector(':scope > b')?.textContent; if (t === 'Grids' || t === 'Keys') s.remove(); });
-  return r;
-}
+/* display options: background, shading, lighting, glass. Grids live in View › Grids, keys in Settings › Keyboard shortcuts */
+function renderDsp(...a) { return renderDsp_1(...a); }

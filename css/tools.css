@@ -634,7 +634,8 @@ body.lg .veil.ldcard>div{background:linear-gradient(135deg,var(--gl-a),var(--gl-
 .fwin .fwbody{overflow:auto}
 .zpop,.grpop,.dsppop,.pnlpop{max-height:calc(100vh - 20px);overflow:auto}
 /* Settings › Appearance › Display: same look as the rest of Settings */
-body .setdsp .dsppop.dspin{background:transparent!important;color:inherit!important;font-size:13px!important;box-shadow:none!important;border:0!important}
+/* the id outranks the glass rules (their :is() lists hold ids), so the embedded block adds no second glass layer or blur of its own */
+body .setdsp #dsppop.dspin,body.lg .setdsp #dsppop.dspin,body.navmoving .setdsp #dsppop.dspin{background:transparent!important;color:inherit!important;font-size:13px!important;box-shadow:none!important;border:0!important;border-radius:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible!important}
 body .setdsp .dsppop.dspin *{font-size:inherit}
 body .setdsp .dsppop.dspin .dsps{border:0;border-top:1px solid var(--line);padding:10px 0;margin:0;background:none!important}
 body .setdsp .dsppop.dspin .dsps>b{display:block;font-size:13px;margin-bottom:6px}
