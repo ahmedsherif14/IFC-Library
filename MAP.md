@@ -27,7 +27,7 @@ How the files are built:
 | `analyse/explode.js` | 3.3 | exploded view | xplHtml, explode |
 | `analyse/health.js` | 3.3 | model health report | r3Health, healthHtml |
 | `analyse/ids.js` | 20.7 | model check against IDS rules: parse, run, colour, CSV | idsValue, idsValueOk, idsCard, idsFacet, idsParseDoc, idsNameOk, idsFacetHits, idsApplies, idsCheck, idsXml, r3DbSave, r3QuickToSpecs, r3IdsAcc, r3IdsRun, … |
-| `analyse/point-clouds.js` | 14.9 | point clouds: read LAS / PLY / XYZ, place, deviation | r3Cloud, parseLas, parsePly, parseXyz, r3Col, r3CloudMatrix, r3CloudPlace, r3CloudLoad, r3CloudDrop, r3CloudOntoModel, r3CloudDeviation |
+| `analyse/point-clouds.js` | 40.3 | point clouds: read E57 / LAS / PTS / XYZ / PLY in slices, octree level of detail, colour modes, signed deviation heatmap, cloud panel (`pcHtml`) | pcSink, pcAdd, pcReadLas, pcReadText, pcReadE57, pcE57Reader, parsePly, pcBuild, pcLod, pcRecolor, r3CloudMatrix, r3CloudPlace, r3CloudLoad, r3CloudDrop, r3CloudOntoModel, r3CloudDeviation, pcHtml |
 | `analyse/quantities.js` | 15.3 | quantities and takeoff of the selection (Takeoff card, units, CSV) · layered: `r3TakeoffBox` | qUnits, meshQty, qtoHtml, runQto, r3UnitSet, r3PropNum, r3PerLen, r3ItemQty, r3TakeoffCalc, r3TakeoffLine, r3TakeoffCsv, takeoffHtml |
 | `analyse/schedule.js` | 15.8 | 4D sequence and schedule link (XER / XML import, play) | seqValues, seqHtml, seqStart, seqApply, seqGo, seqPlay, seqStop, r3Date, parseXer, parseSchedXml, r3SchSync, r3SchLink, r3SchRange, r3SchApply, … |
 | `analyse/shared.js` | 7.6 | shared state and colours for the round-3 analysis tools (r3 helpers, pass / fail colours) · layered: `r3ClearColours` | r3Float, r3ChipUi, r3ClearColours |

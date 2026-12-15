@@ -137,7 +137,7 @@ function wire_analyse_site_2() {
 }
 
 function wire_analyse_site_3() {
-  /* ---------- site overlay: a site photo matched to the 3D camera, and point clouds (PLY, LAS, XYZ) with a deviation check ---------- */
+  /* ---------- site overlay: a site photo matched to the 3D camera, and point clouds (see point-clouds.js) ---------- */
   R3.ov = {img:null, url:'', name:'', op:0.5, pairs:[], wait:null, pend:null, fit:null, cloud:null, tol:0.03, dev:null, csys:'proj', unit:1, size:2};
   r3OvEl = (() => { const d = document.createElement('div'); d.id = 'r3ovl'; d.hidden = true; d.innerHTML = '<img alt=""><svg></svg>'; r3Stage().appendChild(d); return d; })();
   addEventListener('resize', () => r3OvDraw());
@@ -195,17 +195,12 @@ function ovlHtml() {
   if (o.img) h += '<div class="r3row"><label class="mute">See-through <input id="r3ovop" type="range" min="0" max="1" step="0.05" value="' + o.op + '" style="width:120px;flex:none"></label></div>' +
     '<div class="r3row"><button data-r3ov="pick" class="' + (o.wait ? 'on' : '') + '">' + (o.wait === 'model' ? 'Click the point on the model…' : o.wait === 'photo' ? 'Click a point on the photo…' : 'Pick point pairs') + '</button>' + (o.wait ? '<button data-r3ov="stop">Done picking</button>' : '') + '<button data-r3ov="undo"' + (P ? '' : ' disabled') + '>Undo point</button><button data-r3ov="solve" class="on"' + (P >= 6 ? '' : ' disabled') + '>Match camera (' + P + '/6)</button></div>' +
     (o.fit ? '<p class="' + (o.fit.rms < 8 && !o.fit.behind ? 'r3good' : 'r3warn') + '">Average error ' + o.fit.rms.toFixed(1) + ' px, worst ' + o.fit.worst.toFixed(1) + ' px' + (o.fit.behind ? '; ' + o.fit.behind + ' point(s) came out behind the camera, so check the pairs' : '') + '. The camera is now perspective; orbiting will move it off the photo.</p>' : '');
-  h += '<h3>Point cloud</h3><p class="mute" style="margin:0 0 6px">PLY, LAS (not LAZ), XYZ, PTS or TXT. Up to ' + (R3MAXPTS / 1e6) + ' million points are shown; bigger files are thinned evenly. Stays on this device.</p>' +
-    '<div class="r3row"><label class="ic" style="cursor:pointer">' + (c ? 'Change point cloud' : 'Load point cloud') + '<input id="r3ovc" type="file" accept=".ply,.las,.laz,.xyz,.pts,.txt,.csv" hidden></label>' + (c ? '<span class="mute">' + esc(c.name) + ' · ' + c.n.toLocaleString() + (c.total > c.n ? ' of ' + c.total.toLocaleString() : '') + ' points</span><button class="ic" data-r3ov="cdrop">Remove</button>' : '') + '</div>';
-  if (c) h += '<div class="r3row"><label class="mute">Coordinates <select id="r3ovcs" style="width:auto"><option value="proj"' + (o.csys === 'proj' ? ' selected' : '') + '>Same as the model</option><option value="map"' + (o.csys === 'map' ? ' selected' : '') + '>Survey (map) coordinates</option></select></label><label class="mute">Units <select id="r3ovu" style="width:auto">' + [[1, 'm'], [0.001, 'mm'], [0.01, 'cm'], [0.3048, 'ft']].map(([v, l]) => '<option value="' + v + '"' + (+o.unit === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="mute">Point size <input id="r3ovsz" type="range" min="1" max="8" value="' + o.size + '" style="width:80px;flex:none"></label></div>' +
-    '<div class="r3row"><button data-r3ov="onto" title="A rough move by extents, for when the cloud is in its own coordinates">Move onto model</button>' + (c.nudge ? '<button data-r3ov="unnudge">Undo move</button>' : '') + '<button data-r3ov="fit">Zoom to cloud</button></div>' +
-    '<div class="r3row"><label class="mute">Tolerance (m) <input id="r3ovtol" type="number" step="0.005" min="0.001" value="' + o.tol + '" style="width:80px;flex:none"></label><button data-r3ov="dev" class="on">Check deviation</button>' + (o.dev ? '<button data-r3ov="orig">Original colours</button>' : '') + '</div>' +
-    (o.dev ? '<p>' + (100 * o.dev.within / o.dev.done).toFixed(1) + '% of points within ' + fmtLen(o.dev.tol) + ' of the model <span class="mute">(green); ' + (100 * o.dev.near / o.dev.done).toFixed(1) + '% within 3× (orange); ' + (100 * o.dev.out / o.dev.done).toFixed(1) + '% further (red). ' + o.dev.done.toLocaleString() + ' points measured.</span></p>' : '');
+  h += pcHtml(); // point cloud part lives in analyse/point-clouds.js
   return h;
 }
 
 function wire_analyse_site_4() {
-  $('p-more').addEventListener('input', e => { const t = e.target; if (t.id === 'r3ovop') { R3.ov.op = +t.value; r3OvDraw(); } else if (t.id === 'r3ovsz' && R3.ov.cloud) { R3.ov.size = +t.value; R3.ov.cloud.obj.material.size = R3.ov.size; redraw(); } });
+  $('p-more').addEventListener('input', e => { const t = e.target; if (t.id === 'r3ovop') { R3.ov.op = +t.value; r3OvDraw(); } });
   $('p-more').addEventListener('click', e => {
     const t = e.target.closest('[data-r3ov]'); if (!t) return; const a = t.dataset.r3ov, o = R3.ov;
     if (a === 'drop') { if (o.url) URL.revokeObjectURL(o.url); r3OvEl.querySelector('img').removeAttribute('src'); Object.assign(o, {img:null, url:'', name:'', pairs:[], wait:null, pend:null, fit:null}); r3OvDraw(); }
@@ -213,12 +208,6 @@ function wire_analyse_site_4() {
     else if (a === 'stop') { o.wait = null; o.pend = null; r3OvDraw(); }
     else if (a === 'undo') { if (o.pend) o.pend = null; else o.pairs.pop(); if (o.wait === 'model') o.wait = 'photo'; r3OvDraw(); }
     else if (a === 'solve') { o.wait = null; o.pend = null; r3OvSolve(); r3OvDraw(); }
-    else if (a === 'cdrop') r3CloudDrop();
-    else if (a === 'onto') r3CloudOntoModel();
-    else if (a === 'unnudge' && o.cloud) { o.cloud.nudge = null; r3CloudPlace(); }
-    else if (a === 'fit' && o.cloud) fitBox(new THREE.Box3().setFromBufferAttribute(o.cloud.obj.geometry.attributes.position).applyMatrix4(o.cloud.obj.matrixWorld));
-    else if (a === 'dev') { toast('Measuring…'); setTimeout(() => { try { r3CloudDeviation(); } catch (err) { toast('Could not measure: ' + err.message); } }, 30); return; }
-    else if (a === 'orig' && o.cloud) { o.cloud.obj.geometry.attributes.color.array.set(o.cloud.orig); o.cloud.obj.geometry.attributes.color.needsUpdate = true; o.dev = null; redraw(); }
     r3Rerender('ovl');
   });
   /* ---------- share: what this person can do, and how view-only / comment-only sharing works ---------- */
