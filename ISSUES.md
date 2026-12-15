@@ -10,8 +10,8 @@ Live ids are the checklist doc ids (`tests/<id>`). "Open" = you marked it Fail o
 ## Measurements
 Files: `js/measure/*`, `js/camera/dims.js`, `js/analyse/quantities.js` (Takeoff / volume card)
 Open:
-- `p12` Clearer volume tool (partly): volume should go straight into the measurement list without opening Takeoff.
-- `ti-mxntrufncv4b` Show dimension guidelines as dashed (fail).
+- `p12` Clearer volume tool: fixed, to retest (live 1797339252-9ff7). Measure › Volume adds straight to the list.
+- `ti-mxntrufncv4b` Show dimension guidelines as dashed: fixed, to retest (live 1797339252-9ff7). Preview dashed too; legs keep axis colours.
 - `t40-measure` Measure snaps to grids (to test; copy of `t40`).
 
 ## Sections
