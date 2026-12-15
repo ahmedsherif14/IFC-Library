@@ -58,12 +58,13 @@ Open:
 
 ## General (tabs, docking, windows, settings, toolbar, formatting)
 Files: `js/ui/*` (except `loading.js`, `menus.js`), `js/core/hooks.js`, `js/core/util.js`, `js/core/keys.js`, `css/base.css`, `css/side.css`, `css/panels.css`, `index.html`
+Fixed in Round 33 (to retest):
+- `ti-mxnkfnd8rtlm` Windows open at the size of their content (width and height), move up when the screen is short, refit when content loads late.
+- `ti-mxnni30f2pa9` Window switches are gone from Settings (checked); the Display background part is the Display copy.
+- `ti-mxnniuqonvcp` Custom shortcuts: search box filters commands by any word.
+- `ti-mxnuavo7xmu1` Menus over pinned tabs: all pop-up menus checked on top; in-panel drop-downs lift their panel.
+- `ti-mxnubl3zkhiq` Fly-out header follows the toolbar when the toolbar changes height.
 Open:
-- `ti-mxnkfnd8rtlm` Windows open oversized; fit content for all windows (fail).
-- `ti-mxnni30f2pa9` Remove leftover window switches from Appearance settings (partly).
-- `ti-mxnniuqonvcp` Custom shortcuts: search commands, not only first letter (fail).
-- `ti-mxnuavo7xmu1` Menus covered by a pinned tab (fail).
-- `ti-mxnubl3zkhiq` Fly-out tab header overlaps the toolbar (fail).
 - `u30` One icon style everywhere (to test).
 
 ## Smaller categories (no open fixes, only items to test)

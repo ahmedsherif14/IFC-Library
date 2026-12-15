@@ -500,13 +500,26 @@ function wire_ui_panels_32() {
 }
 
 /* ================= windows open at the size of what they hold ================= */
-function fwFit(w) {
-  if (!w || w.hidden || !w.classList.contains('fwin')) return;
+function fwFit(w, late) {
+  if (!w || w.hidden || !w.classList.contains('fwin') || w.classList.contains('rpinned')) return;
+  if (late && (w.style.height !== w.dataset.fitH || w.style.width !== w.dataset.fitW)) return;   // the user resized it since: leave it
   requestAnimationFrame(() => {
-    const body = w.querySelector('.fwbody'), hd = w.querySelector('.fwhd'); if (!body) return;
-    const st = stage.getBoundingClientRect(), top = w.getBoundingClientRect().top, max = Math.max(160, st.bottom - top - 34);
-    const kids = [...body.children].filter(c => !c.hidden); let need = 0; for (const c of kids) need += c.scrollHeight;
-    const h = Math.min(max, (hd?.offsetHeight || 34) + need + 10); if (h > 60) w.style.height = Math.round(h) + 'px';
+    const body = w.querySelector('.fwbody'); if (!body || w.hidden) return;
+    /* every floating window opens at the size of what it holds: as narrow as it can be without a sideways scroll bar
+       (never under 320 px), as tall as its content, and moved up when the screen below it is too short */
+    const st = stage.getBoundingClientRect(), top0 = Math.max(st.top, (barEl && !barEl.hidden ? barEl.getBoundingClientRect().bottom : st.top)) + 6;
+    const maxH = Math.max(160, st.bottom - top0 - 34), curW = w.getBoundingClientRect().width, maxW = Math.max(320, Math.min(st.width - 20, Math.max(curW, 360)));
+    const over = () => [body, ...body.children].some(c => !c.hidden && c.scrollWidth > c.clientWidth + 2);
+    w.style.height = 'auto'; let W = maxW;
+    for (let x = 320; x < maxW; x += 40) { w.style.width = x + 'px'; if (!over() && w.offsetHeight <= maxH) { W = x; break; } }
+    w.style.width = Math.round(W) + 'px';
+    const need = w.offsetHeight, H = Math.max(140, Math.min(maxH, need)); w.style.height = Math.round(H) + 'px';
+    w.dataset.fitH = w.style.height; w.dataset.fitW = w.style.width;
+    /* content that arrives a moment later (a list loading) fits too, unless the window was resized by hand in between */
+    if (!late) for (const t of [400, 1200, 3000]) setTimeout(() => fwFit(w, true), t);
+    const r = w.getBoundingClientRect(), sr = w.offsetParent?.getBoundingClientRect() || st;
+    if (r.bottom > st.bottom - 28) w.style.top = Math.round(Math.max(top0, st.bottom - 28 - H) - sr.top) + 'px';
+    if (r.left + W > st.right - 6) w.style.left = Math.round(Math.max(st.left + 6, st.right - 6 - W) - sr.left) + 'px';
   });
 }
 

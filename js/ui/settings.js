@@ -125,10 +125,23 @@ function wire_ui_settings_7() {
     e.preventDefault(); e.stopImmediatePropagation(); b.click();
   }, true);
   setDlg.addEventListener('keydown', e => { if (e.target.id !== 'kkey') return; const c = comboOf(e); if (!c || c === 'Escape' || c === 'Tab') return; e.preventDefault(); e.stopPropagation(); e.target.value = c; }, true);
+  /* custom shortcuts: type any words to filter the command list (matches anywhere in the name or its toolbar tab) */
+  setDlg.addEventListener('input', e => { if (e.target.id !== 'kfind') return; const sel = $('kcmd'), h = kOpts(e.target.value); sel.innerHTML = h || '<option value="" disabled>No command matches</option>'; if (h) sel.selectedIndex = 0; });
+  setDlg.addEventListener('keydown', e => {
+    if (e.target.id === 'kfind' && (e.key === 'ArrowDown' || e.key === 'Enter')) { e.preventDefault(); e.stopPropagation(); const sel = $('kcmd'); if (sel.selectedIndex < 0 && sel.options.length) sel.selectedIndex = 0; (e.key === 'Enter' ? $('kkey') : sel).focus(); }
+    else if (e.target.id === 'kcmd' && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); $('kkey').focus(); }
+  });
   setDlg.addEventListener('click', e => {
     if (e.target.id === 'kadd') { const id = $('kcmd').value, k = $('kkey').value; if (!id || !k) return toast('Choose a command and press the keys'); keymap[k] = id; store.set('keymap', keymap); renderSet(); toast(k + ' added'); }
     const d = e.target.closest('[data-kdel]'); if (d) { delete keymap[d.dataset.kdel]; store.set('keymap', keymap); renderSet(); }
   });
+}
+
+function kOpts(q) {
+  const cmds = cmdList(), words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (c, tab) => { const t = (tab + ' ' + c.l + ' ' + c.id).toLowerCase(); return words.every(w => t.includes(w)); };
+  return RIB.map(t => [t, cmds.filter(c => c.tab === t[0] && hit(c, t[1]))]).filter(g => g[1].length)
+    .map(([t, cs]) => '<optgroup label="' + esc(t[1]) + '">' + cs.map(c => '<option value="' + esc(c.id) + '">' + esc(c.l) + '</option>').join('') + '</optgroup>').join('');
 }
 
 function renderSet(...a) { const f = renderSet_3;
@@ -136,7 +149,7 @@ function renderSet(...a) { const f = renderSet_3;
   const pane = setDlg.querySelector('.setpane'), cmds = cmdList(), TAB = Object.fromEntries(RIB);
   const rows = Object.entries(keymap).map(([k, id]) => { const c = cmds.find(x => x.id === id); return '<tr><td><kbd>' + esc(k) + '</kbd></td><td>' + esc(c ? (TAB[c.tab] ? TAB[c.tab] + ' › ' : '') + c.l : id) + '</td><td><button class="ic" data-kdel="' + esc(k) + '" aria-label="Remove" title="Remove">✕</button></td></tr>'; }).join('');
   pane.insertAdjacentHTML('beforeend', '<h3 style="margin-top:16px">Your shortcuts</h3>' + (rows ? '<table class="setkeys">' + rows + '</table>' : '<p class="mute">None yet.</p>') +
-    '<div class="kadd"><select id="kcmd"><option value="">Choose a command…</option>' + RIB.filter(t => cmds.some(c => c.tab === t[0])).map(t => '<optgroup label="' + esc(t[1]) + '">' + cmds.filter(c => c.tab === t[0]).map(c => '<option value="' + esc(c.id) + '">' + esc(c.l) + '</option>').join('') + '</optgroup>').join('') + '</select>' +
-    '<input id="kkey" placeholder="Press the keys" readonly><button id="kadd">Add</button></div><p class="mute">Your shortcuts win over the built-in ones above. They do nothing while you type in a box.</p>');
+    '<div class="kadd"><input id="kfind" type="search" autocomplete="off" placeholder="Search commands, e.g. hide, section, measure" aria-label="Search commands"><select id="kcmd" size="8" aria-label="Command">' + kOpts('') + '</select>' +
+    '<input id="kkey" placeholder="Then press the keys" readonly><button id="kadd">Add</button></div><p class="mute">Your shortcuts win over the built-in ones above. They do nothing while you type in a box.</p>');
   return r;
 }

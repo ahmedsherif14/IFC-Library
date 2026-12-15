@@ -641,7 +641,7 @@ body .setdsp .dsppop.dspin .dsps{border:0;border-top:1px solid var(--line);paddi
 body .setdsp .dsppop.dspin .dsps>b{display:block;font-size:13px;margin-bottom:6px}
 body .setdsp .dsppop.dspin .mute{font-size:12px!important}
 .setdsp{border-top:0!important;padding-top:0!important}.setdsp>h4{font-size:15px;margin:14px 0 4px}
-.kadd{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.kadd select{flex:1 1 200px}.kadd input{width:150px;text-align:center}
+.kadd{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.kadd #kfind,.kadd select{flex:1 1 100%;min-width:0}.kadd select{min-height:150px;padding:4px}.kadd #kkey{flex:1 1 150px;text-align:center}
 #mklist .mkrow .mkcolb[data-mx3]{width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important;flex:none!important;padding:0!important;border-radius:4px!important;background:var(--c)!important}
 .colpop .crow button{white-space:nowrap;font-size:12.5px;min-height:26px;padding:2px 10px}
 /* ---- 37-sections ---- */
@@ -765,3 +765,5 @@ button.uiclose:hover svg.uix{opacity:1}
 .tstres .tcp{font-size:13px}
 .tiaway{opacity:.25;pointer-events:none}
 body.phone .twhost>.tstbox{height:auto}
+/* General: a drop-down that opens inside a panel lifts its panel above pinned and docked panels while it is open */
+:is(.fwin,#dkR,#dkB,.dkfly,.dkpins,.dkpsec):has(.sxaddm:not([hidden]),.shdd[open]){z-index:77!important}

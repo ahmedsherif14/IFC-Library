@@ -124,6 +124,8 @@ function wire_ui_dock_menus_4() {
     const mv = ev => { const base = el === dkFlyEl ? dkFlyEl.getBoundingClientRect() : dkMinBox.querySelector('.dkpins').getBoundingClientRect(), w = Math.round(Math.max(260, Math.min(760, right ? base.right - ev.clientX : ev.clientX - base.left))); document.documentElement.style.setProperty('--pcw', w + 'px'); store.set('dockPW', w); if (el === dkFlyEl) dkMinRender(); };
     g.addEventListener('pointermove', mv); g.addEventListener('pointerup', () => g.removeEventListener('pointermove', mv), {once:true}); });
   addEventListener('resize', () => { if (dkFly) dkMinRender(); });
+  /* the slide-out follows the toolbar: when the ribbon grows or shrinks it moves down or up so its header never sits under the toolbar */
+  try { let bh = 0; new ResizeObserver(() => { const h = barEl.getBoundingClientRect().bottom; if (h === bh) return; bh = h; if (dkFly) dkMinRender(); }).observe(barEl, {box:'border-box'}); } catch {}
   try { new ResizeObserver(dkRailOvf).observe(dkMinBox.querySelector('.dkrail')); } catch {}
   dkMinBox.addEventListener('click', e => {
     if (e.target.closest('[data-dkunfold]')) { e.stopImmediatePropagation(); dkFly = null; window.__sideSize?.('normal'); return; }
