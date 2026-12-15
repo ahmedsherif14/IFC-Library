@@ -26,7 +26,9 @@ function wire_measure_list() {
   }
 }
 
-function mkState() { const b = $('mkbox'); if (!b) return; $('mkn').textContent = markups.length ? '(' + markups.length + ')' : ''; b.classList.toggle('mkempty', !markups.length && !measureMode); }
+function mkState() { const b = $('mkbox'); if (!b) return; $('mkn').textContent = markups.length ? '(' + markups.length + ')' : ''; b.classList.toggle('mkempty', !markups.length && !measureMode);
+  /* with no measurements yet the window still shows its options (units, snapping, lock), not an empty note */
+  const o = document.querySelector('#mkpanel .mkopts'); if (o && !markups.length) { o.hidden = false; $('mkopt')?.classList.add('on'); } }
 
 function wire_measure_list_2() {
   mkState();
@@ -167,7 +169,7 @@ function angleArc(mk, g, light) {
   const w = b.clone().addScaledVector(u, -b.dot(u)); if (w.lengthSq() < 1e-14) return; w.normalize();
   const r = Math.min(la, lb) * 0.3, N = Math.max(8, Math.ceil(th / 0.08)), arc = [];
   for (let i = 0; i <= N; i++) { const t = th * i / N; arc.push(p[1].clone().addScaledVector(u, r * Math.cos(t)).addScaledVector(w, r * Math.sin(t))); }
-  g.add(seg(arc, light ? mLineLight : mLine));
+  { const s = seg(arc, light ? mLineLight : mLine); s.userData.guide = true; g.add(s); } /* the arc is a guide: dashed */
   const pos = [p[1], ...arc], geo = new THREE.BufferGeometry().setFromPoints(pos), idx = []; for (let i = 1; i < pos.length - 1; i++) idx.push(0, i, i + 1); geo.setIndex(idx);
   const m = new THREE.Mesh(geo, mkFillLight); m.renderOrder = 998; g.add(m);
 }

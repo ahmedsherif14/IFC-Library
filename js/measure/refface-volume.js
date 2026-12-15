@@ -84,5 +84,5 @@ function wire_measure_refface_volume_3() {
 }
 
 function wire_measure_refface_volume_4() {
-  document.addEventListener('click', e => { const t = e.target.closest?.('[data-r3to2]'); if (!t) return; e.stopPropagation(); if (!sel.size) return toast('Select elements first'); mkVolGo?.(); toast('Volume added to the measurements'); });
+  document.addEventListener('click', e => { const t = e.target.closest?.('[data-r3to2="add"]'); if (!t) return; e.stopPropagation(); if (!sel.size) return toast('Select elements first'); mkVolGo?.(); toast('Volume added to the measurements'); });
 }

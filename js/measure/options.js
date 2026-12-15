@@ -45,6 +45,13 @@ function wire_measure_options_2() {
   document.addEventListener('change', e => { const k = e.target.dataset?.snp; if (!k) return; snapOpt[k] = e.target.checked; store.set('snapOpt', snapOpt); toast((e.target.checked ? 'Snapping to ' : 'Not snapping to ') + {v:'corners', e:'edges', f:'faces'}[k]); });
   mkOptsTidy();
   mkGridUI();
+  /* Takeoff box on or off, from the measurement options */
+  { const opt = document.querySelector('#mkpanel .mkopts');
+    if (opt && !$('mktakeoff')) {
+      const d = document.createElement('div'); d.className = 'mko';
+      d.innerHTML = '<span class="mkol">Takeoff</span><label class="chk" title="Show count, length, area and volume of the selection in a box in the 3D view"><input type="checkbox" id="mktakeoff"' + (r3Get('takeoffBox', false) ? ' checked' : '') + '> Takeoff box when items are selected</label>';
+      opt.append(d); $('mktakeoff').onchange = e => r3TakeoffSet(e.target.checked);
+    } }
 }
 
 /* ================= measurement options: snap list, grids turn on with the grid lock, XYZ legs as a toggle ================= */

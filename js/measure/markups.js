@@ -337,13 +337,14 @@ function renderMarkupList_2(...a) { const f = renderMarkupList_1;
   mkTools.innerHTML = '<label class="mute">Sort <select data-mx="sort" aria-label="Sort measurements">' + [['made', 'Order made'], ['type', 'Type'], ['value', 'Type, then size'], ['name', 'Name']].map(([v, l]) => '<option value="' + v + '"' + (mkSort === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
     (mkIso ? '<span class="mkisob">Showing only ' + nIso + ' <button data-mx="all">Show all</button></span>' : nHid ? '<span class="mkisob">' + nHid + ' hidden <button data-mx="unhide">Show all</button></span>' : '');
   const loose = mkSorted(markups.filter(m => !m.folder)), folders = [...new Set(markups.filter(m => m.folder).map(m => m.folder))].sort((a, b) => a.localeCompare(b));
-  let h = loose.map(mkRow).join('');
+  let h = ''; /* folders first, then loose measurements, all in one list */
   for (const fd of folders) {
     const list = mkSorted(markups.filter(m => m.folder === fd)), shut = mkFold.has(fd), allHid = list.every(m => m.hid);
     h += '<div class="mkfold' + (shut ? ' shut' : '') + '" data-mf="' + esc(fd) + '"><button class="mkft" data-mx="fold" title="Fold or unfold this folder"><span class="car">▾</span> ' + SVG('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>') + ' <b>' + esc(fd) + '</b> <span class="mute">' + list.length + '</span></button>' +
       '<button class="ic mkb" data-mx="fiso" title="Show only this folder">' + SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>') + '</button><button class="ic mkb" data-mx="feye" title="' + (allHid ? 'Show' : 'Hide') + ' this folder in 3D">' + SVG(allHid ? MKEYEOFF : MKEYE) + '</button></div>' +
       (shut ? '' : '<div class="mkfin">' + list.map(mkRow).join('') + '</div>');
   }
+  h += loose.map(mkRow).join('');
   $('mklist').innerHTML = h;
   return r;
 }
@@ -399,7 +400,7 @@ function renderMarkupList_3(...a) { const f = renderMarkupList_2;
   const r = f(...a); if (!markups.length) return r;
   if (!mkTools.querySelector('[data-mx2="newf"]')) mkTools.insertAdjacentHTML('beforeend', '<button data-mx2="newf" title="Make a folder; then drag measurements onto it, or use right-click">＋ Folder</button>');
   const used = new Set(markups.filter(m => m.folder).map(m => m.folder));
-  for (const fd of mkFolders.filter(x => !used.has(x))) $('mklist').insertAdjacentHTML('beforeend', '<div class="mkfold mkempty" data-mf="' + esc(fd) + '"><div class="mkfhd"><span class="mute">📁 ' + esc(fd) + ' · empty: drag measurements here</span><button class="ic mkb" data-mx2="rmf" title="Remove this empty folder">✕</button></div></div>');
+  for (const fd of mkFolders.filter(x => !used.has(x))) { const last = [...$('mklist').querySelectorAll(':scope > .mkfold')].pop(); (last || $('mklist')).insertAdjacentHTML(last ? 'afterend' : 'afterbegin', '<div class="mkfold mkempty" data-mf="' + esc(fd) + '"><div class="mkfhd"><span class="mute">📁 ' + esc(fd) + ' · empty: drag measurements here</span><button class="ic mkb" data-mx2="rmf" title="Remove this empty folder">✕</button></div></div>'); }
   for (const el of $('mklist').querySelectorAll('.mkfold')) {
     const fd = el.dataset.mf, hd = el.querySelector(':scope > .mkft')?.parentElement === el ? el : el; if (el.querySelector('[data-mx2="fcol"]')) continue;
     const c = mkFolderCol[fd] || '#ff2e7e', tgt = el.querySelector('.mkft') || el.querySelector('.mkfhd');
@@ -460,14 +461,30 @@ function updatePreview(s) { const f = updatePreview_2;
   redraw(); return r;
 }
 
+/* guide lines are dashed on every dimension type: X / Y / Z legs of a distance, the perpendicular's helper line,
+   the arc of an angle, the circle of a radius. The dimension line itself stays solid. Dash length follows the line's whole length. */
+const mkDashMats = new Map();
+
+function mkDash(line) {
+  const pos = line.geometry.attributes.position; if (!pos || pos.count < 2) return;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(); let len = 0;
+  for (let i = 1; i < pos.count; i++) { a.fromBufferAttribute(pos, i - 1); b.fromBufferAttribute(pos, i); len += a.distanceTo(b); }
+  if (!(len > 0)) return;
+  const d = +Math.max(Math.min(len / 24, 0.3), 0.02).toPrecision(2), m0 = line.material, op = m0.opacity ?? 1, k = m0.color.getHexString() + '|' + d + '|' + op;
+  let m = mkDashMats.get(k); if (!m) { m = new THREE.LineDashedMaterial({color:m0.color.clone(), dashSize:d, gapSize:d * 0.7, depthTest:false, transparent:true, opacity:op}); mkDashMats.set(k, m); }
+  line.material = m; line.computeLineDistances();
+}
+
 function buildMarkup_7(mk, light) { const f = buildMarkup_6;
   const g = f(mk, light); /* the live preview's guides are dashed too */
   try {
     let p0 = null; if (mk.type === 'perp' && mk.pts?.length > 2) p0 = V(mk.pts[0]);
     g.traverse(o => {
       if (!o.isLine) return;
-      if (o.userData.guide) { if (o.userData.gMat) o.material = o.userData.gMat; return uniDash(o); } /* X / Y / Z legs keep their axis colour when the measurement is selected */
-      if (p0) { const pos = o.geometry.attributes.position; if (pos?.count === 2) { const a = new THREE.Vector3().fromBufferAttribute(pos, 0); if (a.distanceTo(p0) < 1e-6) uniDash(o); } }
+      if (o.userData.guide) { if (o.userData.gMat) o.material = o.userData.gMat; return mkDash(o); } /* X / Y / Z legs keep their axis colour when selected */
+      const pos = o.geometry.attributes.position; if (!pos) return;
+      if (mk.type === 'rad' && pos.count > 2) return mkDash(o); /* the circle; the radius line stays solid */
+      if (p0 && pos.count === 2) { const a = new THREE.Vector3().fromBufferAttribute(pos, 0); if (a.distanceTo(p0) < 1e-6) mkDash(o); }
     });
   } catch (e) { console.warn('dash', e); }
   return g;

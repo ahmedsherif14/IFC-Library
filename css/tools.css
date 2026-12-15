@@ -119,7 +119,7 @@ body.uh-stb .mk,body.uh-stb .sec,body.uh-stb #r3to{bottom:10px!important}
 .tip b{font-size:12.5px}.tip span{opacity:.88}.tip kbd{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:600 11px Inter,system-ui,sans-serif;margin-top:2px}
 /* measurements window */
 #mkbox{padding:4px 6px!important;width:min(340px,calc(100% - 520px))!important}
-#mkbox.mkempty{display:none!important}
+#tw-measure.twoff>#mkbox:not([hidden]){display:block!important}#tw-measure:has(>#mkbox:not([hidden]))>.twempty{display:none!important}
 .mkhd{display:flex;align-items:center;gap:2px}.mkhd .mkt{flex:1;display:flex;align-items:center;gap:6px;border:0;background:none;padding:4px 4px;min-height:30px;text-align:left;font-size:13px}
 .mkhd .ic{min-height:28px;min-width:28px;padding:3px;display:grid;place-items:center}.mkhd .ic svg{width:17px;height:17px}.mkhd .ic.on{background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--acc)}.mkhd .ic.off{opacity:.45}.mkhd .ic.sure{background:#e11d48;color:#fff}
 #mkpanel.mkcol .mkbody{display:none}#mkpanel.mkcol .car{display:inline-block;transform:rotate(-90deg)}
@@ -301,7 +301,7 @@ body.tstpin:not(.phone) .app{width:calc(100vw - var(--tstw,380px))}
 .mkb svg{width:15px;height:15px}.mkrow:hover .mkb,.mkfold:hover .mkb,.mkb:focus-visible{opacity:1}
 .mkrow.mkhid .mktx,.mkrow.mkhid .mkico{opacity:.45}.mkrow.mkhid [data-mx="eye"]{opacity:1;color:var(--mute)}
 .mkrow.mkout{opacity:.5}
-.mkfold{display:flex;align-items:center;gap:2px;margin-top:4px;border-top:1px solid var(--line);padding-top:3px}
+.mkfold{display:flex;align-items:center;gap:2px;margin:0;border-top:0;padding-top:0}
 .mkft{flex:1;display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink);text-align:left;font-size:12.5px;min-height:28px;padding:2px 4px;border-radius:6px;cursor:pointer}
 .mkft:hover{background:color-mix(in srgb,var(--line) 45%,transparent)}.mkft svg{width:15px;height:15px;color:var(--mute)}
 .mkft .car{display:inline-block;transition:transform .15s;color:var(--mute)}.mkfold.shut .car{transform:rotate(-90deg)}

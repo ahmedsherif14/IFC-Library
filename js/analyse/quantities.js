@@ -166,17 +166,27 @@ function takeoffHtml() {
 }
 
 function wire_analyse_quantities_3() {
-  $('p-more').addEventListener('change', e => { if (e.target.id === 'r3toon') { R3.to.on = e.target.checked; r3Put('takeoff', R3.to.on); r3TakeoffBox(); } });
+  $('p-more').addEventListener('change', e => { if (e.target.id === 'r3toon') r3TakeoffSet(e.target.checked); });
   $('p-more').addEventListener('click', e => { if (e.target.closest('#r3tocsv')) r3TakeoffCsv(); });
 }
 
 function r3TakeoffBox_1(...a) { const f = r3TakeoffBox_0;
   const r = f(...a), b = $('r3to');
   const hd = b && !b.hidden ? b.querySelector('.hd span:last-child') : null;
-  if (hd && !hd.querySelector('[data-r3to2]')) hd.insertAdjacentHTML('afterbegin', '<button class="ic" data-r3to2="add" title="Keep the volume of the selection as a measurement">＋ Measurement</button>');
+  if (hd && !hd.querySelector('[data-r3to2]')) hd.insertAdjacentHTML('afterbegin', '<button class="ic" data-r3to2="add" title="Keep the volume of the selection as a measurement">＋ Measurement</button><button class="ic" data-r3to2="off" title="Turn the takeoff box off. Turn it on again in Measurements ⚙ › Takeoff box">Off</button>');
   return r;
 }
 
 function wire_analyse_quantities_4() {
   r3TakeoffBox = r3TakeoffBox_1;
+  /* the takeoff box is off unless you turn it on (Measurements ⚙ › Takeoff box, or Analyse › Takeoff) */
+  R3.to.on = r3Get('takeoffBox', false);
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-r3to2="off"]')) { e.stopPropagation(); r3TakeoffSet(false); } });
+  r3TakeoffBox();
+}
+
+function r3TakeoffSet(on) {
+  R3.to.on = !!on; R3.to.closed = false; r3Put('takeoffBox', R3.to.on);
+  for (const id of ['r3toon', 'mktakeoff']) { const i = $(id); if (i) i.checked = R3.to.on; }
+  r3TakeoffBox(); toast(R3.to.on ? 'Takeoff box on: it shows while items are selected' : 'Takeoff box off. Turn it on again in Measurements ⚙ › Takeoff box');
 }
