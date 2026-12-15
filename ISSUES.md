@@ -33,10 +33,10 @@ Open: none (all five fixed, live 1797339333-e8e2, waiting for your retest):
 
 ## Transform (move / rotate / scale)
 Files: `js/move/*`, `js/model/transform.js` (and `nudgeSel` in `js/core/keys.js`)
-Open:
-- `ti-mxnu475f5tb3` Transform numbers per axis; Reset all needs two clicks (fail).
-- `ti-mxnkjh1elfyf` Rotate tab per axis; 3D transforms sync with the values in the tabs (partly).
-- `ti-mxnkl5pycj5p` Scale: labels and values to edit like the other tools; values stay synced when the reference axes change (partly).
+Open: none. Round 33 (live 1797339372-1ab2), to retest:
+- `ti-mxnu475f5tb3` Tabs show live totals per axis; typed values set the total; Reset all one click.
+- `ti-mxnkjh1elfyf` Rotate per axis, synced with the 3D rings.
+- `ti-mxnkl5pycj5p` Scale per axis, synced with 3D and recalculated when the axes change.
 
 ## Working axes
 Files: `js/camera/frame.js`, `js/camera/axes-from-lines.js`, `js/camera/project-axes.js`
