@@ -139,7 +139,7 @@ function clearGroup(g) { for (const o of [...g.children]) { g.remove(o); o.trave
 
 function renderMarkups_0() { clearGroup(markGroup); if (showMarkups) for (const mk of markups) markGroup.add(buildMarkup(mk)); renderMarkupList(); redraw(); }
 
-const markupData = () => markups.map(m => ({type:m.type, pts:m.pts, ...(m.n ? {n:m.n} : {}), ...(m.ax ? {ax:m.ax} : {}), ...(m.name ? {name:m.name} : {}), ...(m.folder ? {folder:m.folder} : {}), ...(m.hid ? {hid:true} : {}), ...(m.ref ? {ref:true} : {})}));
+const markupData = () => markups.map(m => ({type:m.type, pts:m.pts, ...(m.n ? {n:m.n} : {}), ...(m.ax ? {ax:m.ax} : {}), ...(m.raw ? {raw:m.raw} : {}), ...(m.name ? {name:m.name} : {}), ...(m.folder ? {folder:m.folder} : {}), ...(m.hid ? {hid:true} : {}), ...(m.ref ? {ref:true} : {})}));
 
 function setMarkups_0(list) { markups = (list || []).map((m, i) => ({...m, id:++mSeq, no:i+1})); renderMarkups(); }
 
@@ -171,7 +171,7 @@ function measureClick_0(x, y) {
   }
   mPts.push(measureMode === 'dist' && mPts.length === 1 ? lockPt(s.p) : s.p);
   const need = measureMode === 'angle' ? 3 : 2;
-  if (mPts.length === need) { addMarkup({type:measureMode, pts:mPts.map(v => v.toArray()), ...(measureMode === 'dist' && axLock ? {ax:axLock} : {})}); mPts = []; }
+  if (mPts.length === need) { addMarkup({type:measureMode, pts:mPts.map(v => v.toArray()), ...(measureMode === 'dist' && axLock ? {ax:axLock, raw:s.p.toArray()} : {})}); mPts = []; }
   updatePreview(s);
 }
 
@@ -180,7 +180,7 @@ function updatePreview_0(s) {
   if (measureMode && s) {
     tmpGroup.add(dot(s.p, s.kind === 'face' ? ringTex : dotTex, s.kind === 'vertex' ? 9 : 7));
     if (measureMode === 'perp' && mFace) { const dd = mFace.n.dot(s.p.clone().sub(mFace.p)), foot = s.p.clone().addScaledVector(mFace.n, -dd); tmpGroup.add(buildMarkup({type:'perp', pts:[mFace.p.toArray(), s.p.toArray(), foot.toArray()]}, true)); }
-    else if (mPts.length) { const lp = measureMode === 'dist' && mPts.length === 1 ? lockPt(s.p) : s.p, pts = [...mPts, lp]; if (pts.length >= 2) tmpGroup.add(buildMarkup(measureMode === 'angle' && pts.length === 3 ? {type:'angle', pts:pts.map(v => v.toArray())} : {type:'dist', pts:pts.slice(-2).map(v => v.toArray()), ...(measureMode === 'dist' && axLock ? {ax:axLock} : {})}, true)); if (lp !== s.p) tmpGroup.add(dot(lp)); }
+    else if (mPts.length) { const lp = measureMode === 'dist' && mPts.length === 1 ? lockPt(s.p) : s.p, pts = [...mPts, lp]; if (pts.length >= 2) tmpGroup.add(buildMarkup(measureMode === 'angle' && pts.length === 3 ? {type:'angle', pts:pts.map(v => v.toArray())} : {type:'dist', pts:pts.slice(-2).map(v => v.toArray()), ...(measureMode === 'dist' && axLock ? {ax:axLock, raw:s.p.toArray()} : {})}, true)); if (lp !== s.p) tmpGroup.add(dot(lp)); }
     for (const p of mPts) tmpGroup.add(dot(p));
   }
   redraw();
@@ -478,6 +478,8 @@ function mkDash(line) {
 function buildMarkup_7(mk, light) { const f = buildMarkup_6;
   const g = f(mk, light); /* the live preview's guides are dashed too */
   try {
+    /* a locked distance: a dashed guide from the locked end to the exact point you picked */
+    if (mk.type === 'dist' && mk.ax && mk.raw && mk.pts?.length > 1) { const a = V(mk.pts[1]), b = V(mk.raw); if (a.distanceTo(b) > 1e-6) { const l = seg([a, b], light ? mLineLight : mLine); l.userData.guide = true; g.add(l); } }
     let p0 = null; if (mk.type === 'perp' && mk.pts?.length > 2) p0 = V(mk.pts[0]);
     g.traverse(o => {
       if (!o.isLine) return;

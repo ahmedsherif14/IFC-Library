@@ -46,7 +46,7 @@ function setAxLock_1(a, quiet) { const f = setAxLock_0;
   if (!quiet && (a === 'gp' || a === 'gn')) toast('Dimension ' + (a === 'gp' ? 'parallel' : 'perpendicular') + ' to the nearest grid line — click the button again to unlock');
 }
 
-function legsFor_1(mk, g, light) { const f = legsFor_0; if (light || mk.id === mkSel) return f(mk, g, light); }
+function legsFor_1(mk, g, light) { const f = legsFor_0; return f(mk, g, light || (mk.id != null && mk.id !== mkSel)); } /* legs on every distance; their labels only on the selected one */
 
 function wire_camera_dims_2() {
   legsFor = legsFor_1;

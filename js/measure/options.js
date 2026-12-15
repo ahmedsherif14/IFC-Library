@@ -10,7 +10,7 @@ function wire_measure_options() {
       const row = (label, ...els) => { const d = document.createElement('div'); d.className = 'mko'; const s = document.createElement('span'); s.className = 'mkol'; s.textContent = label; d.append(s, ...els.filter(Boolean)); return d; };
       const legs = $('mklegs')?.closest('label'), gsnap = ax.querySelector('.gsnap'), note = opt.querySelector('p.mute');
       const g = document.createElement('button'); g.id = 'mkgrid'; g.className = 'ax-g'; g.title = 'Keep the dimension along the nearest grid line. Click again for across it, then again to turn it off.';
-      if (legs) legs.lastChild.textContent = ' X, Y, Z legs on the selected one';
+      if (legs) legs.lastChild.textContent = ' X, Y, Z legs (dashed)';
       if (gsnap) { gsnap.title = 'Snap points to grid lines and their crossings'; gsnap.lastChild.textContent = ' Snap to grid lines'; }
       const lock = ['x', 'y', 'z'].map(k => ax.querySelector('[data-axl="' + k + '"]'));
       for (const k of ['gp', 'gn']) { const b = ax.querySelector('[data-axl="' + k + '"]'); if (b) { b.hidden = true; opt.append(b); } }

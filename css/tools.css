@@ -304,7 +304,7 @@ body.tstpin:not(.phone) .app{width:calc(100vw - var(--tstw,380px))}
 .mkfold{display:flex;align-items:center;gap:2px;margin:0;border-top:0;padding-top:0}
 .mkft{flex:1;display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink);text-align:left;font-size:12.5px;min-height:28px;padding:2px 4px;border-radius:6px;cursor:pointer}
 .mkft:hover{background:color-mix(in srgb,var(--line) 45%,transparent)}.mkft svg{width:15px;height:15px;color:var(--mute)}
-.mkft .car{display:inline-block;transition:transform .15s;color:var(--mute)}.mkfold.shut .car{transform:rotate(-90deg)}
+.mkft{padding-left:7px}.mkft>svg{flex:none;width:20px!important}.mkft .car{order:9;margin-left:auto}.mkfold.mkempty .mkfhd{padding-left:7px!important}.mkft .car{display:inline-block;transition:transform .15s;color:var(--mute)}.mkfold.shut .car{transform:rotate(-90deg)}
 .mkfin{padding-left:14px;border-left:2px solid var(--line);margin-left:9px}
 .mkpop{min-width:250px}.mkpop h4{display:flex;align-items:center;gap:6px}.mkpop h4 .mkico{width:15px;height:15px}
 .mkpop button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:6px 8px;border-radius:6px;font-size:12.5px;min-height:30px}
