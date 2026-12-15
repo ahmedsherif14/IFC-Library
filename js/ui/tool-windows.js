@@ -13,6 +13,8 @@ function wire_ui_tool_windows() {
     empty:'Move is closed. Select items first.', act:['Open Move', () => { if ($('mvpanel').hidden) $('mv').click(); }], close:() => { $('mvpanel').hidden = true; }},
   {k:'axes', t:'Axes', box:'frpanel', on:() => !$('frpanel').hidden,
     empty:'Working axes are closed.', act:['Open Axes', () => { if ($('frpanel').hidden) $('frbtn').click(); }], close:() => { $('frpanel').hidden = true; }},
+  {k:'tests', t:'Test checklist', box:'tstbox', on:() => !$('tstbox').hidden,   // js/tests/checklist.js
+    empty:'The test checklist is closed.', act:['Open checklist', () => tShow(true)], close:() => tShow(false)},
 ].filter(T => $(T.box));
     // floating windows closed with ✕ while the tool stayed on (Measurements)
 

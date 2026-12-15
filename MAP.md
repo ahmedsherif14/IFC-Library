@@ -174,8 +174,8 @@ How the files are built:
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `tests/checklist.js` | 13.7 | test checklist window (db tests) | tPinSet, tShow, tStage, tRender, tBadge |
-| `tests/issues.js` | 14.5 | your own issues in the test checklist · layered: `tiFormRender` | tiTarget, tiSel, tiPath, tiDescribe, tiPickStart, tiPickStop, tiShowBox, tiGo, tiGuessArea, tiStart, tiSave, tiFormRender |
+| `tests/checklist.js` | 15 | test checklist content; a dockable tool window (key `tests` in ui/tool-windows.js); fix categories, Copy for Claude | tShow, tStage, tRender, tBadge, tCatUI, tBrief, tCopy |
+| `tests/issues.js` | 18 | your own issues in the test checklist; the picker records likely files, element HTML, category, 3D screenshot (`ctx`) · layered: `tiFormRender` | tiTarget, tiSel, tiPath, tiDescribe, tiContext, tiCatHint, tiPickStart, tiPickStop, tiGo, tiStart, tiSave, tiFormRender |
 
 ## ui/
 

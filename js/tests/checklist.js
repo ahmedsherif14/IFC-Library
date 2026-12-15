@@ -4,45 +4,40 @@
 /* ================= test checklist =================
    tests/<id>: {order, round, area, check, how, result:'todo'|'pass'|'partly'|'fail', note, updatedAt}.
    Claude adds the items; the window only writes result, note and updatedAt, so Claude can read what passed and what to fix. */
-let tests, tFilter, tOpenNotes;
+let tests, tFilter, tOpenNotes, tCat;
 
 function wire_tests_checklist() {
   tests = [];
   tFilter = store.get('testsFilter', 'all');
+  tCat = store.get('testsCat', '');
   tOpenNotes = new Set();
   tBtn = document.createElement('button');
   tBtn.className = 'tstbtn';
   tBtn.title = 'Test checklist: tick features while you try them';
   tBtn.innerHTML = '✓ <span>Tests</span>';
   document.querySelector('.side > header')?.insertBefore(tBtn, document.querySelector('.side > header .hdopts'));
+  /* Round 32: the checklist is a normal tool window (js/ui/tool-windows.js, key 'tests'). The docking system gives it its
+     title bar, move, resize, float, dock as a side tab, split, and pin to the right, like Measurements or Sections.
+     This box is only the content. */
   tWin = document.createElement('div');
-  tWin.className = 'fwin tstwin';
+  tWin.className = 'tstbox';
+  tWin.id = 'tstbox';
   tWin.hidden = true;
-  tWin.innerHTML = '<div class="fwhd tsthd"><b>Test checklist</b><span class="tstsum mute"></span><button class="ic" data-tpin title="Pin to the right edge (the 3D view makes room)">📌</button><button class="ic" data-tclose title="Close">✕</button></div>' +
-    '<div class="tstbar"><div class="tstprog"><i></i></div><div class="seg2 tstfil"></div></div><div class="tstlist"></div><div class="tstrz" title="Drag to resize"></div><div class="tstrzl" title="Drag to resize"></div>';
-  document.body.appendChild(tWin);
-  { const L = store.get('testsWin', null); if (L) Object.assign(tWin.style, {left: L.x + 'px', top: L.y + 'px', width: L.w + 'px', height: L.h + 'px'}); }
-  new ResizeObserver(() => { if (!tWin.hidden && !tPin) tSaveWin(); }).observe(tWin);
-  tPin = store.get('testsPin', false);
-  tBtn.onclick = () => tShow(tWin.hidden);
-  /* drag by the header */
-  tWin.querySelector('.tsthd').addEventListener('pointerdown', e => {
-    if (e.target.closest('button') || tPin) return; e.preventDefault();
-    const r = tWin.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-    const mv = ev => { tWin.style.left = Math.min(innerWidth - 60, Math.max(0, ev.clientX - dx)) + 'px'; tWin.style.top = Math.min(innerHeight - 40, Math.max(0, ev.clientY - dy)) + 'px'; };
-    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); tSaveWin(); };
-    addEventListener('pointermove', mv); addEventListener('pointerup', up);
-  });
+  tWin.innerHTML = '<div class="tsthd"><span class="tstsum mute"></span><button class="ic" data-tcopy title="Copy the open items shown below as a short brief for Claude (paste it in the chat)">⧉ Copy for Claude</button></div>' +
+    '<div class="tstbar"><div class="tstprog"><i></i></div><div class="seg2 tstfil"></div><div class="tstcatrow"><select class="tstcatsel" title="Show one fix category"></select></div></div><div class="tstlist"></div>';
+  $('stage').appendChild(tWin);
+  tBtn.onclick = () => tShow(tWin.hidden || (typeof pMode === 'function' && pMode('tests') === 'hide'));
   T_STN = Object.fromEntries(T_ST.map(([k], i) => [k, i]));
   { const old = {todo: 'test', bad: 'fix', plan: 'planned'}; if (old[tFilter]) tFilter = old[tFilter]; }
   tByRound = store.get('testsByRound', false);
+  tWin.querySelector('.tstcatsel').addEventListener('change', e => { tCat = e.target.value; store.set('testsCat', tCat); tRender(); });
   tWin.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.tclose != null) return tShow(false);
-    if (b.dataset.tpin != null) { tPinSet(!tPin); return; }
+    if (b.dataset.tcopy != null) return tCopy(tests.filter(t => tShows(t, tFilter) && tInCat(t) && /fix|retest|test|planned/.test(tSt(t))));
     if (b.dataset.tgrp != null) { tByRound = !tByRound; store.set('testsByRound', tByRound); return tRender(); }
     if (b.dataset.tf) { tFilter = b.dataset.tf; store.set('testsFilter', tFilter); return tRender(); }
     const it = b.closest('.tstit'); if (!it) return; const t = tests.find(x => x.id === it.dataset.tid); if (!t) return;
+    if (b.dataset.tcp != null) return tCopy([t]);
     if (b.classList.contains('tstaddn')) { tOpenNotes.add(t.id); tRender(); tWin.querySelector('.tstit[data-tid="' + CSS.escape(t.id) + '"] .tstnote')?.focus(); return; }
     if (b.classList.contains('tstdone')) { tHold.delete(t.id); tOpenNotes.delete(t.id); const ta = it.querySelector('.tstnote'); if (ta && (t.note || '') !== ta.value) { t.note = ta.value; tWrite(t.id, {note: ta.value}); } return tRender(); }
     if (b.dataset.tarch != null) { if (!tHold.has(t.id)) tHold.set(t.id, tSt(t)); t.archived = !t.archived; tRender(); tWrite(t.id, t.archived ? {archived: true, archivedAt: nowISO()} : {archived: false}); return; }
@@ -63,17 +58,8 @@ function wire_tests_checklist() {
         tRender();
       }, () => {});
     }; go(); }
-  /* resize: the corner while floating, the left edge while pinned */
-  for (const [cls, edge] of [['.tstrz', 'corner'], ['.tstrzl', 'left']]) tWin.querySelector(cls).addEventListener('pointerdown', e => {
-    e.preventDefault(); e.stopPropagation(); const r = tWin.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
-    const mv = ev => {
-      if (edge === 'left') { const w = Math.min(innerWidth * 0.6, Math.max(280, r.width - (ev.clientX - x0))); document.documentElement.style.setProperty('--tstw', w + 'px'); store.set('testsPinW', Math.round(w)); }
-      else { tWin.style.width = Math.max(300, r.width + ev.clientX - x0) + 'px'; tWin.style.height = Math.max(200, r.height + ev.clientY - y0) + 'px'; }
-    };
-    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (edge === 'corner') tSaveWin(); };
-    addEventListener('pointermove', mv); addEventListener('pointerup', up);
-  });
-  tPinSet(tPin);
+  /* the old own-window settings (position, pin to edge) are replaced by the docking system */
+  for (const k of ['testsWin', 'testsPin', 'testsPinW']) try { store.set(k, null); } catch {}
   if (store.get('testsOpen', false)) tShow(true);
 }
 
@@ -83,21 +69,16 @@ let tBtn;
 
 let tWin;
 
-const tSaveWin = () => { const r = tWin.getBoundingClientRect(); if (r.width) store.set('testsWin', {x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height)}); };
 
-let tPin;
-
-function tPinSet(on) {
-  tPin = !!on && !document.body.classList.contains('phone'); store.set('testsPin', tPin);
-  document.body.classList.toggle('tstpin', tPin && !tWin.hidden); tWin.classList.toggle('pinned', tPin);
-  tWin.querySelector('[data-tpin]').classList.toggle('on', tPin); tWin.querySelector('[data-tpin]').title = tPin ? 'Unpin: float over the 3D view again' : 'Pin to the right edge (the 3D view makes room)';
-  document.documentElement.style.setProperty('--tstw', (store.get('testsPinW', 380)) + 'px');
-}
 
 function tShow(on) {
   if (!on) tHold.clear();
-  tWin.hidden = !on; document.body.classList.toggle('tstpin', tPin && on); tBtn.classList.toggle('on', on); store.set('testsOpen', on);
-  if (on && !tPin) { const r = tWin.getBoundingClientRect(); if (r.right > innerWidth || r.bottom > innerHeight || r.left < 0 || r.top < 0) { tWin.style.left = Math.max(8, innerWidth - 400) + 'px'; tWin.style.top = '70px'; } tRender(); }
+  tWin.hidden = !on; tBtn.classList.toggle('on', on); store.set('testsOpen', on);
+  if (on) {
+    /* bring the panel forward wherever it lives: floating window, side tab or right dock */
+    try { if (!TOOLW || !twOf('tests')) throw 0; if (pMode('tests') === 'hide') pSet('tests', pLay.tests?.was === 'dock' ? 'dock' : 'float'); else if (pMode('tests') === 'dock') zShow('tests'); else pFront('tests'); twShut.delete('tests'); twSync('tests', true); } catch {}
+    tRender();
+  }
 }
 
 const tRes = t => T_RES.some(([k]) => k === t.result) ? t.result : 'todo';
@@ -142,7 +123,8 @@ function tRender() {
     (k === 'all' ? '' : ' <span class="mute">' + (k === 'test' ? (cnt.test || 0) + (cnt.retest || 0) : cnt[k] || 0) + '</span>') + '</button>').join('') +
     '<button data-tgrp class="tstgrpbtn' + (tByRound ? ' on' : '') + '" title="Group the list by round instead of by status">By round</button>';
   if (!T_FIL.some(([k]) => k === tFilter)) tFilter = 'all';
-  const show = tests.filter(t => tShows(t, tFilter));
+  tCatUI();
+  const show = tests.filter(t => tShows(t, tFilter) && tInCat(t));
   const key = t => tByRound ? (t.round || 'Other') : tSt(t);
   if (!tByRound) show.sort((a, b) => T_STN[tSt(a)] - T_STN[tSt(b)]);   // stable: keeps the round order inside each status
   let h = '', grp = null;
@@ -155,9 +137,9 @@ function tRender() {
     }
     const r = tRes(t), noteOpen = tOpenNotes.has(t.id) || !!t.note || st === 'fix';
     h += '<div class="tstit r-' + r + ' st-' + st + '" data-tid="' + esc(t.id) + '"><div class="tsttop"><div class="tsttx"><div class="tsttags"><span class="tststage">' + T_ST[T_STN[st]][1] + '</span>' +
-      (t.area ? '<span class="tstarea">' + esc(t.area) + '</span>' : '') + (!tByRound && t.round ? '<span class="tstround">' + esc(String(t.round).split(':')[0]) + '</span>' : '') + '</div><b>' + esc(t.check) + '</b>' +
+      (tCatOf(t) ? '<span class="tstarea tstcat" title="Fix category' + (t.area && t.area !== tCatOf(t) ? ' (area: ' + esc(t.area) + ')' : '') + '">' + esc(tCatOf(t)) + '</span>' : '') + (!tByRound && t.round ? '<span class="tstround">' + esc(String(t.round).split(':')[0]) + '</span>' : '') + '</div><b>' + esc(t.check) + '</b>' +
       (t.how ? '<div class="tsthow">' + esc(t.how) + '</div>' : '') + (t.reply ? '<div class="tstrep"><b>Claude:</b> ' + esc(t.reply) + '</div>' : '') + '</div><div class="tstres">' +
-      T_RES.map(([k, ic, l]) => '<button data-tr="' + k + '" class="' + k + (r === k ? ' on' : '') + '" title="' + l + (r === k ? ' (your result)' : '') + '">' + ic + '</button>').join('') + '<button data-tarch class="tarch' + (t.archived ? ' on' : '') + '" title="' + (t.archived ? 'Unarchive: bring it back' : 'Archive: put it aside (not needed or not now). Not the same as fixed') + '">' + (t.archived ? '↩' : '🗄') + '</button></div></div>' +
+      T_RES.map(([k, ic, l]) => '<button data-tr="' + k + '" class="' + k + (r === k ? ' on' : '') + '" title="' + l + (r === k ? ' (your result)' : '') + '">' + ic + '</button>').join('') + '<button data-tcp class="tcp" title="Copy this item as a short brief for Claude">⧉</button><button data-tarch class="tarch' + (t.archived ? ' on' : '') + '" title="' + (t.archived ? 'Unarchive: bring it back' : 'Archive: put it aside (not needed or not now). Not the same as fixed') + '">' + (t.archived ? '↩' : '🗄') + '</button></div></div>' +
       (tHold.has(t.id) && tStage(t) !== st ? '<div class="tstpend"><span>Your result: <b>' + ({pass:'Pass', partly:'Partly', fail:'Fail', todo:'none'}[r]) + '</b>' + (t.archived ? ' · archived' : '') + '. Moves to “' + T_ST[T_STN[tStage(t)]][1] + '” when you are done.</span><button class="tstdone">Done</button></div>' : '') + (noteOpen ? '<textarea class="tstnote" rows="2" placeholder="What went wrong? (Claude reads this)">' + esc(t.note || '') + '</textarea>' : '<button class="tstaddn">+ note</button>') + '</div>';
   }
   tWin.querySelector('.tstlist').innerHTML = h || '<p class="mute" style="padding:10px">' + (tests.length ? 'Nothing here with this filter.' : db ? 'No tests yet. Ask Claude to add a checklist.' : 'Connecting to the library…') + '</p>';
@@ -167,3 +149,56 @@ function tRender() {
 function tBadge() { const live = tests.filter(t => !/planned|split|archived/.test(tStage(t))), todo = live.filter(t => /test|retest|fix/.test(tStage(t))).length; tBtn.querySelector('span').textContent = tests.length ? 'Tests' + (todo ? ' · ' + todo + ' open' : ' ✓') : 'Tests'; tBtn.title = 'Test checklist: ' + todo + ' item(s) to test or fix'; }
 
 const tWrite = (id, data) => { if (!db) return toast('Library storage is not reachable'); db.doc('tests/' + id).update({...data, updatedAt: nowISO()}).catch(e => toast('Could not save: ' + e.message)); };
+
+/* ---------- Round 32: fix categories (t.cat) and short briefs for Claude ----------
+   Each category owns a set of files (ISSUES.md in the repo). The issue picker uses the same table to guess the category
+   from the files that build the element you point at. */
+const T_CATS = [
+  ['Measurements', /^js\/(measure\/|camera\/dims|analyse\/quantities)/],
+  ['Sections', /^js\/(sections\/|sheets\/on-section)/],
+  ['Sheets (PDF)', /^js\/sheets\//],
+  ['Transform', /^js\/(move\/|model\/transform)/],
+  ['Working axes', /^js\/camera\/(frame|axes-from-lines|project-axes)/],
+  ['Colours', /^js\/colours\//],
+  ['Display & grids', /^js\/display\//],
+  ['Selection & search', /^js\/(search\/|core\/(visibility|undo)|ui\/menus)/],
+  ['Navigation', /^js\/camera\/(cube|walk|projection)/],
+  ['Compare', /^js\/compare\//],
+  ['Loading & library', /^js\/(library\/|model\/load|ui\/loading)/],
+  ['Checklist', /^js\/tests\//],
+  ['Analyse', /^js\/analyse\//],
+  ['Comments', /^js\/comments\//],
+  ['Model', /^js\/model\//],
+  ['General', /./]];
+
+const tCatOf = t => t.cat || '';
+const tCatForFile = f => (T_CATS.find(([, rx]) => rx.test(f)) || ['General'])[0];
+const tInCat = t => !tCat || tCatOf(t) === tCat || (tCat === '(none)' && !tCatOf(t));
+
+function tCatUI() {
+  const sel = tWin.querySelector('.tstcatsel'); if (!sel) return;
+  const n = {}; for (const t of tests) if (tShows(t, tFilter)) { const c = tCatOf(t) || '(none)'; n[c] = (n[c] || 0) + 1; }
+  const cats = [...new Set(tests.map(t => tCatOf(t) || '(none)'))].sort((a, b) => (a === 'General') - (b === 'General') || a.localeCompare(b));
+  if (tCat && !cats.includes(tCat)) tCat = '';
+  sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => '<option value="' + esc(c) + '"' + (c === tCat ? ' selected' : '') + '>' + esc(c) + ' (' + (n[c] || 0) + ')</option>').join('');
+}
+
+/* a brief Claude can act on without opening the database: id, category, result, your note, where it is and which files */
+function tBrief(t) {
+  const u = t.ui, c = t.ctx, L = ['tests/' + t.id + ' [' + (tCatOf(t) || t.area || '?') + '] ' + (t.check || '') + ' (' + ({pass: 'pass', partly: 'partly', fail: 'fail'}[t.result] || 'todo') + ', ' + tStage(t) + ')'];
+  if (t.note) L.push('Note: ' + t.note.replace(/\s*\n+\s*/g, ' / '));
+  if (t.how && t.by !== 'you') L.push('Expected: ' + t.how);
+  if (t.reply) L.push('Last fix: ' + t.reply);
+  if (u) L.push('Where: ' + [u.path, u.label].filter(Boolean).join(' › ') + (u.sel ? ' | ' + u.sel : '') + (u.view?.p ? ' | 3D point ' + u.view.p.join(', ') : ''));
+  if (c?.files?.length) L.push('Likely files: ' + c.files.join(', '));
+  if (c?.html) L.push('Element: ' + c.html);
+  if (c?.shot) L.push('Screenshot: asset ' + c.shot);
+  if (t.dupOf) L.push('Copy of tests/' + t.dupOf + ' (same issue, this category\'s part)');
+  return L.join('\n');
+}
+
+function tCopy(list) {
+  if (!list.length) return toast('Nothing open to copy with this filter');
+  const head = 'IFC Library checklist, ' + list.length + ' item(s)' + (tCat ? ' in ' + tCat : '') + '. Repo ahmedsherif14/ifc-library, files per category in ISSUES.md.';
+  copyText([head, ...list.map(tBrief)].join('\n\n'), 'Copied ' + list.length + ' item(s) for Claude');
+}

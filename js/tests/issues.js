@@ -11,13 +11,13 @@ function wire_tests_issues() {
   tiBox.innerHTML = '<span></span>';
   document.body.appendChild(tiBox);
   addEventListener('pointermove', e => {
-    if (!tiPicking) return; const t = tiTarget(e.target); if (!t || t.closest('.tstwin')) { tiBox.hidden = true; tiHot = null; return; }
+    if (!tiPicking) return; const t = tiTarget(e.target); if (!t || tiMine(t)) { tiBox.hidden = true; tiHot = null; return; }
     tiHot = t; tiShowBox(t, (tiPath(t) ? tiPath(t) + ' › ' : '') + (t === cv ? '3D view (the point under the cursor)' : tiTxt(t) || t.tagName.toLowerCase()));
   }, true);
   for (const ev of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu']) addEventListener(ev, e => {
-    if (!tiPicking) return; const t = tiTarget(e.target); if (!t || t.closest('.tstwin')) return;
+    if (!tiPicking) return; const t = tiTarget(e.target); if (!t || tiMine(t)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (ev === 'click' || (ev === 'pointerup' && t === cv)) { if (!tiDraft) return tiPickStop(); tiDraft.ui = tiDescribe(t, e); tiPickStop(); tiSwallow = Date.now(); tiFormRender(); }
+    if (ev === 'click' || (ev === 'pointerup' && t === cv)) { if (!tiDraft) return tiPickStop(); tiDraft.ui = tiDescribe(t, e); tiDraft.ctxP = tiContext(t); tiPickStop(); tiSwallow = Date.now(); tiFormRender(); }
   }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape' && tiPicking) { e.preventDefault(); e.stopImmediatePropagation(); tiPickStop(); } }, true);
   tiForm = document.createElement('div');
@@ -26,7 +26,7 @@ function wire_tests_issues() {
   tWin.querySelector('.tstbar').after(tiForm);
   tiForm.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !tiDraft) return;
-    if (b.id === 'tipick') { tiDraft.check = $('tit').value; tiDraft.note = $('tidet').value; tiDraft.area = $('tiarea').value; tiDraft.res = $('tires').value; tiPickStart(); }
+    if (b.id === 'tipick') { tiDraft.cat = tiDraft.catSet ? $('ticat').value : null; tiDraft.check = $('tit').value; tiDraft.note = $('tidet').value; tiDraft.area = $('tiarea').value; tiDraft.res = $('tires').value; tiPickStart(); }
     else if (b.dataset.tigo != null) tiGo(tiDraft.ui);
     else if (b.dataset.tiunpick != null) { tiDraft.ui = null; tiFormRender(); }
     else if (b.id === 'ticancel') { tiDraft = null; tiFormRender(); }
@@ -95,7 +95,7 @@ function tiPath(el) {
   else if (el.closest('#zones .zhd')) out.push('Side panel tabs');
   else if (el.closest('.side')) out.push('Side panel');
   const win = el.closest('.fwin, .svpanel, .zpop, .ctx3, .mk, .sec, .setdlg, .dsppop, .cmpban, .walkhud, .r3box');
-  if (win && !win.classList.contains('tstwin')) { const h = win.querySelector('.fwhd b, .aphd b, h3, h4, .mkhd b, .sechd b, b')?.textContent?.trim(); out.push((win.classList.contains('setdlg') ? 'Settings' : win.classList.contains('zpop') || win.classList.contains('ctx3') ? 'Menu' : 'Window') + (h ? ' › ' + h.slice(0, 40) : '')); }
+  if (win && !tiMine(win)) { const h = win.querySelector('.fwhd b, .aphd b, h3, h4, .mkhd b, .sechd b, b')?.textContent?.trim(); out.push((win.classList.contains('setdlg') ? 'Settings' : win.classList.contains('zpop') || win.classList.contains('ctx3') ? 'Menu' : 'Window') + (h ? ' › ' + h.slice(0, 40) : '')); }
   if (el.closest('.cube') || el.id === 'home') out.push('View cube');
   if (el.closest('.stb')) out.push('Status bar');
   if (el === cv || el.closest('#pins')) out.push('3D view');
@@ -115,11 +115,11 @@ function tiDescribe(el, ev) {
 
 /* ---------- picking: hover outlines what you would point at; click keeps it; Esc stops ---------- */
 function tiPickStart() {
-  tiPicking = true; document.body.classList.add('tipicking'); tWin.classList.add('tiaway');
+  tiPicking = true; document.body.classList.add('tipicking'); tiAway(true);
   toast('Click the button, field, tab, window or 3D spot the issue is about. Esc to stop.');
 }
 
-function tiPickStop() { tiPicking = false; tiHot = null; tiBox.hidden = true; document.body.classList.remove('tipicking'); tWin.classList.remove('tiaway'); }
+function tiPickStop() { tiPicking = false; tiHot = null; tiBox.hidden = true; document.body.classList.remove('tipicking'); tiAway(false); }
 
 function tiShowBox(el, label) { const r = el.getBoundingClientRect(); Object.assign(tiBox.style, {left:r.left - 3 + 'px', top:r.top - 3 + 'px', width:r.width + 6 + 'px', height:r.height + 6 + 'px'}); tiBox.querySelector('span').textContent = label; tiBox.hidden = false; }
 
@@ -153,11 +153,15 @@ function tiFormRender_0() {
     '<div class="tirow"><button id="tipick" class="' + (d.ui ? '' : 'on') + '" title="Click the place in the app this is about">◎ ' + (d.ui ? 'Point again' : 'Point to it in the app') + '</button>' +
     (d.ui ? '<button class="tiloc" data-tigo title="Show it">📍 ' + esc((d.ui.path ? d.ui.path + ' › ' : '') + d.ui.label) + '</button><button class="ic" data-tiunpick title="Remove the place">✕</button>' : '<span class="mute">optional</span>') + '</div>' +
     '<div class="tirow"><input id="tiarea" list="tiareas" placeholder="Area (e.g. Sections)" style="flex:1"><datalist id="tiareas">' + tiAreas().map(a => '<option value="' + esc(a) + '">').join('') + '</datalist>' +
+    '<select id="ticat" title="Fix category (guessed from the files that build what you pointed at)">' + T_CATS.map(([c]) => '<option>' + esc(c) + '</option>').join('') + '</select>' +
     '<select id="tires" title="How bad is it?"><option value="fail">Broken</option><option value="partly">Partly works</option><option value="todo">Idea / to check</option></select></div>' +
     '<div class="tirow"><button id="tisave" class="on">Add to checklist</button><button id="ticancel">Cancel</button></div>';
   tiForm.hidden = false;
   $('tit').value = keep.tit ?? d.check ?? ''; $('tidet').value = keep.tidet ?? d.note ?? ''; $('tiarea').value = keep.tiarea ?? d.area ?? (d.ui ? tiGuessArea(d.ui) : '');
   if (d.res) $('tires').value = d.res;
+  $('ticat').value = d.cat || (T_CATS.some(([c]) => c === tCat) ? tCat : 'General');
+  if (d.ctxP && !d.cat) d.ctxP.then(c => { if (tiDraft === d && c?.cat && !d.catSet) { d.cat = c.cat; if ($('ticat')) $('ticat').value = c.cat; } });
+  $('ticat').onchange = e => { d.cat = e.target.value; d.catSet = true; };
   (document.getElementById(ae) || $('tit')).focus();
 }
 
@@ -169,11 +173,85 @@ async function tiSave() {
   const check = $('tit').value.trim(); if (!check) { $('tit').focus(); return toast('Say what is wrong in one line'); }
   if (!db) return toast('Library storage is not reachable');
   const now = nowISO(), order = tests.reduce((m, t) => Math.max(m, t.order ?? 0), 0) + 1, id = 'ti-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const doc = {by:'you', kind:'issue', order, round:'Your issues', area:$('tiarea').value.trim() || (tiDraft.ui ? tiGuessArea(tiDraft.ui) : '') || 'General', check, how:'', note:$('tidet').value.trim(), result:$('tires').value, createdAt:now, updatedAt:now, ...(tiDraft.ui ? {ui:tiDraft.ui} : {})};
   $('tisave').disabled = true;
+  const ctx = tiDraft.ctxP ? await tiDraft.ctxP.catch(() => null) : null;
+  const doc = {by:'you', kind:'issue', cat:(tiDraft.catSet ? $('ticat').value : ctx?.cat || $('ticat').value) || 'General', ...(ctx ? {ctx} : {}), order, round:'Your issues', area:$('tiarea').value.trim() || (tiDraft.ui ? tiGuessArea(tiDraft.ui) : '') || 'General', check, how:'', note:$('tidet').value.trim(), result:$('tires').value, createdAt:now, updatedAt:now, ...(tiDraft.ui ? {ui:tiDraft.ui} : {})};
   try { await db.doc('tests/' + id).set(doc); tiDraft = null; tiFormRender(); tFilter = 'all'; store.set('testsFilter', 'all'); tRender(); toast('Issue added to the checklist'); }
   catch (err) { $('tisave').disabled = false; toast('Could not save: ' + err.message); }
 }
 
 /* re-pointing an existing item saves straight away */
-function tiFormRender() { const f = tiFormRender_0; if (tiDraft?.repoint) { const id = tiDraft.repoint, ui = tiDraft.ui; tiDraft = null; if (ui) { tWrite(id, {ui}); const t = tests.find(x => x.id === id); if (t) t.ui = ui; tRender(); toast('Place saved'); } return; } return f(); }
+function tiFormRender() { const f = tiFormRender_0; if (tiDraft?.repoint) { const id = tiDraft.repoint, ui = tiDraft.ui, cp = tiDraft.ctxP; tiDraft = null; if (ui) { tWrite(id, {ui}); cp?.then(ctx => { if (ctx) tWrite(id, {ctx}); }); const t = tests.find(x => x.id === id); if (t) t.ui = ui; tRender(); toast('Place saved'); } return; } return f(); }
+
+/* ---------- Round 32: the picker also records which files build the element, a short HTML snippet, and for a 3D spot a
+   small screenshot. With these, a fix needs no searching: Claude opens the named file at the named element. ---------- */
+const tiMine = el => !!el?.closest?.('.tstbox, [data-tw="tests"], .fwin[data-fw="tests"]');
+
+function tiAway(on) { for (const el of [tWin, tWin.closest('.fwin'), tWin.closest('.twhost')]) el?.classList.toggle('tiaway', on); }
+
+let tiSrcP = null;
+
+/* the app's own source files, fetched once (the browser has them cached already) */
+function tiSources() {
+  if (tiSrcP) return tiSrcP;
+  tiSrcP = (async () => {
+    const get = async u => { try { const r = await fetch(new URL(u, document.baseURI)); return r.ok ? await r.text() : ''; } catch { return ''; } };
+    const ld = await get('js/loader.js'), blk = /const PARTS\s*=\s*\[([\s\S]*?)\]/.exec(ld)?.[1] || '';
+    const files = ['index.html', ...[...blk.matchAll(/'([^']+\.js)'/g)].map(m => 'js/' + m[1])];
+    const txt = await Promise.all(files.map(get));
+    return files.map((f, i) => [f, txt[i]]).filter(([, t]) => t);
+  })();
+  return tiSrcP;
+}
+
+const TI_PLAIN = /^(on|ic|row|mute|danger|show|hidden|sel|active|open|small|tiny|btn|fw[a-z]*|tw[a-z]*|uic|z[a-z]{0,3}|pane)$/;
+
+async function tiContext(el) {
+  const ctx = {};
+  try {
+    /* what to look for: ids and distinctive classes of the element and a few of its parents, nearest weighs most */
+    const keys = []; let e = el, w = 12;
+    while (e && e !== document.body && keys.length < 8 && w >= 1) {
+      if (e.id && !/^tw-/.test(e.id)) keys.push(['id', e.id, w]);
+      for (const c of [...(e.classList || [])].filter(c => !TI_PLAIN.test(c) && c.length > 2).slice(0, 2)) keys.push(['cls', c, w * 0.75]);
+      e = e.parentElement; w = e === el.parentElement ? 4 : w / 2;
+    }
+    const firstId = keys.find(k => k[0] === 'id'); if (firstId) ctx.id = firstId[1];
+    const src = await tiSources(), score = new Map();
+    for (const [kind, k, wt] of keys) {
+      const q = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rx = kind === 'id' ? new RegExp(k.length < 4 ? "(\\$\\(['\"]" + q + "['\"]|getElementById\\(['\"]" + q + "['\"]|#" + q + "\\b|id=\\\\?[\"']" + q + "[\"'])" : "(['\"#]" + q + "['\"\\s>.:\\[)]|id=\\\\?[\"']" + q + ")", 'g') : new RegExp("(class=\\\\?[\"'][^\"']*\\b" + q + "\\b|['\"]" + q + "['\"]|\\." + q + "\\b)", 'g');
+      const hits = src.map(([f, t]) => [f, (t.match(rx) || []).length]).filter(([, n]) => n);
+      if (hits.length > 6) continue;   // too common to say anything
+      for (const [f, n] of hits) score.set(f, (score.get(f) || 0) + wt * Math.min(n, 4));
+    }
+    ctx.files = [...score].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([f]) => f);
+    const code = ctx.files.find(f => f.startsWith('js/'));
+    ctx.cat = tiCatHint(el) || (code ? tCatForFile(code) : 'General');
+    /* the element itself, without icons and inline styles, kept short */
+    const c = el.cloneNode(true); c.querySelectorAll?.('svg').forEach(x => x.replaceWith('[icon]')); c.querySelectorAll?.('[style]').forEach(x => x.removeAttribute('style')); c.removeAttribute?.('style');
+    ctx.html = (c.outerHTML || '').replace(/\s+/g, ' ').slice(0, 400);
+    /* a small picture only for a spot in the 3D view (the panels themselves cannot be photographed from the page) */
+    if (el === cv && assets && typeof captureCanvas === 'function') {
+      const b = await captureCanvas('image/jpeg', 0.6);
+      if (b && b.size < 900000) { const a = await assets.upload(b); ctx.shot = a.id; }
+    }
+  } catch (err) { console.warn('issue context', err); }
+  return ctx;
+}
+
+/* the place you pointed at names the tool better than the files do (toolbar buttons are all built by ui/toolbar.js) */
+const TI_HINTS = [[/Measure/, 'Measurements'], [/Section/, 'Sections'], [/Sheet|PDF/, 'Sheets (PDF)'], [/Transform|Move|Rotate|Scale/, 'Transform'],
+  [/axes|Axes|origin/, 'Working axes'], [/Colour/, 'Colours'], [/Display|Grid/, 'Display & grids'], [/Compare/, 'Compare'],
+  [/Search|Selection|Sets\b/, 'Selection & search'], [/Library|Viewpoints|Backup/, 'Loading & library'], [/View cube|Walk/, 'Navigation'],
+  [/Comment/, 'Comments'], [/Test checklist/, 'Checklist'], [/Settings|Menu|Status bar|Side panel tabs/, 'General']];
+
+const TI_RIB = {measure: 'Measurements', section: 'Sections', compare: 'Compare', review: 'Comments'};
+
+function tiCatHint(el) {
+  const rib = el.closest?.('[data-rib-t]')?.dataset.ribT || el.closest?.('.bar .tgp')?.dataset.rib; if (rib && TI_RIB[rib]) return TI_RIB[rib];
+  if (el === cv) { try { return TI_RIB[ribTab] || ''; } catch { return ''; } }
+  const segs = (tiPath(el) || '').split(' › ').reverse();
+  for (const sg of segs) for (const [rx, c] of TI_HINTS) if (rx.test(sg)) return c;
+  return '';
+}

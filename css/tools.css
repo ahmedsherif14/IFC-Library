@@ -753,3 +753,15 @@ button.uiclose:hover svg.uix{opacity:1}
 .shctl .shsec input[type=color]{flex:none;width:40px;padding:2px}.shctl .shsec label.rbl{flex-wrap:wrap}
 #p-sheets #shfold{white-space:nowrap;flex:none}
 .shctl .shfoot{border-top:1px solid var(--line);padding-top:6px}.shctl .shfoot .shclose{margin-left:auto}
+/* ===== Test checklist as a dockable tool window (Round 32, js/tests/*) ===== */
+.tstbox{display:flex;flex-direction:column;min-height:0;height:100%}
+.tstbox[hidden]{display:none!important}
+.twhost>.tstbox{flex:1}
+.tstbox .tsthd{cursor:default;border-bottom:0;padding:6px 10px 0}
+.tstbox .tsthd .tstsum{text-align:left}
+.tstbox .tstlist{flex:1;min-height:0}
+.tstcatrow{display:flex;gap:6px}.tstcatsel{font-size:12px;min-height:26px;padding:2px 6px;width:auto;max-width:100%}
+.tstcat{color:var(--ink);font-weight:600}
+.tstres .tcp{font-size:13px}
+.tiaway{opacity:.25;pointer-events:none}
+body.phone .twhost>.tstbox{height:auto}
