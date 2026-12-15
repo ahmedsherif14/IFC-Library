@@ -72,12 +72,13 @@ function wire_measure_refface_volume_3() {
   /* Esc drops a half-made pair first, then the next Esc ends the tool */
   addEventListener('keydown', e => { if (e.key === 'Escape' && measureMode === 'ref' && refA) { e.stopImmediatePropagation(); refA = null; updatePreview(null); toast('Pair cleared. Esc again stops.'); } }, true);
   { const b = $('ms-ref'); if (b) b.title = 'Reference face: click a face once, then click two points at a time; each pair is measured square to that face. Stays on until Esc or another tool.'; }
-  /* ================= Volume = the Takeoff of the selection ================= */
+  /* ================= Volume: adds the selection's volume straight to the measurement list (Takeoff stays its own tool) ================= */
   if ($('ms-vol')) {
-    $('ms-vol').title = 'Takeoff of the selection: count, length, area and volume. ＋ Measurement keeps the volume in the measurement list.';
+    $('ms-vol').title = 'Volume of the selected elements: adds it straight to the measurement list. Select the elements first (Ctrl+click adds more).';
     $('ms-vol').onclick = () => {
-      R3.to.on = true; R3.to.closed = false; mkVol.hidden = true; r3TakeoffBox();
-      if (!sel.size) toast('Select elements: their count, length, area and volume show in the Takeoff card');
+      mkVol.hidden = true;
+      if (!volKeys().length) return toast('Select the elements first (Ctrl+click adds more), then click Volume: it goes straight into the measurement list');
+      mkVolGo?.();
     };
   }
 }

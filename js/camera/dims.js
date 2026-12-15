@@ -57,7 +57,7 @@ function setAxLock_2(...a) { const f = setAxLock_1; const r = f(...a); mkGridUI(
 function setAxLock(k, ...a) { const f = setAxLock_2; const r = f(k, ...a); if (k === 'gp' || k === 'gn') gridsOnForMeasure(); return r; }
 
 /* ---------- 5. dimension guide lines are dashed (X / Y / Z legs and the perpendicular's helper line) ---------- */
-function legsFor_2(mk, g, light) { const f = legsFor_1; const n0 = g.children.length; const r = f(mk, g, light); for (let i = n0; i < g.children.length; i++) if (g.children[i].isLine) g.children[i].userData.guide = true; return r; }
+function legsFor_2(mk, g, light) { const f = legsFor_1; const n0 = g.children.length; const r = f(mk, g, light); for (let i = n0; i < g.children.length; i++) if (g.children[i].isLine) { g.children[i].userData.guide = true; g.children[i].userData.gMat = g.children[i].material; } return r; }
 
 function wire_camera_dims_3() {
   legsFor = legsFor_2;

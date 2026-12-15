@@ -461,12 +461,12 @@ function updatePreview(s) { const f = updatePreview_2;
 }
 
 function buildMarkup_7(mk, light) { const f = buildMarkup_6;
-  const g = f(mk, light); if (light) return g;
+  const g = f(mk, light); /* the live preview's guides are dashed too */
   try {
     let p0 = null; if (mk.type === 'perp' && mk.pts?.length > 2) p0 = V(mk.pts[0]);
     g.traverse(o => {
       if (!o.isLine) return;
-      if (o.userData.guide) return uniDash(o);
+      if (o.userData.guide) { if (o.userData.gMat) o.material = o.userData.gMat; return uniDash(o); } /* X / Y / Z legs keep their axis colour when the measurement is selected */
       if (p0) { const pos = o.geometry.attributes.position; if (pos?.count === 2) { const a = new THREE.Vector3().fromBufferAttribute(pos, 0); if (a.distanceTo(p0) < 1e-6) uniDash(o); } }
     });
   } catch (e) { console.warn('dash', e); }
