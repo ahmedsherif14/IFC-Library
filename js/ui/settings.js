@@ -114,6 +114,7 @@ function renderSet_3(...a) { const f = renderSet_2;
 
 function wire_ui_settings_6() {
   /* the old "Measurements window" and "Sections window" switches: these are panels now (View › Panels) */
+  if (!SETSEC.some(x => x[0] === 'backup')) SETSEC.push(['backup', 'Backup']);
   for (const k of ['mk', 'sec']) { const i = UIT.findIndex(x => x[0] === k); if (i >= 0) UIT.splice(i, 1); uiHide.delete?.(k); }
   uiApply();
 }
@@ -144,8 +145,23 @@ function kOpts(q) {
     .map(([t, cs]) => '<optgroup label="' + esc(t[1]) + '">' + cs.map(c => '<option value="' + esc(c.id) + '">' + esc(c.l) + '</option>').join('') + '</optgroup>').join('');
 }
 
+/* the backup zip block (library/backup.js) used to live in the side panel's ⚙ pop-up, which now opens Settings: it shows under Settings › Backup.
+   When another section is shown it is parked back in that hidden pop-up, so a download that is running keeps its status line. */
+let xpBox = null, xpHome = null;
+
 function renderSet(...a) { const f = renderSet_3;
-  const r = f(...a); if (setDlg.hidden || setSec !== 'keys') return r;
+  if (!xpBox) { xpBox = document.querySelector('.xpsec'); xpHome = xpBox?.parentElement; }
+  if (xpBox && xpHome && xpBox.parentElement !== xpHome) xpHome.appendChild(xpBox);
+  const r = f(...a);
+  if (!setDlg.hidden && setSec === 'backup') {
+    const pane = setDlg.querySelector('.setpane'); pane.innerHTML = '<h3>Backup</h3><p class="mute">Download a zip of the library: IFC files per project and model, PDF sheets, comment pictures and records.json.</p>';
+    if (!xpBox) { pane.insertAdjacentHTML('beforeend', '<p class="mute">Backup is not available in this view.</p>'); return r; }
+    pane.appendChild(xpBox); xpBox.querySelector('b')?.remove();
+    const sel = $('xpproj'), cur = sel.value, names = xpProjects();
+    sel.innerHTML = '<option value="">All projects (' + names.length + ')</option>' + names.map(n => '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+    return r;
+  }
+  if (setDlg.hidden || setSec !== 'keys') return r;
   const pane = setDlg.querySelector('.setpane'), cmds = cmdList(), TAB = Object.fromEntries(RIB);
   const rows = Object.entries(keymap).map(([k, id]) => { const c = cmds.find(x => x.id === id); return '<tr><td><kbd>' + esc(k) + '</kbd></td><td>' + esc(c ? (TAB[c.tab] ? TAB[c.tab] + ' › ' : '') + c.l : id) + '</td><td><button class="ic" data-kdel="' + esc(k) + '" aria-label="Remove" title="Remove">✕</button></td></tr>'; }).join('');
   pane.insertAdjacentHTML('beforeend', '<h3 style="margin-top:16px">Your shortcuts</h3>' + (rows ? '<table class="setkeys">' + rows + '</table>' : '<p class="mute">None yet.</p>') +

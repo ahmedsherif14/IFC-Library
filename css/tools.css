@@ -271,9 +271,10 @@ body.tstpin:not(.phone) .app{width:calc(100vw - var(--tstw,380px))}
 .tstit.planned{border-left-color:#7c3aed;border-style:dashed solid dashed solid}
 .tstrep{margin-top:4px;font-size:12px;padding:4px 6px;border-radius:6px;background:color-mix(in srgb,#2563eb 9%,transparent)}
 /* backup zip in the header ⚙ options (part 25) */
-.hdpop .xpsec{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
-.hdpop .xpsec select{font-size:13px;padding:4px 8px}.hdpop .xpsec .chk{font-size:12.5px;margin:0}
-.hdpop .xpsec button{min-height:32px}.hdpop .xpsec .mute{margin:0;font-size:12px;line-height:1.35}
+.xpsec{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.xpsec select{font-size:13px;padding:4px 8px}.xpsec .chk{font-size:12.5px;margin:0}
+.xpsec button{min-height:32px}.xpsec .mute{margin:0;font-size:12px;line-height:1.35}
+.setpane .xpsec{max-width:440px;margin-top:4px;padding-top:0;border-top:0}
 
 /* round 15: checklist status tags */
 .tstfil{flex-wrap:wrap}.tstfil button .mute{font-size:11px}.tstfil .tstgrpbtn{margin-left:auto}
