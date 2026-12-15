@@ -71,4 +71,4 @@ Open:
 - Navigation (view cube, walk, arrow keys): `js/camera/cube.js`, `js/camera/walk.js`, `js/camera/projection.js`
 - Compare: `js/compare/*`
 - Loading & library (loading card, backup): `js/ui/loading.js`, `js/model/load.js`, `js/library/*`
-- Checklist: `js/tests/*`
+- Checklist: `js/tests/*`, plus the `tests` entry in `js/ui/tool-windows.js`. Round 32 (live 1797339481-c6ce): dockable window, categories, Copy for Claude, picker records `ctx`. To test: `r32a`, `r32b`, `r32c`.
