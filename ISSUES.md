@@ -93,6 +93,7 @@ Round 38 audit (16 Dec, PR "Analyse audit"), to retest once merged: `an38-1` …
 ## Comments
 Files: `js/comments/*` (comments, BCF, dashboard, issue report, markup bar, sketch)
 Issue workflow (wave 4, items `cm40-*`): comments carry `type`, `priority`, `due`, `trade`, `stamp`, `assigneeCo`; clash issues carry `clashIds`, `clashGroup`. BCF maps TopicType (Issue/Request/Clash/Comment), Priority, DueDate, trade as a Label.
+Charts and automations (items `cm41-*`): charts.js (bars filter the dashboard list), rules.js (projects/<id>.rules; comments get `ruleSt`, `attn`; thread notes by:'rule').
 Audit 16 Dec (to retest, items `cm-*` in the checklist): Sketch panel uses the Markup bar's controls; BCF cameras in IFC Z-up coordinates; BCF and report snapshots of the saved view with its markup; BCF 3.0 replies import; comment numbers per model; edit can replace or remove a comment's markup.
 Rooms (PR after 33, items `cm39-*`): comments store `loc` {level, rooms} from model/rooms.js; shown on comments, dashboard filters, list CSV, report, BCF Labels ("Level: …", "Room: …", read back on import); sheet-only pins use locAtPoint; old comments backfilled when rooms are ready (hook in rooms.js locDone).
 

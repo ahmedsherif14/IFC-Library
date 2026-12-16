@@ -199,6 +199,8 @@ wire_analyse_ids_2();
 wire_comments_sketch();
 wire_comments_markup_bar();
 wire_comments_issues();
+wire_comments_charts();
+wire_comments_rules();
 wire_analyse_ids_3();
 wire_analyse_site();
 wire_analyse_ids_4();

@@ -65,6 +65,8 @@ How the files are built:
 | `comments/markup-bar.js` | 9.5 | markups on viewpoints: draw bar over the 3D view (pen, arrow, cloud, text typed in place, colours), Save to viewpoint (`views.sketch`), Markup button on each viewpoint row, markup carried by comments (`comments.sketch`). `mkbBody` builds the controls the bar and Review > Sketch share; every button is `data-mkb`, run by `mkbAct` | skData, skShow, mkbAct, mkbBody, mkbCurView, mkbOpen, mkbClose, mkbOpenView, mkbSave, mkbRemove, mkbRender, mkbTxtAt, vpMkBtn |
 | `comments/sketch.js` | 8 | sketch markups on the view (strokes, drawing canvas, Sketch panel in Review: the Markup bar's controls in the side panel) | r3SkCam, r3SkBack, r3SkSameCam, r3SkPaint, r3SkDraw, r3SkSetTool, r3SkPng, sketchHtml |
 | `comments/issues.js` | 9 | issue workflow: type (issue, RFI, clash, note), priority, due, trade; stamps and companies per project (`projects/<id>.stamps/.companies`); assignee person or company; one issue per clash group with status synced back to the clashes | issTypeOf, issTags, issFieldsHtml, issRead, issApplyStamp, issAsgOptions, issAsgVal, issSetupHtml, issClashHtml, issClashBatch, issClashSync |
+| `comments/charts.js` | 6 | Charts in More > Comments: counts by status, type, priority, trade, assignee, level, room, age; click a bar to filter (dashFilter(skip)); clashes by status and level | chHtml, chBars, chClashHtml, chAgeBin |
+| `comments/rules.js` | 6 | issue automations kept on projects/<id>.rules: on create or status change set assignee / priority / trade, add a note, flag for attention (`attn`); `ruleSt` = status the rules last saw | ruleRun, ruleMatch, ruleText, autoHtml |
 
 ## compare/
 

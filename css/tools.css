@@ -992,3 +992,16 @@ body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-f
 
 /* Shared filter box (ui/filterbox.js): Viewpoints and Sets */
 .fqbox{display:flex;margin:2px 0 6px}.fqbox input{flex:1;min-width:0}.fqnone{font-size:12px;margin:6px 2px}
+
+/* ---------- comments charts (comments/charts.js): one bar hue, the accent marks the bar that filters the list ---------- */
+.chwrap{margin:6px 0 4px}.chtog{border:0!important;background:none!important;padding:2px 0!important;font-weight:600;color:var(--ink)}
+.chgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:4px}
+.chbox{border:1px solid var(--line);border-radius:8px;padding:6px 7px;min-width:0}
+.chhd{font:600 11.5px/1.3 system-ui,sans-serif;color:var(--mute);margin-bottom:3px}
+.chbar{display:grid!important;grid-template-columns:minmax(0,5.5em) 1fr auto;align-items:center;gap:5px;width:100%;border:0!important;background:none!important;padding:2px 0!important;min-height:20px!important;font-size:11.5px!important;color:var(--ink);text-align:left;cursor:pointer;border-radius:4px}
+.chbar:disabled{cursor:default}.chbar:not(:disabled):hover .chl{text-decoration:underline}
+.chl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cht{height:9px;border-radius:0 4px 4px 0;background:light-dark(#e3eef2,#123746)}.cht i{display:block;height:100%;border-radius:0 4px 4px 0;background:light-dark(#2f7d9b,#5fb0cf)}
+.chbar.on{color:var(--ink)!important}.chbar.on .cht i{background:var(--acc)}.chbar.on .chl{font-weight:700}
+.chbar b{font-weight:600;font-variant-numeric:tabular-nums;min-width:1.6em;text-align:right}
+.chmore{font-size:11px;margin-top:2px}
