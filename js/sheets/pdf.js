@@ -123,15 +123,14 @@ function solveAlign(kind, sPts, mPts, nrm, R) {
   return {kind, O:O.toArray(), U:U.toArray(), V:Vv.toArray(), N:N.toArray(), c, t, err};
 }
 
-function sheetMatrix_0(al, lift = 0) { // sheet (x, −y, 0) → IFC coordinates
+function sheetMatrix(al, lift = 0) { // sheet (x, −y, 0) → IFC coordinates
+  if (al?.A) { /* full affine fit */
+    const U = V(al.U), Vv = V(al.V), N = V(al.N), [a, b, c, d] = al.A, [tx, ty] = al.t, k = Math.sqrt(Math.abs(a*d - b*c));
+    return new THREE.Matrix4().makeBasis(U.clone().multiplyScalar(a).addScaledVector(Vv, c), U.clone().multiplyScalar(b).addScaledVector(Vv, d), N.clone().multiplyScalar(k)).setPosition(V(al.O).addScaledVector(U, tx).addScaledVector(Vv, ty).addScaledVector(N, lift));
+  }
+ // sheet (x, −y, 0) → IFC coordinates
   const U = V(al.U), Vv = V(al.V), N = V(al.N), [a, b] = al.c, [tx, ty] = al.t, k = Math.hypot(a, b);
   const e1 = U.clone().multiplyScalar(a).addScaledVector(Vv, b), e2 = U.clone().multiplyScalar(-b).addScaledVector(Vv, a), e3 = N.clone().multiplyScalar(k);
   return new THREE.Matrix4().makeBasis(e1, e2, e3).setPosition(V(al.O).addScaledVector(U, tx).addScaledVector(Vv, ty).addScaledVector(N, lift));
-}
-
-function sheetMatrix(al, lift = 0) {
-  if (!al?.A) return sheetMatrix_0(al, lift);
-  const U = V(al.U), Vv = V(al.V), N = V(al.N), [a, b, c, d] = al.A, [tx, ty] = al.t, k = Math.sqrt(Math.abs(a*d - b*c));
-  return new THREE.Matrix4().makeBasis(U.clone().multiplyScalar(a).addScaledVector(Vv, c), U.clone().multiplyScalar(b).addScaledVector(Vv, d), N.clone().multiplyScalar(k)).setPosition(V(al.O).addScaledVector(U, tx).addScaledVector(Vv, ty).addScaledVector(N, lift));
 }
 

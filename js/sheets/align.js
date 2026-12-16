@@ -136,30 +136,6 @@ const algToPt = (cx, cy) => { const r = algc.getBoundingClientRect(); return [(c
 
 const algToPx = ([x, y]) => [x*ALG.z + ALG.ox, y*ALG.z + ALG.oy];
 
-function algDraw_0(noHi) {
-  const x = algx; if (!x?.setTransform) return; const d = devicePixelRatio || 1;
-  x.setTransform(1,0,0,1,0,0); x.clearRect(0, 0, algc.width, algc.height); if (!ALG.base) return;
-  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-  x.setTransform(d*ALG.z/ALG.base.scale, 0, 0, d*ALG.z/ALG.base.scale, d*ALG.ox, d*ALG.oy); x.drawImage(ALG.base.canvas, 0, 0);
-  const P = ALG.patch; if (P && P.z === ALG.z) { x.setTransform(d*ALG.z/P.scale, 0, 0, d*ALG.z/P.scale, d*(ALG.ox + P.r[0]*ALG.z), d*(ALG.oy + P.r[1]*ALG.z)); x.drawImage(P.canvas, 0, 0); }
-  x.setTransform(d, 0, 0, d, 0, 0);
-  const r = ALG.res;
-  ALG.slots.forEach((sl, i) => {
-    const act = i === ALG.act, col = act ? '#ff2e7e' : '#06222e';
-    if (r && sl.m) { // where the model point lands on the sheet with the current fit
-      const q = algToSheet(r, sl.m); if (q) { const [px, py] = algToPx(q); x.strokeStyle = '#2563eb'; x.lineWidth = 2; x.setLineDash([4, 3]); x.beginPath(); x.arc(px, py, 9, 0, 7); x.stroke();
-        if (sl.s) { const [sx, sy] = algToPx(sl.s); x.beginPath(); x.moveTo(sx, sy); x.lineTo(px, py); x.stroke(); } x.setLineDash([]); }
-    }
-    if (!sl.s) return;
-    const [px, py] = algToPx(sl.s); x.strokeStyle = col; x.lineWidth = 2;
-    x.beginPath(); x.moveTo(px-14, py); x.lineTo(px-4, py); x.moveTo(px+4, py); x.lineTo(px+14, py); x.moveTo(px, py-14); x.lineTo(px, py-4); x.moveTo(px, py+4); x.lineTo(px, py+14); x.stroke();
-    x.beginPath(); x.arc(px, py, 6, 0, 7); x.stroke();
-    x.fillStyle = col; x.beginPath(); x.roundRect(px+8, py-28, 22, 20, 6); x.fill(); x.fillStyle = '#fff'; x.font = '600 12px Inter, sans-serif'; x.fillText(String(i+1), px+15, py-14);
-  });
-  algDrawSnap(x);
-  if (!noHi) { clearTimeout(ALG.hiT); ALG.hiT = setTimeout(algHiRes, 220); }
-}
-
 async function algHiRes() {
   if (!ALG.base || !ALG.s) return;
   const d = devicePixelRatio || 1, need = ALG.z*d; if (need <= ALG.base.scale*1.05) { ALG.patch = null; return; }
@@ -253,4 +229,27 @@ function wire_sheets_align_4() {
   $('algclr').onclick = () => { ALG.slots = [{}, {}, {}].map(() => ({s:null, m:null, n:null})); ALG.act = 0; algUpdate(); };
 }
 
-function algDraw(noHi) { const f = algDraw_0; f(noHi); if (PM.pane === 'alg' && ALG.base) { const d = devicePixelRatio || 1; algx.setTransform(d, 0, 0, d, 0, 0); pmDraw(algx, algToPx, ALG.hover); } }
+function algDraw(noHi) {
+  const x = algx; if (!x?.setTransform) return; const d = devicePixelRatio || 1;
+  x.setTransform(1,0,0,1,0,0); x.clearRect(0, 0, algc.width, algc.height); if (!ALG.base) return;
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.setTransform(d*ALG.z/ALG.base.scale, 0, 0, d*ALG.z/ALG.base.scale, d*ALG.ox, d*ALG.oy); x.drawImage(ALG.base.canvas, 0, 0);
+  const P = ALG.patch; if (P && P.z === ALG.z) { x.setTransform(d*ALG.z/P.scale, 0, 0, d*ALG.z/P.scale, d*(ALG.ox + P.r[0]*ALG.z), d*(ALG.oy + P.r[1]*ALG.z)); x.drawImage(P.canvas, 0, 0); }
+  x.setTransform(d, 0, 0, d, 0, 0);
+  const r = ALG.res;
+  ALG.slots.forEach((sl, i) => {
+    const act = i === ALG.act, col = act ? '#ff2e7e' : '#06222e';
+    if (r && sl.m) { // where the model point lands on the sheet with the current fit
+      const q = algToSheet(r, sl.m); if (q) { const [px, py] = algToPx(q); x.strokeStyle = '#2563eb'; x.lineWidth = 2; x.setLineDash([4, 3]); x.beginPath(); x.arc(px, py, 9, 0, 7); x.stroke();
+        if (sl.s) { const [sx, sy] = algToPx(sl.s); x.beginPath(); x.moveTo(sx, sy); x.lineTo(px, py); x.stroke(); } x.setLineDash([]); }
+    }
+    if (!sl.s) return;
+    const [px, py] = algToPx(sl.s); x.strokeStyle = col; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(px-14, py); x.lineTo(px-4, py); x.moveTo(px+4, py); x.lineTo(px+14, py); x.moveTo(px, py-14); x.lineTo(px, py-4); x.moveTo(px, py+4); x.lineTo(px, py+14); x.stroke();
+    x.beginPath(); x.arc(px, py, 6, 0, 7); x.stroke();
+    x.fillStyle = col; x.beginPath(); x.roundRect(px+8, py-28, 22, 20, 6); x.fill(); x.fillStyle = '#fff'; x.font = '600 12px Inter, sans-serif'; x.fillText(String(i+1), px+15, py-14);
+  });
+  algDrawSnap(x);
+  if (!noHi) { clearTimeout(ALG.hiT); ALG.hiT = setTimeout(algHiRes, 220); }
+  if (PM.pane === 'alg') { x.setTransform(d, 0, 0, d, 0, 0); pmDraw(x, algToPx, ALG.hover); } /* sheet measurements */
+}

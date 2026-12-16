@@ -149,34 +149,24 @@ let RD;
 
 const PIN_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v8"/></svg>';
 
-function rdEl_0(id) { if (id === 'mk') return $('mkbox'); if (id === 'sec') return $('secbox'); if (id.startsWith('fw:')) return document.querySelector('.fwin[data-fw="' + id.slice(3) + '"]'); return null; }
-
 function rdBtn(id) { const b = document.createElement('button'); b.className = 'ic rdpin'; b.dataset.rpin = id; b.type = 'button'; b.innerHTML = PIN_SVG; return b; }
 
-function rdButtons_0() {
-  const add = (hd, id, before) => { if (!hd || hd.querySelector('[data-rpin]')) return; const b = rdBtn(id); if (before && before.parentElement === hd) hd.insertBefore(b, before); else hd.appendChild(b); };
-  add($('mkbox')?.querySelector('.mkhd'), 'mk', $('mkbox')?.querySelector('.mkhd')?.lastElementChild);
-  add($('secbox')?.querySelector('.sechd'), 'sec', $('secx'));
-  document.querySelectorAll('.fwin').forEach(w => add(w.querySelector('.fwhd'), 'fw:' + w.dataset.fw, w.querySelector('[data-fdock]')));
-  document.querySelectorAll('[data-rpin]').forEach(b => { const on = RD.includes(b.dataset.rpin); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.title = on ? 'Unpin from the right edge' : 'Pin to the right edge'; b.setAttribute('aria-label', b.title); });
-}
-
-function rdApply(buttons = rdButtons) {
+function rdApply() {
   const phone = zPhone();
   for (const id of RD) { const el = rdEl(id); if (!el) continue;
     if (phone) { if (el.parentElement === rdock) { stage.appendChild(el); el.classList.remove('rpinned'); } continue; }
     if (el.parentElement !== rdock) rdock.appendChild(el); el.classList.add('rpinned'); }
-  rdUI(); buttons();
+  rdUI(); rdButtons();
 }
 
 function wire_ui_dock_guides_3() {
   setTimeout(rdApply, 0);
 }
 
-function rdEl(id) { const f = rdEl_0; if (id === 'mk' || id === 'sec') return null; return f(id); }
+function rdEl(id) { return String(id).startsWith('fw:') ? document.querySelector('.fwin[data-fw="' + id.slice(3) + '"]') : null; }
 
 function wire_ui_dock_guides_5() {
-  rdApply(rdButtons_0);
+  rdApply();
 }
 
 function rdUI() { rdock.hidden = true; }

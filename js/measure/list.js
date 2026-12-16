@@ -32,13 +32,6 @@ function wire_measure_list_2() {
   mkState();
 }
 
-function wire_measure_list_3() {
-  ldBar.className = 'ldbar';
-  ldBar.hidden = true;
-  ldBar.innerHTML = '<div class="ldtrack"><i></i></div><span></span>';
-  stage.appendChild(ldBar);
-}
-
 function smRun(conds, match) {
   if (!conds.length) return toast('Tick at least one line');
   find = {conds, match, scope: find.scope === 'sel' ? 'view' : find.scope}; store.set('find', find);

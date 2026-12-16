@@ -28,7 +28,6 @@ function wire_ui_toolbar_3() {
   gLast = store.get('gLast', {});
 }
 
-
 let rbHost;
 
 function wire_ui_toolbar_4() {
@@ -48,13 +47,6 @@ function wire_ui_toolbar_5() {
 let ribEl;
 
  /* the toolbar has no Sheets tab now: sheets live in the side panel's Sheets tab */
-function setRib_0(t) {
-  ribTab = RIB.some(x => x[0] === t) ? t : 'home'; store.set('rib', ribTab);
-  ribEl.innerHTML = RIB.map(([k, l]) => '<button role="tab" data-rib-t="' + k + '" aria-selected="' + (k === ribTab) + '"' + (k === ribTab ? ' class="on"' : '') + '>' + l + '</button>').join('');
-  for (const g of barEl.querySelectorAll('.tools>[data-rib]')) g.hidden = !(ribTab === 'all' || g.dataset.rib === '*' || g.dataset.rib === ribTab);
-  renderRib(); barH();
-}
-
 function wire_ui_toolbar_6() {
   ribEl.addEventListener('click', e => { const b = e.target.closest('[data-rib-t]'); if (b) setRib(b.dataset.ribT); });
 }
@@ -97,7 +89,7 @@ function wire_ui_toolbar_8() {
 }
 
 function wire_ui_toolbar_9() {
-  setRib_0(ribTab);
+  setRib(ribTab, true);
 }
 
 /* Search, Review and Analyse move from the side panel to the toolbar; their panels still open in the side panel */
@@ -119,31 +111,26 @@ function wire_ui_toolbar_11() {
   toolsEl = barEl.querySelector('.tools');
 }
 
-function toolMarks_0() { for (const b of toolsEl.querySelectorAll('[data-tool]')) b.classList.toggle('on', b.dataset.tool === toolPanel); }
-
-function setRib_1(t) { const f = setRib_0;
-  f(t);
-  const b = ribEl.querySelector('[data-rib-t="review"]'), n = $('cmtn')?.textContent || ''; if (b && n.trim()) b.insertAdjacentHTML('beforeend', '<span style="color:var(--acc)">' + esc(n) + '</span>');
-  toolMarks();
-}
-
 function wire_ui_toolbar_13() {
   try { new MutationObserver(() => setRib(ribTab)).observe($('cmtn'), {childList: true, characterData: true, subtree: true}); } catch {}
-  setRib_1(ribTab);
+  setRib(ribTab, true);
 }
 
-function toolMarks() { const f = toolMarks_0; f(); for (const b of toolsEl.querySelectorAll('[data-tool="cmp"]')) b.classList.toggle('on', !!cmpBox && !cmpBox.hidden && cmpTab === 'pick'); }
+function toolMarks() {
+  for (const b of toolsEl.querySelectorAll('[data-tool]')) b.classList.toggle('on', b.dataset.tool === toolPanel);
+  for (const b of toolsEl.querySelectorAll('[data-tool="cmp"]')) b.classList.toggle('on', !!cmpBox && !cmpBox.hidden && cmpTab === 'pick');
+}
 
 function wire_ui_toolbar_14() {
   
-  setRib_1(ribTab);
+  setRib(ribTab, true);
 }
 
 function wire_ui_toolbar_15() {
   /* View tab › Panels: show, hide, float or dock each panel */
   { const g = document.createElement('div'); g.className = 'tgp'; g.dataset.rib = 'view';
     g.innerHTML = '<div class="tbs"><button class="tb" id="pnlbtn" title="Panels: show, hide, float or dock the side tabs and Properties"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M3 9h6"/></svg></button></div><small>Panels</small>';
-    barEl.querySelector('.tools').appendChild(g); setRib_1(ribTab); }
+    barEl.querySelector('.tools').appendChild(g); setRib(ribTab, true); }
 }
 
 function wire_ui_toolbar_16() {
@@ -155,10 +142,8 @@ function wire_ui_toolbar_16() {
 }
 
 /* the ⚙ sits at the right end of the toolbar's tab row, and in the side panel's header (which works with no model open) */
-function setRib_2(...a) { const f = setRib_1; const r = f(...a); if (!ribEl.querySelector('.ribset')) ribEl.insertAdjacentHTML('beforeend', '<button class="ribset" title="Settings" aria-label="Settings">' + GEAR + '</button>'); return r; }
-
 function wire_ui_toolbar_18() {
-  setRib_2(ribTab);
+  setRib(ribTab, true);
 }
 
 /* ================= round 13: undo / redo, simpler measurements, section tools, grids group, display groups, view cube menu,
@@ -197,5 +182,17 @@ function wire_ui_toolbar_19() {
   setInterval(keepBelowBar, 1500);
 }
 
-function setRib(...a) { const f = setRib_2; const r = f.apply(this, a); try { uniToolBtns(); uniTidyGroups(); } catch (e) { console.warn('unify', e); } return r; }
+/* early: during start-up, before every toolbar group exists (the icon tidy-up runs on later calls) */
+function setRib(t, early) {
+  ribTab = RIB.some(x => x[0] === t) ? t : 'home'; store.set('rib', ribTab);
+  ribEl.innerHTML = RIB.map(([k, l]) => '<button role="tab" data-rib-t="' + k + '" aria-selected="' + (k === ribTab) + '"' + (k === ribTab ? ' class="on"' : '') + '>' + l + '</button>').join('');
+  for (const g of barEl.querySelectorAll('.tools>[data-rib]')) g.hidden = !(ribTab === 'all' || g.dataset.rib === '*' || g.dataset.rib === ribTab);
+  renderRib(); barH();
+  /* open comments count on the Review tab */
+  const b = ribEl.querySelector('[data-rib-t="review"]'), n = $('cmtn')?.textContent || ''; if (b && n.trim()) b.insertAdjacentHTML('beforeend', '<span style="color:var(--acc)">' + esc(n) + '</span>');
+  if (toolsEl) toolMarks();
+  /* the ⚙ at the right end of the tab row */
+  ribEl.insertAdjacentHTML('beforeend', '<button class="ribset" title="Settings" aria-label="Settings">' + GEAR + '</button>');
+  if (!early) try { uniToolBtns(); uniTidyGroups(); } catch (e) { console.warn('unify', e); }
+}
 

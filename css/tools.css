@@ -261,7 +261,7 @@ body.lg .bar .title,body.lg .stb .title{background:none;border-color:transparent
 .tstaddn{border:0;background:none!important;color:var(--mute);font-size:12px;min-height:0;padding:3px 0 0}
 /* round 14: glass follows the theme, not the system setting, so light text always sits on dark glass and dark text on light glass, whatever the 3D background */
 body.lg{--gl-a:light-dark(rgba(255,255,255,.42),rgba(9,32,44,.62));--gl-b:light-dark(rgba(255,255,255,.10),rgba(9,32,44,.46));--gl-c:light-dark(rgba(255,255,255,.22),rgba(9,32,44,.54));--gl-line:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.14))}
-body.lg .side,body.lg .bar,body.lg .stb,body.lg .mk,body.lg .sec,body.lg .svpanel,body.lg .fwin,body.lg .zpop,body.lg .dsppop,body.lg .pnlpop,body.lg .lypop,body.lg .cmpban,body.lg .r3box,body.lg .walkhud,body.lg .home,body.lg .help,body.lg .frtag,body.lg .seqtag,body.lg #rail,body.lg .tip,body.lg .setdlg>div,body.lg .ldbar{
+body.lg .side,body.lg .bar,body.lg .stb,body.lg .mk,body.lg .sec,body.lg .svpanel,body.lg .fwin,body.lg .zpop,body.lg .dsppop,body.lg .pnlpop,body.lg .lypop,body.lg .cmpban,body.lg .r3box,body.lg .walkhud,body.lg .home,body.lg .help,body.lg .frtag,body.lg .seqtag,body.lg #rail,body.lg .tip,body.lg .setdlg>div{
   background:linear-gradient(135deg,var(--gl-a),var(--gl-b) 55%,var(--gl-c))!important;border-color:var(--gl-line)!important}
 body.lg .tip{color:var(--ink)}
 /* the same see-through amount in the side panel as in the top bar and windows: its tab strips and lists add no fill of their own */
@@ -269,14 +269,6 @@ body.lg .side #zones .zstrip button:not(.on),body.lg .side .gtabs button:not(.on
 /* dropdown lists: options on a solid panel colour, so they are readable on glass and in both themes */
 option,optgroup{background-color:var(--panel);color:var(--ink)}
 body.lg select{color:var(--ink)}
-/* loading bar under the top bar */
-.ldbar{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--barh) + 10px);z-index:12;display:grid;gap:4px;min-width:260px;max-width:min(520px,calc(100% - 40px));padding:6px 12px 7px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 6px 20px rgba(0,0,0,.14);font-size:12px;pointer-events:none}
-.ldbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ldtrack{height:5px;border-radius:99px;background:color-mix(in srgb,var(--line) 80%,transparent);overflow:hidden;position:relative}
-.ldtrack i{display:block;height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .2s}
-.ldbar.ind .ldtrack i{width:35%!important;transition:none;animation:ldmove 1.1s ease-in-out infinite;will-change:transform}
-@keyframes ldmove{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
-@media (prefers-reduced-motion:reduce){.ldbar.ind .ldtrack i{animation:none;width:100%!important;opacity:.5}}
 /* Select same menu */
 .ctx3.smmenu{width:330px;max-height:min(460px,calc(100vh - 20px));display:flex;flex-direction:column}
 .smhint{margin:0 0 4px;font-size:11.5px}
@@ -631,7 +623,6 @@ body.navmoving.lg:not(.navglasskeep) :is(.side,.bar,.stb,.fwin,#dkR,#dkB,.dkfly)
 .veil.ldcard .prog{height:5px;border-radius:3px;margin:0}
 .ldall{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:8px;font-size:12px}.ldall .prog{display:block}.ldall b{font-weight:600}
 body.lg .veil.ldcard>div{background:linear-gradient(135deg,var(--gl-a),var(--gl-b) 55%,var(--gl-c));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.ldbar{display:none!important}
 /* snap list as a dropdown box */
 .mksnapd.snapdd{flex:1;min-width:0;position:relative}
 .mksnapd.snapdd summary{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;padding:4px 8px;min-height:28px;background:var(--panel);box-sizing:border-box}

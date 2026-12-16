@@ -11,19 +11,6 @@ function wire_sheets_dialog() {
   sdx = sdc.getContext('2d');
 }
 
-async function openSheetDlg_0(s, mode) {
-  const v = sheetVer(s); if (!v) return toast('This sheet has no file');
-  Object.assign(SD, {s, mode, base:null, patch:null, pts:(s.align?.s || []).map(p => [...p]), crop:s.crop ? [...s.crop] : null, drag:null});
-  $('shdt').textContent = sheetLabel(s) + ' · V' + v.n;
-  $('shkind').value = s.align?.kind || 'plan'; $('shscale').value = s.alignScale || '';
-  sdMode(mode); $('shdlg').showModal(); sdSize(); sdHint('Loading the sheet…');
-  try {
-    SD.base = await renderPdf(v.assetId, v.page, null, {maxSide:4096, thin:thinLines});
-    if (SD.s !== s) return;
-    sdFit(); sdHint();
-  } catch (err) { sdHint('Could not open the PDF: ' + err.message); }
-}
-
 function sdMode(m) { SD.mode = m; $('sh-al').classList.toggle('on', m === 'align'); $('sh-cr').classList.toggle('on', m === 'crop'); $('shalign').hidden = m !== 'align'; $('shcropb').hidden = m !== 'crop'; sdHint(); sdDraw(); }
 
 function sdHint(t) {
@@ -76,10 +63,19 @@ async function sdHiRes() {
   try { const out = await renderPdf(v.assetId, v.page, rect, {scale:need, thin:thinLines}); if (job === SD.job && z === SD.z) { SD.patch = {canvas:out.canvas, scale:out.scale, r:rect, z}; sdDraw(true); } } catch {}
 }
 
-
 function wire_sheets_dialog_2() {
 }
 
-function openSheetDlg(s, mode) {
-  return mode === 'align' ? openAlign(s) : openSheetDlg_0(s, mode);
+async function openSheetDlg(s, mode) {
+  if (mode === 'align') return openAlign(s);
+  const v = sheetVer(s); if (!v) return toast('This sheet has no file');
+  Object.assign(SD, {s, mode, base:null, patch:null, pts:(s.align?.s || []).map(p => [...p]), crop:s.crop ? [...s.crop] : null, drag:null});
+  $('shdt').textContent = sheetLabel(s) + ' · V' + v.n;
+  $('shkind').value = s.align?.kind || 'plan'; $('shscale').value = s.alignScale || '';
+  sdMode(mode); $('shdlg').showModal(); sdSize(); sdHint('Loading the sheet…');
+  try {
+    SD.base = await renderPdf(v.assetId, v.page, null, {maxSide:4096, thin:thinLines});
+    if (SD.s !== s) return;
+    sdFit(); sdHint();
+  } catch (err) { sdHint('Could not open the PDF: ' + err.message); }
 }

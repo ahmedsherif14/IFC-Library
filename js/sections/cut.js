@@ -1,15 +1,15 @@
 'use strict';
 /* sections/cut.js: section cut faces and hatch */
 
-
-function cutAtSheet_0(s) {
+function cutAtSheet(s) {
   if (!anchor || !s.align) return;
+  const n0 = sections.length;
   const M = sheetWorldL(s), P0 = new THREE.Vector3().setFromMatrixPosition(M);
   if (s.align.kind === 'plan') { addSection('top', [0,-1,0], -(P0.y + 1.2192), 'Plan cut · ' + sheetLabel(s)); toast("Model cut 4'-0\" above the sheet — drag its slider in Sections to move it"); }
   else { const n = V(s.align.N).transformDirection(anchor).negate(); addSection('face', n.toArray(), n.dot(P0) - 0.01, 'Sheet cut · ' + sheetLabel(s)); toast('Model cut at the sheet plane — use Flip in Sections to keep the other side'); }
+  const sec = sections[sections.length - 1];
+  if (sections.length > n0 && sec) { linkSheet(s, sec, true); toast('New section “' + sec.name + '” at ' + sheetLabel(s) + ' — drag its arrows and the sheet moves with it'); }
 }
-
-function cutAtSheet(s) { const f = cutAtSheet_0; const n0 = sections.length; f(s); const sec = sections[sections.length - 1]; if (sections.length > n0 && sec) { linkSheet(s, sec, true); toast('New section “' + sec.name + '” at ' + sheetLabel(s) + ' — drag its arrows and the sheet moves with it'); } }
 
 /* cut faces: fill where a plane cuts through solids (stencil), solid or hatched */
 let CUT;
