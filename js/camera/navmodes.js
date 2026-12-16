@@ -87,7 +87,7 @@ function wire_camera_navmodes() {
     if (e.button !== 0 || walk || !navIsX() || !views.length || measureMode || sheetPick || framePick || XF.pick || pickFace || orientPick) return;
     e.stopImmediatePropagation(); e.preventDefault(); tween = null;
     if (navMode === 'lookat' || navMode === 'focus') {
-      const h = pick(e.clientX, e.clientY); if (!h) return toast('Nothing there to ' + (navMode === 'lookat' ? 'look at' : 'focus on'));
+      const h = pick(e.clientX, e.clientY) || {point:navPoint(e.clientX, e.clientY)};   // empty space: the point at the current target depth
       if (navMode === 'lookat') { const d = camera.position.distanceTo(h.point); flyTo(camera.position.clone(), h.point.clone()); if (d < 1e-3) return; }
       else flyTo(camera.position.clone().add(h.point.clone().sub(controls.target)), h.point.clone());
       return;

@@ -97,9 +97,10 @@ function wire_camera_frame_6() {
   /* origin X, Y, Z boxes: typed values move the project origin; Pick a point fills them (the panel re-renders) */
   $('frpanel').addEventListener('change', e => {
     if (!/^org[xyz]$/.test(e.target.id)) return;
-    const v = ['orgx', 'orgy', 'orgz'].map(id => parseLen($(id).value));
-    if (v.some(isNaN)) { toast('Type a length, e.g. 2.5 m or 1200 mm'); return renderFramePanel(); }
+    const o = orgOf() || [0, 0, 0], i = 'xyz'.indexOf(e.target.id[3]), v = o.slice(); v[i] = parseLen(e.target.value);
+    if (isNaN(v[i])) { toast('Type a length, e.g. 2.5 m or 1200 mm'); return renderFramePanel(); }
     orgSet(v.every(x => Math.abs(x) < 1e-9) ? null : v, 'Project origin moved');
   });
+  new MutationObserver(() => { if (!$('frpanel').hidden) return; if (typeof lpk !== 'undefined' && lpk) lpStop(); if (orgPick) { orgPick = false; cv.classList.remove('picking'); } }).observe($('frpanel'), {attributes:true, attributeFilter:['hidden']});
   $('frpanel').addEventListener('keydown', e => { if (e.key === 'Enter' && /^org[xyz]$/.test(e.target.id)) e.target.blur(); });
 }

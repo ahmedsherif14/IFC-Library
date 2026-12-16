@@ -261,10 +261,13 @@ function pRefresh(p) {
 
 /* the side tab strip shows only docked panels; floated ones keep their window open whatever tab is picked.
    early: during start-up, before the zones are set up */
+let pStripBusy = false;
+
 function pStrip(early) {
   for (const p of PANELS) { if (!p.g) continue; const b = $(p.g); if (b && pMode(p.k) !== 'dock') b.hidden = true; }
   const cur = PANELS.find(p => p.g && $(p.g)?.classList.contains('on'));
-  if (cur && pMode(cur.k) !== 'dock') { const alt = PANELS.find(p => p.g && pMode(p.k) === 'dock' && !$(p.g).hidden); if (alt) tab(alt.tab); else for (const p of PANELS) if (p.tab) for (const id of p.els) { const h = pHome.get(id); if (h && $(id).parentElement === h.parent) $(id).hidden = true; } }
+  /* switching to another docked tab re-renders the side panel, which calls pStrip again before the old tab lost its mark: guard so that cannot loop forever */
+  if (cur && pMode(cur.k) !== 'dock') { const alt = PANELS.find(p => p.g && pMode(p.k) === 'dock' && !$(p.g).hidden); if (alt) { if (pStripBusy) return; pStripBusy = true; try { tab(alt.tab); } finally { pStripBusy = false; } } else for (const p of PANELS) if (p.tab) for (const id of p.els) { const h = pHome.get(id); if (h && $(id).parentElement === h.parent) $(id).hidden = true; } }
   if (!early) zApply();
 }
 

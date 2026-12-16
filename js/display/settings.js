@@ -29,7 +29,8 @@ function bgPair() { if (dsp.bg === 'custom') return [dsp.bg1, dsp.grad ? dsp.bg2
 function applyPerf() {
   document.body.classList.toggle('navglasskeep', dsp.navGlass === 'keep');
   const cap = dsp.pr === 'auto' ? 2 : +dsp.pr || 2, pr = Math.min(devicePixelRatio, cap);
-  if (!AO.low && Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); try { resize(); } catch {} }
+  if (AO.low) AO.pr = pr;   // changed while the view moves: use it once the view stops, instead of the old value
+  else if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); try { resize(); } catch {} }
   redraw();
 }
 
@@ -147,10 +148,13 @@ function lgBehind() {
   document.body.style.setProperty('--lgbehind', v || 'var(--vp, var(--bg))');
 }
 
+/* dark 3D background → light text on the view (horizon and radial now follow the colours too, not only the presets) */
+function dspDark(c) { const l = new THREE.Color(c); document.body.classList.toggle('bgdark', 0.2126*l.r + 0.7152*l.g + 0.0722*l.b < 0.18); }
+
 function applyBg() {
   const s = stage.style;
-  if (dsp.bg === 'custom' && dsp.bgStyle === 'horizon') { s.background = 'linear-gradient(180deg,' + dsp.bg1 + ' 0%,' + dsp.bg2 + ' 58%,' + (dsp.bg3 || '#c8c2b5') + ' 58.3%,' + (dsp.bg3 || '#c8c2b5') + ' 100%)'; s.backgroundColor = dsp.bg2; document.body.classList.remove('bgdark'); }
-  else if (dsp.bg === 'custom' && dsp.bgStyle === 'radial') { s.background = 'radial-gradient(ellipse at 50% 40%,' + dsp.bg1 + ' 0%,' + dsp.bg2 + ' 100%)'; s.backgroundColor = dsp.bg2; }
+  if (dsp.bg === 'custom' && dsp.bgStyle === 'horizon') { s.background = 'linear-gradient(180deg,' + dsp.bg1 + ' 0%,' + dsp.bg2 + ' 58%,' + (dsp.bg3 || '#c8c2b5') + ' 58.3%,' + (dsp.bg3 || '#c8c2b5') + ' 100%)'; s.backgroundColor = dsp.bg2; dspDark(dsp.bg2); }
+  else if (dsp.bg === 'custom' && dsp.bgStyle === 'radial') { s.background = 'radial-gradient(ellipse at 50% 40%,' + dsp.bg1 + ' 0%,' + dsp.bg2 + ' 100%)'; s.backgroundColor = dsp.bg2; dspDark(dsp.bg2); }
   else {
     const pr = bgPair();
     if (!pr) { s.background = ''; s.backgroundColor = ''; document.body.classList.remove('bgdark'); }

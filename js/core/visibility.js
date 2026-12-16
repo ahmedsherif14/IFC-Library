@@ -186,28 +186,6 @@ function boxSelect(x0, y0, x1, y1, crossing, how) {
 
 let sceneBox = null;
 
-function wire_core_visibility_2() {
-  $('secbtn').onclick = () => $('secpanel').classList.toggle('open');
-  $('secpanel').addEventListener('click', e => {
-    const t = e.target, row = t.closest('.secrow'), s = row && sections.find(x => x.id === +row.dataset.s), a = t.dataset.sa, add = t.dataset.add;
-    if (add === 'face') { pickFace = true; cv.classList.add('picking'); toast('Click a face in the model to place a section parallel to it'); return; }
-    if (add) { if (!sceneBox || sceneBox.isEmpty()) return toast('Open a model first'); return addSection(add, new THREE.Vector3(...SEC_KINDS[add].n).applyQuaternion(FQ).toArray()); }
-    if (t.id === 'secoff') { const any = sections.some(x => x.on); sections.forEach(x => x.on = !any); return applyPlanes(); }
-    if (t.id === 'secclear') { sections.forEach(x => x.helper && scene.remove(x.helper)); sections = []; return applyPlanes(); }
-    if (!s) return;
-    if (a === 'flip') { s.n.negate(); s.d = -s.d; applyPlanes(); }
-    else if (a === 'rm') { if (s.helper) scene.remove(s.helper); sections = sections.filter(x => x !== s); applyPlanes(); }
-  });
-  $('secpanel').addEventListener('input', e => {
-    const t = e.target, row = t.closest('.secrow'), s = row && sections.find(x => x.id === +row.dataset.s);
-    if (t.id === 'secshow') { showPlanes = t.checked; store.set('showPlanes', showPlanes); return applyPlanes(); }
-    if (!s) return;
-    if (t.dataset.sa === 'pos') { const [lo, hi] = secRange(s.n); s.d = lo + (hi-lo) * (+t.value/1000); s.plane.constant = -s.d; if (s.helper) { scene.remove(s.helper); s.helper.traverse(o => o.geometry?.dispose()); s.helper = showPlanes && s.on ? planeGizmo(s) : null; } computeAnchors(); redraw(); }
-    else if (t.dataset.sa === 'name') s.name = t.value;
-    else if (t.dataset.sa === 'on') { s.on = t.checked; applyPlanes(); }
-  });
-}
-
 function wire_core_visibility_7() {
   $('p-more').addEventListener('click', e => { const b = e.target.closest('[data-r3hs]'); if (!b) return; const ks = (R3.hsel?.get(b.dataset.r3hs) || []).filter(k => meshByKey.has(k)); setSel(ks); if (ks.length) fitSel(); toast(ks.length + ' selected'); });
 }
