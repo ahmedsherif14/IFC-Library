@@ -97,9 +97,9 @@ How the files are built:
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `library/backup.js` | 6.9 | backup zip download | xpProjects, xpRun |
+| `library/backup.js` | 6.9 | backup zip download | xpProjects, xpIn, xpRun |
 | `library/coordination.js` | 7.6 | coordination models | coLoaded, coCurModels, coHash, curCoord, coDefaultName, ensureCoord, svCoNote, coRow, coHeadHtml, migrateViews |
-| `library/list.js` | 25.6 | library: projects, models, versions, upload, rename, move | editForm, moveModel, createProject, download, projStats, setLibProj, modelRow, projEdit, renameProject, route, libFiltHtml |
+| `library/list.js` | 25.6 | library: projects, models, versions, upload, rename, move | editForm, moveModel, createProject, download, projStats, projTotal, setLibProj, modelRow, projEdit, renameProject, route, libFiltHtml |
 | `library/share.js` | 1.5 | share panel | shareHtml |
 | `library/viewpoints.js` | 16 | Viewpoints tab: folders and rows on the same classes as the Measurements list (`mkfold`, `mkft`, `mkfin`, `mkrow`), ⋯ menus (`vpMenu`, `vpFolderMenu`), quick save, update | vpFolders, vpTarget, vpNextName, vpQuickSave, vpUpdate, vpSetFolders, vpNewFolder, vpRenameFolder, vpDeleteFolder, vpMove, countVis, vpUse, vpExtras, vpSaved, … |
 | `library/views.js` | 19.7 | saved views (like NWF) | saveView, sameModelsAs, uploadIfc, addVersion, addFile, openSavePanel, viewEditClick, captureView |

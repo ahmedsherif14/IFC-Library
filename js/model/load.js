@@ -25,7 +25,14 @@ const nameOf = (L, id) => val(lineOf(L, id).Name) || ifcClass(L, id) + ' #' + id
 
 const labelOf = L => (L.doc.name || 'Model') + ' V' + L.n;
 
-const bufCache = new Map();
+/* recent files kept in memory so switching back is instant: at most 6 files and about 400 MB */
+const bufCache = new Map(), BUF_MAX = 6, BUF_BYTES = 400 * 1048576;
+
+function cachePut(id, buf) {
+  bufCache.delete(id); bufCache.set(id, buf);
+  let tot = 0; for (const b of bufCache.values()) tot += b.length;
+  for (const [k, b] of bufCache) { if (bufCache.size <= 1 || (bufCache.size <= BUF_MAX && tot <= BUF_BYTES)) break; bufCache.delete(k); tot -= b.length; }
+}
 
 /* ifcZIP support: .ifczip / .zip holding an .ifc; stored compressed as base64 text (assets accept text only) */
 const IFC_RE = /\.(ifc|ifczip|zip)$/i;
@@ -62,16 +69,26 @@ async function fetchAsset(assetId, onProg) {
   for (;;) { const {done, value} = await rd.read(); if (done) break; chunks.push(value); got += value.length; onProg?.(got, total); }
   let buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
   buf = unpackIfc(buf).buf;
-  if (bufCache.size > 6) bufCache.delete(bufCache.keys().next().value);
-  bufCache.set(assetId, buf); return buf;
+  cachePut(assetId, buf); return buf;
 }
 
 async function loadModel(doc, n, role = 'view') {
   const ver = verOf(doc, n); if (!ver) throw new Error('No file in this entry');
-  const buf = doc.localBuf || await fetchAsset(ver.assetId, (g,t) => { const f = t ? g/t : (ver.sizeBytes ? g/ver.sizeBytes : null); veil(ldTitle('Downloading ' + (doc.name || '') + ' V' + ver.n + '…'), fmtSize(g) + (ldMulti && f != null ? ' · all models ' + Math.round(ldOverall(f * 0.3) * 100) + '%' : ''), f); });
+  const buf = doc.localBuf || await fetchAsset(ver.assetId, (g,t) => { const all = t || ver.storedBytes || ver.sizeBytes, f = all ? Math.min(1, g/all) : null; veil(ldTitle('Downloading ' + (doc.name || '') + ' V' + ver.n + '…'), fmtSize(g) + (ldMulti && f != null ? ' · all models ' + Math.round(ldOverall(f * 0.3) * 100) + '%' : ''), f); });
   await ready; veil(ldTitle('Building geometry…'), (doc.name || '') + ' V' + ver.n, 0); await new Promise(r => setTimeout(r, 30));
   const modelID = ifc.OpenModel(new Uint8Array(buf), {COORDINATE_TO_ORIGIN:true});
   const L = {k:++kSeq, doc, n:ver.n, ver, modelID, group:new THREE.Group(), meshes:new Map(), visible:true, ghost:false, role, guids:null};
+  try { return await buildModel(L); }
+  catch (err) { /* a model that fails half way is closed, so it does not keep memory or leave meshes behind */
+    for (const [, m] of L.meshes) { meshByKey.delete(m.userData.key); m.geometry?.dispose(); }
+    try { ifc.CloseModel(modelID); } catch {}
+    if (!views.length) anchor = null;
+    throw new Error('Could not build ' + (doc.name || 'the model') + ' V' + ver.n + ': ' + (err.message || err));
+  }
+}
+
+async function buildModel(L) {
+  const {doc, ver, modelID} = L;
   const parts = new Map();
   /* geometry streams in batches of elements, so the loading bar can show a real percentage (per model, and overall when several open) */
   const take = fm => {
@@ -151,7 +168,7 @@ function rebuildClasses() {
 }
 
 function renderHeader() {
-  if (!active) return;
+  if (!active) { $('mname').textContent = ''; $('mmeta').textContent = ''; $('vsel').hidden = true; return; }
   const ms = views.filter(v => v.role === 'view');
   if (ms.length > 1) { const c = typeof curCoord === 'function' ? curCoord() : null; $('mname').textContent = c ? c.name : ms.length + ' models'; $('vsel').hidden = true; $('mmeta').textContent = [active.doc.project, ms.length + ' models', ms.reduce((t, L) => t + L.meshes.size, 0) + ' elements'].filter(Boolean).join(' · '); return; }
   $('mname').textContent = active.doc.name || active.ver.fileName;
@@ -164,7 +181,20 @@ function renderHeader() {
 /* open = replace the view; add = federate; switchVersion keeps others */
 let busy = false;
 
-async function guarded(fn) { if (busy) return toast('Still loading…'); busy = true; try { await fn(); } catch (err) { veil(views.length ? null : 'Could not open this model', err.message); if (views.length) toast('Could not load: ' + err.message); } finally { busy = false; } }
+async function guarded(fn) {
+  if (busy) return toast('Still loading…');
+  busy = true;
+  try { await fn(); }
+  catch (err) {
+    /* models may have been closed before the failure: bring the header, lists and toolbar in step with what is open */
+    ldMulti = null; try { afterSceneChange(false); } catch {}
+    if (views.length) { veil(null); toast('Could not load: ' + err.message); } else veil('Could not open this model', err.message);
+  }
+  finally { busy = false; if (routeWait) { routeWait = false; setTimeout(() => route(), 0); } }
+}
+
+/* a library link clicked while another model loads opens once that one is done */
+let routeWait = false;
 
 const openDoc = (d, n) => guarded(async () => {
   currentCoord = null; currentView = null;
