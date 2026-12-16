@@ -369,7 +369,7 @@ function buildMarkup(mk, light) {
     /* guide lines are dashed, the live preview's too */
     try {
       /* a locked distance: a dashed guide from the locked end to the exact point you picked */
-      if (mk.type === 'dist' && mk.ax && mk.raw && mk.pts?.length > 1) { const a = V(mk.pts[1]), b = V(mk.raw); if (a.distanceTo(b) > 1e-6) { const l = seg([a, b], light ? mLineLight : mLine); l.userData.guide = true; g.add(l); } }
+      if (mk.type === 'dist' && mk.raw && mk.pts?.length > 1) { const a = V(mk.pts[1]), b = V(mk.raw); if (a.distanceTo(b) > 1e-6) { const l = seg([a, b], light ? mLineLight : mLine); l.userData.guide = true; g.add(l); } }
       let p0 = null; if (mk.type === 'perp' && mk.pts?.length > 2) p0 = V(mk.pts[0]);
       g.traverse(o => {
         if (!o.isLine) return;
