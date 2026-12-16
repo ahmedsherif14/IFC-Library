@@ -905,3 +905,14 @@ body:not(.phone) .pane p.mute,body:not(.phone) .pane>.mute{font-size:12px}
 #mkbar[hidden]{display:none}
 .tb.on:hover:not(:disabled){background:var(--ink);opacity:.9}
 .wmode button{min-height:24px!important;font-size:12px;padding:0 10px!important}.wsk{font:600 10.5px Inter,system-ui,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--mute)}
+/* General: Frosted glass (body.glass without .lg) also puts the 3D view behind the toolbar and docked side panel, like Liquid,
+   but with a matte, heavily blurred surface and no bright edge, so Off (solid), Frosted (soft blur) and Liquid (clear glass) look different */
+body.glass:not(.lg):not(.phone) .stage #cv,body.glass:not(.lg):not(.phone) .stage #pins{top:0;height:100%}
+body.glass:not(.lg):not(.phone):not(.sidefloat):not(.sp-top):not(.sp-bottom):not(.rail):has(>.app:not(.sbs-on):not(.alg-on)) .stage{overflow:visible}
+body.glass:not(.lg):not(.phone):not(.sidefloat):not(.sp-top):not(.sp-bottom):not(.rail):has(>.app:not(.sbs-on):not(.alg-on)) .side{z-index:9}
+body.glass:not(.lg):not(.phone):not(.sidefloat):not(.sp-top):not(.sp-bottom):not(.rail):not(.sp-right):has(>.app:not(.sbs-on):not(.alg-on)) .stage :is(#cv,#pins){left:calc(-1 * var(--sw,360px));right:auto;width:calc(100% + var(--sw,360px))}
+body.glass.sp-right:not(.lg):not(.phone):not(.sidefloat):not(.rail):has(>.app:not(.sbs-on):not(.alg-on)) .stage :is(#cv,#pins){left:0;right:auto;width:calc(100% + var(--sw,360px))}
+body.glass:not(.lg) :is(.side,.bar,.stb,#rail){background:color-mix(in srgb,var(--panel) 72%,transparent)!important;-webkit-backdrop-filter:blur(30px) saturate(1.15)!important;backdrop-filter:blur(30px) saturate(1.15)!important}
+body.glass:not(.lg):not(.phone){background:var(--lgbehind,var(--bg))!important}
+body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media (prefers-reduced-transparency:reduce){body.glass:not(.lg) .stage #cv,body.glass:not(.lg) .stage #pins{top:var(--barh)!important;height:calc(100% - var(--barh))!important;left:0!important;width:100%!important}body.glass:not(.lg) :is(.side,.bar,.stb,#rail){background:var(--panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}

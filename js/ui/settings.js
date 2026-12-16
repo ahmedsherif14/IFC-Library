@@ -37,8 +37,7 @@ function renderSet_0() {
     sRow('Units', '<select data-sset="units">' + [['ftin', 'ft-in'], ['in', 'inches'], ['mm', 'mm'], ['m', 'm']].map(([v, l]) => '<option value="' + v + '"' + (v === units ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>', 'Used for measurements and dimensions.') +
     sRow('Precision', '<select data-sset="prec">' + PREC[units].map(([v, l]) => '<option value="' + v + '"' + (v === precs[units] ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>', 'Rounding for the units above.');
   else if (setSec === 'nav') h = '<h3>Navigation and views</h3>' +
-    sRow('Walk: gravity', sChk('wgrav', walkOpt.grav), 'Keeps you on the floor while walking.') +
-    sRow('Walk: collision', sChk('wcoll', walkOpt.coll), 'Stops you going through walls while walking.') +
+    sRow('Walk / fly: collision', sChk('wcoll', walkOpt.coll), 'Stops you going through walls. Space switches between walking and flying.') +
     sRow('Show section planes', sChk('planes', showPlanes), 'Draws the section planes in the 3D view.') +
     sRow('Snap when aligning sheets', sChk('snap', snapOn), 'Snaps to PDF lines, points and intersections.');
   else if (setSec === 'keys') { const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''), C = mac ? '⌘' : 'Ctrl+';
@@ -75,7 +74,7 @@ function renderSet_1() { const f = renderSet_0; f(); if (setSec === 'units' && !
 function renderSet_2() { const f = renderSet_1;
   f(); if (setDlg.hidden) return; const pane = setDlg.querySelector('.setpane');
   if (setSec === 'look') pane.innerHTML = '<h3>Appearance</h3>' +
-    sRow('Glass', '<div class="seg2">' + [['off', 'Off'], ['frost', 'Frosted'], ['liquid', 'Liquid glass']].map(([v, l]) => '<button data-ux="glass" data-v="' + v + '"' + (glassMode() === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>', 'Liquid glass makes the toolbar, side panel, windows and status bar see-through with a bright edge, so the model shows through.') +
+    sRow('Glass', '<div class="seg2">' + [['off', 'Off'], ['frost', 'Frosted'], ['liquid', 'Liquid glass']].map(([v, l]) => '<button data-ux="glass" data-v="' + v + '"' + (glassMode() === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>', 'Off: solid panels. Frosted: the model shows softly blurred behind the toolbar, side panel, windows and status bar. Liquid glass: clearer see-through glass with a bright edge.') +
     sRow('Model behind the side panel', '<input type="checkbox" class="setchk" data-ux="behind"' + (document.body.classList.contains('sidefloat') ? ' checked' : '') + '>', 'The side panel floats over the 3D view (it can still be dragged and resized). Best with glass on.') +
     sRow('Background', '<button data-ux="bg">Display options…</button>', 'Backgrounds, shading and lighting are in View ▸ Display.');
   if (setSec === 'panels') pane.insertAdjacentHTML('beforeend', sRow('Side tabs', '<div class="seg2"><button data-ux="rail" data-v="0"' + (railMode ? '' : ' class="on"') + '>Strips</button><button data-ux="rail" data-v="1"' + (railMode ? ' class="on"' : '') + '>Rail</button></div>', 'Rail: the tabs stay on the edge as a column; the selected panel opens beside them and folds away when you click the 3D view, unless you pin it.') +
