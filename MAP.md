@@ -100,9 +100,11 @@ How the files are built:
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `library/backup.js` | 6.9 | backup zip download | xpProjects, xpIn, xpRun |
-| `library/coordination.js` | 7.6 | coordination models | coLoaded, coCurModels, coHash, curCoord, coDefaultName, ensureCoord, svCoNote, coRow, coHeadHtml, migrateViews |
+| `library/coordination.js` | 7.6 | coordination models | coLoaded, coCurModels, coHash, curCoord, coDefaultName, ensureCoord, svCoNote, coRow, coHeadHtml, migrateViews, coEditForm, coSaveForm, coApplyOptOut (coordination sets: models + left-out classes) |
 | `library/list.js` | 25.6 | library: projects, models, versions, upload, rename, move | editForm, moveModel, createProject, download, projStats, projTotal, setLibProj, modelRow, projEdit, renameProject, route, libFiltHtml |
 | `library/share.js` | 1.5 | share panel | shareHtml |
+| `library/status.js` | 4 | model status WIP / Shared / Published / Archived, owner approval of Publish; viewers see Published by default (display filter) | mStatus, mStatusPill, mStatusForm, mStatusShows, setMStatus |
+| `library/trash.js` | 4 | Trash for models and projects: deletedAt, Restore, Delete forever (record + files); boot.js calls trashSplit | trashSplit, trashModel, trashProject, restoreModel, purgeModel, trashHtml |
 | `library/viewpoints.js` | 16 | Viewpoints tab: folders and rows on the same classes as the Measurements list (`mkfold`, `mkft`, `mkfin`, `mkrow`), ⋯ menus (`vpMenu`, `vpFolderMenu`), quick save, update | vpFolders, vpTarget, vpNextName, vpQuickSave, vpUpdate, vpSetFolders, vpNewFolder, vpRenameFolder, vpDeleteFolder, vpMove, countVis, vpUse, vpExtras, vpSaved, … |
 | `library/views.js` | 19.7 | saved views (like NWF) | saveView, sameModelsAs, uploadIfc, addVersion, addFile, openSavePanel, viewEditClick, captureView |
 
