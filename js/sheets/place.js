@@ -36,7 +36,7 @@ function wire_sheets_place() {
   });
   $('p-sheets').addEventListener('change', e => {
     const t = e.target, a = t.dataset.sa, s = a && sheetOf(t); if (!s) return;
-    if (a === 'on') { t.checked ? sheetsOn.add(s.id) : sheetsOn.delete(s.id); saveSheetsOn(); sheets3D(); if (!t.checked && shCmp && (shCmp.id === s.id || !sheetsOn.size)) shCompareEnd(); renderSheets(); if (t.checked && !views.length) toast('Open a model to see the sheet over it'); }
+    if (a === 'on') { t.checked ? sheetsOn.add(s.id) : sheetsOn.delete(s.id); saveSheetsOn(); sheets3D(); if (!t.checked && appear === 'blue') { const c = shCmp || shCmpSaved(); if (c && (c.id === s.id || !sheetsOn.size)) shCompareEnd(); } renderSheets(); if (t.checked && !views.length) toast('Open a model to see the sheet over it'); }
     else if (a === 'mode') saveSheet(s, {show:{...sheetShow(s), mode:t.value}});
     else if (a === 'top') saveSheet(s, {show:{...sheetShow(s), top:t.checked}});
   });
@@ -189,14 +189,19 @@ function saveSheet(s, data, quiet) {
 /* Compare colours is a toggle: on = sheet in one colour, model as blue lines; off (or the sheet turned off) = both back as they were */
 let shCmp = null;
 
+/* the Compare session (which sheet, the model's look and the sheet colours before) is saved on the project record
+   (sheetCompare), or on this device when that is not possible, so Stop comparing still restores them after a reload */
+const shCmpSaved = () => shPDoc()?.sheetCompare || store.get('shCmp.' + shProjKey(), null);
+function shCmpSave(c) { if (shPWrite({sheetCompare:c})) store.set('shCmp.' + shProjKey(), null); else store.set('shCmp.' + shProjKey(), c); }
+
 function shCompare(s) {
   if (appear === 'blue') return shCompareEnd();
-  shCmp = {id:s.id, appear, show:sheetShow(s)};
-  saveSheet(s, {show:{...sheetShow(s), mode:'red', top:true}}); setAppear('blue'); renderSheets();
+  const sh = sheetShow(s); shCmp = {id:s.id, appear, show:{mode:sh.mode, top:sh.top}}; shCmpSave(shCmp);
+  saveSheet(s, {show:{...sh, mode:'red', top:true}}); setAppear('blue'); renderSheets();
 }
 
 function shCompareEnd() {
-  const c = shCmp; shCmp = null;
+  const c = shCmp || shCmpSaved(); shCmp = null; shCmpSave(null);
   setAppear(c?.appear && c.appear !== 'blue' ? c.appear : 'shaded');
   const s = c && sheetDocs.find(x => x.id === c.id); if (s && c.show) saveSheet(s, {show:{...sheetShow(s), mode:c.show.mode, top:c.show.top}});
   renderSheets(); toast('Compare colours off');
