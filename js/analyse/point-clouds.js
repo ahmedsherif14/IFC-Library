@@ -10,12 +10,15 @@ const pcYield = () => new Promise(r => setTimeout(r, 0));
 function pcProg(label, frac) { PC.busy = label + (frac != null ? ' ' + Math.round(100 * Math.min(1, frac)) + '%' : ''); const el = document.getElementById('r3pcbusy'); if (el) el.textContent = PC.busy; }
 
 /* ---------- a sink that keeps an even sample of at most `keep` points while a file streams in ---------- */
-function pcSink(total) { const cap = Math.max(1000, Math.round(PC.keep)), step = Math.max(1, Math.ceil((total || 0) / cap));
-  return {step, m:cap, i:0, k:0, o:null, pos:new Float32Array(cap * 3), col:new Uint16Array(cap * 3), it:new Float32Array(cap), hasCol:false, hasInt:false, total:total || 0}; }
+function pcSink(total) { const cap = Math.max(1000, Math.round(PC.keep)), step = Math.max(1, Math.ceil((total || 0) / cap)), m = Math.min(cap, Math.max(1000, Math.ceil((total || 0) / step) + 16));
+  return {step, cap, m, i:0, k:0, o:null, pos:new Float32Array(m * 3), col:new Uint16Array(m * 3), it:new Float32Array(m), hasCol:false, hasInt:false, total:total || 0}; }
+
+function pcGrow(s) { const m = Math.min(s.cap, s.m * 2), g = (A, w) => { const B = new A.constructor(m * w); B.set(A.subarray(0, s.k * w)); return B; }; s.pos = g(s.pos, 3); s.col = g(s.col, 3); s.it = g(s.it, 1); s.m = m; }
 
 function pcAdd(s, x, y, z) { // returns the slot for colour / intensity, or -1
   if (!(isFinite(x) && isFinite(y) && isFinite(z))) return -1;
-  if (s.k >= s.m) { // full (the total was a guess): keep every other point and double the step
+  if (s.k >= s.m && s.m < s.cap) pcGrow(s); // the count was a guess: make room
+  if (s.k >= s.m) { // at the limit: keep every other point and double the step
     const h = Math.ceil(s.k / 2); for (let j = 0; j < h; j++) { const a = j * 3, b = j * 6; s.pos[a] = s.pos[b]; s.pos[a + 1] = s.pos[b + 1]; s.pos[a + 2] = s.pos[b + 2]; s.col[a] = s.col[b]; s.col[a + 1] = s.col[b + 1]; s.col[a + 2] = s.col[b + 2]; s.it[j] = s.it[j * 2]; }
     s.k = h; s.step *= 2; if ((s.i - 1) % s.step) return -1; }
   if (!s.o) s.o = [x, y, z]; const k = s.k++, j = k * 3; s.pos[j] = x - s.o[0]; s.pos[j + 1] = y - s.o[1]; s.pos[j + 2] = z - s.o[2]; return k;
@@ -51,6 +54,7 @@ async function pcReadText(f) {
       if (s.i++ % s.step) continue; const w = l.split(/[\s,;]+/); if (w.length < 3) continue; const k = pcAdd(s, +w[0], +w[1], +w[2]); if (k < 0) continue;
       if (ii >= 0) s.it[k] = +w[ii] || 0; if (rgb >= 0) { const j = k * 3; s.col[j] = +w[rgb] || 0; s.col[j + 1] = +w[rgb + 1] || 0; s.col[j + 2] = +w[rgb + 2] || 0; } }
     pcProg('Reading', (o + CH) / f.size); await pcYield(); }
+  if (s && !count) s.total = s.i; // no count line: the real count, not the guess
   return s || pcSink(0);
 }
 
@@ -106,7 +110,7 @@ async function pcReadE57(f) {
         if (hasC) for (let e = 0; e < 3; e++) s.col[k * 3 + e] = Math.max(0, Math.min(255, Math.round(255 * (val(C[e], r) - cRange[e][0]) / cRange[e][1])));
         if (I) s.it[k] = val(I, r); }
       for (const q of use) { if (q.float) q.carry = q.carry.slice(nrec * q.size); else if (q.bits) { const end = q.bit + nrec * q.bits; q.carry = q.carry.slice(end >>> 3); q.bit = end & 7; } q.dv = null; }
-      done += nrec; pcProg('Reading', (doneAll + done) / Math.max(1, total)); if (done % 4 === 0 || true) await pcMaybeYield(); }
+      done += nrec; pcProg('Reading', (doneAll + done) / Math.max(1, total)); await pcMaybeYield(); }
     doneAll += N; }
   return s;
 }
@@ -189,8 +193,12 @@ function pcBuild(s) {
 function pcWorldBox() { const c = R3.ov.cloud; if (!c) return new THREE.Box3(); c.obj.updateMatrixWorld(true); return c.lbox.clone().applyMatrix4(c.obj.matrixWorld); }
 
 const pcFr = new THREE.Frustum(), pcPM = new THREE.Matrix4(), pcS = new THREE.Sphere(), pcSig = new Float64Array(32);
+const pcM = new THREE.Matrix4();
+function pcFollow(c) { pcM.copy(r3CloudMatrix()); if (pcM.equals(c.obj.matrix)) return; c.obj.matrix.copy(pcM); c.obj.matrixWorldNeedsUpdate = true; c.obj.updateMatrixWorld(true); pcStale(c); if (PC.mode === 'height') pcRecolor(); }
+function pcStale(c) { if (!c.dev) return; PC.run++; c.dev.busy = false; c.dev.stale = true; PC.busy = ''; setTimeout(() => r3Rerender('ovl'), 0); }
+
 function pcLod(cam) {
-  const c = R3.ov.cloud; if (!c || !c.obj.visible) return;
+  const c = R3.ov.cloud; if (!c) return; pcFollow(c); if (!c.obj.visible) return;
   const e = cam.matrixWorld.elements, pm = cam.projectionMatrix.elements; let ch = false;
   for (let i = 0; i < 16; i++) { if (pcSig[i] !== e[i]) { ch = true; pcSig[i] = e[i]; } if (pcSig[16 + i] !== pm[i]) { ch = true; pcSig[16 + i] = pm[i]; } }
   if (ch) { PC.moving = true; clearTimeout(PC.t); PC.t = setTimeout(() => { PC.moving = false; redraw(); }, 250); }
@@ -202,7 +210,7 @@ function pcLod(cam) {
     const d = persp ? Math.max(pcS.center.distanceTo(cp) - pcS.radius, pcS.radius * 0.05, 1e-3) : 1, px = Math.min(pcS.radius * kP / d, H * 2); L.w = px * px; vis.push(L); all += L.n; }
   let k = Infinity; if (all > budget) { let lo = 0, hi = 1; while (vis.reduce((t, L) => t + Math.min(L.n, L.w * hi), 0) < budget && hi < 1e12) hi *= 4;
     for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; if (vis.reduce((t, L) => t + Math.min(L.n, L.w * m), 0) > budget) hi = m; else lo = m; } k = lo; }
-  const pr = renderer.getPixelRatio(), base = R3.ov.size * pr;
+  const base = R3.ov.size; // three.js multiplies by the pixel ratio itself
   for (const L of vis) { const n = Math.max(Math.min(L.n, 64), Math.min(L.n, Math.round(L.w * k))); L.obj.visible = true; L.obj.geometry.setDrawRange(0, n); L.obj.material.size = base * (PC.fill ? Math.min(3, Math.sqrt(L.n / n)) : 1); }
   PC.drawn = vis.reduce((t, L) => t + L.obj.geometry.drawRange.count, 0);
 }
@@ -236,7 +244,7 @@ function r3CloudMatrix() { // cloud coordinates → world
   return M.multiply(S).multiply(O).premultiply(c.nudge || new THREE.Matrix4());
 }
 
-function r3CloudPlace() { const c = R3.ov.cloud; if (!c) return; c.obj.matrixAutoUpdate = false; c.obj.matrix.copy(r3CloudMatrix()); c.obj.matrixWorldNeedsUpdate = true; c.obj.updateMatrixWorld(true); if (PC.mode === 'height') pcRecolor(); redraw(); }
+function r3CloudPlace() { const c = R3.ov.cloud; if (!c) return; c.obj.matrixAutoUpdate = false; pcFollow(c); redraw(); }
 
 async function r3CloudLoad(f) {
   const name = f.name.toLowerCase(); let s;
@@ -275,7 +283,7 @@ async function r3CloudDeviation() {
       if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > 4096) continue;
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const k = x + ',' + y + ',' + z; let l = H.get(k); if (!l) H.set(k, l = []); l.push(t); } } }
   if (!tris.length) return toast('No visible model near the point cloud');
-  const st = c.dev = R3.ov.dev = {within:0, near:0, out:0, far:0, done:0, tol, busy:true}; for (const L of c.leaves) { L.dev.fill(1e9); L.obj.geometry.attributes.pdev.needsUpdate = true; }
+  const st = c.dev = R3.ov.dev = {within:0, near:0, out:0, far:0, done:0, tol, busy:true, stale:false}; for (const L of c.leaves) { L.dev.fill(1e9); L.obj.geometry.attributes.pdev.needsUpdate = true; }
   PC.mode = 'dev'; pcRecolor(); r3Rerender('ovl');
   const T = new THREE.Triangle(), q = new THREE.Vector3(), cp = new THREE.Vector3(), bp = new THREE.Vector3(), Mw = c.obj.matrixWorld, total = c.n; let t0 = performance.now();
   const PASSES = 16;
@@ -298,7 +306,7 @@ function pcHtml() {
   let h = '<h3>Point cloud</h3><p class="mute" style="margin:0 0 6px">E57, LAS, PTS, XYZ, PLY or TXT, any size. From ReCap use <b>Export › E57</b> (RCS / RCP is a closed Autodesk format browsers cannot read). Big clouds are drawn with level of detail: lighter while you move, full detail when you stop. Stays on this device.</p>' +
     '<div class="r3row"><label class="ic" style="cursor:pointer">' + (c ? 'Change point cloud' : 'Load point cloud') + '<input id="r3ovc" type="file" accept=".e57,.las,.laz,.pts,.xyz,.txt,.csv,.ply,.rcs,.rcp" hidden></label>' + (c ? '<span class="mute">' + esc(c.name) + ' · ' + c.n.toLocaleString() + (c.total > c.n ? ' of ' + c.total.toLocaleString() : '') + ' points · ' + esc(c.fmt) + '</span><button class="ic" data-r3pc="drop">Remove</button>' : '') + '</div>' +
     (PC.busy ? '<p class="mute" id="r3pcbusy">' + esc(PC.busy) + '</p>' : '');
-  if (!c) return h + '<div class="r3row"><label class="mute">Keep up to ' + sel('r3pckeep', [[5e6, '5 million'], [15e6, '15 million'], [30e6, '30 million'], [5e7, '50 million']], PC.keep) + ' points <span title="More points need more memory: about 20 MB per million">ⓘ</span></label></div>';
+  if (!c) return h + '<div class="r3row"><label class="mute">Keep up to ' + sel('r3pckeep', [[5e6, '5 million'], [15e6, '15 million'], [30e6, '30 million']], PC.keep) + ' points <span title="More points need more memory: about 20 MB per million">ⓘ</span></label></div>';
   h += '<div class="r3row"><label class="mute">Coordinates ' + sel('r3ovcs', [['proj', 'Same as the model'], ['map', 'Survey (map) coordinates']], o.csys) + '</label><label class="mute">Units ' + sel('r3ovu', [[1, 'm'], [0.001, 'mm'], [0.01, 'cm'], [0.3048, 'ft']], o.unit) + '</label></div>' +
     '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pcshow"' + (c.obj.visible ? ' checked' : '') + '> Cloud</label><label class="chk"><input type="checkbox" id="r3pcmodel"' + (PC.hidL ? '' : ' checked') + '> Model</label><button data-r3pc="xray" class="' + (xray ? 'on' : '') + '" title="See the cloud through the model">X-ray model</button><button data-r3pc="fit">Zoom to cloud</button></div>' +
     '<div class="r3row"><button data-r3pc="onto" title="A rough move by extents, for when the cloud is in its own coordinates">Move onto model</button>' + (c.nudge ? '<button data-r3pc="unnudge">Undo move</button>' : '') + '</div>' +
@@ -308,6 +316,7 @@ function pcHtml() {
   if (dv) { const n = Math.max(1, dv.done), pc = v => (100 * v / n).toFixed(1) + '%', t = dv.tol;
     h += '<div style="margin:4px 0 2px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgb(37,70,235),rgb(56,189,248) 30%,rgb(34,197,94) 30%,rgb(34,197,94) 70%,rgb(250,204,21) 70%,rgb(220,38,38))"></div>' +
       '<div class="mute" style="display:flex;justify-content:space-between;font-size:11px"><span>−' + fmtLen(3 * t) + '</span><span>−' + fmtLen(t) + '</span><span>0</span><span>+' + fmtLen(t) + '</span><span>+' + fmtLen(3 * t) + '</span></div>' +
+      (dv.stale ? '<p class="r3warn" style="margin:4px 0">The cloud or the model moved since this check. Press Check again.</p>' : '') +
       '<p style="margin:4px 0">' + pc(dv.within) + ' within ' + fmtLen(t) + ' <span class="mute">(green) · ' + pc(dv.near) + ' within ' + fmtLen(3 * t) + ' · ' + pc(dv.out) + ' further · ' + pc(dv.far) + ' with no model face nearby (purple). ' + dv.done.toLocaleString() + ' points' + (dv.busy ? ' so far' : '') + '. + is in front of the model face, − behind it.</span></p>' +
       '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pchide"' + (PC.hide ? ' checked' : '') + '> Show only points out of tolerance</label></div>'; }
   return h + '<p class="mute" style="margin:4px 0 0">Tip: Section › Box or Plane cuts the cloud and the model together, for a clean slice to compare.</p>';
@@ -321,13 +330,13 @@ function pcSetModel(on) {
 
 function wire_analyse_point_clouds() {
   PC = Object.assign({keep:15e6, det:'balanced', fill:true, round:true}, store.get('pcOpt', {}), {mode:'rgb', hide:false, U:{uHide:{value:0}, uRound:{value:1}}, run:0, moving:false, t:0, busy:'', hidL:null, drawn:0});
-  PC.U.uRound.value = PC.round ? 1 : 0;
+  PC.keep = Math.min(3e7, Math.max(1e6, +PC.keep || 15e6)); if (!PCDET[PC.det]) PC.det = 'balanced'; PC.U.uRound.value = PC.round ? 1 : 0;
   { const f = renderer.render.bind(renderer);
     renderer.render = function (sc, cam) { if (sc === scene && R3.ov?.cloud) { try { pcLod(cam); } catch (err) { console.warn('point cloud', err); } } return f(sc, cam); }; }
   $('p-more').addEventListener('change', async e => {
     const t = e.target, c = R3.ov.cloud;
     if (t.id === 'r3ovf' && t.files?.[0]) { try { await r3OvLoadPhoto(t.files[0]); } catch (err) { toast('Could not open the photo: ' + err.message); } t.value = ''; r3Rerender('ovl'); }
-    else if (t.id === 'r3ovc' && t.files?.[0]) { const f = t.files[0]; t.value = ''; toast('Reading the point cloud…'); try { await r3CloudLoad(f); toast(R3.ov.cloud.n.toLocaleString() + ' points loaded'); } catch (err) { toast('Could not read the point cloud: ' + err.message); } r3Rerender('ovl'); }
+    else if (t.id === 'r3ovc' && t.files?.[0]) { const f = t.files[0]; t.value = ''; if (PC.busy && !R3.ov.cloud?.dev?.busy) return toast('Still reading the last point cloud; wait for it to finish'); toast('Reading the point cloud…'); try { await r3CloudLoad(f); toast(R3.ov.cloud.n.toLocaleString() + ' points loaded'); } catch (err) { toast('Could not read the point cloud: ' + err.message); } r3Rerender('ovl'); }
     else if (t.id === 'r3ovcs') { R3.ov.csys = t.value; if (t.value === 'map' && !r3MapConv(active || r3VL()[0])) toast('This model has no survey point (IfcMapConversion), so survey coordinates cannot be used'); r3CloudPlace(); }
     else if (t.id === 'r3ovu') { R3.ov.unit = +t.value; r3CloudPlace(); }
     else if (t.id === 'r3ovtol') R3.ov.tol = +t.value || 0.03;
