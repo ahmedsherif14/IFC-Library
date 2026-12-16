@@ -83,7 +83,7 @@ How the files are built:
 | `core/hooks.js` | 4.2 | hooks run after scene changes and when comments load | extrasAfterScene, extrasComments, applyViewExtras, viewExtras |
 | `core/keys.js` | 5.2 | keyboard: arrow-key nudges, Esc back to Select, your own shortcuts | nudgeSel, navKey |
 | `core/scene.js` | 8.9 | three.js scene, camera, renderer, fit / fly, view directions | flyTo, fitBox, drawCube, setView |
-| `core/undo.js` | 4.2 | undo / redo | undoSnap, undoCheck, undoRestore, undo, redo, undoUI |
+| `core/undo.js` | 7.3 | undo / redo: tracked snapshots (visibility, selection, sections, measurements, moves, colours) plus steps other tools add with pushUndo; Select previous (P) | undoSnap, undoCheck, pushUndo, undoRestore, undoRun, undo, redo, selPrev, undoUI |
 | `core/util.js` | 7 | helpers: $, esc, formatting, ids, local store, toast |  |
 | `core/visibility.js` | 18.5 | visibility, selection, paint, orbit and box select | refreshEdges, buildEdges, setAppear, setMode, pick, isRotateGesture, pivotFor, orbitBy, showPivot, hidePivot, boxSelect |
 
