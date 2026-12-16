@@ -176,7 +176,6 @@ function wire_library_list_2() {
     if (b.dataset.vopen3 != null && sv) { stop(); const id = sv.dataset.v; if (location.hash.slice(1) === id) route(true); else location.hash = id; return; }
     if (b.dataset.gocmts != null) { stop(); dash.project = libProj; dash.model = ''; store.set('dash', dash); return tab('more:dash'); }
   }, true);
-  _renameProject0 = renameProject_0;
 }
 
 const curProj = () => libProj || active?.doc.project || null;
@@ -248,9 +247,8 @@ function renderList_1() {
   list.innerHTML = h;
 }
 
-let _renameProject0;
 
-async function renameProject(old, nn) { await _renameProject0(old, nn); if (libProj === old) { libProj = projectNames().find(p => p.toLowerCase() === nn.toLowerCase()) || nn; store.set('libProj', libProj); renderList(); } }
+async function renameProject(old, nn) { await renameProject_0(old, nn); if (libProj === old) { libProj = projectNames().find(p => p.toLowerCase() === nn.toLowerCase()) || nn; store.set('libProj', libProj); renderList(); } }
 
 /* the add-IFC box shows only inside a project folder */
 function renderList() { const f = renderList_1; f(); document.body.classList.toggle('inproj', !!libProj); }

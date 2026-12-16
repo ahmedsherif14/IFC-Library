@@ -38,33 +38,27 @@ function wire_sheets_pick() {
 }
 
 /* the model side reuses the sheet point picker, so orbit, pan and zoom keep working between clicks */
-let _sheetPickClick0;
 
 function wire_sheets_pick_2() {
-  _sheetPickClick0 = sheetPickClick_0;
-  _sheetPickBanner0 = sheetPickBanner_0;
-  _sheetPickPreview0 = sheetPickPreview_0;
 }
 
 function sheetPickClick(x, y) {
-  if (!sheetPick?.alg) return _sheetPickClick0(x, y);
+  if (!sheetPick?.alg) return sheetPickClick_0(x, y);
   const sn = snapAt(x, y); if (!sn) return toast('Click on the model');
   const sl = ALG.slots[ALG.act]; sl.m = sn.p.clone(); sl.n = sn.n.clone(); algAdvance(); algUpdate();
 }
 
-let _sheetPickBanner0;
 
 function sheetPickBanner() {
-  if (!sheetPick?.alg) return _sheetPickBanner0();
+  if (!sheetPick?.alg) return sheetPickBanner_0();
   const b = $('shpick'), sl = ALG.slots[ALG.act]; b.hidden = false;
   b.innerHTML = '<span>Point <b>' + (ALG.act + 1) + '</b>: ' + (sl.m ? 'set in the model' + (sl.s ? '' : ' — now click it on the sheet') : 'click it in the model' + (sl.s ? '' : ' or on the sheet')) + '. Drag to orbit, right-drag to pan, scroll to zoom.</span><button id="shpickx">Cancel</button>';
   $('shpickx').onclick = () => stopSheetPick(true);
 }
 
-let _sheetPickPreview0;
 
 function sheetPickPreview(sn) {
-  if (!sheetPick?.alg) return _sheetPickPreview0(sn);
+  if (!sheetPick?.alg) return sheetPickPreview_0(sn);
   clearGroup(tmpGroup);
   ALG.slots.forEach((sl, i) => { if (!sl.m) return; tmpGroup.add(dot(sl.m)); const L = labelSprite(String(i + 1), false, i === ALG.act ? '#ff2e7e' : '#06222e'); L.position.copy(sl.m); L.center?.set(-0.15, -0.35); tmpGroup.add(L); });
   if (sn) tmpGroup.add(dot(sn.p, sn.kind === 'face' ? ringTex : dotTex, sn.kind === 'vertex' ? 9 : 7));

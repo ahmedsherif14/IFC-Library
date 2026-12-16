@@ -65,7 +65,7 @@ function renderSections_0() {
 function section() { applyPlanes(); }
 
 function addSection_1(kind, n, d, name, extra) {
-  if (!extra?.box) return _addSec0(kind, n, d, name);
+  if (!extra?.box) return addSection_0(kind, n, d, name);
   makeSec(kind, n, d, name, {box:extra.box, axis:extra.axis}); applyPlanes(); $('secpanel').classList.add('open');
 }
 
