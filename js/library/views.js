@@ -57,14 +57,36 @@ function wire_library_views() {
   addEventListener('drop', e => { $('drop').classList.remove('hot'); if (e.target.closest?.('.thumbs-drop')) return; const f = e.dataTransfer?.files?.[0]; if (f && IFC_RE.test(f.name)) { e.preventDefault(); addFile(f); } else if (f && (/\.pdf$/i.test(f.name) || f.type === 'application/pdf')) { e.preventDefault(); tab('sheets'); addSheets(f); } else if (f) e.preventDefault(); });
 }
 
+/* compress in 1 MB steps so the card can show a real percent and the page stays responsive */
+async function zipIfc(name, buf, onProg) {
+  const F = window.fflate, out = []; let ok, bad; const fin = new Promise((r, j) => { ok = r; bad = j; });
+  const z = new F.Zip((err, d, final) => { if (err) return bad(err); out.push(d); if (final) ok(); });
+  const f = new F.ZipDeflate(name, {level:6}); z.add(f);
+  const C = 1 << 20;
+  if (!buf.length) f.push(new Uint8Array(0), true);
+  for (let i = 0; i < buf.length; i += C) { f.push(buf.subarray(i, i + C), i + C >= buf.length); onProg(Math.min(1, (i + C) / buf.length)); await new Promise(r => setTimeout(r, 0)); }
+  z.end(); await fin;
+  const all = new Uint8Array(out.reduce((a, c) => a + c.length, 0)); let o = 0; for (const c of out) { all.set(c, o); o += c.length; } return all;
+}
+
+/* upload one IFC: Reading, Compressing n%, Uploading (moving bar with size and seconds; storage doesn't report a percent) */
 async function uploadIfc(f) {
   if (!db || !assets) throw new Error('Saving needs edit access');
-  const {buf, name} = await readIfcFile(f);
-  const packed = new TextEncoder().encode(bytesToB64(window.fflate.zipSync({[name]: buf}, {level:6})));
-  if (packed.length > 32*1024*1024) throw new Error('Too large even compressed (' + fmtSize(packed.length) + ' of 32 MB)');
-  const a = await assets.upload(new Blob([packed], {type:'text/plain'}));
-  bufCache.set(a.id, buf);
-  return {assetId:a.id, fileName:name, sizeBytes:buf.length, storedBytes:packed.length, enc:'ifczip-b64', rev:(name.match(/Rev\d+/i) || [null])[0], addedAt:nowISO()};
+  const say = (t, s, p) => { if (!busy) veil(t, s, p); };   // a model loading at the same time keeps the card
+  let tick = null;
+  try {
+    say('Uploading ' + f.name + '…', 'Reading the file', 'ind');
+    const {buf, name} = await readIfcFile(f);
+    const zipped = await zipIfc(name, buf, p => say('Uploading ' + name + '…', 'Compressing ' + fmtSize(buf.length), p));
+    say('Uploading ' + name + '…', 'Preparing', 'ind'); await new Promise(r => setTimeout(r, 0));
+    const packed = new TextEncoder().encode(bytesToB64(zipped));
+    if (packed.length > 32*1024*1024) throw new Error('Too large even compressed (' + fmtSize(packed.length) + ' of 32 MB)');
+    const t0 = Date.now(), up = () => say('Uploading ' + name + '…', 'Sending ' + fmtSize(packed.length) + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s', 'ind');
+    up(); tick = setInterval(up, 1000);
+    const a = await assets.upload(new Blob([packed], {type:'text/plain'}));
+    cachePut(a.id, buf);
+    return {assetId:a.id, fileName:name, sizeBytes:buf.length, storedBytes:packed.length, enc:'ifczip-b64', rev:(name.match(/Rev\d+/i) || [null])[0], addedAt:nowISO()};
+  } finally { clearInterval(tick); if (!busy) veilIdle(); }
 }
 
 async function addVersion(d, f, note) {

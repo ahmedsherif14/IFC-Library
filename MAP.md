@@ -124,7 +124,8 @@ How the files are built:
 | `model/batching.js` | 5.2 | batched rendering (few big meshes per model) | buildStatic, makeProxy, dropProxy, syncBatches |
 | `model/ifc-settings.js` | 19.1 | IFC settings and clearer property display (Revit psets, value text) | revitPsetTxt, r3IfsSave, r3ValText, r3PsetRows, r3ClearProps, r3GuessType, ifcsetHtml, r3IfsJson |
 | `model/in-view.js` | 7.4 | In view panel and model banner |  |
-| `model/load.js` | 12.6 | web-ifc loading, open / switch version | b64ToBytes, bytesToB64, unpackIfc, readIfcFile, fetchAsset, loadModel, unloadModel, rebuildClasses, renderHeader, guarded |
+| `model/load.js` | 16 | web-ifc loading, open / switch version; starts the geometry worker, Cancel/Retry | cachePut, fetchAsset, geoWorker, geoBuild, geoBuildHere, geoKill, loadModel, buildModel, unloadModel, rebuildClasses, renderHeader, guarded |
+| `model/geo-worker.js` | 6 | module file, not in PARTS: builds mesh buffers in a Web Worker (or on the page as fallback) | buildParts, merge |
 | `model/properties.js` | 19.3 | Properties panel, property filter, IFC property sets | pset, propFilter, pctxShow, pctxMain, pcMatch, pcSaveSet, decStep, propText, propRows, attrRows, matRows, treeLabel |
 | `model/transform.js` | 15.6 | model transform (move / rotate saved on the model), length and angle input | parseNum, parseTerm, smartLen, parseAng, xfParts, xfFromParts, openXf, closeXf, setXf, ensureXfUi, xfUiChange, xfApplyNumbers, xfUiClick, xfClick, … |
 | `model/tree.js` | 5.7 | classes and the model tree | clsNice, renderClasses, treeNode, renderTree, treeTags, revealSoon, openTreeNode, revealInTree |
@@ -189,7 +190,7 @@ How the files are built:
 | `ui/home.js` | 4.3 | Home toolbar tab |  |
 | `ui/hover-help.js` | 0.8 | hover help pop-ups | tipParse |
 | `ui/icons.js` | 7.8 | one icon style, tidy toolbar groups | uniToolBtns, uniTidyGroups, uniNode, uniDash |
-| `ui/loading.js` | 2.5 | loading card and bar |  |
+| `ui/loading.js` | 3.5 | loading card: bar, All models bar, Cancel, error card with Retry | veil, veilIdle, ldError, ldButtons |
 | `ui/menus.js` | 7.5 | right-click menu in the 3D view, Select same menu | ctxOpen, sameMenu |
 | `ui/onscreen.js` | 2.7 | show / hide on-screen tools | uiApply, uiSet, pinsAlign |
 | `ui/panels.js` | 31.3 | floating panels, side panel position, status bar | pSave, sfSet, spApply, spSet, ptShow, ptSet, fwOnScreen, fwFit |

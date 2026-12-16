@@ -83,5 +83,5 @@ async function xpRun(only, allVers, withFiles) {
     const mb = chunks.reduce((a, c) => a + c.length, 0) / 1048576;
     $('xpmsg').textContent = 'Saved ' + root + '.zip (' + mb.toFixed(1) + ' MB)' + (skipped.length ? ', ' + skipped.length + ' file(s) skipped: see README.txt' : '') + '.';
   } catch (e) { $('xpmsg').textContent = e?.code === 'declined' ? 'Download cancelled.' : 'Backup failed: ' + (e.message || e.code || e); }
-  finally { veil(null); if (!views.length) veil('Pick a model from the library', 'IFC files Claude makes in any chat land here, grouped by project.'); xpBusy = false; $('xpgo').disabled = false; }
+  finally { veilIdle(); xpBusy = false; $('xpgo').disabled = false; }
 }
