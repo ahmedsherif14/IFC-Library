@@ -62,6 +62,7 @@ Open:
 - `ti-mxnnez8dq0kv` Display settings still show Grids and Keys sections; the Display block feels isolated and odd when collapsed (fail). **Fixed 15 Dec, live 1797339238-112e, to retest.**
 - `ti-mxnni30f2pa9-display` Display section inside Settings has a different background, no liquid glass (partly; copy). **Fixed 15 Dec, live 1797339238-112e, to retest.**
 - `ti-mxpy7y55p2n7` Grid Options overlapping, `ti-mxpy8gvham1m` grid source picker, `ti-mxpx0cvy21l2` graphics performance options: **fixed 16 Dec, live 1797417201-8bfc, to retest.**
+- Audit 16 Dec (live 1797458420-bb6b): Resolution change kept when made while moving; Radial/Horizon backgrounds set dark/light text. Retest list `aud-dsp-01..06`, `aud-grd-01..04`.
 
 ## General (tabs, docking, windows, settings, toolbar, formatting)
 Files: `js/ui/*` (except `loading.js`, `menus.js`), `js/core/hooks.js`, `js/core/util.js`, `js/core/keys.js`, `css/base.css`, `css/side.css`, `css/panels.css`, `index.html`
