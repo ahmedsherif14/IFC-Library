@@ -36,6 +36,7 @@ Open: none. Fixed, live 1797417256-f504, waiting for your retest:
 - `ti-mxpzn1y5mmsp` Compare colours toggles off (Stop comparing; also ends when the sheet is turned off).
 Earlier round (live 1797339333-e8e2): `ti-mxnucsl5kgah`, `ti-mxnsq479szo8`, `ti-mxnrv9nlzmgb`, `ti-mxokx0k8ixai`, `ti-mxokzm54op2s`.
 Round 37 audit (live 1797458470-f1af): lint clean; fixed the right-click sheet menu going dead after a click on its title, and folder rename now saves on blur. Retest list `sh-r37-1` … `sh-r37-11` in the app checklist.
+Round 38 (PR 29, live 1797461836-0e49): empty folders → projects/<id>.sheetFolders, Compare session → projects/<id>.sheetCompare, local fallback. Retest `sh-r38-1` … `sh-r38-3`.
 
 ## Transform (move / rotate / scale)
 Files: `js/move/*`, `js/model/transform.js` (and `nudgeSel` in `js/core/keys.js`)
