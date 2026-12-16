@@ -93,6 +93,8 @@ body.side-min:not(.phone) #zones .zstrip em{display:none}
 .dsppop{position:fixed;z-index:60;width:320px;max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.22);display:grid;gap:8px;font-size:13px}
 .dsphd{display:flex;align-items:center;justify-content:space-between}.dsphd b{font-family:"Space Grotesk",Inter,sans-serif;font-size:15px}
 .dsps{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:8px}.dsps>b{font-size:12.5px}.dsps .mute{font-size:12px;line-height:1.35}.dsps .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dsps .chk{margin:2px 0}.dsps input[type=range]{flex:1;min-width:90px}
+/* Display › Performance: label left, drop-down right, both shrink to fit */
+.dsps .dspr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:8px;margin:2px 0}.dsps .dspr select{width:100%;min-width:0;margin:0;font-size:12.5px}
 .dsps input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}
 .bgsw{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.bgsw button{height:44px;border:1px solid var(--line);border-radius:8px;padding:0;position:relative;overflow:hidden}.bgsw button span{position:absolute;left:0;right:0;bottom:0;font-size:9.5px;line-height:1.3;background:color-mix(in srgb,var(--panel) 80%,transparent);color:var(--ink)}
 .bgsw button.on{outline:2px solid var(--acc);outline-offset:1px;border-color:var(--acc);color:inherit}
@@ -136,7 +138,13 @@ body.uh-cube #cube,body.uh-home #home,body.uh-mk #mkbox,body.uh-sec #secbox,body
 .tsel.sxn input{width:96px;font-size:12px;min-height:28px;padding:2px 6px}
 .sxst{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.sxst>*:not(small){display:inline-flex}.sxst{flex-direction:row;flex-wrap:wrap;width:132px}.sxst input{width:70px;font-size:12px;min-height:26px;padding:2px 4px}.sxst small{width:100%;text-align:center;font-size:10.5px;color:var(--mute)}.sxst .ic{min-height:26px;padding:0 6px}
 .grcols{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px;width:96px}.grcols input{width:26px;height:26px;padding:0;border:0;background:none}.grcols small{width:100%;text-align:center;font-size:10.5px;color:var(--mute)}
-.grpop{min-width:260px}.grpop select{font-size:12px}
+.grpop{width:300px;min-width:0;max-width:calc(100vw - 16px);padding:8px 10px}.grpop select{font-size:12px}
+/* grid options: one label / control row each, nothing overlaps */
+.grpop .grrow{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:8px;padding:3px 0}.grpop .grrow>span{color:var(--mute);font-size:12.5px}
+.grpop .grrow select,.grpop .grrow input[type=range]{width:100%;min-width:0;margin:0;box-sizing:border-box}
+.grpop .grchk{display:flex!important;align-items:center;gap:8px;padding:4px 0;margin:0;cursor:pointer}.grpop .grchk input{flex:none;margin:0;width:auto;accent-color:var(--acc)}
+.grpop .gract{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:2px 0}.grpop .gract>*{text-align:center;margin:0}
+.grpop .grnote{margin:6px 0 2px;font-size:12px;line-height:1.35}.grpop h4{margin:2px 0 6px}
 /* display window groups */
 .dsppop details.dspd{border-top:1px solid var(--line);padding:4px 0}.dsppop details.dspd>summary{cursor:pointer;font-weight:600;padding:4px 2px;list-style:none;display:flex;align-items:center;gap:6px}.dsppop details.dspd>summary::before{content:'▸';font-size:11px;transition:transform .15s}.dsppop details.dspd[open]>summary::before{transform:rotate(90deg)}
 .dsppop{max-height:calc(100vh - 120px);overflow:auto}.bgmine{margin-top:4px}
@@ -602,8 +610,8 @@ body.dkminon:not(.phone) .side>header{display:none!important}
 /* ---- 36-round25 ---- */
 /* glass costs a full-screen blur every frame while the 3D view moves: drop it while moving, and use a lighter blur at rest */
 body.lg :is(.side,.bar,.stb,.mk,.sec,.svpanel,.fwin,.zpop,.dsppop,.pnlpop,.pctx,#dkR,#dkB,.dkfly,.frtag,.cube,.home){-webkit-backdrop-filter:blur(14px) saturate(1.6)!important;backdrop-filter:blur(14px) saturate(1.6)!important}
-body.navmoving :is(.side,.bar,.stb,.mk,.sec,.svpanel,.fwin,.zpop,.dsppop,.pnlpop,.pctx,#dkR,#dkB,.dkfly,.frtag,.cube,.home,.dkpins){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-body.navmoving.lg :is(.side,.bar,.stb,.fwin,#dkR,#dkB,.dkfly){background:color-mix(in srgb,var(--panel) 92%,transparent)!important}
+body.navmoving:not(.navglasskeep) :is(.side,.bar,.stb,.mk,.sec,.svpanel,.fwin,.zpop,.dsppop,.pnlpop,.pctx,#dkR,#dkB,.dkfly,.frtag,.cube,.home,.dkpins){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.navmoving.lg:not(.navglasskeep) :is(.side,.bar,.stb,.fwin,#dkR,#dkB,.dkfly){background:color-mix(in srgb,var(--panel) 92%,transparent)!important}
 /* loading: one card */
 .veil.ldcard{inset:auto;left:50%;bottom:44px;transform:translateX(-50%);display:block;padding:0;pointer-events:none;z-index:70}
 .veil.ldcard>div{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px 14px;min-width:300px;max-width:440px;text-align:left}

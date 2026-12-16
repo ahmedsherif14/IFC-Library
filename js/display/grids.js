@@ -84,13 +84,18 @@ const gridDoc = () => lookDocs.find(d => d.id === gridDocId(projOf()) && d.kind 
 
 /* grid sources in view: each library model's own grids, plus one imported grid file for the project */
 function gridSources() {
+  const all = gridSourcesAll(), pick = all.filter(x => x.key === dsp.gridSrc);
+  return dsp.gridSrc && dsp.gridSrc !== 'all' && pick.length ? pick : all;   // a chosen source that is not open falls back to all
+}
+
+function gridSourcesAll() {
   const out = [];
   for (const L of views) if (L.role === 'view' && L.visible) {
     let g = gridCache.get(L.k); if (!g) { g = readGrids(L.modelID); gridCache.set(L.k, g); }
-    if (g.axes.length) out.push({name:L.doc.name, T:L.group.matrixWorld.clone().multiply(L.coord), g});
+    if (g.axes.length) out.push({key:'m:' + L.doc.name, name:L.doc.name, T:L.group.matrixWorld.clone().multiply(L.coord), g});
   }
   const d = gridImp?.project === projOf() ? gridImp : gridDoc();
-  if (d?.axes?.length && anchor) out.push({name:d.name || 'Imported grids', T:anchor.clone(), g:d, imported:true});
+  if (d?.axes?.length && anchor) out.push({key:'imported', name:(d.name || 'Imported grids') + ' (imported)', T:anchor.clone(), g:d, imported:true});
   return out;
 }
 
@@ -111,7 +116,7 @@ function gridLevels() {   // heights (file metres) offered under "Show at"
 
 function gridsDirty() { gridSig = ''; }
 
-const gridSigNow = () => (dsp.grids ? '1' : '0') + views.map(L => L.k + (L.visible ? 'v' : 'h') + L.group.matrixWorld.elements.map(v => v.toFixed(4)).join(',')).join('|') + '|' + (gridDoc()?.updatedAt || '') + (gridImp?.project === projOf() ? 'i' : '') + dsp.gridAt + dsp.gridTop + dsp.gridCol;
+const gridSigNow = () => (dsp.grids ? '1' : '0') + views.map(L => L.k + (L.visible ? 'v' : 'h') + L.group.matrixWorld.elements.map(v => v.toFixed(4)).join(',')).join('|') + '|' + (gridDoc()?.updatedAt || '') + (gridImp?.project === projOf() ? 'i' : '') + dsp.gridAt + dsp.gridTop + dsp.gridCol + (dsp.gridSrc || 'all');
 
 function wire_display_grids() {
   setInterval(() => { if (!views.length && !gridG.children.length) return; const s = gridSigNow(); if (s !== gridSig) { gridSig = s; try { buildGrids(); } catch (err) { console.warn(err); } if (!$('dsppop').hidden) renderDsp(); } }, 500);
@@ -143,7 +148,7 @@ function wire_display_grids_2() {
 let GRIDDEF;
 
 function wire_display_grids_3() {
-  GRIDDEF = {gridMode:dsp.gridAt && dsp.gridAt !== 'grid' ? 'fixed' : 'own', gridColA:'#e5484d', gridColB:'#16a34a', gridLabels:'both', gridLbl:1};
+  GRIDDEF = {gridMode:dsp.gridAt && dsp.gridAt !== 'grid' ? 'fixed' : 'own', gridColA:'#e5484d', gridColB:'#16a34a', gridLabels:'both', gridLbl:1, gridSrc:'all'};
   for (const [k, v] of Object.entries(GRIDDEF)) if (dsp[k] === undefined) dsp[k] = v;
   setInterval(() => { if (!dsp.grids || !views.length || !['below', 'above', 'both', 'all'].includes(dsp.gridMode)) return; const s = JSON.stringify(gridPlan()); if (s !== gridPlanSig) { try { buildGrids(); } catch (err) { console.warn(err); } } }, 700);
   gridGroup = ribGroup('view', tbBtn('gr-on', 'grid', 'Grids', 'Show or hide grid lines (G)') +
@@ -221,11 +226,16 @@ function gridUI() {
 function gridSet(k, v) { dsp[k] = v; saveDsp(); if (k === 'gridMode' && v === 'fixed' && (!dsp.gridAt || dsp.gridAt === 'grid')) dsp.gridAt = gridLevels()[0]?.name || 'grid'; dsp.gridAt = dsp.gridMode === 'own' ? 'grid' : dsp.gridAt; gridsDirty(); try { buildGrids(); } catch {} gridUI(); if (!grPop.hidden) renderGrPop(); }
 
 function renderGrPop() {
-  const o = (v, l, c) => '<option value="' + v + '"' + (String(v) === String(c) ? ' selected' : '') + '>' + l + '</option>', imp = gridImp?.project === projOf() ? gridImp : gridDoc();
-  grPop.innerHTML = '<h4>Grid options</h4><div class="zr"><span style="padding:0 8px;flex:1">Labels</span><select data-gk="gridLabels">' + o('both', 'Both ends', dsp.gridLabels) + o('start', 'Start', dsp.gridLabels) + o('end', 'End', dsp.gridLabels) + o('none', 'None', dsp.gridLabels) + '</select></div>' +
-    '<div class="zr"><span style="padding:0 8px;flex:1">Label size</span><input type="range" min="50" max="180" step="10" data-gk="gridLbl" value="' + Math.round(dsp.gridLbl*100) + '"></div>' +
-    '<label class="chk" style="padding:4px 8px"><input type="checkbox" data-gk="gridTop"' + (dsp.gridTop ? ' checked' : '') + '> Draw over the model</label><label class="chk" style="padding:4px 8px"><input type="checkbox" data-gk="gridSnap"' + (dsp.gridSnap ? ' checked' : '') + '> Measure snaps to grids</label><hr>' +
-    '<div class="zr"><label class="f btnl" for="gridfile2" style="margin:4px 8px">Import grids from an IFC…</label><input id="gridfile2" type="file" accept=".ifc" hidden></div>' + (imp ? '<button data-gx="rm">Remove imported “' + esc(imp.name || 'grids') + '”</button>' : '') +
-    '<p class="mute" style="margin:4px 8px;font-size:12px">Modes follow Navisworks: the level below / above the camera changes as you move up and down.</p>';
+  const o = (v, l, c) => '<option value="' + esc(v) + '"' + (String(v) === String(c) ? ' selected' : '') + '>' + esc(l) + '</option>', imp = gridImp?.project === projOf() ? gridImp : gridDoc();
+  const srcs = views.length ? gridSourcesAll() : [], row = (l, c) => '<div class="grrow"><span>' + l + '</span>' + c + '</div>';
+  grPop.innerHTML = '<h4>Grid options</h4>' +
+    row('Source', '<select data-gk="gridSrc" title="Which file\u2019s grid lines to show">' + o('all', srcs.length > 1 ? 'All (' + srcs.length + ' files)' : 'All', dsp.gridSrc) + srcs.map(x => o(x.key, x.name + ' \u00b7 ' + x.g.axes.length + ' lines', dsp.gridSrc)).join('') + '</select>') +
+    (views.length && !srcs.length ? '<p class="mute grnote">The open models have no IFC grids. Import them from a separate IFC below.</p>' : '') +
+    row('Labels', '<select data-gk="gridLabels">' + o('both', 'Both ends', dsp.gridLabels) + o('start', 'Start', dsp.gridLabels) + o('end', 'End', dsp.gridLabels) + o('none', 'None', dsp.gridLabels) + '</select>') +
+    row('Label size', '<input type="range" min="50" max="180" step="10" data-gk="gridLbl" value="' + Math.round(dsp.gridLbl*100) + '">') +
+    '<label class="grchk"><input type="checkbox" data-gk="gridTop"' + (dsp.gridTop ? ' checked' : '') + '><span>Draw over the model</span></label>' +
+    '<label class="grchk"><input type="checkbox" data-gk="gridSnap"' + (dsp.gridSnap ? ' checked' : '') + '><span>Measure snaps to grids</span></label><hr>' +
+    '<div class="gract"><label class="btnl" for="gridfile2">Import grids from an IFC\u2026</label><input id="gridfile2" type="file" accept=".ifc" hidden>' + (imp ? '<button data-gx="rm">Remove imported \u201c' + esc(imp.name || 'grids') + '\u201d</button>' : '') + '</div>' +
+    '<p class="mute grnote">Modes follow Navisworks: the level below / above the camera changes as you move up and down.</p>';
   $('gridfile2').onchange = e => { const f = e.target.files[0]; if (f) importGrids(f); e.target.value = ''; grPop.hidden = true; };
 }

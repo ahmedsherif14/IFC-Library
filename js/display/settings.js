@@ -13,7 +13,7 @@ function s2l(c) { return c <= 0.04045 ? c/12.92 : Math.pow((c + 0.055)/1.055, 2.
 function ruleText(r) { return (r.f || '?') + ' ' + (r.op || '=') + (r.op === 'exists' || r.op === 'missing' ? '' : ' ' + (r.v ?? '')); }
 
 /* ---------- display settings ---------- */
-const DSP0 = {bg:'auto', bg1:'#f4f6f8', bg2:'#c9d4dc', grad:true, ao:'still', aoQ:'high', aoK:0.7, light:1, glass:true, fastNav:'auto', grids:false, gridTop:true, gridCol:'#2563eb', gridAt:'grid', gridSnap:true};
+const DSP0 = {bg:'auto', bg1:'#f4f6f8', bg2:'#c9d4dc', grad:true, ao:'still', aoQ:'high', aoK:0.7, light:1, glass:true, fastNav:'auto', pr:'auto', navGlass:'simple', grids:false, gridTop:true, gridCol:'#2563eb', gridAt:'grid', gridSnap:true};
 
 let dsp;
 
@@ -36,6 +36,14 @@ function applyBg_0() {
   const [a, b] = pr, mid = '#' + new THREE.Color(a).lerp(new THREE.Color(b), 0.5).getHexString();
   s.background = a === b ? a : 'linear-gradient(180deg,' + a + ' 0%,' + b + ' 100%)'; s.backgroundColor = mid;   // background-color is what screenshots use
   const l = new THREE.Color(mid); document.body.classList.toggle('bgdark', 0.2126*l.r + 0.7152*l.g + 0.0722*l.b < 0.18); redraw();
+}
+
+/* performance: resolution cap for the 3D view, and whether glass panels drop their blur while the view moves (css/tools.css: body.navmoving) */
+function applyPerf() {
+  document.body.classList.toggle('navglasskeep', dsp.navGlass === 'keep');
+  const cap = dsp.pr === 'auto' ? 2 : +dsp.pr || 2, pr = Math.min(devicePixelRatio, cap);
+  if (!AO.low && Math.abs(renderer.getPixelRatio() - pr) > 0.01) { renderer.setPixelRatio(pr); try { resize(); } catch {} }
+  redraw();
 }
 
 function applyLight() { hemi.intensity = 2.0*dsp.light; sun.intensity = 1.1*dsp.light; redraw(); }
@@ -78,6 +86,7 @@ function wire_display_settings_4() {
   applyBg();
   applyLight();
   applyGlass();
+  applyPerf();
 }
 
 let dspPop;
@@ -95,8 +104,12 @@ function renderDsp_0() {
     '<label class="chk">Strength <input type="range" min="20" max="150" step="5" data-dk="aoK" value="' + Math.round(dsp.aoK*100) + '"></label>' +
     (aoSupported() ? '<span class="mute">“When still” draws the shading a moment after the view stops moving, so navigation stays fast.</span>' : '<span class="mute">' + esc(AO.why) + '</span>') + '</div>' +
     '<div class="dsps"><b>Lighting</b><label class="chk">Brightness <input type="range" min="60" max="140" step="5" data-dk="light" value="' + Math.round(dsp.light*100) + '"> <span>' + Math.round(dsp.light*100) + '%</span></label></div>' +
-    '<div class="dsps"><b>Panels and speed</b><label class="chk"><input type="checkbox" data-dk="glass"' + (dsp.glass ? ' checked' : '') + '> Glass-style panels (frosted, see-through)</label>' +
-    '<label class="chk">Lower resolution while moving <select data-dk="fastNav" style="width:auto">' + o('auto', 'Auto (big models)', dsp.fastNav) + o('on', 'Always', dsp.fastNav) + o('off', 'Never', dsp.fastNav) + '</select></label></div>' +
+    '<div class="dsps"><b>Panels</b><label class="chk"><input type="checkbox" data-dk="glass"' + (dsp.glass ? ' checked' : '') + '> Glass-style panels (frosted, see-through)</label></div>' +
+    '<div class="dsps"><b>Performance</b>' +
+    '<label class="dspr"><span>Resolution</span><select data-dk="pr">' + o('auto', 'Sharp', dsp.pr) + o('1.5', 'Balanced', dsp.pr) + o('1', 'Fast', dsp.pr) + '</select></label>' +
+    '<label class="dspr"><span>Lower resolution while moving</span><select data-dk="fastNav" title="Auto: only for big models">' + o('auto', 'Auto', dsp.fastNav) + o('on', 'Always', dsp.fastNav) + o('off', 'Never', dsp.fastNav) + '</select></label>' +
+    '<label class="dspr"><span>Glass while moving</span><select data-dk="navGlass">' + o('simple', 'Simplify', dsp.navGlass) + o('keep', 'Keep', dsp.navGlass) + '</select></label>' +
+    '<span class="mute">Sharp draws at up to 2\u00d7 screen pixels, Balanced 1.5\u00d7, Fast 1\u00d7. Simplify drops the glass blur while the view moves. Ambient shading “When still” or Off is fastest.</span></div>' +
     '';
 }
 
@@ -104,7 +117,7 @@ function placeDsp() { const b = $('dspbtn').getBoundingClientRect(), w = 320; ds
 
 function dspSet(k, v) {
   dsp[k] = v; saveDsp();
-  if (k === 'bg1' || k === 'bg2' || k === 'grad') applyBg(); else if (k === 'light') applyLight(); else if (k === 'glass') applyGlass();
+  if (k === 'bg1' || k === 'bg2' || k === 'grad') applyBg(); else if (k === 'light') applyLight(); else if (k === 'glass') applyGlass(); else if (k === 'pr' || k === 'navGlass') applyPerf();
   else if (k.startsWith('grid')) { gridsDirty(); if (k === 'gridSnap' && $('mkgsnap')) $('mkgsnap').checked = v; } else redraw();
 }
 
@@ -150,7 +163,7 @@ function renderDsp_1() { const f = renderDsp_0;
   f();
   for (const sec of [...dspPop.querySelectorAll(':scope > .dsps')]) {
     const t = sec.querySelector(':scope > b')?.textContent?.trim() || '';
-    if (t === 'Panels and speed') { const g = sec.querySelector('[data-dk="glass"]')?.closest('label'); if (g) g.outerHTML = '<div class="row"><span class="mute">Glass</span><div class="seg2">' + [['off', 'Off'], ['frost', 'Frosted'], ['liquid', 'Liquid']].map(([v, l]) => '<button data-lgs="' + v + '"' + (glassMode() === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>'; }
+    if (t === 'Panels') { const g = sec.querySelector('[data-dk="glass"]')?.closest('label'); if (g) g.outerHTML = '<div class="row"><span class="mute">Glass</span><div class="seg2">' + [['off', 'Off'], ['frost', 'Frosted'], ['liquid', 'Liquid']].map(([v, l]) => '<button data-lgs="' + v + '"' + (glassMode() === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>'; }
     if (t === 'Background' && dsp.bg === 'custom') sec.insertAdjacentHTML('beforeend', '<div class="row"><span class="mute">Style</span><div class="seg2">' + [['grad', 'Gradient'], ['radial', 'Radial'], ['horizon', 'Horizon'], ['solid', 'Solid']].map(([v, l]) => '<button data-bgs="' + v + '"' + ((dsp.bgStyle || (dsp.grad ? 'grad' : 'solid')) === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div></div>' +
       (dsp.bgStyle === 'horizon' ? '<label class="chk">Ground <input type="color" data-bg3 value="' + esc(dsp.bg3 || '#c8c2b5') + '"></label>' : '') + '<div class="row"><button data-bgsave>Save as a preset</button></div>');
     if (t === 'Background' && bgPresets.length) sec.insertAdjacentHTML('beforeend', '<div class="bgsw bgmine">' + bgPresets.map((p, i) => '<button data-bgp="' + i + '" title="Your preset (right-click to delete)" style="background:' + (p.bgStyle === 'horizon' ? 'linear-gradient(180deg,' + p.bg1 + ',' + p.bg2 + ' 58%,' + p.bg3 + ' 58%)' : 'linear-gradient(180deg,' + p.bg1 + ',' + p.bg2 + ')') + '"><span>Mine ' + (i + 1) + '</span></button>').join('') + '</div>');
