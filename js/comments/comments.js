@@ -89,15 +89,19 @@ let pendingImgs = [];
 
 function compose() {
   if (!sel.size) return toast('Select elements first');
-  if (!active?.doc.id) return toast('Comments need a model saved in the library');
-  const keys = [...sel].filter(k => parseKey(k).L === active), dropped = sel.size - keys.length;
-  if (!keys.length) return toast('Select elements of the active model (' + labelOf(active) + ')');
+  /* the comment goes on the active model, or, when none of its items are selected, on the library model with the most selected items */
+  const per = new Map(); for (const k of sel) { const M = parseKey(k).L; if (M?.doc?.id) per.set(M, (per.get(M) || 0) + 1); }
+  const L = per.has(active) ? active : [...per].sort((x, y) => y[1] - x[1])[0]?.[0];
+  if (!L) return toast('Comments need a model saved in the library');
+  const keys = [...sel].filter(k => parseKey(k).L === L), dropped = sel.size - keys.length;
   if (dropped) toast(dropped + ' selected elements belong to other models and are left out');
+  const skN = R3.sk.strokes.length && !R3.sk.hiddenByMove ? R3.sk.strokes.length : 0;
   composing = true; pendingImgs = [];
   const ids = keys.map(k => parseKey(k).id);
-  $('p-props').innerHTML = '<h3>New comment on ' + ids.length + (ids.length === 1 ? ' element' : ' elements') + ' · ' + esc(labelOf(active)) + '</h3><p class="mute">' + esc(ids.slice(0,6).map(id => nameOf(active, id)).join(', ') + (ids.length > 6 ? '…' : '')) + '</p>' +
+  $('p-props').innerHTML = '<h3>New comment on ' + ids.length + (ids.length === 1 ? ' element' : ' elements') + ' · ' + esc(labelOf(L)) + '</h3><p class="mute">' + esc(ids.slice(0,6).map(id => nameOf(L, id)).join(', ') + (ids.length > 6 ? '…' : '')) + '</p>' +
     '<textarea id="ctext" rows="4" placeholder="What should change? Paste screenshots straight in here."></textarea><div class="thumbs thumbs-drop" id="cimgs"></div>' +
     '<div class="row"><label class="f" for="cimgf" style="text-decoration:underline;cursor:pointer;font-size:14px">Add images</label><input id="cimgf" type="file" accept="image/*" multiple hidden><button id="csnap">Snapshot view</button></div>' +
+    (skN ? '<label class="cls"><input type="checkbox" id="csk" checked><span>Include the markup drawn on the view (' + skN + ' mark' + (skN === 1 ? '' : 's') + ')</span></label>' : '') +
     '<div class="row" style="margin-top:6px"><span class="mute">Assign to</span><select id="casg" style="width:auto"><option value="">Nobody yet</option>' + team.map(p => '<option>' + esc(p) + '</option>').join('') + '</select></div>' +
     '<div class="row" style="margin-top:8px"><button id="csave" class="on">Save comment</button><button id="cno">Cancel</button></div>';
   $('ctext').focus();
@@ -117,10 +121,10 @@ function compose() {
     try {
       const images = [];
       for (const p of pendingImgs) { const a = await assets.upload(p.blob); images.push({assetId:a.id, name:p.name}); }
-      const els = ids.slice(0, 500).map(id => { const l = lineOf(active, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(active, id)}; });
+      const els = ids.slice(0, 500).map(id => { const l = lineOf(L, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(L, id)}; });
       const n = comments.reduce((m,c) => Math.max(m, c.n||0), 0) + 1;
-      await db.doc('comments/' + uid('c-')).set({modelId:active.doc.id, modelName:active.doc.name || '', project:active.doc.project || UNSORTED, version:active.n, fileName:active.ver.fileName || '', n, text, status:'open', images, elements:els, elementCount:ids.length,
-        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...($('casg')?.value ? {assignee:$('casg').value} : {}), createdAt:nowISO()});
+      await db.doc('comments/' + uid('c-')).set({modelId:L.doc.id, modelName:L.doc.name || '', project:L.doc.project || UNSORTED, version:L.n, fileName:L.ver.fileName || '', n, text, status:'open', images, elements:els, elementCount:ids.length,
+        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...($('csk')?.checked ? {sketch:skData()} : {}), ...($('casg')?.value ? {assignee:$('casg').value} : {}), createdAt:nowISO()});
       composing = false; pendingImgs.forEach(p => URL.revokeObjectURL(p.url)); pendingImgs = []; renderProps(); tab('cmts'); toast('Comment #' + n + ' saved');
     } catch (err) { $('csave').disabled = false; toast('Could not save: ' + err.message); }
   };
@@ -159,7 +163,7 @@ function renderComments_0() {
     '<div class="row"><select id="cfil" aria-label="Filter comments" style="flex:1 1 120px">' + opt('active','Open + to review') + opt('open','Open') + opt('review','To review') + opt('closed','Closed') + opt('all','All') + '</select><button id="ccopy"' + (comments.some(c => statusOf(c) === 'open') ? '' : ' disabled') + '>Copy for Claude</button></div>' +
     (list.length ? list.map(c => {
       const s = statusOf(c), id = esc(c.id), imgs = (c.images || []).filter(i => safeId(i.assetId)), th = threadOf(c);
-      let h = '<div class="cm ' + s + '" id="cm-' + id + '"><div class="hd"><span class="no">' + (c.n||'?') + '</span><span>' + (cmtMulti() ? '<b>' + esc(c.modelName || '') + '</b> · ' : '') + esc(fmtDate(c.createdAt)) + (c.version ? ' · on V' + c.version : '') + ' · ' + (c.elementCount || c.elements?.length || 0) + ' el.' + ((c.markups || []).length ? ' · ' + c.markups.length + ' meas.' : '') + (c.editedAt ? ' · edited' : '') + (c.assignee ? ' · → ' + esc(c.assignee) : '') + (c.sheet ? ' · on sheet ' + esc(c.sheet.number || c.sheet.name || '') : '') + '</span><span class="st ' + s + '" style="margin-left:auto">' + (s === 'review' ? 'To review' : ST[s]) + '</span></div>';
+      let h = '<div class="cm ' + s + '" id="cm-' + id + '"><div class="hd"><span class="no">' + (c.n||'?') + '</span><span>' + (cmtMulti() ? '<b>' + esc(c.modelName || '') + '</b> · ' : '') + esc(fmtDate(c.createdAt)) + (c.version ? ' · on V' + c.version : '') + ' · ' + (c.elementCount || c.elements?.length || 0) + ' el.' + ((c.markups || []).length ? ' · ' + c.markups.length + ' meas.' : '') + (c.sketch?.strokes?.length ? ' · markup' : '') + (c.editedAt ? ' · edited' : '') + (c.assignee ? ' · → ' + esc(c.assignee) : '') + (c.sheet ? ' · on sheet ' + esc(c.sheet.number || c.sheet.name || '') : '') + '</span><span class="st ' + s + '" style="margin-left:auto">' + (s === 'review' ? 'To review' : ST[s]) + '</span></div>';
       if (cEdit === c.id) {
         const k = 'e' + c.id; if (!draftImgs[k]) draftImgs[k] = imgs.map(i => ({assetId:i.assetId, name:i.name}));
         const selN = [...sel].filter(x => parseKey(x).L === (cmtModel(c) || active)).length;
@@ -241,8 +245,11 @@ function computeAnchors_1() { const _ca = computeAnchors_0;
     if (add) $('pins').innerHTML = anchors.map((a,i) => '<button class="pin' + (a.s === 'review' ? ' rv' : '') + '" data-i="' + i + '" title="' + esc((a.s === 'review' ? '[To review] ' : '') + (a.c.text || '').slice(0,120)) + '">' + (a.c.n||'?') + '</button>').join('');
   }
 
+/* a comment that carries a markup shows it on the view once the camera is there */
+function showComment_2(c) { const _sc = showComment_1; _sc(c); if (!skShow(c.sketch, 'comment #' + (c.n || '?')) && /^comment #/.test(R3.sk.fromView || '')) { R3.sk.strokes = []; R3.sk.fromView = null; R3.sk.hiddenByMove = false; r3SkDraw(); r3Rerender('sketch'); } }
+
 function wire_comments_comments_3() {
   renderComments = renderComments_2;
-  showComment = showComment_1;
+  showComment = showComment_2;
   computeAnchors = computeAnchors_1;
 }

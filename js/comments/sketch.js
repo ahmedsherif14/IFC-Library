@@ -12,7 +12,7 @@ function wire_comments_sketch() {
     if (R3.sk.tool === 'off') return; e.preventDefault(); e.stopPropagation();
     if (!R3.sk.strokes.length || R3.sk.hiddenByMove) { R3.sk.strokes = R3.sk.hiddenByMove ? [] : R3.sk.strokes; R3.sk.cam = r3SkCam(); R3.sk.hiddenByMove = false; R3.sk.fromView = null; }
     const p = r3SkXY(e);
-    if (R3.sk.tool === 'text') { const t = ($('r3sktext')?.value || R3.sk.text || '').trim(); if (!t) { toast('Type the text in the Sketch panel first'); $('r3sktext')?.focus(); return; } R3.sk.strokes.push({t:'text', c:R3.sk.color, w:R3.sk.width, pts:[p], text:t}); r3SkDraw(); r3Rerender('sketch'); return; }
+    if (R3.sk.tool === 'text') { mkbTxtAt(p, e); return; }
     R3.sk.cur = {t:R3.sk.tool, c:R3.sk.color, w:R3.sk.width, pts:[p]}; r3SkCv.setPointerCapture(e.pointerId);
   });
   r3SkCv.addEventListener('pointermove', e => { const s = R3.sk.cur; if (!s) return; const p = r3SkXY(e); if (s.t === 'pen') s.pts.push(p); else s.pts[1] = p; r3SkDraw(); });
@@ -25,7 +25,8 @@ function wire_comments_sketch() {
     else if (a === 'clear') { R3.sk.strokes = []; R3.sk.hiddenByMove = false; R3.sk.fromView = null; }
     else if (a === 'back' && R3.sk.cam) { camera.position.fromArray(R3.sk.cam.pos); controls.target.fromArray(R3.sk.cam.target); camera.lookAt(controls.target); controls.update(); R3.sk.hiddenByMove = false; }
     else if (a === 'png') { r3SkPng(); return; }
-    else if (a === 'save') { if (R3.sk.hiddenByMove) return toast('Go back to the sketch view first'); openSavePanel(); return; }
+    else if (a === 'save') { if (R3.sk.hiddenByMove) return toast('Go back to the sketch view first'); if (mkbEl.hidden) mkbFor = currentView && savedViews.some(x => x.id === currentView.id) ? currentView.id : null; mkbSave(); return; }
+    else if (a === 'bar') { mkbOpen(); return; }
     r3SkDraw(); r3Rerender('sketch');
   });
 }
@@ -55,15 +56,16 @@ function r3SkDraw() {
   const r = stage.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
   if (r3SkCv.width !== W || r3SkCv.height !== H) { r3SkCv.width = W; r3SkCv.height = H; }
   const ctx = r3SkCv.getContext('2d'); ctx.clearRect(0, 0, W, H);
-  const show = R3.sk.strokes.length && !R3.sk.hiddenByMove; r3SkCv.style.display = show || R3.sk.cur ? '' : 'none';
+  const show = R3.sk.strokes.length && !R3.sk.hiddenByMove; r3SkCv.style.display = show || R3.sk.cur || R3.sk.tool !== 'off' ? '' : 'none';
   if (show) r3SkPaint(ctx, W, H, R3.sk.strokes); if (R3.sk.cur) r3SkPaint(ctx, W, H, [R3.sk.cur]);
   r3SkNote.hidden = !(R3.sk.strokes.length && R3.sk.hiddenByMove);
+  mkbRender();
   if (!r3SkNote.hidden) r3SkNote.innerHTML = '<span class="mute">Sketch hidden: the view moved.</span> <button class="ic" data-r3sk="back">Back to sketch view</button> <button class="ic" data-r3sk="clear">Clear sketch</button>';
 }
 
 const r3SkXY = e => { const r = r3SkCv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
 
-function r3SkSetTool(t) { R3.sk.tool = t; r3SkCv.classList.toggle('draw', t !== 'off'); if (t !== 'off') { setMeasure?.(null); } }
+function r3SkSetTool(t) { R3.sk.tool = t; r3SkCv.classList.toggle('draw', t !== 'off'); if (t !== 'off') { setMeasure?.(null); } r3SkDraw(); }
 
 async function r3SkPng() {
   const b = await captureCanvas('image/png'); if (!b) return toast('Could not capture the view');
@@ -75,10 +77,10 @@ async function r3SkPng() {
 
 function sketchHtml() {
   const tb = (t, l) => '<button data-r3skt="' + t + '"' + (R3.sk.tool === t ? ' class="on"' : '') + '>' + l + '</button>';
-  return '<h3>Sketch on the view</h3><p class="mute" style="margin:0 0 6px">Draw over the 3D view, then save a viewpoint (the sketch is stored with it) or export a picture. If the view moves, the sketch hides until you go back.</p>' +
+  return '<h3>Sketch on the view</h3><p class="mute" style="margin:0 0 6px">Draw over the 3D view, then save it into a viewpoint, add it to a comment on the selected items, or export a picture. With Text, click in the view and type. If the view moves, the sketch hides until you go back.</p>' +
     '<div class="r3pg">' + tb('pen', 'Pen') + tb('arrow', 'Arrow') + tb('cloud', 'Cloud') + tb('text', 'Text') + tb('off', 'Stop drawing') + '</div>' +
-    '<div class="r3row"><input id="r3sktext" placeholder="Text to place (then click in the view)" value="' + esc(R3.sk.text) + '"></div>' +
+    '<div class="r3row"><button data-r3sk="bar">Open the markup bar on the view</button></div>' +
     '<div class="r3row"><label class="mute">Colour <input id="r3skc" type="color" value="' + R3.sk.color + '" style="width:40px;flex:none"></label><label class="mute">Width <input id="r3skw" type="range" min="1" max="10" value="' + R3.sk.width + '" style="width:100px;flex:none"></label></div>' +
     '<div class="r3row"><button data-r3sk="undo"' + (R3.sk.strokes.length ? '' : ' disabled') + '>Undo</button><button data-r3sk="clear"' + (R3.sk.strokes.length ? '' : ' disabled') + '>Clear</button><button data-r3sk="png">Export picture</button><button data-r3sk="save" class="on"' + (R3.sk.strokes.length ? '' : ' disabled') + '>' + (currentView ? 'Save into “' + esc(currentView.name) + '”' : 'Save as viewpoint') + '</button></div>' +
-    '<p class="mute">' + R3.sk.strokes.length + ' mark' + (R3.sk.strokes.length === 1 ? '' : 's') + (R3.sk.fromView ? ' · from viewpoint “' + esc(R3.sk.fromView) + '”' : '') + '</p>';
+    '<p class="mute">' + R3.sk.strokes.length + ' mark' + (R3.sk.strokes.length === 1 ? '' : 's') + (R3.sk.fromView ? ' · from “' + esc(R3.sk.fromView) + '”' : '') + '</p>';
 }

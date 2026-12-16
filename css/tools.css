@@ -861,3 +861,15 @@ body:not(.phone) :is(.pane, #propsBox, .propq) :is(input:not([type=checkbox]):no
 body:not(.phone) :is(.pane, #propsBox, .propq) button:not(.ic):not(.mkb):not(.mkft):not(.vpop):not(.op){font-size:12.5px;padding:4px 10px;min-height:30px;border-radius:7px}
 body:not(.phone) .pane h3{font-size:13px}
 body:not(.phone) .pane p.mute,body:not(.phone) .pane>.mute{font-size:12px}
+/* ===== Markup bar over the 3D view, Markup button on viewpoints (js/comments/markup-bar.js) ===== */
+#mkbar{left:50%;top:calc(var(--barh,0px) + 10px);transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;gap:6px;min-width:330px;max-width:calc(100% - 20px)}
+#mkbar .mkbhd{display:flex;align-items:center;gap:8px}#mkbar .mkbhd .mute{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mkbar .mkbrow{display:flex;align-items:center;gap:4px;flex-wrap:wrap}#mkbar .mkbrow button{min-height:28px;font-size:12px;padding:2px 9px}
+#mkbar .mkbrow button.ic{padding:2px 6px}#mkbar button.ic.on{background:var(--acc,#2563eb);color:#fff;border-color:transparent}
+#mkbar .mkbsep{width:1px;height:20px;background:var(--line);margin:0 4px}
+#mkbar .mkbcol{width:20px;min-height:20px!important;height:20px;padding:0!important;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+#mkbar .mkbcol.on{box-shadow:0 0 0 2px var(--ink)}#mkbar #mkbw{width:80px;flex:none;margin-left:6px}
+.mkbtxt{position:absolute;z-index:8;width:220px!important;max-width:40%;box-sizing:border-box;font:600 15px system-ui,sans-serif;padding:3px 6px;border:1px dashed currentColor;border-radius:6px;background:#fffe;min-width:140px}
+.item.sv .vpmk{position:relative;opacity:.55}.item.sv .vpmk:hover,.item.sv .vpmk.has{opacity:1}.item.sv .vpmk.has{color:#e11d48}
+.item.sv .vpmk em{position:absolute;right:-2px;top:-3px;font:600 9px/1 system-ui;font-style:normal;background:#e11d48;color:#fff;border-radius:7px;padding:1px 3px}
+#mkbar[hidden]{display:none}

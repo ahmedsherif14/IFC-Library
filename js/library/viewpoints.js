@@ -226,8 +226,11 @@ function vpFolderMenu(f, at) {
   vpPopAt(at);
 }
 
+/* the Markup button sits before ⋯ (comments/markup-bar.js) */
+function vpRow_2(v, c, fs) { return vpRow_1(v, c, fs).replace('<button class="ic" data-vedit', vpMkBtn(v) + '<button class="ic" data-vedit'); }
+
 function wire_library_viewpoints_4() {
-  vpRow = vpRow_1;
+  vpRow = vpRow_2;
 }
 
 function wire_library_viewpoints_5() {

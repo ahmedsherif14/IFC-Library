@@ -252,6 +252,7 @@ wire_analyse_ids();
 wire_compare_compare_3();
 wire_analyse_ids_2();
 wire_comments_sketch();
+wire_comments_markup_bar();
 wire_analyse_ids_3();
 wire_analyse_site();
 wire_core_hooks_3();
