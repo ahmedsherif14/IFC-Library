@@ -64,7 +64,6 @@ wire_sheets_pick_2();
 wire_sheets_dialog_2();
 wire_sections_handles_11();
 wire_library_list_2();
-wire_sheets_panel();
 wire_sheets_panel_2();
 wire_ui_phone();
 wire_sections_handles_12();

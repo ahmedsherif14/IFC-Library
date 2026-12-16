@@ -101,12 +101,6 @@ function renderSheets_0() {
 const sheetOf = t => { const el = t.closest?.('[data-sh],[data-she]'), id = el?.dataset.sh || el?.dataset.she; return id ? sheetDocs.find(s => s.id === id) : null; };
 
 /* Sheets tab and saved views follow the open project, with a switch to see every project */
-let _renderSheets0;
-
-function wire_sheets_panel() {
-  _renderSheets0 = renderSheets;
-  
-}
 
 function renderSheets_1() {
   const p = $('p-sheets'); if (!p || p.hidden) return;
@@ -114,7 +108,7 @@ function renderSheets_1() {
   /* sheets belong to a project: show only the open project's sheets (no "Show all projects") */
   const cp = curProj(), all = sheetDocs;
   if (cp) sheetDocs = all.filter(inProj(cp));
-  try { _renderSheets0(); } finally { sheetDocs = all; }
+  try { renderSheets_0(); } finally { sheetDocs = all; }
 }
 
 function wire_sheets_panel_2() {
