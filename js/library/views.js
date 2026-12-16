@@ -107,7 +107,7 @@ async function addFile(f) {
     const v = await uploadIfc(f), id = uid('m-'), name = v.fileName.replace(/\.ifc$/i,'').replace(/[_ -]*Rev\d+$/i,'');
     const same = docs.find(d => (d.project || UNSORTED) === ($('uptarget').value || UNSORTED) && baseName(d).toLowerCase() === name.replace(/[^\w.-]+/g,'_').toLowerCase());
     if (same) { msg.textContent = ''; const vs = versionsOf(same), n = (vs[vs.length-1]?.n || 0) + 1; await db.doc('models/' + same.id).update({versions:[...vs, {n, ...v, source:'Uploaded by hand'}], updatedAt:nowISO()}); toast('Matched ' + same.name + ' — saved as V' + n + ' (open it from the Library when you need it)'); renderList(); return; }
-    await db.doc('models/' + id).set({name, project:$('uptarget').value || UNSORTED, description:'', versions:[{n:1, ...v, source:'Uploaded by hand'}], addedAt:v.addedAt, updatedAt:v.addedAt});
+    await db.doc('models/' + id).set({name, project:$('uptarget').value || UNSORTED, description:'', versions:[{n:1, ...v, source:'Uploaded by hand'}], status:'wip', statusLog:[{s:'wip', at:v.addedAt}], addedAt:v.addedAt, updatedAt:v.addedAt});
     msg.textContent = ''; toast('Saved to ' + ($('uptarget').value || UNSORTED) + ' — click it in the Library to open it');
   } catch (err) {
     let r = null; try { r = await readIfcFile(f); } catch {}

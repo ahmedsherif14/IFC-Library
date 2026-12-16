@@ -76,3 +76,6 @@ async function mcClear() { try { const d = await mcDb(); if (d) await mcTrim(0);
 const mcOn = () => mcOff !== true;
 
 function mcSetOn(on) { store.set('mcOn', !!on); mcOff = !on; if (!on) mcDbP = null; }
+
+/* forget one version (its file was deleted forever) */
+async function mcDrop(assetId) { try { const d = await mcDb(); if (!d) return; const t = d.transaction(['meta', 'data'], 'readwrite'), k = mcKey(assetId); t.objectStore('meta').delete(k); t.objectStore('data').delete(k); } catch {} }
