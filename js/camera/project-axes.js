@@ -23,10 +23,31 @@ function setAxSys(s, quiet) {
   if (!quiet) toast(axSys === 'global' ? 'Working in Global axes (the file’s own, never changed)' : 'Working in Project axes');
 }
 
+/* project axes are saved on the project's record in the library database (axes: {frame, origin}), so every model of the
+   project and every device shares them. This device's storage keeps a copy and is the fallback when the library is
+   unavailable or read-only. Axes saved only on this device are moved to the project the first time its model opens. */
+const axPDoc = () => { const n = active?.doc?.project || UNSORTED; return (Array.isArray(projDocs) && projDocs.find(p => p.name === n)) || null; };
+
+const axMig = new Set();
+
+function axWrite(p, rec) { p.axes = rec; if (!db) return; db.doc('projects/' + p.id).update({axes:rec, updatedAt:nowISO()}).catch(() => {}); }
+
+function axRec(did) {
+  const loc = {frame:did ? store.get('frame.' + did, null) : null, origin:did ? store.get('origin.' + did, null) : null};
+  const p = axPDoc(); if (!p) return loc;
+  if (p.axes) return {frame:p.axes.frame || null, origin:p.axes.origin || null};
+  const f = loc.frame; if (did && !axMig.has(p.id) && ((f && (f.rx || f.ry || f.rz)) || loc.origin)) { axMig.add(p.id); axWrite(p, loc); }
+  return loc;
+}
+
+function axPut(part, v) { const did = active?.doc?.id; if (!did) return; store.set(part + '.' + did, v); const p = axPDoc(); if (p) axWrite(p, {...axRec(did), [part]:v}); }
+
+const axFrameOf = did => (did && axRec(did).frame) || {rx:0, ry:0, rz:0};
+
 /* the project origin: a point the project coordinates are measured from (the file's own origin stays as it is) */
 const orgKey = () => active?.doc?.id ? 'origin.' + active.doc.id : null;
 
-const orgOf = () => { const k = orgKey(); return k ? store.get(k, null) : null; };
+const orgOf = () => active?.doc?.id ? axRec(active.doc.id).origin : null;
 
 function fileToWorld(f) { const L = active || views.find(v => v.role === 'view'); const M = anchor ? anchor.clone().multiply(xfMatrix(L?.doc)) : new THREE.Matrix4(); return new THREE.Vector3(f[0], f[2], -f[1]).applyMatrix4(M); }
 
@@ -57,7 +78,7 @@ function orgDraw() {
 
 let orgPick = false;
 
-function orgSet(f, msg) { const k = orgKey(); if (!k) return; if (f) store.set(k, f.map(v => +(+v).toFixed(6))); else store.set(k, null); if (axSys !== 'project') setAxSys('project', true); orgDraw(); renderMarkups(); if (!$('frpanel').hidden) renderFramePanel(); if (msg) toast(msg); }
+function orgSet(f, msg) { const k = orgKey(); if (!k) return; axPut('origin', f ? f.map(v => +(+v).toFixed(6)) : null); if (axSys !== 'project') setAxSys('project', true); orgDraw(); renderMarkups(); if (!$('frpanel').hidden) renderFramePanel(); if (msg) toast(msg); }
 
 /* the switch: on the toolbar (View and Items tabs), on the on-screen tag, and in the panel */
 const axSeg = id => '<div class="seg2 axseg" data-axseg="' + id + '" title="Which axes the workspace follows"><button data-axs="global">Global</button><button data-axs="project">Project</button></div>';
