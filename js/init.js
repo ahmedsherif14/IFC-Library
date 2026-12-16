@@ -335,4 +335,5 @@ wire_sheets_panel_7();
 wire_camera_navmodes();
 wire_camera_walk_rib();
 wire_colours_palette_2();
+wire_measure_autosave();
 wire_core_boot();

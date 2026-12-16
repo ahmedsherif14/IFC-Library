@@ -60,6 +60,7 @@ const PARTS = [
   'measure/refface-volume.js',
   'measure/snapping.js',
   'measure/tools.js',
+  'measure/autosave.js',
   'model/batching.js',
   'model/ifc-settings.js',
   'model/in-view.js',
