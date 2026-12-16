@@ -26,10 +26,8 @@ let gLast;
 
 function wire_ui_toolbar_3() {
   gLast = store.get('gLast', {});
-  _tab0 = tab;
 }
 
-let _tab0;
 
 let rbHost;
 

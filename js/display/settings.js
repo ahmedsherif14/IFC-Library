@@ -194,8 +194,6 @@ function wire_display_settings_8() {
   requestAnimationFrame(() => resize());
 }
 
-function applyGlass_2() { const f = applyGlass_1; f(); requestAnimationFrame(() => resize()); }
-
 /* the page behind the docked side panel gets the 3D view's background, so the side panel's glass tints exactly like the top bar's */
 function lgBehind() {
   const s = getComputedStyle($('stage')), bgi = s.backgroundImage, bgc = s.backgroundColor;
@@ -217,14 +215,15 @@ function wire_display_settings_9() {
   $('dspbtn')?.addEventListener('click', () => { if (dspIn) { dspHome(); dspPop.hidden = false; renderDsp(); placeDsp(); $('dspbtn').classList.add('on'); } }, true);
 }
 
-function applyGlass_3(...a) { const f = applyGlass_2; const r = f(...a); try { lgBehind(); } catch {} return r; }
-
 /* Settings › Appearance: the display options (background, shading, lighting, glass, grids) sit right in the pane */
 let dspIn = false;
 
 function dspHome() { if (!dspIn) return; dspIn = false; dspPop.classList.remove('dspin'); document.body.appendChild(dspPop); dspPop.hidden = true; $('dspbtn')?.classList.remove('on'); }
 
-function applyGlass(...a) { const f = applyGlass_3; const r = f(...a); setTimeout(pinsAlign, 0); return r; }
+function applyGlass() { const f = applyGlass_1; f(); requestAnimationFrame(() => resize());
+  try { lgBehind(); } catch {}
+  setTimeout(pinsAlign, 0);
+}
 
 /* ================= Settings ================= */
 /* display options: background, shading, lighting, glass. Grids live in View › Grids, keys in Settings › Keyboard shortcuts */

@@ -76,12 +76,10 @@ async function sdHiRes() {
   try { const out = await renderPdf(v.assetId, v.page, rect, {scale:need, thin:thinLines}); if (job === SD.job && z === SD.z) { SD.patch = {canvas:out.canvas, scale:out.scale, r:rect, z}; sdDraw(true); } } catch {}
 }
 
-let _openSheetDlg0;
 
 function wire_sheets_dialog_2() {
-  _openSheetDlg0 = openSheetDlg_0;
 }
 
 function openSheetDlg(s, mode) {
-  return mode === 'align' ? openAlign(s) : _openSheetDlg0(s, mode);
+  return mode === 'align' ? openAlign(s) : openSheetDlg_0(s, mode);
 }

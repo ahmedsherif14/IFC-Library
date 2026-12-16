@@ -1,8 +1,6 @@
 'use strict';
 /* ui/panels.js: floating panels, side panel position, status bar */
 
-let pStrip = pStrip_0;
-
 function wire_ui_panels() {
   for (const [g, ps] of Object.entries(TOOLG)) for (const [k, l] of ps) TOOLOF[k] = [g, l];
 }
@@ -116,7 +114,7 @@ function pStrip_0() {
   if (cur && pMode(cur.k) !== 'dock') { const alt = PANELS.find(p => p.g && pMode(p.k) === 'dock' && !$(p.g).hidden); if (alt) tab(alt.tab); else for (const p of PANELS) if (p.tab) for (const id of p.els) { const h = pHome.get(id); if (h && $(id).parentElement === h.parent) $(id).hidden = true; } }
 }
 
-function pApply_0() { for (const p of PANELS) pPlace(p); pStrip(); }
+function pApply_0(strip = pStrip) { for (const p of PANELS) pPlace(p); strip(); }
 
 function pSet_0(k, mode, at) {
   const p = pOf(k); if (!p) return;
@@ -177,7 +175,7 @@ function renderPnl_0() {
 function pSet_1(k, mode, at) { const f = pSet_0; if (mode === 'hide' && pMode(k) !== 'hide') pLay[k] = {...(pLay[k] || {}), was: pMode(k)}; return f(k, mode, at); }
 
 function wire_ui_panels_11() {
-  pApply_0();
+  pApply_0(pStrip_0);
 }
 
 /* ---------- the whole side panel can float over the 3D view as a window, and dock back ---------- */
@@ -274,8 +272,6 @@ function ptSet(on) { pTabs = !!on; store.set('ptabs', pTabs); ptApply(); if (on)
 
 function pSet_2(k, mode, at) { const f = pSet_1; const r = f(k, mode, at); ptApply(); if (k === 'props' && mode === 'dock' && ptActive()) tab('props'); return r; }
 
-function pApply_1() { const f = pApply_0; f(); ptApply(); }
-
 function wire_ui_panels_15() {
   /* the drag strip on the panel's inner edge resizes it wherever it is docked */
   $('vsplit').addEventListener('pointerdown', () => {
@@ -353,14 +349,11 @@ function pRefresh(p) { const f = pRefresh_0; if (p.k === 'selection') return ren
 
 function pSet_3(k, mode, at) { const f = pSet_2; const r = f(k, mode, at); if (mode === 'dock' && ZK.includes(k)) { if (!zoneOf(k)) Z.A.push(k); zSave(); zShow(k); } else zApply(); return r; }
 
-function wire_ui_panels_23() {
-  
-  pStrip = pStrip_1;
+function pApply() { const f = pApply_0; f(); ptApply();
+  zApply();
 }
 
-function pApply(...a) { const f = pApply_1; const r = f(...a); zApply(); return r; }
-
-function pStrip_1(...a) { const f = pStrip_0; const r = f(...a); zApply(); return r; }
+function pStrip(...a) { const f = pStrip_0; const r = f(...a); zApply(); return r; }
 
 function ptApply(...a) { const f = ptApply_0; const r = f(...a); zApply(); return r; }
 
@@ -391,7 +384,7 @@ function pSet_5(k, mode, ...a) { const f = pSet_4;
 function wire_ui_panels_29() {
   
   for (const T of TOOLW) { twWas.set(T.k, !!T.on()); pPlace(pOf(T.k)); }
-  pStrip();
+  pStrip_0(); zApply_3(zoneOf_0);
 }
 
 /* (splitting is handled by part 33, the single docking system) */

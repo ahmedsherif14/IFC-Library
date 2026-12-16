@@ -27,10 +27,8 @@ function makeSec(kind, n, d, name, extra) {
   sections.push(s); return s;
 }
 
-let _addSec0;
 
 function wire_sections_handles_3() {
-  _addSec0 = addSection_0;
 }
 
 const boxFaces = id => sections.filter(s => s.box === id);

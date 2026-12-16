@@ -71,8 +71,6 @@ function wire_model_in_view_5() {
   pvOn('keydown', e => { if (e.target.id !== 'coname') return; if (e.key === 'Enter') $('p-view').querySelector('[data-cact="ok"]')?.click(); if (e.key === 'Escape') { coForm = null; renderView(); } });
 }
 
-function renderView_4() { const rv = renderView_3; rv(); renderCmp(); }
-
 function wire_model_in_view_7() {
   pvOn('keydown', e => {
     if (e.target.id !== 'vfname') return;
@@ -81,5 +79,7 @@ function wire_model_in_view_7() {
   });
 }
 
-function renderView(...a) { const f = renderView_4; const r = f(...a); zApply(); return r; }
+function renderView() { const rv = renderView_3; rv(); renderCmp();
+  zApply();
+}
 

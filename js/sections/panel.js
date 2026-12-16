@@ -35,8 +35,6 @@ function wire_sections_panel() {
   $('sxst').value = store.get('sxStep', units === 'mm' || units === 'm' ? '100 mm' : '1"');
 }
 
-function secRotSet_0(on) { secRotOn = on; store.set('secRot', on); $('sx-rot')?.classList.toggle('on', on); try { drawSecHandles(); } catch {} toast(on ? 'Rotate: drag a ring to turn the plane about project X (red), Y (green) or Z (blue). Shift snaps to 5°. T goes back to Move.' : 'Move: drag the arrows to slide the plane. T switches to Rotate.'); }
-
 /* active plane: position, nudge by a step, turn by an angle, flip, look at, on/off, delete */
 let sxAct = null;
 
@@ -212,7 +210,9 @@ function wire_sections_panel_5() {
   addEventListener('pointerdown', e => { const m = document.querySelector('#secpanel .sxaddm'); if (m && !m.hidden && !e.target.closest('.sxadd')) m.hidden = true; }, true);
 }
 
-function secRotSet_1(...a) { const f = secRotSet_0; const r = f(...a); try { sxUI(); } catch {} return r; }
+function secRotSet_1(on) { secRotOn = on; store.set('secRot', on); $('sx-rot')?.classList.toggle('on', on); try { drawSecHandles(); } catch {} toast(on ? 'Rotate: drag a ring to turn the plane about project X (red), Y (green) or Z (blue). Shift snaps to 5°. T goes back to Move.' : 'Move: drag the arrows to slide the plane. T switches to Rotate.');
+  try { sxUI(); } catch {}
+}
 
 function wire_sections_panel_6() {
   cutScene.add(cutCap);

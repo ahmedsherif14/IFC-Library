@@ -1,8 +1,6 @@
 'use strict';
 /* ui/tabs.js: side tabs and resizers */
 
-let tab = tab_0;
-
 /* ================= tabs + resizers ================= */
 const tabs = ['models','view','tree','find','cmts','sheets','look','more'];
 
@@ -12,8 +10,8 @@ function wire_ui_tabs() {
   treeMode = store.get('treeMode', 'str');
   $('tm-str').onclick = () => setTreeMode('str');
   $('tm-cls').onclick = () => setTreeMode('cls');
-  setTreeMode(treeMode);
-  tab('models');
+  setTreeMode(treeMode, tab_0);
+  tab_0('models');
   tabs.forEach(t => $('t-'+t).onclick = () => tab(t));
   $('app').style.setProperty('--sw', store.get('sw', 360) + 'px');
   dragger($('vsplit'), e => { const w = Math.max(280, Math.min(680, e.clientX)); $('app').style.setProperty('--sw', w + 'px'); store.set('sw', w); });
@@ -30,7 +28,7 @@ function tab_0(n) {
   if (n === 'tree') revealSoon(); if (n === 'find') renderFind(); if (n === 'sheets') renderSheets(); if (n === 'look') renderLooks(); if (n === 'more') renderMore();
 }
 
-function setTreeMode(m) { treeMode = m; store.set('treeMode', m); $('tm-str').classList.toggle('on', m === 'str'); $('tm-cls').classList.toggle('on', m === 'cls'); tab('tree'); }
+function setTreeMode(m, show = tab) { treeMode = m; store.set('treeMode', m); $('tm-str').classList.toggle('on', m === 'str'); $('tm-cls').classList.toggle('on', m === 'cls'); show('tree'); }
 
 function dragger(el, move) { el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); const mv = ev => move(ev); el.addEventListener('pointermove', mv); el.addEventListener('pointerup', () => el.removeEventListener('pointermove', mv), {once:true}); }); }
 
@@ -41,27 +39,23 @@ function tab_1(n) {
   if (n.startsWith('more:')) { moreSec = n.slice(5); store.set('moreSec', moreSec); }
   const g = GRP.find(x => x[1].some(y => y[0] === n || (y[0] === 'more' && n.startsWith('more')))) || GRP[0];
   gLast[g[0]] = n; store.set('gLast', gLast);
-  _tab0(n.startsWith('more:') ? 'more' : n);
+  tab_0(n.startsWith('more:') ? 'more' : n);
   GRP.forEach(x => $('g-' + x[0]).classList.toggle('on', x === g));
   const st = $('subtabs'); st.hidden = g[1].length < 2;
   st.innerHTML = g[1].map(([k, l]) => '<button data-sub="' + k + '"' + (k === n ? ' class="on"' : '') + '>' + l + '</button>').join('');
 }
 
 function wire_ui_tabs_2() {
-  tab = tab_1;
+  
   GRP.forEach(([id, subs]) => { $('g-' + id).onclick = () => tab(gLast[id] && subs.some(s => s[0] === gLast[id]) ? gLast[id] : subs[0][0]); });
   $('subtabs').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) tab(b.dataset.sub); });
-  tab('models');
+  tab_1('models');
 }
 
 function tab_2(n) { const f = tab_1;
   if (n === 'viewpoints') { viewPart = 'vp'; store.set('viewPart', viewPart); f('view'); $('p-view').hidden = true; $('p-vp').hidden = false; gLast.vp = 'viewpoints'; store.set('gLast', gLast); GRP.forEach(x => $('g-' + x[0]).classList.toggle('on', x[0] === 'vp')); renderView(); sideTabsUI(); return; }
   if (n === 'view') { viewPart = 'models'; store.set('viewPart', viewPart); }
   f(n); $('p-vp').hidden = true; if (n === 'view') renderView(); sideTabsUI();
-}
-
-function wire_ui_tabs_3() {
-  tab = tab_2;
 }
 
 /* only the Library tab shows until a model is open; the toolbar's "2D beside" now lives on each sheet's row */
@@ -78,7 +72,7 @@ function wire_ui_tabs_4() {
 
 function wire_ui_tabs_5() {
   toolsEl.addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) tab(b.dataset.tool); });
-  tab = tab_3;
+  
 }
 
 function tab_3(n) { const f = tab_2;
@@ -105,18 +99,11 @@ function tab_4(n) { const f = tab_3;
   f(n); for (const q of PANELS) if (pMode(q.k) === 'float') { for (const id of q.els) if ($(id)) $(id).hidden = false; if (q.k === 'tree') { $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; } }
 }
 
-function wire_ui_tabs_7() {
-  tab = tab_4;
-  
-}
-
-function sideTabsUI_1() { const f = sideTabsUI_0; f(); pStrip(); }
-
 function wire_ui_tabs_8() {
   { const g = document.createElement('button'); g.id = 'g-props'; g.textContent = 'Properties'; g.hidden = true; g.draggable = true; g.title = 'Properties (drag onto the 3D view to float it)';
     $('g-sheets').after(g); g.addEventListener('click', () => tab('props'));
     g.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-panel', 'props'); e.dataTransfer.effectAllowed = 'move'; }); }
-  tab = tab_5;
+  
 }
 
 function tab_5(n) { const f = tab_4;
@@ -162,16 +149,14 @@ function wire_ui_tabs_9() {
   }
 }
 
-function tab_6(n) { const f = tab_5;
+function tab(n) { const f = tab_5;
   n = String(n);
   if (n.startsWith('more:')) { moreSec = n.slice(5); store.set('moreSec', moreSec); n = 'more'; }
   const k = T2K[n]; if (!k) return f(n);
   zShow(k);
 }
 
-function wire_ui_tabs_10() {
-  tab = tab_6;
+function sideTabsUI() { const f = sideTabsUI_0; f(); pStrip();
+  zApply();
 }
-
-function sideTabsUI(...a) { const f = sideTabsUI_1; const r = f(...a); zApply(); return r; }
 

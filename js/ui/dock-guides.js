@@ -1,9 +1,6 @@
 'use strict';
 /* ui/dock-guides.js: docking guides, right-edge dock with pins */
 
-let rdButtons = rdButtons_0;
-
-
 /* ================= docking: drop guides instead of the dashed line, split either way, pin windows to the right ================= */
 /* tab groups: a tab dropped on an edge of a group splits it, top/bottom or left/right */
 let zGuide;
@@ -164,12 +161,12 @@ function rdButtons_0() {
   document.querySelectorAll('[data-rpin]').forEach(b => { const on = RD.includes(b.dataset.rpin); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.title = on ? 'Unpin from the right edge' : 'Pin to the right edge'; b.setAttribute('aria-label', b.title); });
 }
 
-function rdApply() {
+function rdApply(buttons = rdButtons) {
   const phone = zPhone();
   for (const id of RD) { const el = rdEl(id); if (!el) continue;
     if (phone) { if (el.parentElement === rdock) { stage.appendChild(el); el.classList.remove('rpinned'); } continue; }
     if (el.parentElement !== rdock) rdock.appendChild(el); el.classList.add('rpinned'); }
-  rdUI(); rdButtons();
+  rdUI(); buttons();
 }
 
 function rdUI_0() {
@@ -190,19 +187,14 @@ function wire_ui_dock_guides_3() {
 function rdEl(id) { const f = rdEl_0; if (id === 'mk' || id === 'sec') return null; return f(id); }
 
 function wire_ui_dock_guides_5() {
-  rdApply();
+  rdApply(rdButtons_0);
 }
 
 function rdUI() { rdock.hidden = true; }
 
-function wire_ui_dock_guides_6() {
-  
-  rdButtons = rdButtons_1;
-}
-
 function rdPin(id, on = true) { const k = String(id).startsWith('fw:') ? id.slice(3) : null; if (!k || !pOf(k)) return; if (on) zMove(k, 'R'); else pSet(k, 'float'); }
 
-function rdButtons_1() {
+function rdButtons() {
   document.querySelectorAll('.fwin').forEach(w => { const hd = w.querySelector('.fwhd'); if (!hd || hd.querySelector('[data-rpin]')) return; const b = rdBtn('fw:' + w.dataset.fw); const d = w.querySelector('[data-fdock]'); if (d && d.parentElement === hd) hd.insertBefore(b, d); else hd.appendChild(b); });
   document.querySelectorAll('[data-rpin]').forEach(b => { b.title = 'Dock on the right, as a tab'; b.setAttribute('aria-label', b.title); b.classList.remove('on'); });
 }

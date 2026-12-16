@@ -65,7 +65,7 @@ function renderSections_0() {
 function section() { applyPlanes(); }
 
 function addSection_1(kind, n, d, name, extra) {
-  if (!extra?.box) return _addSec0(kind, n, d, name);
+  if (!extra?.box) return addSection_0(kind, n, d, name);
   makeSec(kind, n, d, name, {box:extra.box, axis:extra.axis}); applyPlanes(); $('secpanel').classList.add('open');
 }
 
@@ -97,25 +97,6 @@ function applyPlanes_2() { const ap = applyPlanes_1; secColors(); ap(); }
 
 function planeGizmo(s) { const pg = planeGizmo_1; const g = pg(s); if (s.color && !s.box) g.traverse(o => { if (o.isLine) o.material = secMat(s.color, 'line'); else if (o.isMesh) o.material = secMat(s.color, 'fill'); }); return g; }
 
-function renderSections_2() {
-  secColors();
-  const on = sections.filter(s => s.on).length, seen = new Set(), rows = [];
-  $('secbtn').textContent = 'Sections' + (sections.length ? ' (' + on + '/' + sections.length + ' on)' : '');
-  const linked = sec => [...shLink].filter(([, L]) => L.sec === sec).map(([id]) => sheetLabel(sheetDocs.find(x => x.id === id) || {})).join(', ');
-  for (const s of sections) {
-    if (s.box) {
-      if (seen.has(s.box)) continue; seen.add(s.box); const fs = boxFaces(s.box);
-      rows.push('<div class="secrow secboxrow" data-box="' + esc(s.box) + '"><input type="checkbox" data-bx="on"' + (fs.every(f => f.on) ? ' checked' : '') + ' aria-label="Section box on" title="Cut on or off"><input class="sn" data-bx="name" value="' + esc(s.name || 'Section box') + '" aria-label="Box name"><span class="mute sl">Box</span><span class="sxri"><input type="color" data-bx="col" value="' + esc(s.color || SEC_COLS[0]) + '" title="Box colour" aria-label="Box colour"><button class="ic" data-bx="fit" title="Fit the box around the selection, or everything">' + sxRi('fit') + '</button><button class="ic" data-bx="look" title="Look at the box">' + sxRi('look') + '</button><button class="ic danger" data-bx="rm" title="Delete the box">' + sxRi('del') + '</button></span></div>');
-      continue;
-    }
-    const lk = linked(s);
-    rows.push('<div class="secrow" data-s="' + s.id + '"><input type="checkbox" data-sa="on"' + (s.on ? ' checked' : '') + ' aria-label="Section on" title="Cut on or off"><input class="sn" data-sa="name" value="' + esc(s.name) + '" aria-label="Section name" title="Rename"><span class="mute sl" title="' + esc(lk ? 'Moves sheet ' + lk : '') + '">' + (lk ? '📄 ' + esc(lk) : '') + '</span><span class="sxri"><input type="color" data-sa="col" value="' + esc(s.color || SEC_COLS[0]) + '" title="Plane colour" aria-label="Plane colour"><button class="ic" data-sa="flip" title="Flip: keep the other side">' + sxRi('flip') + '</button><button class="ic" data-sa="look" title="Look at it (same as Look at in the toolbar)">' + sxRi('look') + '</button><button class="ic danger" data-sa="rm" title="Delete it (Ctrl+Z brings it back)">' + sxRi('del') + '</button></span></div>');
-  }
-  $('seclist').innerHTML = rows.join('') || '<p class="mute" style="margin:4px 0">No sections yet. Use Plane or Box in the Section tab of the toolbar.</p>';
-  $('secshow').checked = showPlanes;
-  if (typeof renderRib === 'function') renderRib();
-}
-
 /* one set of icons per row: colour, flip, look, delete (the on/off tick sits first) */
 const SX_RI_P = {
   flip:'<path d="M7 7h13l-4-4M17 17H4l4 4"/>',
@@ -135,9 +116,25 @@ function wire_sections_planes_7() {
 
 function addSection_2(...a) { const f = addSection_1; const r = f(...a); if (!viewExtrasPending) secPanel(true); return r; }
 
-function applyPlanes_3() { const f = applyPlanes_2; f(); for (const m of r3Mats) { m.clippingPlanes = activePlanes; m.needsUpdate = true; } redraw(); }
-
-function renderSections_3(...a) { const f = renderSections_2; const r = f(...a); try { sxUI(); } catch {} return r; }
+function renderSections_3() {
+  secColors();
+  const on = sections.filter(s => s.on).length, seen = new Set(), rows = [];
+  $('secbtn').textContent = 'Sections' + (sections.length ? ' (' + on + '/' + sections.length + ' on)' : '');
+  const linked = sec => [...shLink].filter(([, L]) => L.sec === sec).map(([id]) => sheetLabel(sheetDocs.find(x => x.id === id) || {})).join(', ');
+  for (const s of sections) {
+    if (s.box) {
+      if (seen.has(s.box)) continue; seen.add(s.box); const fs = boxFaces(s.box);
+      rows.push('<div class="secrow secboxrow" data-box="' + esc(s.box) + '"><input type="checkbox" data-bx="on"' + (fs.every(f => f.on) ? ' checked' : '') + ' aria-label="Section box on" title="Cut on or off"><input class="sn" data-bx="name" value="' + esc(s.name || 'Section box') + '" aria-label="Box name"><span class="mute sl">Box</span><span class="sxri"><input type="color" data-bx="col" value="' + esc(s.color || SEC_COLS[0]) + '" title="Box colour" aria-label="Box colour"><button class="ic" data-bx="fit" title="Fit the box around the selection, or everything">' + sxRi('fit') + '</button><button class="ic" data-bx="look" title="Look at the box">' + sxRi('look') + '</button><button class="ic danger" data-bx="rm" title="Delete the box">' + sxRi('del') + '</button></span></div>');
+      continue;
+    }
+    const lk = linked(s);
+    rows.push('<div class="secrow" data-s="' + s.id + '"><input type="checkbox" data-sa="on"' + (s.on ? ' checked' : '') + ' aria-label="Section on" title="Cut on or off"><input class="sn" data-sa="name" value="' + esc(s.name) + '" aria-label="Section name" title="Rename"><span class="mute sl" title="' + esc(lk ? 'Moves sheet ' + lk : '') + '">' + (lk ? '📄 ' + esc(lk) : '') + '</span><span class="sxri"><input type="color" data-sa="col" value="' + esc(s.color || SEC_COLS[0]) + '" title="Plane colour" aria-label="Plane colour"><button class="ic" data-sa="flip" title="Flip: keep the other side">' + sxRi('flip') + '</button><button class="ic" data-sa="look" title="Look at it (same as Look at in the toolbar)">' + sxRi('look') + '</button><button class="ic danger" data-sa="rm" title="Delete it (Ctrl+Z brings it back)">' + sxRi('del') + '</button></span></div>');
+  }
+  $('seclist').innerHTML = rows.join('') || '<p class="mute" style="margin:4px 0">No sections yet. Use Plane or Box in the Section tab of the toolbar.</p>';
+  $('secshow').checked = showPlanes;
+  if (typeof renderRib === 'function') renderRib();
+  try { sxUI(); } catch {}
+}
 
 function addSection(...a) {
   /* a face picked from a plane's right-click menu re-aligns that plane instead of adding one */
@@ -145,7 +142,9 @@ function addSection(...a) {
   if (g && a[0] === 'face' && sections.includes(g)) { let n = new THREE.Vector3(...a[1]).normalize(), d = a[2]; if (n.dot(g.n) < 0) { n.negate(); d = -d; } g.n.copy(n); g.d = d; g.rot = {x:0, y:0, z:0}; sxBox = null; sxAct = g.id; sxApply(g); setTimeout(() => toast(g.name + ' now lies on that face'), 0); return; }
   const f = addSection_2; const r = f(...a); const t = sections[sections.length - 1]; if (t?.box) { sxBox = t.box; } else { sxBox = null; sxAct = t?.id ?? null; } try { renderSections(); drawSecHandles(); } catch {} return r; }
 
-function applyPlanes(...a) { const f = applyPlanes_3; const r = f(...a); if (sxSolo) sxSoloApply(); return r; }
+function applyPlanes() { const f = applyPlanes_2; f(); for (const m of r3Mats) { m.clippingPlanes = activePlanes; m.needsUpdate = true; } redraw();
+  if (sxSolo) sxSoloApply();
+}
 
 function renderSections_4(...a) { const f = renderSections_3;
   const r = f(...a), cur = sxCur();
