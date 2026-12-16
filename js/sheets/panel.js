@@ -84,7 +84,7 @@ function shRows(p, list) {
       if (sheetEdit === s.id) {
         h += '<div class="edit" data-she="' + esc(s.id) + '"><label for="shn">Name</label><input id="shn" value="' + esc(s.name || '') + '"><label for="shno">Sheet number (new PDFs with this number become revisions)</label><input id="shno" value="' + esc(s.number || '') + '">' +
           '<label for="shp">Project</label><select id="shp">' + projs.map(n => '<option' + (n === (s.project || UNSORTED) ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
-          '<div class="row"><button data-sa="esave">Save</button><button data-sa="eclose">Close</button><button class="danger" data-sa="edel">Delete sheet</button></div><label>Revisions</label>' +
+          '<div class="row"><button data-sa="esave">Save</button><button data-sa="eclose">Close</button><button class="danger" data-sa="edel">Delete sheet</button></div><label>Revisions</label>' + (vs.length > 1 ? '<button data-sa="revcmp" class="rcbtn" title="Overlay two revisions: red only in the old, blue only in the new, grey on both">Compare revisions…</button>' : '') +
           vs.slice().reverse().map(x => '<div class="vrow" data-n="' + x.n + '"><b>V' + x.n + '</b><span>' + esc([fmtDate(x.addedAt), fmtSize(x.sizeBytes), x.rev ? 'file ' + x.rev : '', x.fileName, 'page ' + (x.page || 1)].filter(Boolean).join(' · ')) + '</span><button data-sa="vshow">' + (x === v ? 'Showing' : 'Show') + '</button></div>').join('') +
           '<div class="row" style="margin-top:6px"><label class="f" style="font-size:13px;color:var(--ink);text-decoration:underline;cursor:pointer" for="shvfile">Upload new revision…</label><input id="shvfile" type="file" accept=".pdf,application/pdf" hidden><label class="mute">Page <input id="shpage" type="number" min="1" value="' + (tipOf(s)?.page || 1) + '" style="width:70px"></label></div><span class="mute">The alignment and crop carry over to the new revision.</span></div>';
       }
@@ -389,9 +389,10 @@ function shSheetMenu(s, x, y) {
   const fs = shFoldersHere();
   const m = shPopAt(x, y, '<h4>' + esc(sheetLabel(s)) + '</h4><b class="mute" style="display:block;font-size:11.5px;margin:2px 8px">Move to folder</b>' +
     fs.map(fd => '<button data-shm="mv" data-f="' + esc(fd) + '">' + (s.folder === fd ? '✓ ' : '') + esc(fd) + '</button>').join('') +
-    (s.folder ? '<button data-shm="mv" data-f="">Out of the folder</button>' : '') + '<button data-shm="newf">＋ New folder…</button>');
+    (s.folder ? '<button data-shm="mv" data-f="">Out of the folder</button>' : '') + '<button data-shm="newf">＋ New folder…</button>' + (versionsOf(s).length > 1 ? '<hr><button data-shm="rev">Compare revisions…</button>' : ''));
   m.onclick = e => { const b = e.target.closest('[data-shm]'); if (!b) return; m.onclick = null; shPopClose();
     if (b.dataset.shm === 'newf') return shNewFolder(s);
+    if (b.dataset.shm === 'rev') return openRevCompare(s);
     if ((s.folder || '') !== b.dataset.f) { saveSheet(s, {folder:b.dataset.f}); shSetEmpty(shFoldersAll()); toast(b.dataset.f ? 'Moved to “' + b.dataset.f + '”' : 'Taken out of the folder'); }
   };
 }
