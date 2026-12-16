@@ -25,8 +25,8 @@ the repo first and commit "Sync from live <version>" before doing anything else.
 - Plain browser JavaScript, no build step, no npm packages. Files in `js/` have no `import`/`export`; `js/loader.js`
   joins them in its `PARTS` order and runs them as one module. `js/init.js` runs the `wire_*` load-time functions.
 - Change a function in place. Never add a new `name_N` version that wraps the old one, and never add a
-  `let name = name_0` plus `name = name_N` swap in a `wire_*` function. Older code still has numbered versions:
-  when you fix a tool, fold the versions in the files you touch into one function and test that tool.
+  `let name = name_0` plus `name = name_N` swap in a `wire_*` function. Every function has one definition, so a
+  fix reaches every place that calls it.
 - Styles: find a rule by class name in `css/` and edit it in place (tools.css has a heading per area).
 - Check syntax before committing:
   `for p in $(sed -n "/const PARTS/,/];/p" js/loader.js | grep -oE "'[^']+\.js'" | tr -d "'"); do cat js/$p; echo; done > /tmp/joined.mjs && node --check /tmp/joined.mjs`

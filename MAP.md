@@ -11,26 +11,23 @@ How the files are built:
 - `wire_<folder>_<file>()` functions hold the code that runs once at load (event listeners, building panels).
   `js/init.js` calls them all, in the order the app has always run them. Add new load-time code to the file's own
   wire function, or add a new `wire_*` function and call it from init.js.
-- Layered functions: some functions were extended over several rounds. Their versions sit next to each other in the
-  same file: `name_0` (first), `name_1` (calls `name_0` and adds to it) … and the last one is plain `name`, the one
-  everything calls. To change behaviour, edit the plain `name` or the version that holds the part you need. A few of
-  them (`tab`, `setRib`, `renderPnl`, `zApply`, `applyGlass`, …) are also used while the page loads, so they are
-  a `let` that init.js moves from one version to the next exactly as before.
+- One definition per function: there are no numbered `name_N` versions. A few functions take an `early` flag
+  for the calls made while the page loads (`setRib`, `sxUI`, `sideTabsUI`, `pStrip`, `pApply`, `ptApply`).
 
 ## analyse/
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `analyse/clash.js` | 22 | clash detection: triangle tests, trades, clash list, show / comment a clash · layered: `clashHtml`, `runClash` | worldTris, triSide, triInterval, trisCross, pointInside, minGap, clashPair, clashComment, r3Trade, showClash, r3ShowAllClashes, runClash |
+| `analyse/clash.js` | 22 | clash detection: triangle tests, trades, clash list, show / comment a clash | worldTris, triSide, triInterval, trisCross, pointInside, minGap, clashPair, clashComment, r3Trade, showClash, r3ShowAllClashes, runClash |
 | `analyse/cobie.js` | 11.5 | COBie export and the xlsx writer | makeXlsx, r3Cobie |
 | `analyse/cost.js` | 7.1 | cost estimate from quantities and rates | r3CostSave, r3RateFor, r3CostCalc, costHtml |
 | `analyse/explode.js` | 3.3 | exploded view | xplHtml, explode |
 | `analyse/health.js` | 3.3 | model health report | r3Health, healthHtml |
 | `analyse/ids.js` | 20.7 | model check against IDS rules: parse, run, colour, CSV | idsValue, idsValueOk, idsCard, idsFacet, idsParseDoc, idsNameOk, idsFacetHits, idsApplies, idsCheck, idsXml, r3DbSave, r3QuickToSpecs, r3IdsAcc, r3IdsRun, … |
 | `analyse/point-clouds.js` | 40.3 | point clouds: read E57 / LAS / PTS / XYZ / PLY in slices, octree level of detail, colour modes, signed deviation heatmap, cloud panel (`pcHtml`) | pcSink, pcAdd, pcReadLas, pcReadText, pcReadE57, pcE57Reader, parsePly, pcBuild, pcLod, pcRecolor, r3CloudMatrix, r3CloudPlace, r3CloudLoad, r3CloudDrop, r3CloudOntoModel, r3CloudDeviation, pcHtml |
-| `analyse/quantities.js` | 15.3 | quantities and takeoff of the selection (Takeoff card, units, CSV) · layered: `r3TakeoffBox` | qUnits, meshQty, qtoHtml, runQto, r3UnitSet, r3PropNum, r3PerLen, r3ItemQty, r3TakeoffCalc, r3TakeoffLine, r3TakeoffCsv, takeoffHtml |
+| `analyse/quantities.js` | 15.3 | quantities and takeoff of the selection (Takeoff card, units, CSV) | qUnits, meshQty, qtoHtml, runQto, r3UnitSet, r3PropNum, r3PerLen, r3ItemQty, r3TakeoffCalc, r3TakeoffLine, r3TakeoffCsv, takeoffHtml |
 | `analyse/schedule.js` | 15.8 | 4D sequence and schedule link (XER / XML import, play) | seqValues, seqHtml, seqStart, seqApply, seqGo, seqPlay, seqStop, r3Date, parseXer, parseSchedXml, r3SchSync, r3SchLink, r3SchRange, r3SchApply, … |
-| `analyse/shared.js` | 7.6 | shared state and colours for the round-3 analysis tools (r3 helpers, pass / fail colours) · layered: `r3ClearColours` | r3Float, r3ChipUi, r3ClearColours |
+| `analyse/shared.js` | 7.6 | shared state and colours for the round-3 analysis tools (r3 helpers, pass / fail colours) | r3Float, r3ChipUi, r3ClearColours |
 | `analyse/site.js` | 25.4 | site photo overlay and location check | r3Jacobi, r3Inv3, r3RQ, dltSolve, r3MapConv, r3SiteLL, r3LocInfo, r3LocCompare, r3LocWorldMove, r3LocRun, r3LocBanner, r3OvRect, r3OvDraw, r3OvSolve, … |
 
 ## camera/
@@ -39,12 +36,12 @@ How the files are built:
 |---|---|---|---|
 | `camera/axes-from-lines.js` | 3.6 | working axes picked from two lines | edgeAt, lpDraw, lpStart, lpStop |
 | `camera/cube.js` | 6.4 | view cube: right-click menu, your own home and front; stays top-right of the free 3D area (`--cubeoff`) | cubeMenuOpen, cubeFit |
-| `camera/dims.js` | 3.4 | X / Y / Z lock and legs for dimensions · layered: `lockPt`, `setAxLock`, `legsFor` | lockPt, setAxLock |
-| `camera/frame.js` | 10.9 | working frame: turned X, Y, Z axes for views and sections · layered: `setFrame`, `renderFramePanel` | stopFramePick, framePickClick |
+| `camera/dims.js` | 3.4 | X / Y / Z lock and legs for dimensions | lockPt, setAxLock |
+| `camera/frame.js` | 10.9 | working frame: turned X, Y, Z axes for views and sections | stopFramePick, framePickClick |
 | `camera/project-axes.js` | 6.2 | global or project axes, project origin | setAxSys, fileToWorld, orgDraw, orgSet, axUI |
 | `camera/projection.js` | 3.7 | perspective / orthographic camera | orthoDepth, castRay, orthoFrame, setOrtho, setProj, autoProj, toggleOrtho, orthoWheel |
 | `camera/navmodes.js` | 8.9 | Home > Navigate holds every navigation tool: Select, Orbit, Pan, Look, Walk (moved from View; Space switches Walk ⇄ Fly), More ▾ (zoom, zoom window, look at, focus) | navSet, navSync, navLook, navZoom, navZoomWindow |
-| `camera/walk.js` | 14 | walk / fly mode (Enscape style): body collision with sliding, keyboard-picture guide over the view (H), Walk group in the toolbar while walking (eye height, speed, Walk | Fly switch, collision, guide, stop); keys ignored only in text boxes · layered: `startWalk` | walkBlocked, walkMove, walkEye, walkFly, walkGuide, walkRib, walkUnfocus, stopWalk, walkTick, startWalk |
+| `camera/walk.js` | 14 | walk / fly mode (Enscape style): body collision with sliding, keyboard-picture guide over the view (H), Walk group in the toolbar while walking (eye height, speed, Walk | Fly switch, collision, guide, stop); keys ignored only in text boxes | walkBlocked, walkMove, walkEye, walkFly, walkGuide, walkRib, walkUnfocus, stopWalk, walkTick, startWalk |
 
 ## colours/
 
@@ -53,15 +50,15 @@ How the files are built:
 | `colours/by-sets.js` | 1.7 | Colours > colour by saved sets | mySets, mySetsApply, mySetsSave |
 | `colours/overrides.js` | 5.1 | per-item colour and transparency overrides | ovItems, ovKeyMap, setOverride, fieldSel, valCtl |
 | `colours/palette.js` | 1.3 | colour picker pop-up | colPick, colDone |
-| `colours/profiles.js` | 23.4 | material colours and smart appearance profiles, legend · layered: `currentProfile`, `profileOptions`, `renderLooks` | matEdits, scheduleLooks, commentStatusMap, computeLooks, lookMat, fileColour, legendHtml, draftHtml, materialHtml, setLook, readDraft, saveMatEdits, onLooksLoaded |
+| `colours/profiles.js` | 23.4 | material colours and smart appearance profiles, legend | matEdits, scheduleLooks, commentStatusMap, computeLooks, lookMat, fileColour, legendHtml, draftHtml, materialHtml, setLook, readDraft, saveMatEdits, onLooksLoaded |
 
 ## comments/
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `comments/bcf.js` | 12 | BCF import / export | hashGuid, imgToBytes, exportBcf, importBcf |
-| `comments/comments.js` | 22.9 | comments: compose, thread, pins, images · layered: `renderComments`, `showComment`, `computeAnchors` | subscribeComments, compose, threadOf, imgPickerHtml, addDraftImgs, uploadDraftImgs, clearDraft, lightbox, keysForComment, drawPins |
-| `comments/dashboard.js` | 18.3 | comments dashboard, assignees, links, HTML / CSV export · layered: `exportHtml`, `exportCsv` | renderMore, dashFilter, dashListHtml, dashHtml, openComment, tryPendingCmt, openSelection, selectionLink, asgSelect, exportCsv |
+| `comments/comments.js` | 22.9 | comments: compose, thread, pins, images | subscribeComments, compose, threadOf, imgPickerHtml, addDraftImgs, uploadDraftImgs, clearDraft, lightbox, keysForComment, drawPins |
+| `comments/dashboard.js` | 18.3 | comments dashboard, assignees, links, HTML / CSV export | renderMore, dashFilter, dashListHtml, dashHtml, openComment, tryPendingCmt, openSelection, selectionLink, asgSelect, exportCsv |
 | `comments/report.js` | 11.1 | issue report PDF | wrapText, makePdf, issueReport, r3PdfLine, r3WrapCanvas, pdfLayout |
 | `comments/markup-bar.js` | 9.5 | markups on viewpoints: draw bar over the 3D view (pen, arrow, cloud, text typed in place, colours), Save to viewpoint (`views.sketch`), Markup button on each viewpoint row, markup carried by comments (`comments.sketch`) | skData, skShow, mkbOpen, mkbClose, mkbOpenView, mkbSave, mkbRemove, mkbRender, mkbTxtAt, vpMkBtn |
 | `comments/sketch.js` | 8 | sketch markups on the view (strokes, drawing canvas, Sketch panel in Review) | r3SkCam, r3SkSameCam, r3SkPaint, r3SkDraw, r3SkSetTool, r3SkPng, sketchHtml |
@@ -70,7 +67,7 @@ How the files are built:
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `compare/compare.js` | 7.4 | version compare (colours, banner) and version timeline · layered: `exitCompare`, `renderBanner` | guidMap, timelineHtml, r3TlGo |
+| `compare/compare.js` | 7.4 | version compare (colours, banner) and version timeline | guidMap, timelineHtml, r3TlGo |
 | `compare/props.js` | 3.1 | property compare between versions | compareProps, propDiff, propDiffHtml, compareCsv |
 | `compare/tab.js` | 15.8 | Compare tab and the one Compare tool window (Versions, Changes, Properties parts; `cmpOpen(on, part)`), copy for Claude | renderCmp, cmpOpen, cxUI, cxRows, renderCxList, renderCxDiff |
 
@@ -80,12 +77,12 @@ How the files are built:
 |---|---|---|---|
 | `core/boot.js` | 3.8 | boot: connects to the library storage and starts listening | r3Boot |
 | `core/files.js` | 3.8 | small helpers: save file, CSV, copy text, scopes | saveFile, copyText, evalSet, scopeOptions, scopeKeys |
-| `core/hooks.js` | 4.2 | hooks run after scene changes and when comments load · layered: `upgradesAfterScene`, `viewExtras`, `applyViewExtras` | extrasAfterScene, extrasComments, applyViewExtras, viewExtras |
+| `core/hooks.js` | 4.2 | hooks run after scene changes and when comments load | extrasAfterScene, extrasComments, applyViewExtras, viewExtras |
 | `core/keys.js` | 5.2 | keyboard: arrow-key nudges, Esc back to Select, your own shortcuts | nudgeSel, navKey |
-| `core/scene.js` | 8.9 | three.js scene, camera, renderer, fit / fly, view directions · layered: `setView` | flyTo, fitBox, drawCube, setView |
+| `core/scene.js` | 8.9 | three.js scene, camera, renderer, fit / fly, view directions | flyTo, fitBox, drawCube, setView |
 | `core/undo.js` | 4.2 | undo / redo | undoSnap, undoCheck, undoRestore, undo, redo, undoUI |
-| `core/util.js` | 7 | helpers: $, esc, formatting, ids, local store, toast · layered: `toast` |  |
-| `core/visibility.js` | 18.5 | visibility, selection, paint, orbit and box select · layered: `applyVis`, `paint`, `setSel`, `updateSelUI` | refreshEdges, buildEdges, setAppear, setMode, pick, isRotateGesture, pivotFor, orbitBy, showPivot, hidePivot, boxSelect |
+| `core/util.js` | 7 | helpers: $, esc, formatting, ids, local store, toast |  |
+| `core/visibility.js` | 18.5 | visibility, selection, paint, orbit and box select | refreshEdges, buildEdges, setAppear, setMode, pick, isRotateGesture, pivotFor, orbitBy, showPivot, hidePivot, boxSelect |
 
 ## display/
 
@@ -93,7 +90,7 @@ How the files are built:
 |---|---|---|---|
 | `display/ambient.js` | 7.8 | ambient occlusion shading | aoSupported, aoTargets, aoRadius, aoRun |
 | `display/grids.js` | 18.7 | grids: read from IFC, draw, levels, grid window | lidsOf, ifcLenScale, axis2M, placeM, curvePts, readGrids, gridSources, bubble, gridLevels, gridsDirty, importGrids, removeImportedGrids, gridCamZ, gridPlan, … |
-| `display/settings.js` | 20.3 | display settings: background, light, glass, Display window · layered: `applyBg`, `applyGlass`, `renderDsp` | s2l, ruleText, bgPair, applyLight, placeDsp, dspSet, setGlass, lgFit, lgBehind, dspHome, renderDsp |
+| `display/settings.js` | 20.3 | display settings: background, light, glass, Display window | s2l, ruleText, bgPair, applyLight, placeDsp, dspSet, setGlass, lgFit, lgBehind, dspHome, renderDsp |
 | `display/speed.js` | 0.8 | lighter drawing while navigating |  |
 
 ## library/
@@ -102,22 +99,22 @@ How the files are built:
 |---|---|---|---|
 | `library/backup.js` | 6.9 | backup zip download | xpProjects, xpRun |
 | `library/coordination.js` | 7.6 | coordination models | coLoaded, coCurModels, coHash, curCoord, coDefaultName, ensureCoord, svCoNote, coRow, coHeadHtml, migrateViews |
-| `library/list.js` | 25.6 | library: projects, models, versions, upload, rename, move · layered: `renderList`, `renameProject`, `route` | editForm, moveModel, createProject, download, projStats, setLibProj, modelRow, projEdit, renameProject, route, libFiltHtml |
+| `library/list.js` | 25.6 | library: projects, models, versions, upload, rename, move | editForm, moveModel, createProject, download, projStats, setLibProj, modelRow, projEdit, renameProject, route, libFiltHtml |
 | `library/share.js` | 1.5 | share panel | shareHtml |
-| `library/viewpoints.js` | 16 | Viewpoints tab: folders and rows on the same classes as the Measurements list (`mkfold`, `mkft`, `mkfin`, `mkrow`), ⋯ menus (`vpMenu`, `vpFolderMenu`), quick save, update · layered: `vpRow` | vpFolders, vpTarget, vpNextName, vpQuickSave, vpUpdate, vpSetFolders, vpNewFolder, vpRenameFolder, vpDeleteFolder, vpMove, countVis, vpUse, vpExtras, vpSaved, … |
-| `library/views.js` | 19.7 | saved views (like NWF) · layered: `savedViewsHtml`, `viewEditClick`, `captureView`, `openSavePanel` | saveView, sameModelsAs, uploadIfc, addVersion, addFile, openSavePanel, viewEditClick, captureView |
+| `library/viewpoints.js` | 16 | Viewpoints tab: folders and rows on the same classes as the Measurements list (`mkfold`, `mkft`, `mkfin`, `mkrow`), ⋯ menus (`vpMenu`, `vpFolderMenu`), quick save, update | vpFolders, vpTarget, vpNextName, vpQuickSave, vpUpdate, vpSetFolders, vpNewFolder, vpRenameFolder, vpDeleteFolder, vpMove, countVis, vpUse, vpExtras, vpSaved, … |
+| `library/views.js` | 19.7 | saved views (like NWF) | saveView, sameModelsAs, uploadIfc, addVersion, addFile, openSavePanel, viewEditClick, captureView |
 
 ## measure/
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `measure/folders.js` | 4.8 | measurement folders, colours, drag into folders | mkNewFolder |
-| `measure/list.js` | 27.2 | Measurements window: rows, names, isolate, sort, menus · layered: `mkSelect`, `mkRow`, `mkMenu` | mkState, smRun, areaFill, mkSorted, angleArc, mkSetName, mkSelect, mkMenu |
-| `measure/markups.js` | 31.6 | measurements and markups: draw, label, units, precision, picking points · layered: `measureValue`, `rescaleSprites`, `labelSprite`, `dot`, `buildMarkup`, `renderMarkups`, `setMarkups`, `addMarkup`, `renderMarkupList`, `setMeasure`, `measureClick`, `updatePreview` | fracIn, fmtLen, deltas, spriteScale, clearGroup, captureCanvas, measureValue, addMarkup, setMeasure, measureClick, updatePreview |
-| `measure/options.js` | 7.4 | measurement options: snap list, grid lock, XYZ legs · layered: `mkGridUI` | mkOptsTidy, mkOpts17, mkLegUI, gridsOnForMeasure, mkSnapFold |
+| `measure/list.js` | 27.2 | Measurements window: rows, names, isolate, sort, menus | mkState, smRun, areaFill, mkSorted, angleArc, mkSetName, mkSelect, mkMenu |
+| `measure/markups.js` | 31.6 | measurements and markups: draw, label, units, precision, picking points | fracIn, fmtLen, deltas, spriteScale, clearGroup, captureCanvas, measureValue, addMarkup, setMeasure, measureClick, updatePreview |
+| `measure/options.js` | 7.4 | measurement options: snap list, grid lock, XYZ legs | mkOptsTidy, mkOpts17, mkLegUI, gridsOnForMeasure, mkSnapFold |
 | `measure/refface-volume.js` | 5.4 | reference face and volume tools | refMarker, volOf, volLive, volCard |
-| `measure/snapping.js` | 12.3 | snapping to corners, real edges, centres, grid lines · layered: `snapAt` | gridSnapOn, gScreen, gridSnapPt, rayToGrid, edgeSnap, snapTagAt, realEdges, scrOf, edgeSnapReal, snapAt, snapGlyphAt |
-| `measure/tools.js` | 12 | measuring tools: shortest, point, elevation, polyline, area, radius, volume · layered: `fileXYZ` | polyArea, upLabel, triWorld, uniqPts, segSeg, shortestBetween, faceArea, cylFit, circle3, mxFinish |
+| `measure/snapping.js` | 12.3 | snapping to corners, real edges, centres, grid lines | gridSnapOn, gScreen, gridSnapPt, rayToGrid, edgeSnap, snapTagAt, realEdges, scrOf, edgeSnapReal, snapAt, snapGlyphAt |
+| `measure/tools.js` | 12 | measuring tools: shortest, point, elevation, polyline, area, radius, volume | polyArea, upLabel, triWorld, uniqPts, segSeg, shortestBetween, faceArea, cylFit, circle3, mxFinish |
 
 ## model/
 
@@ -125,25 +122,25 @@ How the files are built:
 |---|---|---|---|
 | `model/batching.js` | 5.2 | batched rendering (few big meshes per model) | buildStatic, makeProxy, dropProxy, syncBatches |
 | `model/ifc-settings.js` | 19.1 | IFC settings and clearer property display (Revit psets, value text) | revitPsetTxt, r3IfsSave, r3ValText, r3PsetRows, r3ClearProps, r3GuessType, ifcsetHtml, r3IfsJson |
-| `model/in-view.js` | 7.4 | In view panel and model banner · layered: `renderView` |  |
-| `model/load.js` | 12.6 | web-ifc loading, open / switch version · layered: `afterSceneChange` | b64ToBytes, bytesToB64, unpackIfc, readIfcFile, fetchAsset, loadModel, unloadModel, rebuildClasses, renderHeader, guarded |
-| `model/properties.js` | 19.3 | Properties panel, property filter, IFC property sets · layered: `renderProps` | pset, propFilter, pctxShow, pctxMain, pcMatch, pcSaveSet, decStep, propText, propRows, attrRows, matRows, treeLabel |
-| `model/transform.js` | 15.6 | model transform (move / rotate saved on the model), length and angle input · layered: `applyXf`, `renderXf` | parseNum, parseTerm, smartLen, parseAng, xfParts, xfFromParts, openXf, closeXf, setXf, ensureXfUi, xfUiChange, xfApplyNumbers, xfUiClick, xfClick, … |
+| `model/in-view.js` | 7.4 | In view panel and model banner |  |
+| `model/load.js` | 12.6 | web-ifc loading, open / switch version | b64ToBytes, bytesToB64, unpackIfc, readIfcFile, fetchAsset, loadModel, unloadModel, rebuildClasses, renderHeader, guarded |
+| `model/properties.js` | 19.3 | Properties panel, property filter, IFC property sets | pset, propFilter, pctxShow, pctxMain, pcMatch, pcSaveSet, decStep, propText, propRows, attrRows, matRows, treeLabel |
+| `model/transform.js` | 15.6 | model transform (move / rotate saved on the model), length and angle input | parseNum, parseTerm, smartLen, parseAng, xfParts, xfFromParts, openXf, closeXf, setXf, ensureXfUi, xfUiChange, xfApplyNumbers, xfUiClick, xfClick, … |
 | `model/tree.js` | 5.7 | classes and the model tree | renderClasses, treeNode, renderTree, revealSoon, openTreeNode, revealInTree |
 
 ## move/
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `move/gizmo.js` | 22.4 | 3D move / rotate / scale handles · layered: `gzBuild`, `gzHit`, `gzBoxUI` | gzRefresh, gzSoon, gzScr, gzSegD, gzRay, gzAlong, gzAngle, gzRotate, gzBoxPlace, gzHit, scaleKeys |
-| `move/moves.js` | 18.8 | temporary on-screen moves and their report · layered: `setMeshMatrix`, `edgesOf`, `resetMoves`, `afterMoves`, `moveReport`, `moveText` | parseLen, moveSel, renderMovePanel, setMeshMatrix, plRot, itemAxes, moveSel2, afterMoves, moveText, resetMoves |
-| `move/transform-panel.js` | 13.5 | Transform window: Move, Rotate, Scale tabs · layered: `trSetTab` | trKeys, trRotate, trScale, trOpen, trSetTab, trUniLayout |
+| `move/gizmo.js` | 22.4 | 3D move / rotate / scale handles | gzRefresh, gzSoon, gzScr, gzSegD, gzRay, gzAlong, gzAngle, gzRotate, gzBoxPlace, gzHit, scaleKeys |
+| `move/moves.js` | 18.8 | temporary on-screen moves and their report | parseLen, moveSel, renderMovePanel, setMeshMatrix, plRot, itemAxes, moveSel2, afterMoves, moveText, resetMoves |
+| `move/transform-panel.js` | 13.5 | Transform window: Move, Rotate, Scale tabs | trKeys, trRotate, trScale, trOpen, trSetTab, trUniLayout |
 
 ## search/
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `search/find.js` | 16.1 | search (find items) and search sets · layered: `renderFind`, `setsHtml` | buildIndex, test, runFind, fieldList, valuesFor, findSimilar |
+| `search/find.js` | 16.1 | search (find items) and search sets | buildIndex, test, runFind, fieldList, valuesFor, findSimilar |
 | `search/sets-panel.js` | 13 | Selection and Sets panels | setKeys, projSets, setMembership, selItems, newSet, updSet, mergeItems, renderSetsPanel, sure, renderSelPanel |
 | `search/smart.js` | 17.1 | smart search: plain-language parser and helpers | r3Words, r3Friendly, r3PsetTitle, r3FieldsEnding, r3FieldsLike, r3StoreyMatch, r3ToUnits, smartParse, smartTest, r3SmartCtx, r3SmartRun |
 
@@ -151,25 +148,25 @@ How the files are built:
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `sections/cut.js` | 6 | section cut faces and hatch · layered: `cutAtSheet`, `cutLook` | cutAtSheet, cutSet, drawCuts |
-| `sections/handles.js` | 25.2 | section handles, section box · layered: `addSectionBox`, `drawSecHandles`, `closeAlign` | secRange, secCenter, makeSec, boxGeom, boxBounds, fitSecBox, toScreen, handleAt, rayAt, lineParam, openAlign, secLinkMoved, secColors, secMat, … |
-| `sections/panel.js` | 27.2 | Sections window, toolbar Section tab, rotation handle · layered: `secRotSet`, `sxUI` | sxPos, sxTurnAxis, sxApply, sxMoveBy, sxLook, sxSoloApply, sxSet, sxEditOn, secRotSet, sxTbSync |
-| `sections/planes.js` | 11.8 | section planes: add, apply, gizmo · layered: `addSection`, `applyPlanes`, `planeGizmo`, `renderSections` | section, addSection |
+| `sections/cut.js` | 6 | section cut faces and hatch | cutAtSheet, cutSet, drawCuts |
+| `sections/handles.js` | 25.2 | section handles, section box | secRange, secCenter, makeSec, boxGeom, boxBounds, fitSecBox, toScreen, handleAt, rayAt, lineParam, openAlign, secLinkMoved, secColors, secMat, … |
+| `sections/panel.js` | 27.2 | Sections window, toolbar Section tab, rotation handle | sxPos, sxTurnAxis, sxApply, sxMoveBy, sxLook, sxSoloApply, sxSet, sxEditOn, secRotSet, sxTbSync |
+| `sections/planes.js` | 11.8 | section planes: add, apply, gizmo | section, addSection |
 
 ## sheets/
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `sheets/align.js` | 18.1 | align a PDF sheet to the model (split screen) · layered: `algDraw` | solveAlignN, algToSheet, algAlignObj, algSolve, algAdvance, algRender, algUpdate, algMsg, algSize, algFit, algHiRes, algFixUI, algSnapUI, algLoadGeom, … |
-| `sheets/beside.js` | 17.2 | sheet beside the 3D view, linked clicks · layered: `sbOpen`, `sbHead`, `sbDraw`, `sbClick` | sbLoad, sbDiff, sbFit, sbForm, sbSave, sbShowComment, sbSnapAt, sbOpen, sbShow, sbClick |
-| `sheets/dialog.js` | 5.7 | sheet window (view / edit a sheet) · layered: `openSheetDlg` | sdMode, sdHint, sdSize, sdFit, sdDraw, sdHiRes, openSheetDlg |
+| `sheets/align.js` | 18.1 | align a PDF sheet to the model (split screen) | solveAlignN, algToSheet, algAlignObj, algSolve, algAdvance, algRender, algUpdate, algMsg, algSize, algFit, algHiRes, algFixUI, algSnapUI, algLoadGeom, … |
+| `sheets/beside.js` | 17.2 | sheet beside the 3D view, linked clicks | sbLoad, sbDiff, sbFit, sbForm, sbSave, sbShowComment, sbSnapAt, sbOpen, sbShow, sbClick |
+| `sheets/dialog.js` | 5.7 | sheet window (view / edit a sheet) | sdMode, sdHint, sdSize, sdFit, sdDraw, sdHiRes, openSheetDlg |
 | `sheets/layers.js` | 13.3 | PDF layers | pdfLayers, sheetPaint, setShow, layersHtml, lyAct, lyOpen, lyRender, nextSecColor, thinRedo, thinSet, lyPickSet, lyPickAt, lyPut, lyPopShow, … |
 | `sheets/on-section.js` | 1.9 | sheets that move with a section | linkM, sheetWorldL, linkSheet |
-| `sheets/panel.js` | 28.9 | Sheets panel: list, sort, group, Info tab · layered: `renderSheets`, `discOf` | guessNumber, addSheets, discOf, shInfoLayout |
-| `sheets/pdf.js` | 8.7 | PDF rendering and sheet maths · layered: `sheetMatrix` | pdfDoc, thinCtx, renderPdf, tint, parseScale, scaleText, solveAlign |
+| `sheets/panel.js` | 28.9 | Sheets panel: list, sort, group, Info tab | guessNumber, addSheets, discOf, shInfoLayout |
+| `sheets/pdf.js` | 8.7 | PDF rendering and sheet maths | pdfDoc, thinCtx, renderPdf, tint, parseScale, scaleText, solveAlign |
 | `sheets/pdf-measure.js` | 10 | measuring on a PDF, calibration | pmReal, pmGeom, pmStart, pmStop, pmButtons, pmClick, pmBar, pmSetCal, pmDraw |
-| `sheets/pick.js` | 3.3 | pick a point on a sheet · layered: `sheetPickBanner`, `sheetPickPreview`, `sheetPickClick` | startSheetPick, stopSheetPick, sheetPickClick, sheetPickBanner, sheetPickPreview |
-| `sheets/place.js` | 12.2 | sheets placed in 3D: build, save, go to · layered: `saveSheet` | saveSheetsOn, dropSheetObj, placeSheet, buildSheetObj, sheets3D, sheetBoxWorld, goToSheet, saveSheetLater, saveSheet |
+| `sheets/pick.js` | 3.3 | pick a point on a sheet | startSheetPick, stopSheetPick, sheetPickClick, sheetPickBanner, sheetPickPreview |
+| `sheets/place.js` | 12.2 | sheets placed in 3D: build, save, go to | saveSheetsOn, dropSheetObj, placeSheet, buildSheetObj, sheets3D, sheetBoxWorld, goToSheet, saveSheetLater, saveSheet |
 | `sheets/snap.js` | 13.3 | snapping to sheet lines | sheetGeomFrom, sheetGeomIndex, sheetSnap, segX, nearestPt, segsAt, sheetGeom, setSnap, segNearest |
 
 ## tests/
@@ -177,29 +174,29 @@ How the files are built:
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `tests/checklist.js` | 15 | test checklist content; a dockable tool window (key `tests` in ui/tool-windows.js); fix categories, Copy for Claude | tShow, tStage, tRender, tBadge, tCatUI, tBrief, tCopy |
-| `tests/issues.js` | 18 | your own issues in the test checklist; the picker records likely files, element HTML, category, 3D screenshot (`ctx`) · layered: `tiFormRender` | tiTarget, tiSel, tiPath, tiDescribe, tiContext, tiCatHint, tiPickStart, tiPickStop, tiGo, tiStart, tiSave, tiFormRender |
+| `tests/issues.js` | 18 | your own issues in the test checklist; the picker records likely files, element HTML, category, 3D screenshot (`ctx`) | tiTarget, tiSel, tiPath, tiDescribe, tiContext, tiCatHint, tiPickStart, tiPickStop, tiGo, tiStart, tiSave, tiFormRender |
 
 ## ui/
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `ui/dock-drag.js` | 12.8 | one drag for tabs and windows, drop targets | dkHit, dkShowT, dkPinAt, dkDrop, dkMove, dkUp |
-| `ui/dock-guides.js` | 13.6 | docking guides, right-edge dock with pins · layered: `rdEl`, `rdButtons`, `rdUI`, `rdPin` | zgRegion, zgShow, zDirApply, sgShow, rdBtn, rdApply |
+| `ui/dock-guides.js` | 13.6 | docking guides, right-edge dock with pins | zgRegion, zgShow, zDirApply, sgShow, rdBtn, rdApply |
 | `ui/dock-menus.js` | 14.6 | dock menus, View > Panels, auto-hide side tabs, scrolling tabs | dkMenu, dkReset, dkMinOwns, dkMinRender, dkFlyTo, dkRailOvf |
-| `ui/dock-tree.js` | 10.8 | docking as a layout tree: side, right, bottom; drag, split, menus · layered: `dkRender` | dkFix, dkWalk, dkEach, dkGroups, dkFind, dkGid, dkFirst, dkAddL, dkRemove, dkClean, dkParent, dkSplit, dkBuild, dkFlex, … |
+| `ui/dock-tree.js` | 10.8 | docking as a layout tree: side, right, bottom; drag, split, menus | dkFix, dkWalk, dkEach, dkGroups, dkFind, dkGid, dkFirst, dkAddL, dkRemove, dkClean, dkParent, dkSplit, dkBuild, dkFlex, … |
 | `ui/folders.js` | 1.6 | the one folder header for lists with folders (arrow, icon, name, count, the tool's buttons) | fdHead, fdBody |
 | `ui/home.js` | 4.3 | Home toolbar tab |  |
 | `ui/hover-help.js` | 0.8 | hover help pop-ups | tipParse |
 | `ui/icons.js` | 7.8 | one icon style, tidy toolbar groups | uniToolBtns, uniTidyGroups, uniNode, uniDash |
-| `ui/loading.js` | 2.5 | loading card and bar · layered: `veil` |  |
+| `ui/loading.js` | 2.5 | loading card and bar |  |
 | `ui/menus.js` | 7.5 | right-click menu in the 3D view, Select same menu | ctxOpen, sameMenu |
 | `ui/onscreen.js` | 2.7 | show / hide on-screen tools | uiApply, uiSet, pinsAlign |
-| `ui/panels.js` | 31.3 | floating panels, side panel position, status bar · layered: `pRefresh`, `fwEl`, `pPlace`, `pStrip`, `pApply`, `pSet`, `pFront`, `renderPnl`, `sfApply`, `ptApply` | pSave, sfSet, spApply, spSet, ptShow, ptSet, fwOnScreen, fwFit |
-| `ui/phone.js` | 2.3 | phone mode · layered: `setPhone` | touchDev |
+| `ui/panels.js` | 31.3 | floating panels, side panel position, status bar | pSave, sfSet, spApply, spSet, ptShow, ptSet, fwOnScreen, fwFit |
+| `ui/phone.js` | 2.3 | phone mode | touchDev |
 | `ui/popmenu.js` | 2.6 | the one pop-up menu: every ⋯, right-click and drop-down menu is made with `popNew` and shown with `popAt` / `popUnder` / `popToggle`; click outside or Esc closes it, menus stack (palette over a ⋯ menu) | popNew, popAt, popUnder, popToggle, popClose |
 | `ui/rail.js` | 2.3 | side tabs as a rail | railRender, railSet |
-| `ui/settings.js` | 13.8 | Settings window · layered: `renderSet` | openSet, renderSet |
-| `ui/tabs.js` | 10.5 | side tabs and resizers · layered: `tab`, `sideTabsUI` | setTreeMode, dragger |
+| `ui/settings.js` | 13.8 | Settings window | openSet, renderSet |
+| `ui/tabs.js` | 10.5 | side tabs and resizers | setTreeMode, dragger |
 | `ui/tool-windows.js` | 6.0 | tool windows (Measurements, Sections, Move, Axes, Compare, Transform, Sheet layers, Test checklist): open, close, size to content. New tool panels go in `TOOLW` so they move, pin and dock like the rest | twSync |
-| `ui/toolbar.js` | 14 | toolbar ribbon, tool groups, mode bar · layered: `setRib`, `toolMarks` | barH, renderRib, endModes, keepBelowBar |
-| `ui/zones.js` | 15.3 | tab strips and zones (older docking layer the tree builds on) · layered: `zoneOf`, `zApply`, `zBadges`, `zShow`, `zMove`, `zMenu` | zList, zLabel, zRefresh, zReset, zMenu |
+| `ui/toolbar.js` | 14 | toolbar ribbon, tool groups, mode bar | barH, renderRib, endModes, keepBelowBar |
+| `ui/zones.js` | 15.3 | tab strips and zones (older docking layer the tree builds on) | zList, zLabel, zRefresh, zReset, zMenu |
