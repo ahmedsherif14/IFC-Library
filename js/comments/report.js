@@ -54,7 +54,7 @@ async function issueReport(list) {
     for (let i = 0; i < list.length; i++) {
       const c = list[i], s = statusOf(c); say('Building page for #' + (c.n || '?') + ' (' + (i+1) + ' of ' + list.length + ')…');
       D.rule(); D.text('#' + (c.n || '?') + '  ' + (c.text || '').split('\n')[0].slice(0, 160), 13, {bold:true, gap:4});
-      D.text([s === 'review' ? 'To review' : ST[s], (c.modelName || '') + (c.version ? ' V' + c.version : ''), c.project || '', fmtDate(c.createdAt), c.assignee ? 'Assigned to ' + c.assignee : '', cmtLocText(c), c.sheet ? 'On sheet ' + (c.sheet.number || c.sheet.name || '') : ''].filter(Boolean).join(' · '), 9, {grey:true});
+      D.text([s === 'review' ? 'To review' : ST[s], (c.modelName || '') + (c.version ? ' V' + c.version : ''), c.project || '', fmtDate(c.createdAt), issText(c), c.assignee ? 'Assigned to ' + c.assignee + (c.assigneeCo ? ' (company)' : '') : '', cmtLocText(c), c.sheet ? 'On sheet ' + (c.sheet.number || c.sheet.name || '') : ''].filter(Boolean).join(' · '), 9, {grey:true});
       if ((c.text || '').includes('\n')) D.text(c.text.split('\n').slice(1).join('\n'), 10);
       let pics = 0;
       for (const im of (c.images || []).filter(x => safeId(x.assetId)).slice(0, 3)) { try { D.image(await imgToBytes('/_blob/' + im.assetId, 'image/jpeg', 1400, 0.82), 280); pics++; } catch {} }
