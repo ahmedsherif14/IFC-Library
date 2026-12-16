@@ -6,7 +6,7 @@ wire_ui_popmenu();
 wire_core_scene();
 wire_core_visibility();
 wire_sections_planes();
-wire_core_visibility_2();
+wire_sections_list();
 wire_model_load();
 wire_model_in_view();
 wire_model_properties();
