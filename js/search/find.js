@@ -16,11 +16,13 @@ function buildIndex(L) {
   const matOf = new Map(), mn = (o, d = 0) => { if (!o || typeof o !== 'object' || d > 6) return []; if (o.ForLayerSet) return mn(o.ForLayerSet, d+1); if (o.ForProfileSet) return mn(o.ForProfileSet, d+1);
     if (o.MaterialLayers) return [].concat(o.MaterialLayers).flatMap(x => mn(x?.Material, d+1)); if (o.MaterialProfiles) return [].concat(o.MaterialProfiles).flatMap(x => mn(x?.Material, d+1));
     if (o.MaterialConstituents) return [].concat(o.MaterialConstituents).flatMap(x => mn(x?.Material, d+1)); if (o.Materials) return [].concat(o.Materials).flatMap(x => mn(x, d+1)); const n = val(o.Name); return n ? [n] : []; };
-  for (const rid of ids(WebIFC.IFCRELASSOCIATESMATERIAL)) { let r; try { r = ifc.GetLine(M, rid, true); } catch { continue; } const nm = [...new Set(mn(r.RelatingMaterial))].join(' / '); if (!nm) continue; for (const o of [].concat(r.RelatedObjects || [])) { const oid = o?.expressID ?? o?.value; if (oid == null) continue; matOf.set(oid, nm); matRel.set(oid, r.RelatingMaterial); const e = idx.get(oid); if (e) e.Material = nm; } }
+  /* read each relation flat and only its material deep: flattening the relation also flattened every related element (seconds on big models) */
+  const deep = ref => { try { return ref?.value != null ? ifc.GetLine(M, ref.value, true) : null; } catch { return null; } };
+  for (const rid of ids(WebIFC.IFCRELASSOCIATESMATERIAL)) { let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } r.RelatingMaterial = deep(r.RelatingMaterial); const nm = [...new Set(mn(r.RelatingMaterial))].join(' / '); if (!nm) continue; for (const o of [].concat(r.RelatedObjects || [])) { const oid = o?.expressID ?? o?.value; if (oid == null) continue; matOf.set(oid, nm); matRel.set(oid, r.RelatingMaterial); const e = idx.get(oid); if (e) e.Material = nm; } }
   for (const rid of ids(WebIFC.IFCRELDEFINESBYTYPE)) { let r, t; try { r = ifc.GetLine(M, rid, false); t = ifc.GetLine(M, r.RelatingType.value, false); } catch { continue; } const tp = {}; for (const ps of [].concat(t.HasPropertySets || [])) { const kv = ps && readPset(ps.value); if (kv) Object.assign(tp, kv); } for (const o of [].concat(r.RelatedObjects || [])) { const e = idx.get(o.value); if (e) { e.Type = val(t.Name); e.typeId = r.RelatingType.value; if (!e.Material && matOf.get(r.RelatingType.value)) e.Material = matOf.get(r.RelatingType.value); for (const k in tp) if (!(k in e.props)) e.props[k] = tp[k]; } } }
   for (const rid of ids(WebIFC.IFCRELCONTAINEDINSPATIALSTRUCTURE)) { let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } const sn = val(lineOf(L, r.RelatingStructure?.value).Name); for (const o of [].concat(r.RelatedElements || [])) { const e = idx.get(o.value); if (e) e.Storey = sn; } }
   const clsRef = L.clsRef = new Map();
-  for (const rid of ids(WebIFC.IFCRELASSOCIATESCLASSIFICATION)) { let r; try { r = ifc.GetLine(M, rid, true); } catch { continue; } const c = r.RelatingClassification; if (!c) continue;
+  for (const rid of ids(WebIFC.IFCRELASSOCIATESCLASSIFICATION)) { let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } const c = deep(r.RelatingClassification); if (!c) continue;
     const src = val(c.ReferencedSource?.Name), t = [val(c.Identification) || val(c.ItemReference), val(c.Name)].filter(x => x !== '').join(' ') + (src ? ' (' + src + ')' : '') || val(c.Edition);
     if (t) for (const o of [].concat(r.RelatedObjects || [])) { const oid = o?.expressID ?? o?.value; if (oid != null) clsRef.set(oid, [...(clsRef.get(oid) || []), t]); } }
   L.idx = idx; return idx;
@@ -66,8 +68,8 @@ function wire_search_find() {
       if (!ensureDb()) return; const name = $('setname').value.trim(); if (!name) { $('setname').focus(); return toast('Name the set first'); }
       const project = active?.doc.project || UNSORTED, id = uid('s-');
       try {
-        if (t.id === 'savesearch') await db.doc('sets/' + id).set({name, project, kind:'search', match:find.match, scope:find.scope === 'sel' ? 'view' : find.scope, conds:find.conds.filter(c => c.f), createdAt:nowISO()});
-        else { const items = {}; for (const k of sel) { const {L, id:eid} = parseKey(k); if (!L?.doc.id || L.role !== 'view') continue; (items[L.doc.id] ||= []).push(val(lineOf(L, eid).GlobalId)); } for (const k in items) items[k] = items[k].slice(0, 5000); await db.doc('sets/' + id).set({name, project, kind:'selection', items, createdAt:nowISO()}); }
+        if (t.id === 'savesearch') await db.doc('sets/' + id).set({name, project, kind:'search', match:find.match, scope:find.scope === 'sel' ? 'view' : find.scope, conds:find.conds.filter(c => c.f), createdAt:nowISO(), updatedAt:nowISO()});
+        else { if (!sel.size) return toast('Select items first'); await db.doc('sets/' + id).set({name, project, kind:'selection', items:selItems(sel), createdAt:nowISO(), updatedAt:nowISO()}); }
         toast('Set saved');
       } catch (err) { toast('Could not save: ' + err.message); }
     }
