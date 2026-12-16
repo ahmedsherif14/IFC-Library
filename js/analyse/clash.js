@@ -69,7 +69,7 @@ const CKW_URL = () => new URL('./js/analyse/clash-worker.js', location.href).hre
 const CK = {test:null, state:new Map(), runs:[], loaded:'', t:0};
 const CKST = [['new', 'New'], ['active', 'Active'], ['reviewed', 'Reviewed'], ['approved', 'Approved'], ['resolved', 'Resolved']];
 const CKPRI = [['low', 'Low'], ['normal', 'Normal'], ['high', 'High'], ['critical', 'Critical']];
-const CKGRP = [['level', 'Level'], ['system', 'System'], ['cls', 'Class pair'], ['model', 'Model pair'], ['trade', 'Trade pair'], ['elem', 'Element in A'], ['status', 'Status'], ['who', 'Assignee'], ['pri', 'Priority']];
+const CKGRP = [['level', 'Level'], ['room', 'Zone (room)'], ['system', 'System'], ['cls', 'Class pair'], ['model', 'Model pair'], ['trade', 'Trade pair'], ['elem', 'Element in A'], ['status', 'Status'], ['who', 'Assignee'], ['pri', 'Priority']];
 const ckOpen = st => st !== 'resolved' && st !== 'approved';
 
 const r3PairKey = () => scopeName(clash.a) + ' | ' + scopeName(clash.b);
@@ -117,14 +117,14 @@ function ckSide(k) { const {L, id} = parseKey(k); const r = L ? elRec(L, id) : {
 function ckMerge(rows, stopped) {
   const now = nowISO(), seen = new Set(); let nNew = 0, nAct = 0, nRes = 0;
   for (const x of rows) { x.id = r3ClashId(x); seen.add(x.id); const p = CK.state.get(x.id);
-    const base = {id:x.id, a:ckSide(x.a), b:ckSide(x.b), kind:x.kind, d:+x.d.toFixed(4), level:entryOf(x.a).Storey || entryOf(x.b).Storey || '', system:ckSystem(x.a) || ckSystem(x.b), last:now};
+    const base = {id:x.id, a:ckSide(x.a), b:ckSide(x.b), kind:x.kind, d:+x.d.toFixed(4), level:locOf(x.a)?.level || locOf(x.b)?.level || entryOf(x.a).Storey || entryOf(x.b).Storey || '', room:locOf(x.a)?.rooms[0] || locOf(x.b)?.rooms[0] || '', system:ckSystem(x.a) || ckSystem(x.b), last:now};
     let r; if (!p) { r = {...base, st:'new', pri:'normal', who:'', by:'', at:'', first:now}; nNew++; }
     else { r = {...p, ...base}; if (p.st === 'resolved' || p.st === 'new') { r.st = 'active'; r.by = ''; r.at = ''; } if (r.st === 'active') nAct++; }
     CK.state.set(x.id, r); Object.assign(x, r, {a:x.a, b:x.b}); }
   /* a stopped run did not test every pair, so nothing is marked resolved */
   if (!stopped) for (const [id, r] of CK.state) if (!seen.has(id) && r.st !== 'resolved') { r.st = 'resolved'; r.by = 'Not found in the run'; r.at = now; nRes++; }
   if (!stopped) { CK.runs.push({at:now, models:r3VL().filter(L => L.visible).map(L => (L.doc.name || '') + ' V' + L.n), counts:{found:rows.length, new:nNew, active:nAct, resolved:nRes}}); }
-  ckSaveState(); return {nNew, nAct, nRes};
+  ckSaveState(); if (CK.test && CK.all) CK.all.set(CK.test, {items:Object.fromEntries(CK.state), runs:CK.runs}); return {nNew, nAct, nRes};
 }
 
 /* rows to list: found in the last run, plus remembered resolved ones (no geometry needed to list them) */
@@ -138,6 +138,7 @@ function ckRows() {
 function ckKey(x, g) {
   const A = x.a && meshByKey.get(x.a), B = x.b && meshByKey.get(x.b), nm = s => s?.name || s?.cls || '?';
   if (g === 'level') return x.level || (x.a ? entryOf(x.a).Storey || entryOf(x.b).Storey : '') || '(no level)';
+  if (g === 'room') return x.room || '(no room)';
   if (g === 'system') return x.system || '(no system)';
   if (g === 'cls') return (A?.userData.cls || ckRecSide(x, 'a').cls || '?') + ' × ' + (B?.userData.cls || ckRecSide(x, 'b').cls || '?');
   if (g === 'model') return (A?.userData.L.doc.name || ckModelName(ckRecSide(x, 'a').model)) + ' × ' + (B?.userData.L.doc.name || ckModelName(ckRecSide(x, 'b').model));
@@ -287,6 +288,7 @@ function clashHtml() {
   const r = clashRes;
   if (r) h += '<p class="mute">' + r.rows.length + ' clash' + (r.rows.length === 1 ? '' : 'es') + ' between ' + esc(r.an) + ' and ' + esc(r.bn) + (r.capped ? ' (very dense items were sampled, so a few may be missed)' : '') + (r.skipped ? '; ' + r.skipped + ' pair(s) skipped by the ignore rules' : '') + '.' +
     (r.stopped ? ' Stopped before every pair was tested.' : '') + ' ' + r.nNew + ' new, ' + r.nAct + ' active' + (r.stopped ? '' : ', ' + r.nRes + ' resolved since the last run') + '.</p>';
+  h += ckOverviewHtml();
   if (!CK.state.size) return h;
   const cnt = {}; for (const x of CK.state.values()) cnt[x.st] = (cnt[x.st] || 0) + 1;
   h += '<div class="r3row"><span class="mute">Show clash</span><select id="r3ckmode">' + o('ghost', 'Grey out the rest', R3.ck.mode) + o('iso', 'Isolate the two items', R3.ck.mode) + o('normal', 'Keep the rest as is', R3.ck.mode) + '</select><label class="chk"><input type="checkbox" id="r3ckbox"' + (R3.ck.box ? ' checked' : '') + '> Section box</label></div>' +
@@ -360,5 +362,87 @@ function wire_analyse_clash_3() {
       for (const x of todo) { if (!clashRes) break; await clashComment(x); n++; if (n % 5 === 0) toast('Saved ' + n + ' of ' + todo.length + ' issues…'); }
       toast(n + ' issue' + (n === 1 ? '' : 's') + ' saved'); renderMore();
     }
+  });
+}
+
+/* ---------- clash matrix, level / zone breakdown and trend ----------
+   The matrix reads every saved test of the project (CK.all: test id → {items, runs}), so each cell is the open clashes of the saved test
+   for that pair of models. Disciplines come from the model name, else the class (r3Trade rules). */
+async function ckLoadAll(force) {
+  const p = r3Proj(); if (CK.allP === p && !force) return; CK.allP = p; const all = new Map(); await null; // let the caller's render finish first
+  for (const t of ckTests()) { const sid = p + '__' + t.id; let d = r3Get('ckst.' + sid, null);
+    if (db) try { const s = await db.doc('clashes/' + sid).get(); const v = s?.exists === false ? null : typeof s?.data === 'function' ? s.data() : null; if (v && (!d || String(v.updatedAt || '') >= String(d.updatedAt || ''))) d = v; } catch {}
+    all.set(t.id, {items:d?.items || {}, runs:d?.runs || []}); }
+  if (CK.allP === p) { CK.all = all; r3Rerender('clash'); }
+}
+
+const ckAllOf = id => id === CK.test ? {items:Object.fromEntries(CK.state), runs:CK.runs} : CK.all?.get(id);
+const ckOpenN = items => Object.values(items || {}).filter(r => ckOpen(r.st)).length;
+
+function ckTradeOf(side) {
+  const nm = ckModelName(side.model); for (const [re, t] of R3TRADE) if (re.test(nm)) return t;
+  for (const [re, t] of R3TRADECLS) if (re.test(side.cls || '')) return t; return 'Other';
+}
+
+function ckMatrixHtml() {
+  if (CK.allP !== r3Proj()) { ckLoadAll(); return '<p class="mute">Reading the saved tests…</p>'; }
+  const tests = ckTests(), by = R3.ck.mx || 'model';
+  let h = '<div class="r3row"><span class="mute">Rows and columns</span><select id="ckmxby" style="flex:0 1 140px"><option value="model"' + (by === 'model' ? ' selected' : '') + '>Models</option><option value="trade"' + (by === 'trade' ? ' selected' : '') + '>Disciplines</option></select></div>';
+  if (by === 'model') {
+    const ms = r3VL().map(L => ({id:L.doc.id || L.doc.name || '', name:L.doc.name || 'Model'})); if (!ms.length) return h + '<p class="mute">Open the models to compare.</p>';
+    const cell = (a, b) => tests.find(t => { const x = t.a?.slice(3), y = t.b?.slice(3); return t.a?.startsWith('md:') && t.b?.startsWith('md:') && ((x === a.id && y === b.id) || (x === b.id && y === a.id)); });
+    h += '<div class="qtab"><table class="r3t ckmx"><tr><th></th>' + ms.map(m => '<th class="n" title="' + esc(m.name) + '">' + esc(m.name.slice(0, 14)) + '</th>').join('') + '</tr>' +
+      ms.map((a, i) => '<tr><th title="' + esc(a.name) + '">' + esc(a.name.slice(0, 18)) + '</th>' + ms.map((b, j) => { if (j < i) return '<td></td>'; const t = cell(a, b), s = t && ckAllOf(t.id), n = s ? ckOpenN(s.items) : null;
+        return '<td class="n"><button class="ic' + (n ? ' r3bad' : '') + '" data-ckmx="' + i + '|' + j + '" title="' + (t ? esc(t.name) + ': open it' + (s?.runs.length ? '' : ' (not run yet)') : 'No saved test for this pair: set it up') + '">' + (t ? (s?.runs.length ? n : '–') : '＋') + '</button></td>'; }).join('') + '</tr>').join('') + '</table></div>' +
+      '<p class="mute" style="margin:2px 0">Each cell is the open clashes of the saved test for that pair (the diagonal is a model against itself). ＋ sets up a test for the pair; save it to keep it in the matrix.</p>';
+    CK.mxModels = ms;
+  } else {
+    const tally = new Map(), ts = new Set();
+    for (const t of tests) for (const r of Object.values(ckAllOf(t.id)?.items || {})) { if (!ckOpen(r.st)) continue; const a = ckTradeOf(r.a), b = ckTradeOf(r.b), k = a < b ? a + '|' + b : b + '|' + a; ts.add(a); ts.add(b); tally.set(k, (tally.get(k) || 0) + 1); }
+    const tl = [...ts].sort(); if (!tl.length) return h + '<p class="mute">No open clashes in the saved tests.</p>';
+    h += '<div class="qtab"><table class="r3t ckmx"><tr><th></th>' + tl.map(t => '<th class="n">' + esc(t) + '</th>').join('') + '</tr>' + tl.map((a, i) => '<tr><th>' + esc(a) + '</th>' + tl.map((b, j) => { if (j < i) return '<td></td>'; const n = tally.get(a < b ? a + '|' + b : b + '|' + a) || 0; return '<td class="n' + (n ? ' r3bad' : '') + '">' + (n || '') + '</td>'; }).join('') + '</tr>').join('') + '</table></div>' +
+      '<p class="mute" style="margin:2px 0">Open clashes across all saved tests, by the discipline of each item (from its model name, else its class).</p>';
+  }
+  return h;
+}
+
+/* open clashes of the current test by level and by zone (room) */
+function ckWhereRows() {
+  const out = []; for (const [what, f] of [['Level', r => r.level || '(no level)'], ['Zone', r => r.room || '(no room)']]) {
+    const m = new Map(); for (const r of CK.state.values()) { const k = f(r), o = m.get(k) || m.set(k, {what, where:k, new:0, active:0, reviewed:0, approved:0, resolved:0}).get(k); o[r.st] = (o[r.st] || 0) + 1; }
+    for (const o of m.values()) { o.open = o.new + o.active + o.reviewed; out.push(o); } }
+  return out.sort((a, b) => a.what.localeCompare(b.what) || b.open - a.open);
+}
+const CKWHERE_COLS = [{k:'what', t:'By'}, {k:'where', t:'Level or zone'}, {k:'open', t:'Open', num:true}, {k:'new', t:'New', num:true}, {k:'active', t:'Active', num:true}, {k:'reviewed', t:'Reviewed', num:true}, {k:'approved', t:'Approved', num:true}, {k:'resolved', t:'Resolved', num:true}];
+
+function ckWhereHtml() {
+  const rs = ckWhereRows(); if (!rs.length) return '<p class="mute">Run the test first.</p>';
+  return '<table class="r3t"><tr><th>By</th><th>Level or zone</th><th class="n">Open</th><th class="n">New</th><th class="n">Resolved</th></tr>' + rs.slice(0, 40).map(o => '<tr><td>' + o.what + '</td><td>' + esc(o.where) + '</td><td class="n' + (o.open ? ' r3bad' : '') + '">' + o.open + '</td><td class="n">' + o.new + '</td><td class="n">' + o.resolved + '</td></tr>').join('') + '</table>' +
+    '<div class="r3row"><button id="ckwheretbl">Open as table</button></div>';
+}
+
+/* found, new and resolved per run, oldest first, with bars scaled to the largest run */
+function ckTrendHtml() {
+  const rs = CK.runs.slice(-10); if (!rs.length) return '<p class="mute">No runs yet.</p>';
+  const mx = Math.max(1, ...rs.map(r => r.counts.found)), bar = (n, c) => '<span style="display:inline-block;height:8px;width:' + Math.round(60 * n / mx) + 'px;background:' + c + ';border-radius:2px;vertical-align:middle;margin-right:4px"></span>';
+  return '<table class="r3t"><tr><th>Run</th><th>Found</th><th class="n">New</th><th class="n">Resolved</th></tr>' + rs.map(r => '<tr><td title="' + esc((r.models || []).join(', ')) + '">' + esc(fmtDate(r.at)) + '</td><td>' + bar(r.counts.found, '#f59e0b') + r.counts.found + '</td><td class="n">' + r.counts.new + '</td><td class="n r3good">' + r.counts.resolved + '</td></tr>').join('') + '</table>' +
+    (rs.length > 1 ? '<p class="mute" style="margin:2px 0">Since the first run shown: ' + (rs[rs.length - 1].counts.found - rs[0].counts.found >= 0 ? '+' : '') + (rs[rs.length - 1].counts.found - rs[0].counts.found) + ' found.</p>' : '');
+}
+
+function ckOverviewHtml() {
+  const op = R3.ck.ov || {}, sec = (k, t, body) => '<details class="r3g" data-ckov="' + k + '"' + (op[k] ? ' open' : '') + '><summary>' + t + '</summary>' + (op[k] ? body() : '') + '</details>';
+  return sec('mx', 'Clash matrix', ckMatrixHtml) + (CK.state.size ? sec('where', 'By level and zone', ckWhereHtml) + sec('trend', 'Trend across runs', ckTrendHtml) : '');
+}
+
+function wire_analyse_clash_4() {
+  $('p-more').addEventListener('toggle', e => { const d = e.target.closest?.('[data-ckov]'); if (!d) return; const k = d.dataset.ckov; if (!!(R3.ck.ov ||= {})[k] === d.open) return; R3.ck.ov[k] = d.open; r3Put('ckui', R3.ck); if (d.open) { if (k === 'mx') CK.allP = null; renderMore(); } }, true);
+  $('p-more').addEventListener('change', e => { if (e.target.id === 'ckmxby') { R3.ck.mx = e.target.value; r3Put('ckui', R3.ck); renderMore(); } });
+  $('p-more').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'ckwheretbl') tableOpen({id:'clashwhere', title:'Clashes by level and zone', cols:CKWHERE_COLS, rows:ckWhereRows(), file:'Clashes_by_level_zone'});
+    else if (t.dataset.ckmx) { const [i, j] = t.dataset.ckmx.split('|').map(Number), a = CK.mxModels?.[i], b = CK.mxModels?.[j]; if (!a || !b) return;
+      const tt = ckTests().find(x => x.a?.startsWith('md:') && x.b?.startsWith('md:') && ((x.a.slice(3) === a.id && x.b.slice(3) === b.id) || (x.a.slice(3) === b.id && x.b.slice(3) === a.id)));
+      if (tt) { ckPick(tt.id); toast('Opened ' + tt.name + (ckAllOf(tt.id)?.runs.length ? '' : '; press Run clash test')); }
+      else { ckPick(''); clash.a = ckScope('md:' + a.id) || clash.a; clash.b = ckScope('md:' + b.id) || clash.b; store.set('clash', clash); renderMore(); const n2 = $('ckname'); if (n2) { n2.value = a.name + ' vs ' + b.name; n2.focus(); } toast('Set up: ' + a.name + ' vs ' + b.name + '. Save as new test, then run it'); } }
   });
 }
