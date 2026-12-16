@@ -28,12 +28,12 @@ Open:
 
 ## Sheets (PDF)
 Files: `js/sheets/*` (not `on-section.js`)
-Open: none (all five fixed, live 1797339333-e8e2, waiting for your retest):
-- `ti-mxnucsl5kgah` full width (group style clash fixed), tabs fit the panel.
-- `ti-mxnsq479szo8` options regrouped by purpose; Go to / 2D / Close in a footer.
-- `ti-mxnrv9nlzmgb` Sort and Group menus with a tick.
-- `ti-mxokx0k8ixai` Show all projects removed.
-- `ti-mxokzm54op2s` closing a sheet closes its Info.
+Open: none. Fixed, live 1797417256-f504, waiting for your retest:
+- `ti-mxpz71v6ei0o` plan/section icon and version at the right beside the row tools.
+- `ti-mxpzjduw4wvt` new Align icon; Go to sheet and Open in 2D are row icons.
+- `ti-mxpzk8fdwnot` folders use the Measurements folder rows: New folder icon, right-click menus, drag onto a folder.
+- `ti-mxpzn1y5mmsp` Compare colours toggles off (Stop comparing; also ends when the sheet is turned off).
+Earlier round (live 1797339333-e8e2): `ti-mxnucsl5kgah`, `ti-mxnsq479szo8`, `ti-mxnrv9nlzmgb`, `ti-mxokx0k8ixai`, `ti-mxokzm54op2s`.
 
 ## Transform (move / rotate / scale)
 Files: `js/move/*`, `js/model/transform.js` (and `nudgeSel` in `js/core/keys.js`)
