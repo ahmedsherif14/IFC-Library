@@ -32,20 +32,6 @@ function wire_measure_list_2() {
   mkState();
 }
 
-function smRun(conds, match) {
-  if (!conds.length) return toast('Tick at least one line');
-  find = {conds, match, scope: find.scope === 'sel' ? 'view' : find.scope}; store.set('find', find);
-  views.filter(L => L.role === 'view' && !L.idx).forEach(buildIndex); runFind(find);
-  popClose(ctx3);
-}
-
-function wire_measure_list_4() {
-  ctx3.addEventListener('click', e => { const b = e.target.closest('[data-smgo]'); if (!b) return; e.stopPropagation(); smRun([...ctx3.querySelectorAll('[data-smf]:checked')].map(c => ({f: c.dataset.smf, op: '=', v: c.dataset.smv})), b.dataset.smgo); });
-  ctx3.addEventListener('dblclick', e => { const r = e.target.closest('.smrow'); if (!r) return; const c = r.querySelector('input'); smRun([{f: c.dataset.smf, op: '=', v: c.dataset.smv}], 'all'); });
-  ctx3.addEventListener('input', e => { if (!e.target.classList.contains('smq')) return; const q = e.target.value.trim().toLowerCase(); ctx3.querySelectorAll('.smprops .smrow').forEach(r => r.hidden = !!q && !r.textContent.toLowerCase().includes(q)); });
-  ctx3.addEventListener('keydown', e => { if (e.target.classList?.contains('smq')) e.stopPropagation(); });
-}
-
 /* ---------- measurements: select one (list or 3D) to fly to it and see its X, Y, Z legs; shaded areas; bigger snap marks ---------- */
 let mkSel = null;
 
