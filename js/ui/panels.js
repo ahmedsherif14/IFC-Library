@@ -311,7 +311,7 @@ let fwLast = null;
 function wire_ui_panels_29() {
   
   for (const T of TOOLW) { twWas.set(T.k, !!T.on()); pPlace(pOf(T.k)); }
-  pStrip(true); zApply_3(zoneOf_0);
+  pStrip(true); zLegacyApply(zoneInZ);
 }
 
 /* put a panel's parts where its mode says: in its floating window, or back in its home in the side panel */
