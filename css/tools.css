@@ -679,7 +679,7 @@ body .setdsp .dsppop.dspin .mute{font-size:12px!important}
 #secpanel .sxw-tr>.sxw-r{margin:3px 0}
 #secpanel .sxw-tr.sxdim summary{opacity:.55}
 #secpanel .sxw-o input[type=checkbox]{accent-color:var(--mute)}
-#seclist .secrow{grid-template-columns:auto minmax(0,1fr) minmax(0,auto) auto}
+#seclist .secrow{grid-template-columns:auto minmax(0,1fr) minmax(0,auto) auto;padding-left:9px;padding-right:2px}
 #seclist .secrow input[type=color]{width:14px;min-width:14px;height:14px;padding:0;border:1px solid var(--line);border-radius:50%;overflow:hidden;cursor:pointer}
 #seclist .secrow input[type=color]::-webkit-color-swatch-wrapper{padding:0}#seclist .secrow input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}#seclist .secrow input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
 #seclist .sxri{display:inline-flex;align-items:center;gap:1px}
