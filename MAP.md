@@ -187,6 +187,7 @@ How the files are built:
 | `ui/dock-guides.js` | 13.6 | docking guides, right-edge dock with pins · layered: `rdEl`, `rdButtons`, `rdUI`, `rdPin` | zgRegion, zgShow, zDirApply, sgShow, rdBtn, rdApply |
 | `ui/dock-menus.js` | 14.6 | dock menus, View > Panels, auto-hide side tabs, scrolling tabs | dkMenu, dkReset, dkMinOwns, dkMinRender, dkFlyTo, dkRailOvf |
 | `ui/dock-tree.js` | 10.8 | docking as a layout tree: side, right, bottom; drag, split, menus · layered: `dkRender` | dkFix, dkWalk, dkEach, dkGroups, dkFind, dkGid, dkFirst, dkAddL, dkRemove, dkClean, dkParent, dkSplit, dkBuild, dkFlex, … |
+| `ui/folders.js` | 1.6 | the one folder header for lists with folders (arrow, icon, name, count, the tool's buttons) | fdHead, fdBody |
 | `ui/home.js` | 4.3 | Home toolbar tab |  |
 | `ui/hover-help.js` | 0.8 | hover help pop-ups | tipParse |
 | `ui/icons.js` | 7.8 | one icon style, tidy toolbar groups | uniToolBtns, uniTidyGroups, uniNode, uniDash |

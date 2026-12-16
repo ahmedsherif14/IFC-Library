@@ -180,16 +180,16 @@ function renderSheets_3() { const f = renderSheets_2;
   const host = document.createElement('div'); host.className = 'shlib';
   for (const g of order) {
     if (!g) { for (const b of groups.get(g)) host.append(...b); continue; }
-    /* same structure and classes as a Measurements folder: header row (.mkfold > .mkft) and indented rows (.mkfin) */
+    /* the shared folder header (fdHead in ui/folders.js) and indented rows (.mkfin) */
     const open = !shClosed.has(g) || [...groups.get(g)].some(b => b[0].classList.contains('cur')), isF = shOpt.group === 'folder' && g !== 'No folder' && !multiProj;
     const d = document.createElement('div'); d.className = 'shgrp'; d.dataset.g = g; if (isF) d.dataset.shf = g;
-    d.innerHTML = '<div class="mkfold' + (open ? '' : ' shut') + '"><button class="mkft" data-shg="fold" title="Fold or unfold"><span class="car">▾</span> ' + SVG(shOpt.group === 'folder' ? SHI.fold : SHI.tag) + ' <b>' + esc(g) + '</b>' + (shOpt.group === 'project' && g === cur ? ' <span class="mute">· open model</span>' : '') + ' <span class="mute">' + groups.get(g).length + '</span></button>' +
-      (isF ? '<button class="ic mkb" data-shg="fmenu" title="Rename or delete this folder">' + SVG('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>') + '</button>' : '') + '</div>';
+    d.innerHTML = fdHead({name: g, count: groups.get(g).length, shut: !open, fold: ' data-shg="fold"', icon: shOpt.group === 'folder' ? FD_ICON : SHI.tag,
+      note: shOpt.group === 'project' && g === cur ? 'open model' : '', tools: isF ? '<button class="ic mkb" data-shg="fmenu" title="Rename or delete this folder">' + SVG('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>') + '</button>' : ''});
     if (open) { const fin = document.createElement('div'); fin.className = 'mkfin'; for (const b of groups.get(g)) fin.append(...b); d.append(fin); }
     host.append(d);
   }
   /* empty folders made with New folder (kept per project until a sheet goes in) */
-  if (shOpt.group === 'folder' && !multiProj) for (const fd of shEmptyFolders().filter(x => !groups.has(x))) (host.querySelector(':scope > .shrow') || host.appendChild(document.createElement('i'))).insertAdjacentHTML('beforebegin', '<div class="shgrp" data-g="' + esc(fd) + '" data-shf="' + esc(fd) + '"><div class="mkfold mkempty"><div class="mkfhd"><span class="mute">' + SVG(SHI.fold) + ' ' + esc(fd) + ' · empty: drag sheets here</span><button class="ic mkb" data-shg="fmenu" title="Rename or delete this folder">' + SVG('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>') + '</button></div></div></div>');
+  if (shOpt.group === 'folder' && !multiProj) for (const fd of shEmptyFolders().filter(x => !groups.has(x))) (host.querySelector(':scope > .shrow') || host.appendChild(document.createElement('i'))).insertAdjacentHTML('beforebegin', '<div class="shgrp" data-g="' + esc(fd) + '" data-shf="' + esc(fd) + '">' + fdHead({name: fd, count: 0, tools: '<button class="ic mkb" data-shg="fmenu" title="Rename or delete this folder">' + SVG('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>') + '</button>'}) + '</div>');
   host.querySelectorAll(':scope > i:empty').forEach(x => x.remove());
   const drop = $('shdrop'); if (drop) drop.after(host); else p.append(host);
   const bar = document.createElement('div'); bar.className = 'shbar';

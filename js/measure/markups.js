@@ -346,9 +346,9 @@ function renderMarkupList_2(...a) { const f = renderMarkupList_1;
   let h = ''; /* folders first, then loose measurements, all in one list */
   for (const fd of folders) {
     const list = mkSorted(markups.filter(m => m.folder === fd)), shut = mkFold.has(fd), allHid = list.every(m => m.hid);
-    h += '<div class="mkfold' + (shut ? ' shut' : '') + '" data-mf="' + esc(fd) + '"><button class="mkft" data-mx="fold" title="Fold or unfold this folder"><span class="car">▾</span> ' + SVG('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>') + ' <b>' + esc(fd) + '</b> <span class="mute">' + list.length + '</span></button>' +
-      '<button class="ic mkb" data-mx="fiso" title="Show only this folder">' + SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>') + '</button><button class="ic mkb" data-mx="feye" title="' + (allHid ? 'Show' : 'Hide') + ' this folder in 3D">' + SVG(allHid ? MKEYEOFF : MKEYE) + '</button></div>' +
-      (shut ? '' : '<div class="mkfin">' + list.map(mkRow).join('') + '</div>');
+    h += fdHead({name: fd, count: list.length, shut, attrs: ' data-mf="' + esc(fd) + '"', fold: ' data-mx="fold"',
+      tools: '<button class="ic mkb" data-mx="fiso" title="Show only this folder">' + SVG('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>') + '</button><button class="ic mkb" data-mx="feye" title="' + (allHid ? 'Show' : 'Hide') + ' this folder in 3D">' + SVG(allHid ? MKEYEOFF : MKEYE) + '</button>'}) +
+      (shut ? '' : fdBody(list.map(mkRow).join('')));
   }
   h += loose.map(mkRow).join('');
   $('mklist').innerHTML = h;
@@ -406,10 +406,10 @@ function renderMarkupList_3(...a) { const f = renderMarkupList_2;
   const r = f(...a); if (!markups.length) return r;
   if (!mkTools.querySelector('[data-mx2="newf"]')) mkTools.insertAdjacentHTML('beforeend', '<button data-mx2="newf" title="Make a folder; then drag measurements onto it, or use right-click">＋ Folder</button>');
   const used = new Set(markups.filter(m => m.folder).map(m => m.folder));
-  for (const fd of mkFolders.filter(x => !used.has(x))) { let last = [...$('mklist').querySelectorAll(':scope > .mkfold')].pop(); if (last?.nextElementSibling?.classList.contains('mkfin')) last = last.nextElementSibling; (last || $('mklist')).insertAdjacentHTML(last ? 'afterend' : 'afterbegin', '<div class="mkfold mkempty" data-mf="' + esc(fd) + '"><button class="mkft" title="Empty folder"><span class="car">▾</span> ' + SVG('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>') + ' <b>' + esc(fd) + '</b> <span class="mute">0</span></button><button class="ic mkb" data-mx2="rmf" title="Remove this empty folder">✕</button></div><div class="mkfin"><p class="mute mkfempty">Empty: drag measurements here</p></div>'); }
+  for (const fd of mkFolders.filter(x => !used.has(x))) { let last = [...$('mklist').querySelectorAll(':scope > .mkfold')].pop(); if (last?.nextElementSibling?.classList.contains('mkfin')) last = last.nextElementSibling; (last || $('mklist')).insertAdjacentHTML(last ? 'afterend' : 'afterbegin', fdHead({name: fd, count: 0, attrs: ' data-mf="' + esc(fd) + '"', tools: '<button class="ic mkb" data-mx2="rmf" title="Remove this empty folder">✕</button>'})); }
   for (const el of $('mklist').querySelectorAll('.mkfold')) {
     const fd = el.dataset.mf, hd = el.querySelector(':scope > .mkft')?.parentElement === el ? el : el; if (el.querySelector('[data-mx2="fcol"]')) continue;
-    const c = mkFolderCol[fd] || '#ff2e7e', tgt = el.querySelector('.mkft') || el.querySelector('.mkfhd');
+    const c = mkFolderCol[fd] || '#ff2e7e', tgt = el.querySelector('.mkft'); el.style.setProperty('--fc', c);
     tgt?.insertAdjacentHTML('afterend', '<label class="mkfcol" title="Colour of everything in this folder"><input type="color" data-mx2="fcol" value="' + esc(c) + '"></label>');
   }
   for (const row of $('mklist').querySelectorAll('.mkrow')) { row.draggable = true; const m = mkFind(row.dataset.m); if (mkColOf(m)) row.style.setProperty('--mkc', mkColOf(m)); if (m?.nolab) row.classList.add('mknolab'); }
