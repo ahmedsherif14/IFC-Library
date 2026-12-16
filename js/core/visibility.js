@@ -35,7 +35,6 @@ function setAppear(a) { appear = a; store.set('appear', a); $('appear').value = 
 function wire_core_visibility() {
   $('fit').onclick = () => fitAll();
   $('fitsel').onclick = fitSel;
-  $('hide').onclick = () => { sel.forEach(k => hidden.add(k)); sel = new Set(); paint(); applyVis(); updateSelUI(); renderProps(); };
   $('iso').onclick = () => { if (!sel.size) return; isoSet = new Set(sel); applyVis(); fitSel(); };
   $('reset').onclick = () => { hidden.clear(); isoSet = null; classes.forEach(c => c.on = true); renderClasses(); applyVis(); };
   $('xray').onclick = () => { xray = !xray; $('xray').classList.toggle('on', xray); paint(); };

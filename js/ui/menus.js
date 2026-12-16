@@ -37,6 +37,11 @@ function wire_ui_menus() {
     else if (a === 'fit') fitAll(); else if (a === 'clear') setSel([]);
   });
   ctx3.addEventListener('change', e => { if (e.target.dataset.cx === 'col') { ovCol = e.target.value; store.set('ovCol', ovCol); setOverride([...sel], {c:ovCol}); popClose(ctx3); } });
+  /* Select same menu (sameMenu below) */
+  ctx3.addEventListener('click', e => { const b = e.target.closest('[data-smgo]'); if (!b) return; e.stopPropagation(); smRun([...ctx3.querySelectorAll('[data-smf]:checked')].map(c => ({f: c.dataset.smf, op: '=', v: c.dataset.smv})), b.dataset.smgo); });
+  ctx3.addEventListener('dblclick', e => { const r = e.target.closest('.smrow'); if (!r) return; const c = r.querySelector('input'); smRun([{f: c.dataset.smf, op: '=', v: c.dataset.smv}], 'all'); });
+  ctx3.addEventListener('input', e => { if (!e.target.classList.contains('smq')) return; const q = e.target.value.trim().toLowerCase(); ctx3.querySelectorAll('.smprops .smrow').forEach(r => r.hidden = !!q && !r.textContent.toLowerCase().includes(q)); });
+  ctx3.addEventListener('keydown', e => { if (e.target.classList?.contains('smq')) e.stopPropagation(); });
 }
 
 let rDown = null, ctxHit = null;
@@ -70,4 +75,11 @@ function sameMenu(x, y) {
     '<div class="smgo"><button data-smgo="all" class="on">Select: match all ticked</button><button data-smgo="any">Match any</button></div>';
   ctx3.classList.add('smmenu'); popAt(ctx3, x, y);
   (ctx3.querySelector('[data-smf="Type"]') || ctx3.querySelector('[data-smf="Class"]'))?.click();
+}
+
+function smRun(conds, match) {
+  if (!conds.length) return toast('Tick at least one line');
+  find = {conds, match, scope: find.scope === 'sel' ? 'view' : find.scope}; store.set('find', find);
+  views.filter(L => L.role === 'view' && !L.idx).forEach(buildIndex); runFind(find);
+  popClose(ctx3);
 }
