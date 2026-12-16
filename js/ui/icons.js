@@ -106,13 +106,3 @@ function wire_ui_icons_2() {
   /* ---------- 4. Test checklist: one pin. "Dock on the right" replaces the old pin-to-edge, so release an old pin ---------- */
   try { if (typeof tPin !== 'undefined' && tPin && tWin.querySelector('[data-rpin]')) tWin.querySelector('[data-tpin]')?.click(); } catch {}
 }
-
-const uniDashMats = new Map();
-
-function uniDash(line) {
-  const pos = line.geometry.attributes.position; if (!pos || pos.count < 2) return;
-  const a = new THREE.Vector3().fromBufferAttribute(pos, 0), b = new THREE.Vector3().fromBufferAttribute(pos, pos.count - 1), len = a.distanceTo(b); if (!(len > 0)) return;
-  const d = +Math.max(len / 30, 0.015).toPrecision(2), m0 = line.material, k = m0.color.getHexString() + '|' + d + '|' + (m0.opacity ?? 1);
-  let m = uniDashMats.get(k); if (!m) { m = new THREE.LineDashedMaterial({color:m0.color.clone(), dashSize:d, gapSize:d * 0.7, depthTest:false, transparent:true, opacity:m0.opacity ?? 1}); uniDashMats.set(k, m); }
-  line.material = m; line.computeLineDistances();
-}

@@ -99,7 +99,6 @@ function gridSourcesAll() {
   return out;
 }
 
-const gridLine = new THREE.LineBasicMaterial({color:0x2563eb, transparent:true, opacity:0.9, depthTest:false});
 
 function bubble(tag) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), t = String(tag || '?'), f = '600 24px Inter, system-ui, sans-serif'; x.font = f;

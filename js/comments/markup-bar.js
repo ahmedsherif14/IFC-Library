@@ -4,7 +4,6 @@
 
 let mkbEl = null, mkbFor = null, mkbSig = '', mkbTxt = null;
 
-const MKB_COLS = ['#e11d48', '#f59e0b', '#16a34a', '#2563eb', '#111827'];
 const MKB_TOOLS = [
   ['pen', 'Pen: draw freehand', '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>'],
   ['arrow', 'Arrow: drag from the tail to the point', '<path d="M5 19L19 5"/><path d="M10 5h9v9"/>'],

@@ -8,7 +8,6 @@ let setsHtml = setsHtml_0;
 /* ================= search (find items) + sets ================= */
 const ATTRS = ['Class','Name','Type','Material','ObjectType','Tag','Storey','Model','PredefinedType','Description','GlobalId'];
 
-const QV = ['NominalValue','LengthValue','AreaValue','VolumeValue','CountValue','WeightValue','TimeValue'];
 
 function buildIndex(L) {
   if (L.idx) return L.idx;

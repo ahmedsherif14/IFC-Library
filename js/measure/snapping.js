@@ -143,7 +143,7 @@ function realEdges(geo) {
   EDGE_CACHE.set(geo, d); return d;
 }
 
-const _sv = new THREE.Vector3(), _sm = new THREE.Matrix4();
+const _sv = new THREE.Vector3();
 
 function scrOf(p, r) { _sv.copy(p).project(camera); return [(_sv.x+1)/2*r.width + r.left, (1-_sv.y)/2*r.height + r.top, _sv.z]; }
 

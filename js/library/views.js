@@ -38,29 +38,6 @@ function captureView_0() {
     classesOff:[...classes].filter(([,c]) => !c.on).map(([n]) => n), hidden:guidsOf(hidden), iso: isoSet ? guidsOf(isoSet) : null, project: active?.doc.project || UNSORTED};
 }
 
-function openSavePanel_0() {
-  const vs = views.filter(v => v.role === 'view' && v.doc.id); if (!vs.length) return toast('Open library models first');
-  const p = $('svpanel'); p.hidden = false;
-  const pinned = vs.filter(L => L.n !== tipOf(L.doc)?.n);
-  p.innerHTML = '<b>Save viewpoint</b>' + svCoNote() + '<span class="mute">' + vs.length + ' model' + (vs.length > 1 ? 's' : '') + ', camera, visibility, section and appearance. ' + (pinned.length ? pinned.map(L => esc(L.doc.name) + ' stays on V' + L.n).join(', ') + '; the rest follow their latest version.' : 'Models follow their latest version automatically.') + '</span>' +
-    '<input id="svname" placeholder="Viewpoint name, e.g. Front facade + copings" value="' + esc(currentView?.name || '') + '">' +
-    '<div class="row">' + (currentView ? '<button id="svupd" class="on">Update “' + esc(currentView.name) + '”</button><button id="svnew">Save as new</button>' : '<button id="svnew" class="on">Save</button>') + '<button id="svx">Cancel</button></div>';
-  $('svname').focus(); $('svname').select();
-  $('svx').onclick = () => p.hidden = true;
-  $('svnew').onclick = () => saveView(false); if ($('svupd')) $('svupd').onclick = () => saveView(true);
-  $('svname').onkeydown = e => { if (e.key === 'Enter') saveView(!!currentView); if (e.key === 'Escape') p.hidden = true; };
-}
-
-async function saveView(update) {
-  if (!ensureDb()) return; const name = $('svname').value.trim() || 'Viewpoint ' + (coViews(curCoord()).length + 1), data = {...captureView(), name, updatedAt:nowISO()};
-  try {
-    if (!update || !currentView) { const co = await ensureCoord(); if (co) data.coordId = co.id; }
-    if (update && currentView) { await db.doc('views/' + currentView.id).update(data); toast('View updated'); }
-    else { const id = uid('v-'); await db.doc('views/' + id).set({...data, createdAt:nowISO()}); currentView = {id, ...data}; lastRouted = id; history.replaceState(null, '', '#' + id); toast('Viewpoint saved — find it under Viewpoints'); tab('viewpoints'); }
-    $('svpanel').hidden = true;
-  } catch (err) { toast('Could not save view: ' + err.message); }
-}
-
 /* a viewpoint of the models already on screen only moves the camera and restores its settings */
 function sameModelsAs(ms) {
   const ls = views.filter(L => L.role === 'view' && L.doc.id); if (!ms?.length || ls.length !== ms.length) return false;
