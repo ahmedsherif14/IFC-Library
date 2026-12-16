@@ -77,6 +77,7 @@ function wire_search_sets_panel_3() {
     const t = e.target;
     const u = t.closest('[data-unsel]'); if (u) return setSel([u.dataset.unsel], 'remove');
     if (t.closest('[data-zsclear]')) return setSel([]);
+    if (t.closest('[data-zsprev]')) return selPrev();
     const c = t.closest('[data-scls]'); if (c) return setSel([...sel].filter(k => (meshByKey.get(k)?.userData.cls || '?') === c.dataset.scls));
     const a = t.closest('[data-a]')?.dataset.a; if (a && !composing) return $(a).click();
     if (t.id === 'zsnew') return newSet($('zsname').value.trim(), 'selection');
@@ -110,10 +111,11 @@ function renderSelPanel() {
   const selSets = projSets().filter(s => s.kind === 'selection');
   const setRow = '<div class="row"><input id="zsname" placeholder="Name for a new set" style="flex:1 1 140px"><button id="zsnew"' + (sel.size ? '' : ' disabled') + '>Save as set</button></div>' +
     (selSets.length && sel.size ? '<div class="row"><select id="zsto" style="flex:1 1 140px" aria-label="Set">' + selSets.map(s => '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>').join('') + '</select><button id="zsto-add" title="Add the selected items to this set">Add to set</button><button id="zsto-rep" title="Replace what the set holds with the selected items">Replace set</button></div>' : '');
-  if (!sel.size) { p.innerHTML = '<h3>Selection</h3><p class="mute">Nothing selected. Click items in the 3D view or the tree; Ctrl+click adds, Shift+click removes, drag a box to select many.</p>'; return; }
+  const prev = '<button data-zsprev title="Go back to the selection before this one (P)"' + (UND.selHist.length ? '' : ' disabled') + '>Select previous</button>';
+  if (!sel.size) { p.innerHTML = '<h3>Selection</h3><p class="mute">Nothing selected. Click items in the 3D view or the tree; Ctrl+click adds, Shift+click removes, drag a box to select many.</p><div class="row">' + prev + '</div>'; return; }
   const keys = [...sel], by = new Map(), multi = views.filter(v => v.role === 'view').length > 1;
   for (const k of keys) { const c = meshByKey.get(k)?.userData.cls || '?'; by.set(c, (by.get(c) || 0) + 1); }
-  p.innerHTML = '<h3>Selection · ' + keys.length + '</h3>' + selBtns().replace('</div>', '<button data-zsclear>Clear</button></div>') + setRow +
+  p.innerHTML = '<h3>Selection · ' + keys.length + '</h3>' + selBtns().replace('</div>', '<button data-zsclear>Clear</button>' + prev + '</div>') + setRow +
     '<div class="selcls">' + [...by].sort((a, b) => b[1] - a[1]).map(([c, n]) => '<button data-scls="' + esc(c) + '" title="Keep only these in the selection">' + esc(c) + '<em>' + n + '</em></button>').join('') + '</div>' +
     keys.slice(0, 1000).map(k => { const {L, id} = parseKey(k); return L ? '<div class="zselrow" data-zone="' + esc(k) + '" title="Click: zoom to it · double-click: select only this"><span>' + esc(nameOf(L, id)) + '</span><span class="mute">' + esc((multi ? (L.doc.name || '') + ' · ' : '') + ifcClass(L, id)) + '</span><button class="ic" data-unsel="' + esc(k) + '" title="Take out of the selection">✕</button></div>' : ''; }).join('') +
     (keys.length > 1000 ? '<p class="mute">First 1000 shown.</p>' : '');

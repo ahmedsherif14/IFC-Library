@@ -34,7 +34,7 @@ function wire_ui_menus() {
     else if (a === 'vol') $('ms-vol').click();
     else if (a === 'guid') { const g = keys.map(k => { const P = parseKey(k); return P.L ? val(lineOf(P.L, P.id).GlobalId) : ''; }).filter(Boolean).join('\n'); navigator.clipboard?.writeText(g).then(() => toast('Copied ' + keys.length + ' GUID' + (keys.length > 1 ? 's' : '')), () => toast(g.slice(0, 200))); }
     else if (a === 'unhide') { $('reset').click(); if (fadeKeys) { fadeKeys = null; scheduleLooks(); } }
-    else if (a === 'fit') fitAll(); else if (a === 'clear') setSel([]);
+    else if (a === 'fit') fitAll(); else if (a === 'clear') setSel([]); else if (a === 'selprev') selPrev();
   });
   ctx3.addEventListener('change', e => { if (e.target.dataset.cx === 'col') { ovCol = e.target.value; store.set('ovCol', ovCol); setOverride([...sel], {c:ovCol}); popClose(ctx3); } });
   /* Select same menu (sameMenu below) */
@@ -59,7 +59,7 @@ function ctxOpen(x, y) {
       (ss.length ? '<details><summary style="padding:5px 8px;cursor:pointer">Add to set</summary>' + ss.map(s => b('addset:' + s.id, esc(s.name))).join('') + '</details>' : '') + '<hr>' +
       (ctxHit?.face ? b('secface', 'Section plane on this face') : '') + b('secbox', 'Section box around these') + b('mshort', 'Measure shortest distance from here') + b('vol', 'Volume') + b('guid', 'Copy GUID' + (n > 1 ? 's' : '')) + '<hr>'
     : '<h4>3D view</h4>';
-  h += b('unhide', 'Unhide all') + b('fit', 'Fit all') + (n ? b('clear', 'Clear selection') : '');
+  h += b('unhide', 'Unhide all') + b('fit', 'Fit all') + b('selprev', 'Select previous', !UND.selHist.length, 'Go back to the selection before this one (P)') + (n ? b('clear', 'Clear selection') : '');
   ctx3.innerHTML = h; popAt(ctx3, x + 2, y + 2);
 }
 

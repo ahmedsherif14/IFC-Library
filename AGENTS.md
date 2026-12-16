@@ -47,6 +47,16 @@ instead of fixing another category's file. Needs Playwright (`NODE_PATH=$(npm ro
   shape check; a value that fails its check is dropped and the app uses its default. Settings › Panels and layout ›
   Reset everything on this device clears all of it.
 
+## Undo and redo (`js/core/undo.js`)
+- Ctrl+Z / Ctrl+Y work on one list of steps. Visibility, class filters, selection, sections, measurements, on-screen moves and
+  colour overrides are tracked for you: undo.js compares snapshots after clicks and keys, so a change to that state needs no code.
+- Anything else a tool changes (its own objects, settings, a transform it keeps): right after the change, call
+  `pushUndo(label, undoFn, redoFn)`. `label` is a few words for the toast and the button tooltip ("Move axis", "Rename sheet").
+  `undoFn` puts the change back, `redoFn` makes it again; neither should call `pushUndo` (calls made while undoing are ignored).
+  Tracked state changed at the same moment joins that step, so it is never undone twice.
+- The history is kept when a model is opened or closed; a step only touches items of models that are open.
+- P (or right-click › Select previous) steps back through earlier selections.
+
 ## lib/ is not in this repo
 The artifact also serves `lib/three.module.min.js`, `lib/OrbitControls.js`, `lib/fflate.js`, `lib/web-ifc-api.js`,
 `lib/web-ifc.wasm`. Third-party and unchanged: never edit, read or publish them.
