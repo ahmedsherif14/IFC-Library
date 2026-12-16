@@ -9,7 +9,7 @@ function wire_model_in_view() {
   pvOn('click', e => {
     const t = e.target.closest('button,[data-act],input,select,a') || e.target, row = t.closest('.acc'), L = row && views.find(v => v.k === +row.dataset.k), a = t.dataset?.act;
     if (L && a === 'exp') { expandedK = expandedK === L.k ? null : L.k; renderView(); }
-    else if (L && a === 'vis') { L.visible = !L.visible; applyVis(); renderView(); }
+    else if (L && a === 'vis') { L.visible = !L.visible; applyVis(); renderView(); treeTags(); }
     else if (L && a === 'ghost') { L.ghost = !L.ghost; paint(); renderView(); }
     else if (L && a === 'active') { active = L; afterSceneChange(false); }
     else if (L && a === 'fit') fitBox(boxOf([...L.meshes.values()].map(m => m.userData.key)));

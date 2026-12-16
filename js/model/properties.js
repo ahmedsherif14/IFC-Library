@@ -146,7 +146,7 @@ function matRows(L, id, ix) {
 function treeLabel(L, n) {
   const l = lineOf(L, n.expressID) || {}, ok = v => { v = String(v ?? '').trim(); return /[A-Za-z0-9\u00C0-\uFFFF]/.test(v) ? v : ''; }, nm = ok(val(l.Name)), cls = prettyClass(n.type); if (nm !== '') return nm;
   let ix = null; try { ix = buildIndex(L).get(n.expressID); } catch {}
-  return ok(val(l.LongName)) || ok(ix?.Type) || ok(val(l.ObjectType)) || (ok(val(l.Tag)) ? cls + ' ' + val(l.Tag) : '') || cls + ' #' + n.expressID;
+  return ok(val(l.LongName)) || ok(ix?.Type) || ok(val(l.ObjectType)) || (ok(val(l.Tag)) ? clsNice(cls) + ' ' + val(l.Tag) : '') || clsNice(cls) + ' #' + n.expressID;
 }
 
 /* Properties with several items selected: the values they share, "varies" where they differ (the item list is in the Selection tab) */
@@ -161,6 +161,8 @@ async function renderProps() {
   if (!views.length) { p.innerHTML = '<p class="mute">Open a model to inspect elements.</p>'; return; }
   if (!sel.size) { p.innerHTML = '<p class="mute">Click an element to see its properties. Ctrl+click adds, Shift+click removes, drag a box to select many (left→right window, right→left crossing).</p>'; return; }
   if (sel.size > 1) { /* what the selected items share */
+    const unread = views.filter(L => !L.idx && [...sel].some(k => k.startsWith(L.k + ':'))); /* the first time, reading every property takes a few seconds: say so first */
+    if (unread.length) { p.innerHTML = '<h3>' + sel.size + ' items selected</h3><p class="mute">Reading the properties of ' + esc(unread.map(labelOf).join(', ')) + '…</p>'; setTimeout(() => { if (tok !== propsToken) return; unread.forEach(L => { try { buildIndex(L); } catch {} }); if (tok === propsToken) renderProps(); }, 30); return; }
     const keys = [...sel].slice(0, 4000), by = {}, F = new Map(); let n = 0;
     for (const k of keys) { const {L, id} = parseKey(k); if (!L) continue; let e = null; try { e = buildIndex(L).get(id); } catch {} if (!e) continue; n++;
       const c = e.Class || '?'; by[c] = (by[c] || 0) + 1;
@@ -171,7 +173,7 @@ async function renderProps() {
     for (const [f2, o] of F) { if (o.v === '' || o.v == null) { if (o.same) continue; } const r = o.same && o.cnt === n ? [f2.includes('.') ? f2.slice(f2.indexOf('.') + 1) : f2, o.v, f2] : [f2.includes('.') ? f2.slice(f2.indexOf('.') + 1) : f2, '‹varies›', null];
       if (ATTRS.includes(f2)) attrs.push(r); else { const g = f2.slice(0, f2.indexOf('.')) || 'Properties'; (groups.get(g) || groups.set(g, []).get(g)).push(r); } }
     let h = '<h3>' + sel.size + ' items selected</h3>' + selBtns() + '<p class="mute" style="margin:0 0 6px">Values they all share; ‹varies› where they differ. The list of items is in the <a href="#" data-gosel>Selection</a> tab.' + (sel.size > keys.length ? ' Based on the first ' + keys.length + '.' : '') + '</p>' +
-      kv(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, m]) => [c, m])) + '<h3>Common</h3>' + kv(attrs);
+      kv(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, m]) => [clsNice(c), m])) + '<h3>Common</h3>' + kv(attrs);
     for (const [g, rows] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) h += '<h3>' + esc(g) + '</h3>' + kv(rows);
     if (tok === propsToken) { p.innerHTML = h; if (typeof propFilter === 'function') propFilter(); }
     return;
@@ -183,7 +185,7 @@ async function renderProps() {
     catch (err) { console.warn('properties', err); if (tok !== propsToken) return; }
   }
   try {
-    const line = lineOf(L, id), attrs = [['Model', labelOf(L) + (L.role === 'base' ? ' (removed in V' + compare?.head.n + ')' : ''), L.role === 'view' ? 'Model' : null], ['Class', ifcClass(L, id), 'Class'], ['Express ID', id, null]];
+    const line = lineOf(L, id), attrs = [['Model', labelOf(L) + (L.role === 'base' ? ' (removed in V' + compare?.head.n + ')' : ''), L.role === 'view' ? 'Model' : null], ['Class', clsNice(ifcClass(L, id)), 'Class'], ['Express ID', id, null]];
     for (const k of ['Name','GlobalId','Description','ObjectType','Tag','PredefinedType']) { const v = val(line[k]); if (v !== '') attrs.push([k, v, k]); }
     for (const [k, v] of attrRows(line, ['Name','GlobalId','Description','ObjectType','Tag','PredefinedType'])) attrs.push([k, v]);
     let ix = null; try { ix = buildIndex(L).get(id); } catch {}
@@ -202,6 +204,6 @@ async function renderProps() {
     if (tok === propsToken) p.innerHTML = h;
   } catch (err) { if (tok === propsToken) p.innerHTML = '<p class="mute">Could not read properties: ' + esc(err.message) + '</p>'; }
   /* compare: what changed on this item */
-  if (!compare || sel.size !== 1 || composing) return;
+  if (!compare || sel.size !== 1 || composing || tok !== propsToken) return; /* a newer render owns the panel */
   const dh = propDiffHtml(); if (dh) p.insertAdjacentHTML('beforeend', dh);
 }
