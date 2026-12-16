@@ -27,6 +27,7 @@ function wire_comments_markup_bar() {
     else if (a === 'done') return mkbClose();
     r3SkDraw(); r3Rerender('sketch'); mkbRender(true);
   });
+  mkbEl.addEventListener('change', e => { if (e.target.id === 'mkbc') { R3.sk.color = e.target.value; r3SkDraw(); r3Rerender('sketch'); } });
   mkbEl.addEventListener('input', e => { if (e.target.id === 'mkbw') { R3.sk.width = +e.target.value; r3Rerender('sketch'); } });
   addEventListener('keydown', e => {
     if (e.key !== 'Escape' || mkbEl.hidden || mkbTxt || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
@@ -104,7 +105,7 @@ function mkbRender(force) {
   const n = R3.sk.strokes.length, tb = ([t, tip, p]) => '<button class="ic' + (R3.sk.tool === t ? ' on' : '') + '" data-mkb="t:' + t + '" title="' + esc(tip) + '" aria-pressed="' + (R3.sk.tool === t) + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg></button>';
   mkbEl.innerHTML = '<div class="mkbhd"><b>Markup</b><span class="mute">' + (v ? 'on viewpoint “' + esc(v.name) + '”' : 'saves as a new viewpoint') + '</span><button class="ic" data-mkb="done" title="Stop drawing (Esc)" aria-label="Close markup">✕</button></div>' +
     '<div class="mkbrow">' + MKB_TOOLS.map(tb).join('') + '<span class="mkbsep"></span>' +
-    MKB_COLS.map(c => '<button class="mkbcol' + (R3.sk.color === c ? ' on' : '') + '" data-mkb="c:' + c + '" style="background:' + c + '" title="Colour" aria-label="Colour ' + c + '"></button>').join('') +
+    '<input type="color" id="mkbc" value="' + esc(R3.sk.color) + '" title="Markup colour" aria-label="Markup colour">' +   // the app's palette pop-up (colours/palette.js)
     '<input id="mkbw" type="range" min="1" max="10" value="' + R3.sk.width + '" title="Line width" aria-label="Line width"></div>' +
     (R3.sk.hiddenByMove ? '<div class="mkbrow mute">The view moved, so the markup is hidden. <button data-mkb="back">Back to markup view</button></div>' : '') +
     '<div class="mkbrow"><button data-mkb="undo"' + (n ? '' : ' disabled') + '>Undo</button><button data-mkb="clear"' + (n ? '' : ' disabled') + '>Clear</button>' +

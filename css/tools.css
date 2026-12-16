@@ -915,6 +915,20 @@ body:not(.phone) .pane p.mute,body:not(.phone) .pane>.mute{font-size:12px}
 .item.sv .vpmk em{position:absolute;right:-2px;top:-3px;font:600 9px/1 system-ui;font-style:normal;background:#e11d48;color:#fff;border-radius:7px;padding:1px 3px}
 #mkbar[hidden]{display:none}
 .tb.on:hover:not(:disabled){background:var(--ink);opacity:.9}
+
+/* ================= Tool windows: the same compact controls as the side tabs and Measurements ================= */
+body:not(.phone) .twhost :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), select, textarea){font-size:12.5px;padding:4px 8px;min-height:30px;border-radius:7px}
+body:not(.phone) .twhost button:not(.ic):not(.mkb):not(.mkft):not(.vpop):not(.op):not(.csw){font-size:12.5px;padding:4px 10px;min-height:30px;border-radius:7px}
+.cmpbox{font-size:12.5px}.cmpbox .row{display:flex;gap:6px;flex-wrap:wrap}
+.cmpnow b{font-weight:600}.cmpcnt{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px}.cmpcnt span{display:inline-flex;align-items:center;gap:5px}.cmpcnt i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.cmpbox .seg2 button{font-size:12px;min-height:28px}
+.cmpbox .cxrows{max-height:none}
+
+/* ================= one colour picker: every colour input is a swatch that opens the palette (colours/palette.js) ================= */
+input.colhid{display:none!important}
+:is(#_, body) button.colsw{flex:none;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;padding:0!important;margin:0 4px;border-radius:4px!important;background:var(--c,#ff2e7e)!important;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)!important;box-shadow:inset 0 0 0 2px color-mix(in srgb,#fff 55%,transparent);cursor:pointer;vertical-align:middle}
+.colsw:hover:not(:disabled){outline:2px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:1px}
+.colsw:disabled{opacity:.45}
 .wmode button{min-height:24px!important;font-size:12px;padding:0 10px!important}.wsk{font:600 10.5px Inter,system-ui,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--mute)}
 /* General: Frosted glass (body.glass without .lg) also puts the 3D view behind the toolbar and docked side panel, like Liquid,
    but with a matte, heavily blurred surface and no bright edge, so Off (solid), Frosted (soft blur) and Liquid (clear glass) look different */
