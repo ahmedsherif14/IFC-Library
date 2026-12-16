@@ -117,6 +117,7 @@ const PARTS = [
   'ui/rail.js',
   'ui/settings.js',
   'ui/tabs.js',
+  'ui/table.js',
   'ui/tool-windows.js',
   'ui/toolbar.js',
   'ui/zones.js',

@@ -22,6 +22,8 @@ function wire_ui_tool_windows() {
     empty:'Sheet layers are closed. Open them from a sheet.', act:['Show Sheets', () => zShow('sheets')], close:() => { $('lypanel').hidden = true; }},
   {k:'tests', t:'Test checklist', box:'tstbox', on:() => !$('tstbox').hidden,   // js/tests/checklist.js
     empty:'The test checklist is closed.', act:['Open checklist', () => tShow(true)], close:() => tShow(false)},
+  {k:'table', t:'Table', box:'tblbox', w:640, on:() => !$('tblbox').hidden,   // js/ui/table.js
+    empty:'No table open. Open one from search results, Measurements, Takeoff or the properties export.', act:['Open Search', () => zShow('search')], close:() => tableClose()},
 ].filter(T => $(T.box));
     // floating windows closed with ✕ while the tool stayed on (Measurements)
 
@@ -35,7 +37,7 @@ function wire_ui_tool_windows() {
     pHome.set(host.id, {parent:host.parentElement, next:host.nextElementSibling});
     if (!ZK.includes(T.k)) ZK.push(T.k);
     if (!Z.A.includes(T.k) && !Z.B.includes(T.k)) Z.B.push(T.k);
-    if (!pLay[T.k]) { const st = $('stage').getBoundingClientRect(); pLay[T.k] = {mode:'float', x:Math.max(10, Math.round(st.width - 380 - i * 28)), y:210 + i * 28, w:360, h:Math.min(420, Math.round(st.height - 260))}; }
+    if (!pLay[T.k]) { const st = $('stage').getBoundingClientRect(); pLay[T.k] = {mode:'float', x:Math.max(10, Math.round(st.width - (T.w || 360) - 20 - i * 28)), y:210 + i * 28, w:T.w || 360, h:Math.min(420, Math.round(st.height - 260))}; }
   });
 }
 

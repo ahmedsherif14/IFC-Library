@@ -100,6 +100,7 @@ function wire_search_find() {
     if (t.id === 'fadd') { find.conds.push({f:'', op:'=', v:''}); renderFind(); }
     else if (t.dataset.crm != null) { find.conds.splice(+t.dataset.crm, 1); if (!find.conds.length) find.conds.push({f:'', op:'=', v:''}); store.set('find', find); renderFind(); }
     else if (t.id === 'fgo') runFind(find); else if (t.id === 'fgoadd') runFind(find, 'add');
+    else if (t.id === 'ftable' || t.id === 'r3stable') { e.preventDefault(); searchTable(findRes || []); }
     else if (t.id === 'fiso') { e.preventDefault(); $('iso').click(); } else if (t.id === 'fhide') { e.preventDefault(); $('hide').click(); }
     else if (t.id === 'savesearch' || t.id === 'savesel') {
       if (!ensureDb()) return; const name = $('setname').value.trim(); if (!name) { $('setname').focus(); return toast('Name the set first'); }
@@ -140,6 +141,18 @@ function valuesFor(f) {
   const s = new Set(); for (const L of scopeModels('view')) { if (!L.idx) continue; for (const e of L.idx.values()) { const v = fieldVal(e, f); if (v !== '' && v != null) s.add(String(v)); if (s.size > 300) break; } } return [...s].sort();
 }
 
+/* search results as a table (ui/table.js): the usual attributes, the properties the search used, any property added */
+function searchTable(keys) {
+  if (!keys.length) return toast('Nothing found to show');
+  const used = [...(find.conds || []), ...(R3.ss.last?.groups || []).flat()].map(c => c.f).filter(f => f && !ATTRS.includes(f) && fieldList().includes(f));
+  const col = f => ({k:f, t:ATTRS.includes(f) ? f : r3Friendly(f.includes('.') ? f.slice(f.indexOf('.') + 1) : f), get:r => { const v = fieldVal(r.e, f); return typeof v === 'number' ? v : v ?? ''; }});
+  const rows = keys.map(k => { const {L, id} = parseKey(k); return L ? {key:k, e:buildIndex(L).get(id) || {props:{}}} : null; }).filter(Boolean);
+  tableOpen({id:'search', title:'Search results', file:'Search_' + (projOf() || 'results'), rows,
+    cols:[...['Name', 'Class', 'Type', 'Material', 'Storey', 'Model', 'GlobalId'].map(col), ...[...new Set(used)].map(col)],
+    colFor:n => fieldList().includes(n) ? col(n) : null, more:() => fieldList().filter(f => !ATTRS.includes(f)),
+    onRow:r => { const m = meshByKey.get(r.key); setSel([r.key]); if (m?.userData.wb) fitBox(m.userData.wb.clone()); }});
+}
+
 /* "find similar" from the properties panel */
 function findSimilar(f, v, add) {
   const c = {f, op:'=', v:String(v)};
@@ -166,7 +179,7 @@ function renderFind() {
         '<datalist id="fflds">' + fields.map(f => '<option value="' + esc(f) + '">').join('') + '</datalist>' +
         find.conds.map((c,i) => '<div class="cond" data-i="' + i + '"><input list="fflds" data-c="f" value="' + esc(c.f) + '" placeholder="Property (e.g. Pset_WallCommon.FireRating)" aria-label="Property"><select data-c="op" aria-label="Operator">' + ops.map(o => '<option' + (o === c.op ? ' selected' : '') + '>' + o + '</option>').join('') + '</select><input list="fv' + i + '" data-c="v" value="' + esc(c.v ?? '') + '" placeholder="Value" aria-label="Value"' + (c.op === 'exists' || c.op === 'missing' ? ' disabled' : '') + '><datalist id="fv' + i + '">' + valuesFor(c.f).slice(0,200).map(v => '<option value="' + esc(v) + '">').join('') + '</datalist><button class="ic" data-crm="' + i + '" aria-label="Remove condition">✕</button></div>').join('') +
         '<div class="row"><button id="fadd">＋ Condition</button><button id="fgo" class="on">Find</button><button id="fgoadd" title="Add results to the current selection">Find + add</button></div>' +
-        (findRes ? '<p class="mute">' + findRes.length + ' found · <a href="#" id="fiso">Isolate</a> · <a href="#" id="fhide">Hide</a></p>' : '') +
+        (findRes ? '<p class="mute">' + findRes.length + ' found · <a href="#" id="fiso">Isolate</a> · <a href="#" id="fhide">Hide</a> · <a href="#" id="ftable" title="See the results in a table: sort, pick columns, save as CSV or Excel">Table</a></p>' : '') +
         '<div class="row"><input id="setname" placeholder="Set name" style="flex:1 1 140px"><button id="savesearch" title="Re-runs the conditions each time — picks up new versions">Save search set</button><button id="savesel"' + (sel.size ? '' : ' disabled') + ' title="Stores the selected items by GUID">Save selection set</button></div>' + setsHtml();
     }
   }
@@ -177,7 +190,7 @@ function renderFind() {
   if (r) out = (r.none ? '<p class="r3warn">I could not turn that into a search. Try words like “fire-rated doors on level 2”, “external walls wider than 300”, or a quoted name.</p>'
     : '<div class="r3chips">' + r.chips.map(c => '<span>' + esc(c) + '</span>').join('') + '</div><p class="mute" style="margin:2px 0">' + r.n + ' found' + (r.custom ? ' (custom parser)' : '') + '</p>') +
     (r.ignored?.length ? '<p class="mute" style="margin:2px 0">Not used: ' + esc(r.ignored.join(', ')) + '</p>' : '') +
-    (r3SmartAsConds(r) ? '<button id="r3sconds" title="Copy these into the conditions below, to edit or save as a search set">Use as conditions</button>' : '');
+    (r.n ? '<button id="r3stable" title="See the results in a table: sort, pick columns, save as CSV or Excel">Table</button>' : '') + (r3SmartAsConds(r) ? '<button id="r3sconds" title="Copy these into the conditions below, to edit or save as a search set">Use as conditions</button>' : '');
   p.insertAdjacentHTML('afterbegin', '<h3>Smart search</h3><div class="row"><input id="r3sq" placeholder="e.g. fire-rated doors on level 2" value="' + esc(R3.ss.text) + '" style="flex:1 1 200px"><button id="r3sgo" class="on">Search</button></div><div id="r3sout">' + out + '</div>');
 }
 

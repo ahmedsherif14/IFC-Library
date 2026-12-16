@@ -131,16 +131,17 @@ function r3TakeoffLine(g, isTot) {
   return t.join(', ');
 }
 
-function r3TakeoffCsv() {
+function r3TakeoffCsv(asTable) {
   const r = R3.to.rows || r3TakeoffCalc([...sel]); if (!r.tot.n) return toast('Select items first');
   const imp = r3Imp(), cL = x => +(imp ? x / 0.3048 : x).toFixed(3), cA = x => +(imp ? x * 10.7639104 : x).toFixed(3), cV = x => +(imp ? x * 35.3146667 : x).toFixed(4), cW = x => +(imp ? x / 0.45359237 : x).toFixed(2);
   const head = ['Type', 'Class', 'Count', 'Length (' + (imp ? 'ft' : 'm') + ')', 'Area (' + (imp ? 'ft²' : 'm²') + ')', 'Volume (' + (imp ? 'ft³' : 'm³') + ')', 'Weight (' + (imp ? 'lb' : 'kg') + ')', 'Items with weight', 'Measured from shape'];
   const row = (g, nm) => [nm ?? g.type, nm ? '' : g.cls, g.n, cL(g.len), cA(g.area), cV(g.vol), g.wtN ? cW(g.wt) : '', g.wtN, Object.entries(g.est).map(([k, n]) => ({len:'length', area:'area', vol:'volume', wt:'weight from kg/m'})[k] + ' ' + n).join('; ')];
+  if (asTable) return tableAoa('takeoff', 'Takeoff', [head, ...r.groups.map(g => row(g)), row(r.tot, 'Total')], 'Takeoff_' + projOf());
   saveFile('Takeoff_' + fnSafe(projOf()) + '_' + today() + '.csv', toCsv([head, ...r.groups.map(g => row(g)), row(r.tot, 'Total')]), 'text/csv').then(ok => ok && toast('Takeoff exported'));
 }
 
 function wire_analyse_quantities_2() {
-  document.addEventListener('click', e => { const t = e.target.closest?.('[data-r3to]'); if (!t) return; if (t.dataset.r3to === 'x') { R3.to.closed = true; r3TakeoffBox(); } else r3TakeoffCsv(); });
+  document.addEventListener('click', e => { const t = e.target.closest?.('[data-r3to]'); if (!t) return; if (t.dataset.r3to === 'x') { R3.to.closed = true; r3TakeoffBox(); } else r3TakeoffCsv(t.dataset.r3to === 'tbl'); });
 }
 
 let r3ToT = 0;
@@ -166,7 +167,7 @@ function r3TakeoffBox() {
   const b = r3Float('r3to'); if (!R3.to.on || R3.to.closed || !sel.size || !views.length) { b.hidden = true; return; }
   const r = R3.to.rows = r3TakeoffCalc([...sel]); if (!r.tot.n) { b.hidden = true; return; }
   b.hidden = false;
-  b.innerHTML = '<div class="hd"><span>Takeoff · ' + r.tot.n + ' selected' + (r.capped ? ' (first 5000)' : '') + '</span><span><button class="ic" data-r3to="csv" title="Export this takeoff as CSV">CSV</button><button class="ic" data-r3to="x" title="Hide until the selection changes">✕</button></span></div>' +
+  b.innerHTML = '<div class="hd"><span>Takeoff · ' + r.tot.n + ' selected' + (r.capped ? ' (first 5000)' : '') + '</span><span><button class="ic" data-r3to="tbl" title="See this takeoff as a table: sort, save as CSV or Excel">Table</button><button class="ic" data-r3to="csv" title="Export this takeoff as CSV">CSV</button><button class="ic" data-r3to="x" title="Hide until the selection changes">✕</button></span></div>' +
     r.groups.slice(0, 12).map(g => '<div class="ln"><b>' + esc(g.type) + '</b>: ' + esc(r3TakeoffLine(g)) + '</div>').join('') + (r.groups.length > 12 ? '<div class="ln mute">+' + (r.groups.length - 12) + ' more types in the CSV</div>' : '') +
     (r.groups.length > 1 ? '<div class="tot">Total: ' + esc(r3TakeoffLine(r.tot, true)) + '</div>' : '') +
     (Object.keys(r.tot.est).length ? '<div class="mute" style="margin-top:3px">≈ measured from the 3D shape where the model has no quantity.</div>' : '');

@@ -280,6 +280,7 @@ wire_measure_snapping_2();
 wire_measure_options_3();
 wire_measure_list_10();
 wire_measure_list_11();
+wire_ui_table();
 wire_ui_tool_windows();
 wire_ui_panels_27();
 wire_ui_tool_windows_2();

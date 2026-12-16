@@ -7,6 +7,7 @@ function wire_measure_list() {
     const hd = document.createElement('div'); hd.className = 'mkhd';
     hd.innerHTML = '<button id="mktog" class="mkt" title="Fold or unfold the list">' + FD_CAR + '<b>Measurements</b> <span id="mkn" class="mute"></span></button>' +
       '<button class="ic" id="mkopt" title="Units, precision, axis lock, legs, screenshot">' + SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>') + '</button>' +
+      '<button class="ic" id="mktbl" title="Measurements as a table: sort, save as CSV or Excel">' + SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>') + '</button>' +
       '<button class="ic" id="mkeye" title="Show or hide the measurements in the 3D view">' + SVG(ICN.show) + '</button>' +
       '<button class="ic" id="mkdel" title="Delete all measurements">' + SVG('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>') + '</button>';
     p.prepend(hd);
@@ -19,6 +20,11 @@ function wire_measure_list() {
     $('mktog').onclick = () => { p.classList.toggle('mkcol'); store.set('mkCol', p.classList.contains('mkcol')); };
     $('mkopt').onclick = () => { opt.hidden = !opt.hidden; store.set('mkOpt', !opt.hidden); $('mkopt').classList.toggle('on', !opt.hidden); };
     $('mkopt').classList.toggle('on', !opt.hidden);
+    $('mktbl').onclick = () => { if (!markups.length) return toast('No measurements yet');
+      const txt = v => String(v ?? '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
+      tableOpen({id:'measure', title:'Measurements', file:'Measurements_' + (projOf() || ''), onRow:r => mkSelect(r.id, true),
+        cols:[{k:'no', t:'No.', num:true}, {k:'name', t:'Name'}, {k:'type', t:'Type'}, {k:'val', t:'Value'}, {k:'n', t:'Value (number)', num:true}, {k:'folder', t:'Folder'}],
+        rows:markups.map(m => ({id:m.id, no:m.no, name:m.name || '', type:mkTypeName(m), val:txt(fmtMk(m)), n:+(+mkVal(m)).toFixed(6), folder:m.folder || ''}))}); };
     $('mkeye').onclick = () => { $('mkshow').click(); $('mkeye').classList.toggle('off', !$('mkshow').checked); };
     $('mkdel').onclick = () => { const b = $('mkdel'); if (!markups.length) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.classList.add('sure'); toast('Click again to delete all ' + markups.length + ' measurements (Ctrl+Z brings them back)'); setTimeout(() => { delete b.dataset.sure; b.classList.remove('sure'); }, 3000); return; } delete b.dataset.sure; b.classList.remove('sure'); $('mkclear').click(); };
   }
