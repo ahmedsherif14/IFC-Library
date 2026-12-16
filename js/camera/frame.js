@@ -1,10 +1,6 @@
 'use strict';
 /* camera/frame.js: working frame: turned X, Y, Z axes for views and sections */
 
-let setFrame = setFrame_0;
-
-let renderFramePanel = renderFramePanel_0;
-
 /* ================= working frame: rotate the X, Y, Z axes used by the view cube, views, sections,
    dimension axes and moves. View only: never written to the IFC. Angles are about the file's own axes. ================= */
 const IFC2W = (x, y, z) => new THREE.Vector3(x, z, -y);
@@ -63,10 +59,6 @@ function framePickClick(x, y) {
 function renderFramePanel_1() { const f = renderFramePanel_0; f(); const r = $('frpanel').querySelector('.row'); if (!r) return;
   r.insertAdjacentHTML('beforebegin', '<div class="row lprow"><span class="mute">Pick two lines:</span><select id="lp1"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select><span class="mute">then</span><select id="lp2"><option value="y">Y</option><option value="z">Z</option><option value="x">X</option></select><button id="lppick" title="Click an edge for the first axis, then an edge for the second; the third follows">Pick 2 lines</button></div>'); }
 
-function wire_camera_frame_2() {
-  renderFramePanel = renderFramePanel_1;
-}
-
 /* ================= working axes: numbered steps and what is set now ================= */
 function renderFramePanel_2() { const f = renderFramePanel_1;
   f(); const p = $('frpanel'); if (!p || p.querySelector('.frsteps')) return;
@@ -88,21 +80,16 @@ function renderFramePanel_2() { const f = renderFramePanel_1;
 }
 
 function wire_camera_frame_3() {
-  renderFramePanel = renderFramePanel_2;
   if (!$('frpanel').hidden) renderFramePanel();
 }
 
-function setFrame_1(f, save = true) { const f0 = setFrame_0;
+function setFrame(f, save = true) { const f0 = setFrame_0;
   const nf = {rx:+f?.rx || 0, ry:+f?.ry || 0, rz:+f?.rz || 0};
   projFrame = nf;
   if (save && axSys === 'global' && axUserT()) { axSys = 'project'; store.set('axSys', axSys); toast('Switched to Project axes'); }
   if (axSys === 'global') { f0(F0, false); if (save && active?.doc.id) store.set('frame.' + active.doc.id, nf); }
   else f0(nf, save);
   axUI();
-}
-
-function wire_camera_frame_4() {
-  setFrame = setFrame_1;
 }
 
 /* the Project axes panel: the switch, clearer steps, tidy angle boxes, and the project origin */
@@ -125,10 +112,6 @@ function renderFramePanel_3(...a) { const f = renderFramePanel_2;
   axUI();
 }
 
-function wire_camera_frame_5() {
-  renderFramePanel = renderFramePanel_3;
-}
-
 /* ================= Project axes window (Round 33): one Direction option with a method picker, a small
    illustration per method, Reset inside each section, the project origin kept separate. Built fresh each time. ================= */
 const AXFIG = {
@@ -136,7 +119,7 @@ const AXFIG = {
   angles:'<svg viewBox="0 0 120 64" aria-hidden="true"><path d="M30 54H110M30 54V4" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/><path d="M30 54l72-30" stroke="#e5484d" stroke-width="3"/><path d="M30 54l-18-44" stroke="#2f9e44" stroke-width="3"/><path d="M70 54a40 40 0 0 0-3-16" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="74" y="50" fill="currentColor" font-size="10">Z°</text><text x="104" y="24" fill="#e5484d" font-size="10" font-weight="700">X</text><text x="6" y="12" fill="#2f9e44" font-size="10" font-weight="700">Y</text></svg>',
   origin:'<svg viewBox="0 0 120 64" aria-hidden="true"><path d="M8 58h18M8 58V40" stroke="currentColor" stroke-opacity=".45" stroke-width="2"/><text x="10" y="36" fill="currentColor" fill-opacity=".6" font-size="8">file</text><path d="M26 58C50 50 60 40 70 32" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/><circle cx="72" cy="30" r="3" fill="#ff2e7e"/><path d="M72 30h30" stroke="#e5484d" stroke-width="3"/><path d="M72 30V4" stroke="#2f9e44" stroke-width="3"/><text x="78" y="46" fill="#ff2e7e" font-size="9" font-weight="700">project</text></svg>'};
 
-function renderFramePanel_4() {
+function renderFramePanel() {
   const p = $('frpanel'); if (!p) return;
   const pf = projFrame || F0, turned = !!(pf.rx || pf.ry || pf.rz), o = orgOf(), m = store.get('axMeth', 'lines') === 'angles' ? 'angles' : 'lines';
   const ang = [['frz', 'rz', 'About Z (plan)'], ['frx', 'rx', 'Tilt about X'], ['fry', 'ry', 'Tilt about Y']];
@@ -158,7 +141,6 @@ function renderFramePanel_4() {
 }
 
 function wire_camera_frame_6() {
-  renderFramePanel = renderFramePanel_4;
   $('frpanel').addEventListener('click', e => { const b = e.target.closest('[data-axm]'); if (!b) return; store.set('axMeth', b.dataset.axm); renderFramePanel(); });
   /* origin X, Y, Z boxes: typed values move the project origin; Pick a point fills them (the panel re-renders) */
   $('frpanel').addEventListener('change', e => {

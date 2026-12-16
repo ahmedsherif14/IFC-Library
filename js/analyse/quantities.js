@@ -1,7 +1,6 @@
 'use strict';
 /* analyse/quantities.js: quantities and takeoff of the selection (Takeoff card, units, CSV) */
 
-let r3TakeoffBox = r3TakeoffBox_0;
 
 /* ---------- quantities ---------- */
 const QK = {vol:['NetVolume', 'GrossVolume'], area:['NetSideArea', 'GrossSideArea', 'NetArea', 'GrossArea', 'NetSurfaceArea', 'GrossSurfaceArea', 'NetFootprintArea', 'GrossFootprintArea'], len:['Length']};
@@ -170,7 +169,7 @@ function wire_analyse_quantities_3() {
   $('p-more').addEventListener('click', e => { if (e.target.closest('#r3tocsv')) r3TakeoffCsv(); });
 }
 
-function r3TakeoffBox_1(...a) { const f = r3TakeoffBox_0;
+function r3TakeoffBox(...a) { const f = r3TakeoffBox_0;
   const r = f(...a), b = $('r3to');
   const hd = b && !b.hidden ? b.querySelector('.hd span:last-child') : null;
   if (hd && !hd.querySelector('[data-r3to2]')) hd.insertAdjacentHTML('afterbegin', '<button class="ic" data-r3to2="add" title="Keep the volume of the selection as a measurement">＋ Measurement</button><button class="ic" data-r3to2="off" title="Turn the takeoff box off. Turn it on again in Measurements ⚙ › Takeoff box">Off</button>');
@@ -178,7 +177,7 @@ function r3TakeoffBox_1(...a) { const f = r3TakeoffBox_0;
 }
 
 function wire_analyse_quantities_4() {
-  r3TakeoffBox = r3TakeoffBox_1;
+  
   /* the takeoff box is off unless you turn it on (Measurements ⚙ › Takeoff box, or Analyse › Takeoff) */
   R3.to.on = r3Get('takeoffBox', false);
   document.addEventListener('click', e => { if (e.target.closest?.('[data-r3to2="off"]')) { e.stopPropagation(); r3TakeoffSet(false); } });

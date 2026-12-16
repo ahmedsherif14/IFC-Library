@@ -1,10 +1,6 @@
 'use strict';
 /* compare/compare.js: version compare (colours, banner) and version timeline */
 
-let exitCompare = exitCompare_0;
-
-let renderBanner = renderBanner_0;
-
 /* ================= compare ================= */
 function guidMap(L) {
   if (L.guids) return L.guids; L.guids = new Map();
@@ -41,16 +37,8 @@ function renderBanner_0() {
 
 function renderBanner_1() { const _ban = renderBanner_0; _ban(); if (compare && !$('cmpban').hidden && !$('cmpcsv')) { const b = document.createElement('button'); b.id = 'cmpcsv'; b.textContent = 'Changes CSV'; b.onclick = compareCsv; $('cmpban').insertBefore(b, $('cmpx')); } }
 
-function wire_compare_compare() {
-  renderBanner = renderBanner_1;
-}
-
 /* while comparing, other models of the coordination model are hidden so only the compared model shows */
 function renderBanner_2() { const f = renderBanner_1; f(); if (compare && views.some(L => L.role === 'view' && L !== compare.head)) $('cmpban').insertAdjacentHTML('beforeend', '<span class="mute">Other models hidden</span>'); }
-
-function wire_compare_compare_2() {
-  renderBanner = renderBanner_2;
-}
 
 function timelineHtml() {
   const ls = r3VL().filter(L => L.doc.id); if (!ls.length) return '<h3>Version timeline</h3><p class="mute">Open a library model to step through its versions.</p>';
@@ -102,11 +90,6 @@ function wire_compare_compare_3() {
   });
 }
 
-function renderBanner_3(...a) { const f = renderBanner_2; const r = f(...a); cxUI(); return r; }
+function renderBanner(...a) { const f = renderBanner_2; const r = f(...a); cxUI(); return r; }
 
-function wire_compare_compare_4() {
-  renderBanner = renderBanner_3;
-  exitCompare = exitCompare_1;
-}
-
-function exitCompare_1(...a) { const f = exitCompare_0; const r = f(...a); cxUI(); return r; }
+function exitCompare(...a) { const f = exitCompare_0; const r = f(...a); cxUI(); return r; }

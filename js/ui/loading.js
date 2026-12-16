@@ -1,8 +1,6 @@
 'use strict';
 /* ui/loading.js: loading card and bar */
 
-let veil = veil_0;
-
 /* several models opening together (a coordination model or saved view): {i, n} while they load */
 let ldMulti = null;
 
@@ -30,14 +28,10 @@ function veil_1(title, sub, pct) { const f = veil_0;
   ldBar.classList.toggle('ind', pct == null); if (pct != null) ldBar.querySelector('i').style.width = Math.max(2, Math.round(pct * 100)) + '%';
 }
 
-function wire_ui_loading_2() {
-  veil = veil_1;
-}
-
 /* lower resolution while moving now starts from about 0.6 million triangles (part 16) */
 
 /* ================= loading: one small card ================= */
-function veil_2(title, sub, pct) { const f = veil_1;
+function veil(title, sub, pct) { const f = veil_1;
   f(title, sub, pct);
   const busy = !!title && /…\s*$/.test(title), v = $('veil');
   v.classList.toggle('ldcard', busy); ldBar.hidden = true;
@@ -48,6 +42,3 @@ function veil_2(title, sub, pct) { const f = veil_1;
   else all?.remove();
 }
 
-function wire_ui_loading_3() {
-  veil = veil_2;
-}

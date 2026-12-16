@@ -1,8 +1,6 @@
 'use strict';
 /* analyse/clash.js: clash detection: triangle tests, trades, clash list, show / comment a clash */
 
-let clashHtml = clashHtml_0;
-
 /* ---------- clash detection between models or groups ---------- */
 let clash, clashRes, clashJob;
 
@@ -206,7 +204,7 @@ async function runClash() { const f = runClash_0;
   renderMore();
 }
 
-function clashHtml_1() { const f = clashHtml_0;
+function clashHtml() { const f = clashHtml_0;
   const r = clashRes; clashRes = null; let h; try { h = f(); } finally { clashRes = r; }
   h = h.replace('</h3>', '</h3><p class="mute" style="margin:0 0 6px">Tolerance and test type are remembered for each pair of groups.</p>');
   if (!r || clashJob) return h;
@@ -229,10 +227,6 @@ function clashHtml_1() { const f = clashHtml_0;
     h += [...by].sort((a, b) => b[1].length - a[1].length).map(([k, xs]) => '<details class="r3g"' + (by.size <= 4 ? ' open' : '') + '><summary>' + esc(k) + ' · ' + xs.length + '</summary>' + xs.map(([x, i]) => row(x, i)).join('') + '</details>').join(''); }
   if (r.rows.length > 300) h += '<p class="mute">First 300 listed; the CSV has all.</p>';
   return h;
-}
-
-function wire_analyse_clash_2() {
-  clashHtml = clashHtml_1;
 }
 
 function wire_analyse_clash_3() {

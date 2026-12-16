@@ -3,18 +3,6 @@
 
 let rescaleSprites = rescaleSprites_0;
 
-let labelSprite = labelSprite_0;
-
-let dot = dot_0;
-
-let buildMarkup = buildMarkup_0;
-
-let renderMarkups = renderMarkups_0;
-
-let setMarkups = setMarkups_0;
-
-let renderMarkupList = renderMarkupList_0;
-
 /* ================= measure + markups (kept in 3D, saved with views and comments) ================= */
 let markups, mSeq, measureMode, mPts, mFace, showMarkups, units;
 
@@ -222,10 +210,6 @@ function buildMarkup_1(mk, light) { const f = buildMarkup_0;
   return g;
 }
 
-function wire_measure_markups_3() {
-  buildMarkup = buildMarkup_1;
-}
-
 function setMeasure_1(m) { const f = setMeasure_0;
   f(MX.includes(m) ? 'dist' : m); if (MX.includes(m)) { measureMode = m; $('ms-dist').classList.remove('on'); toast(MHINT[m]); }
   mShortA = null; for (const k of MX) $('ms-' + k)?.classList.toggle('on', k === measureMode);
@@ -278,17 +262,9 @@ function mkAxOk(mk) {
   try { const d = V(mk.pts[1]).sub(V(mk.pts[0])); if (d.lengthSq() < 1e-12) return true; return Math.abs(d.normalize().dot(fAxis(mk.ax))) > 0.9999; } catch { return true; }
 }
 
-function wire_measure_markups_4() {
-  buildMarkup = buildMarkup_2;
-}
-
 function addMarkup(mk) { const f = addMarkup_0; if (mk && (mk.ax === 'gp' || mk.ax === 'gn')) { mk = {...mk}; delete mk.ax; } return f(mk); }
 
-function renderMarkups_1(...a) { const f = renderMarkups_0; const r = f(...a); const was = $('mkbox').classList.contains('mkempty'); mkState(); if (was && markups.length) { $('mkpanel').classList.remove('mkcol'); } return r; }
-
-function wire_measure_markups_5() {
-  renderMarkups = renderMarkups_1;
-}
+function renderMarkups(...a) { const f = renderMarkups_0; const r = f(...a); const was = $('mkbox').classList.contains('mkempty'); mkState(); if (was && markups.length) { $('mkpanel').classList.remove('mkcol'); } return r; }
 
 function setMeasure_2(...a) { const f = setMeasure_1; const r = f(...a); mkState(); return r; }
 
@@ -299,13 +275,7 @@ function buildMarkup_3(mk, light) { const f = buildMarkup_2;
   return g;
 }
 
-function wire_measure_markups_6() {
-  buildMarkup = buildMarkup_3;
-  dot = dot_1;
-  renderMarkupList = renderMarkupList_1;
-}
-
-function dot_1(p, tex, px = 7) { const f = dot_0; return f(p, tex, Math.round(px * 1.4)); }
+function dot(p, tex, px = 7) { const f = dot_0; return f(p, tex, Math.round(px * 1.4)); }
 
 function renderMarkupList_1(...a) { const f = renderMarkupList_0;
   const r = f(...a);
@@ -323,16 +293,10 @@ function buildMarkup_4(mk, light) { const f = buildMarkup_3;
   try { const g = f(mk, light); if (mk.type === 'angle') angleArc(mk, g, light); return g; } finally { mkBuilding = null; }
 }
 
-function wire_measure_markups_7() {
-  buildMarkup = buildMarkup_4;
-  labelSprite = labelSprite_1;
-  setMarkups = setMarkups_1;
-}
-
 /* a measurement's name shows on its 3D label: "#3  Slab edge: 12'-6"" */
 function labelSprite_1(text, light, bg) { const f = labelSprite_0; const m = mkBuilding; if (m?.name && /^#\d+\s+/.test(text)) text = text.replace(/^(#\d+\s+)/, '$1' + m.name + ': '); return f(text, light, bg); }
 
-function setMarkups_1(...a) { const f = setMarkups_0; mkIso = null; return f(...a); }
+function setMarkups(...a) { const f = setMarkups_0; mkIso = null; return f(...a); }
 
 function renderMarkupList_2(...a) { const f = renderMarkupList_1;
   const r = f(...a);
@@ -353,10 +317,6 @@ function renderMarkupList_2(...a) { const f = renderMarkupList_1;
   h += loose.map(mkRow).join('');
   $('mklist').innerHTML = h;
   return r;
-}
-
-function wire_measure_markups_8() {
-  renderMarkupList = renderMarkupList_2;
 }
 
 function setMeasure_3(m) { const f = setMeasure_2;
@@ -388,11 +348,6 @@ function labelSprite_2(text, light, bg) { const f = labelSprite_1;
   const sp = f(text, light, bg); if (m && !light) sp.userData.mkLabel = true; return sp;
 }
 
-function wire_measure_markups_9() {
-  labelSprite = labelSprite_2;
-  buildMarkup = buildMarkup_5;
-}
-
 function buildMarkup_5(mk, light) { const f = buildMarkup_4;
   const g = f(mk, light); if (light || mk.id == null) return g;
   const selOn = mk.id === mkSel, col = mkColOf(mk);
@@ -416,10 +371,6 @@ function renderMarkupList_3(...a) { const f = renderMarkupList_2;
   return r;
 }
 
-function wire_measure_markups_10() {
-  renderMarkupList = renderMarkupList_3;
-}
-
 function setMeasure_5(...a) { const f = setMeasure_4; const r = f(...a); if (!measureMode) snapGlyph.hidden = true; return r; }
 
 /* the label switch hides only the number and name; the value always shows */
@@ -429,16 +380,10 @@ function buildMarkup_6(mk, light) { const f = buildMarkup_5;
   try { return f(mk, light); } finally { mk.nolab = true; delete mk._nl; }
 }
 
-function wire_measure_markups_11() {
-  buildMarkup = buildMarkup_6;
-  labelSprite = labelSprite_3;
-  renderMarkupList = renderMarkupList_4;
-}
-
-function labelSprite_3(text, light, bg) { const f = labelSprite_2; if (!light && mkBuilding?._nl) text = String(text).replace(/^#\d+\s+/, ''); return f(text, light, bg); }
+function labelSprite(text, light, bg) { const f = labelSprite_2; if (!light && mkBuilding?._nl) text = String(text).replace(/^#\d+\s+/, ''); return f(text, light, bg); }
 
 /* the list: one name for the command everywhere ("Isolate"), half-toned hidden rows */
-function renderMarkupList_4(...a) { const f = renderMarkupList_3;
+function renderMarkupList(...a) { const f = renderMarkupList_3;
   const r = f(...a);
   for (const b of $('mklist').querySelectorAll('[data-mx="fiso"]')) b.title = 'Isolate this folder';
   for (const b of $('mklist').querySelectorAll('[data-mx="menu"]')) b.title = 'Name, isolate, folder, appearance, delete';
@@ -481,7 +426,7 @@ function mkDash(line) {
   line.material = m; line.computeLineDistances();
 }
 
-function buildMarkup_7(mk, light) { const f = buildMarkup_6;
+function buildMarkup(mk, light) { const f = buildMarkup_6;
   const g = f(mk, light); /* the live preview's guides are dashed too */
   try {
     /* a locked distance: a dashed guide from the locked end to the exact point you picked */
@@ -499,6 +444,5 @@ function buildMarkup_7(mk, light) { const f = buildMarkup_6;
 }
 
 function wire_measure_markups_12() {
-  buildMarkup = buildMarkup_7;
   try { renderMarkups(); } catch {}
 }

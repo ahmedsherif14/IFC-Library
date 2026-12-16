@@ -1,12 +1,6 @@
 'use strict';
 /* comments/comments.js: comments: compose, thread, pins, images */
 
-let renderComments = renderComments_0;
-
-let showComment = showComment_0;
-
-let computeAnchors = computeAnchors_0;
-
 /* ================= comments ================= */
 let comments, unsubC, subFor, cFilter, anchors;
 
@@ -230,15 +224,11 @@ function drawPins() {
 /* recolour when comments change, if the profile depends on them */
 function renderComments_1(...a) { const rc = renderComments_0; const r = rc.apply(this, a); if (lookUses('Comment status')) scheduleLooks(); return r; }
 
-function wire_comments_comments_2() {
-  renderComments = renderComments_1;
-}
-
-function renderComments_2() { const _rc = renderComments_1; _rc(); tryPendingCmt(); if (!$('p-more').hidden && moreSec === 'dash') renderMore(); }
+function renderComments() { const _rc = renderComments_1; _rc(); tryPendingCmt(); if (!$('p-more').hidden && moreSec === 'dash') renderMore(); }
 
 function showComment_1(c) { const _sc = showComment_0; if (c.sheet) sbShowComment(c); if (!(c.elements || []).length && c.sheet && !c.camera?.pos) { tab('cmts'); $('cm-' + c.id)?.scrollIntoView({block:'nearest'}); return; } _sc(c); }
 
-function computeAnchors_1() { const _ca = computeAnchors_0;
+function computeAnchors() { const _ca = computeAnchors_0;
     _ca(); if (!active || !anchor) return; const have = new Set(anchors.map(a => a.c.id)); let add = 0;
     for (const c of comments) { if (have.has(c.id) || !c.sheet || statusOf(c) === 'closed') continue; const s = sheetDocs.find(x => x.id === c.sheet.id); if (!s?.align) continue;
       anchors.push({c, s:statusOf(c), p:new THREE.Vector3(c.sheet.x, -c.sheet.y, 0).applyMatrix4(sheetWorld(s.align, 0.05))}); add++; }
@@ -246,10 +236,5 @@ function computeAnchors_1() { const _ca = computeAnchors_0;
   }
 
 /* a comment that carries a markup shows it on the view once the camera is there */
-function showComment_2(c) { const _sc = showComment_1; _sc(c); if (!skShow(c.sketch, 'comment #' + (c.n || '?')) && /^comment #/.test(R3.sk.fromView || '')) { R3.sk.strokes = []; R3.sk.fromView = null; R3.sk.hiddenByMove = false; r3SkDraw(); r3Rerender('sketch'); } }
+function showComment(c) { const _sc = showComment_1; _sc(c); if (!skShow(c.sketch, 'comment #' + (c.n || '?')) && /^comment #/.test(R3.sk.fromView || '')) { R3.sk.strokes = []; R3.sk.fromView = null; R3.sk.hiddenByMove = false; r3SkDraw(); r3Rerender('sketch'); } }
 
-function wire_comments_comments_3() {
-  renderComments = renderComments_2;
-  showComment = showComment_2;
-  computeAnchors = computeAnchors_1;
-}

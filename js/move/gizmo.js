@@ -1,9 +1,7 @@
 'use strict';
 /* move/gizmo.js: 3D move / rotate / scale handles */
 
-let gzBuild = gzBuild_0;
 
-let gzBoxUI = gzBoxUI_0;
 
 /* ================= move handles in 3D: arrows to slide, rings to turn, a value box to type ================= */
 const gzG = new THREE.Group();
@@ -181,7 +179,7 @@ const gzTab = () => ($('mvpanel')?.dataset.trt || trTab || 'move');
 
 const GZ_SC = 0.085;
 
-function gzBuild_1() {
+function gzBuild() {
   clearGroup(gzG); if (!gz) { gzG.visible = false; return; }
   const tab = gzTab(), hv = (ax, kind) => gzHov && gzHov.ax === ax && gzHov.kind === kind;
   for (const ax of ['x', 'y', 'z']) {
@@ -202,7 +200,7 @@ function gzBuild_1() {
 }
 
 function wire_move_gizmo_3() {
-  gzBuild = gzBuild_1;
+  
   /* the hover hint for scale handles */
   cv.addEventListener('pointermove', e => { if (gzDrag || sxDragSc || e.buttons || !gz || gzTab() !== 'sc') return; const h = gzHit(e.clientX, e.clientY); cv.style.cursor = h ? 'nwse-resize' : ''; cv.title = h ? (h.ax === 'u' ? 'Drag to scale the same on all axes' : 'Drag to scale along ' + h.ax.toUpperCase()) + ' (Shift snaps to 0.1)' : ''; });
   addEventListener('pointerdown', e => {
@@ -239,7 +237,7 @@ function wire_move_gizmo_3() {
     const key = ev => { if (ev.key === 'Escape') { ev.stopImmediatePropagation(); end(true); } };
     addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('keydown', key, true);
   }, true);
-  gzBoxUI = gzBoxUI_1;
+  
 }
 
 function gzHit(x, y) { const f = gzHit_0;
@@ -268,7 +266,7 @@ function scaleKeys(keys, fv, P) {
 }
 
 /* the value box: what it types follows the tab (move a distance, turn an angle, scale a factor) */
-function gzBoxUI_1(live) { const f = gzBoxUI_0;
+function gzBoxUI(live) { const f = gzBoxUI_0;
   if (live || !gz) return f(live);
   const tab = gzTab(); gzLast.kind = tab === 'rot' ? 'rot' : tab === 'sc' ? 'sc' : 'move';
   if (tab !== 'sc') { f(live); const k = gzBox.querySelector('[data-gz="kind"]'); if (k) k.hidden = true; return; }

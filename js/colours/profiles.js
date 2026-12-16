@@ -1,12 +1,6 @@
 'use strict';
 /* colours/profiles.js: material colours and smart appearance profiles, legend */
 
-let currentProfile = currentProfile_0;
-
-let profileOptions = profileOptions_0;
-
-let renderLooks = renderLooks_0;
-
 /* ================= colours: material colour edits + smart appearance profiles =================
    looks/<id>: {kind:'materials', project, by:{'Material:<name>'|'Type:<name>'|'Class:<name>': {color:'#rrggbb', opacity}}, updatedAt}
                {kind:'profile', name, project, auto, colorBy, rest:'keep'|'grey'|'hide', rules:[{f, op, v, color, opacity}], createdAt, updatedAt}
@@ -278,11 +272,11 @@ function onLooksLoaded() {
   scheduleLooks(); if (!$('p-look').hidden) renderLooks(true);
 }
 
-function currentProfile_1() { const _cur = currentProfile_0;
+function currentProfile() { const _cur = currentProfile_0;
   return (lookSel?.startsWith('p:by:') && !(lkDraft && lkDraft.id === lookSel)) ? byProfile(lookSel) : _cur();
 }
 
-function profileOptions_1() { const _opts = profileOptions_0; const h = _opts(); return lookSel?.startsWith('p:by:') ? h.replace('<optgroup label="Smart presets">', '<option value="' + esc(lookSel) + '" selected>' + esc(byProfile(lookSel).name) + '</option><optgroup label="Smart presets">') : h; }
+function profileOptions() { const _opts = profileOptions_0; const h = _opts(); return lookSel?.startsWith('p:by:') ? h.replace('<optgroup label="Smart presets">', '<option value="' + esc(lookSel) + '" selected>' + esc(byProfile(lookSel).name) + '</option><optgroup label="Smart presets">') : h; }
 
 function renderLooks_1(keep) { const _looks = renderLooks_0;
     _looks(keep); const p = $('p-look'); if (p.hidden || !views.length || $('lkby')) return;
@@ -292,12 +286,6 @@ function renderLooks_1(keep) { const _looks = renderLooks_0;
     p.insertBefore(d, p.firstChild);
   }
 
-function wire_colours_profiles_2() {
-  currentProfile = currentProfile_1;
-  profileOptions = profileOptions_1;
-  renderLooks = renderLooks_1;
-}
-
 function renderLooks_2(keep) { const f = renderLooks_1;
   f(keep); const p = $('p-look'); if (p.hidden || !views.length || $('lkov')) return;
   const n = ovCount(), d = document.createElement('div'); d.id = 'lkov'; d.className = 'lkov';
@@ -306,10 +294,6 @@ function renderLooks_2(keep) { const f = renderLooks_1;
     '<div class="row"><button id="ovclr"' + (sel.size ? '' : ' disabled') + '>Clear selected</button><button id="ovall"' + (n ? '' : ' disabled') + '>Clear all (' + n + ')</button><button id="ovsel"' + (n ? '' : ' disabled') + '>Select overridden</button></div>' +
     '';
   const by = p.querySelector('.lkby'); if (by) by.after(d); else p.prepend(d);
-}
-
-function wire_colours_profiles_3() {
-  renderLooks = renderLooks_2;
 }
 
 /* ---------- Colours panel: profile first, then the quick colour-by, the selected-items colours and the base colours ---------- */
@@ -322,16 +306,9 @@ function renderLooks_3(keep) { const f = renderLooks_2;
   if (ov) { if (mt) { if (ov.nextElementSibling !== mt) mt.before(ov); } else if (p.lastElementChild !== ov) p.append(ov); }
 }
 
-function wire_colours_profiles_4() {
-  renderLooks = renderLooks_3;
-}
-
-function renderLooks_4(...a) { const f = renderLooks_3;
+function renderLooks(...a) { const f = renderLooks_3;
   mySetsApply(); const r = f(...a); const p = $('p-look'); if (!p || p.hidden || !views.length) return r;
   const sum = p.querySelector('.mtdet > summary b'); if (sum) sum.textContent = 'Base colours';
   return r;
 }
 
-function wire_colours_profiles_5() {
-  renderLooks = renderLooks_4;
-}

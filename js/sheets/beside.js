@@ -1,10 +1,6 @@
 'use strict';
 /* sheets/beside.js: sheet beside the 3D view, linked clicks */
 
-let sbHead = sbHead_0;
-
-let sbDraw = sbDraw_0;
-
 /* ---------- sheets side by side: 2D and 3D linked, comments pinned on sheets, revision compare ---------- */
 let sb, SB, sbTok, sbPinAt, sbCam;
 
@@ -163,10 +159,9 @@ function sbSnapAt(px, py, free, touch) {
   return sheetSnap(PM.geom, p[0], p[1], (touch ? SNAP_PX_TOUCH : SNAP_PX) / (SB.scale * SB.z)) || {p, kind:null};
 }
 
-function sbDraw_1() { const f = sbDraw_0; f(); if (PM.pane === 'sb' && SB && !$('sbs').hidden) { const d = devicePixelRatio || 1, x = sbCv().getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); pmDraw(x, ([X, Y]) => sbToPx(X, Y), PM.hover); } }
+function sbDraw() { const f = sbDraw_0; f(); if (PM.pane === 'sb' && SB && !$('sbs').hidden) { const d = devicePixelRatio || 1, x = sbCv().getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); pmDraw(x, ([X, Y]) => sbToPx(X, Y), PM.hover); } }
 
 function wire_sheets_beside_2() {
-  sbDraw = sbDraw_1;
   $('sbswrap').addEventListener('pointermove', e => {
     if (PM.pane !== 'sb' || !SB || e.buttons) return; const r = $('sbswrap').getBoundingClientRect(); PM.shift = e.shiftKey;
     PM.hover = sbSnapAt(e.clientX - r.left, e.clientY - r.top, e.shiftKey, e.pointerType === 'touch'); cancelAnimationFrame(PM.raf); PM.raf = requestAnimationFrame(() => sbDraw());
@@ -177,11 +172,7 @@ function wire_sheets_beside_2() {
 function sbClick_1(px, py) { const f = sbClick_0; if (PM.pane === 'sb') { if (SB) pmClick(sbSnapAt(px, py, PM.shift, false).p); return; } f(px, py); }
 
 /* 2D panel: measure, calibrate and layers in its header; the sheet shown there follows the toolbar */
-function sbHead_1() { const f = sbHead_0; f(); const x = $('sbx'), s = sbSheet(); if (x && s) x.insertAdjacentHTML('beforebegin', '<button id="sbmeas"' + (PM.pane === 'sb' && PM.mode === 'dist' ? ' class="on"' : '') + ' title="Measure on the sheet">Measure</button><button id="sbcal"' + (PM.pane === 'sb' && PM.mode === 'cal' ? ' class="on"' : '') + ' title="Set the scale from a length you know">Calibrate</button><button id="sblay" title="Show, hide or colour the PDF layers">Layers</button>'); }
-
-function wire_sheets_beside_3() {
-  sbHead = sbHead_1;
-}
+function sbHead() { const f = sbHead_0; f(); const x = $('sbx'), s = sbSheet(); if (x && s) x.insertAdjacentHTML('beforebegin', '<button id="sbmeas"' + (PM.pane === 'sb' && PM.mode === 'dist' ? ' class="on"' : '') + ' title="Measure on the sheet">Measure</button><button id="sbcal"' + (PM.pane === 'sb' && PM.mode === 'cal' ? ' class="on"' : '') + ' title="Set the scale from a length you know">Calibrate</button><button id="sblay" title="Show, hide or colour the PDF layers">Layers</button>'); }
 
 function sbOpen(on) { const f = sbOpen_0; f(on); if ($('sbs').hidden && PM.pane === 'sb') pmStop(); renderRib(); }
 

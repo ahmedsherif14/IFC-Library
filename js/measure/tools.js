@@ -1,8 +1,6 @@
 'use strict';
 /* measure/tools.js: measuring tools: shortest, point, elevation, polyline, area, radius, volume */
 
-let fileXYZ = fileXYZ_0;
-
 /* ================= measuring: shortest distance, point, elevation, polyline, area, face area, radius, volume ================= */
 const MX = ['short', 'pt', 'elev', 'poly', 'area', 'farea', 'rad'];
 
@@ -125,11 +123,8 @@ function mxFinish() {
   mPts = []; updatePreview(null); return true;
 }
 
-function fileXYZ_1(p) { const f = fileXYZ_0;
+function fileXYZ(p) { const f = fileXYZ_0;
   if (!axProj()) return f(p);
   const O = fileToWorld(orgOf() || [0, 0, 0]); return frameIFC(p.clone().sub(O));
 }
 
-function wire_measure_tools_3() {
-  fileXYZ = fileXYZ_1;
-}

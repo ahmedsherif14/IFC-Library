@@ -1,8 +1,6 @@
 'use strict';
 /* camera/dims.js: X / Y / Z lock and legs for dimensions */
 
-let legsFor = legsFor_0;
-
 /* ================= dimensions: lock to X, Y or Z with the keys, and show X, Y, Z legs ================= */
 const AXC = {x:'#e5484d', y:'#2f9e44', z:'#2563eb'};
 
@@ -48,17 +46,10 @@ function setAxLock_1(a, quiet) { const f = setAxLock_0;
 
 function legsFor_1(mk, g, light) { const f = legsFor_0; return f(mk, g, light || (mk.id != null && mk.id !== mkSel)); } /* legs on every distance; their labels only on the selected one */
 
-function wire_camera_dims_2() {
-  legsFor = legsFor_1;
-}
-
 function setAxLock_2(...a) { const f = setAxLock_1; const r = f(...a); mkGridUI(); return r; }
 
 function setAxLock(k, ...a) { const f = setAxLock_2; const r = f(k, ...a); if (k === 'gp' || k === 'gn') gridsOnForMeasure(); return r; }
 
 /* ---------- 5. dimension guide lines are dashed (X / Y / Z legs and the perpendicular's helper line) ---------- */
-function legsFor_2(mk, g, light) { const f = legsFor_1; const n0 = g.children.length; const r = f(mk, g, light); for (let i = n0; i < g.children.length; i++) if (g.children[i].isLine) { g.children[i].userData.guide = true; g.children[i].userData.gMat = g.children[i].material; } return r; }
+function legsFor(mk, g, light) { const f = legsFor_1; const n0 = g.children.length; const r = f(mk, g, light); for (let i = n0; i < g.children.length; i++) if (g.children[i].isLine) { g.children[i].userData.guide = true; g.children[i].userData.gMat = g.children[i].material; } return r; }
 
-function wire_camera_dims_3() {
-  legsFor = legsFor_2;
-}

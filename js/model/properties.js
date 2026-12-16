@@ -1,8 +1,6 @@
 'use strict';
 /* model/properties.js: Properties panel, property filter, IFC property sets */
 
-let renderProps = renderProps_0;
-
 /* ================= properties ================= */
 const kv = (rows, pfx) => '<table class="kv">' + rows.map(([k,v,f]) => { const fld = f || (pfx ? pfx + '.' + k : null); return '<tr><td>' + esc(k) + '</td><td>' + esc(v) + (fld && v !== '' && v != null ? '<button class="sim" data-f="' + esc(fld) + '" data-v="' + esc(v) + '" title="Find items with the same value (Ctrl+click adds this as another condition). Right-click the row for more.">≈</button>' : '') + '</td></tr>'; }).join('') + '</table>';
 
@@ -60,10 +58,6 @@ function wire_model_properties() {
 }
 
 async function renderProps_1() { const _rp = renderProps_0; await _rp(); if (!compare || sel.size !== 1 || composing) return; const h = propDiffHtml(); if (h) $('p-props').insertAdjacentHTML('beforeend', h); }
-
-function wire_model_properties_2() {
-  renderProps = renderProps_1;
-}
 
 function propFilter() {
   const q = ($('propq')?.value || '').trim().toLowerCase(), p = $('p-props'); let n = 0, all = 0;
@@ -212,16 +206,11 @@ async function renderProps_2() { const f = renderProps_1;
   if (tok === propsToken) { p.innerHTML = h; if (typeof propFilter === 'function') propFilter(); }
 }
 
-function wire_model_properties_5() {
-  renderProps = renderProps_2;
-}
-
 function wire_model_properties_6() {
   $('r3pmode')?.addEventListener('change', e => { R3.pv.mode = e.target.value; r3Put('propmode', R3.pv.mode); renderProps(); });
-  renderProps = renderProps_3;
 }
 
-async function renderProps_3() { const f = renderProps_2;
+async function renderProps() { const f = renderProps_2;
   if (R3.pv.mode !== 'clear' || sel.size !== 1 || composing || !views.length) return f();
   const {L, id} = parseKey([...sel][0]); if (!L) return f(); renderSelPanel(); zBadges();
   const p = $('p-props'), tok = ++propsToken; p.innerHTML = '<p class="mute">Loading properties…</p>';

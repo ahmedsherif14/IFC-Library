@@ -1,8 +1,6 @@
 'use strict';
 /* model/load.js: web-ifc loading, open / switch version */
 
-let afterSceneChange = afterSceneChange_0;
-
 /* ================= web-ifc loading ================= */
 let ifc;
 
@@ -199,8 +197,5 @@ const switchVersion = (L, n) => guarded(async () => {
   afterSceneChange(false);
 });
 
-function afterSceneChange_1(...a) { const f = afterSceneChange_0; const r = f(...a); try { orgDraw(); axUI(); } catch {} return r; }
+function afterSceneChange(...a) { const f = afterSceneChange_0; const r = f(...a); try { orgDraw(); axUI(); } catch {} return r; }
 
-function wire_model_load_2() {
-  afterSceneChange = afterSceneChange_1;
-}

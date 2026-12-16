@@ -1,19 +1,11 @@
 'use strict';
 /* ui/panels.js: floating panels, side panel position, status bar */
 
-let pRefresh = pRefresh_0;
-
-let fwEl = fwEl_0;
-
 let pPlace = pPlace_0;
 
 let pStrip = pStrip_0;
 
 let pApply = pApply_0;
-
-let pSet = pSet_0;
-
-let pFront = pFront_0;
 
 let renderPnl = renderPnl_0;
 
@@ -182,7 +174,6 @@ function wire_ui_panels_10() {
     if (row && t.closest('[data-pm]')) pSet(row.dataset.pk, t.closest('[data-pm]').dataset.pm);
   });
   pnlPop.addEventListener('change', e => { const row = e.target.closest('[data-pk]'); if (row && e.target.dataset.pshow != null) pSet(row.dataset.pk, e.target.checked ? (pLay[row.dataset.pk]?.was || 'dock') : 'hide'); });
-  pSet = pSet_1;
 }
 
 function renderPnl_0() {
@@ -294,7 +285,6 @@ function ptSet(on) { pTabs = !!on; store.set('ptabs', pTabs); ptApply(); if (on)
 function pSet_2(k, mode, at) { const f = pSet_1; const r = f(k, mode, at); ptApply(); if (k === 'props' && mode === 'dock' && ptActive()) tab('props'); return r; }
 
 function wire_ui_panels_14() {
-  pSet = pSet_2;
   pApply = pApply_1;
 }
 
@@ -377,16 +367,11 @@ function wire_ui_panels_21() {
   pctx.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pcname') pctx.querySelector('[data-pc="newok"]').click(); });
 }
 
-function pRefresh_1(p) { const f = pRefresh_0; if (p.k === 'selection') return renderSelPanel(); if (p.k === 'sets') return renderSetsPanel(); if (p.k === 'props') return renderProps(); return f(p); }
-
-function wire_ui_panels_22() {
-  pRefresh = pRefresh_1;
-}
+function pRefresh(p) { const f = pRefresh_0; if (p.k === 'selection') return renderSelPanel(); if (p.k === 'sets') return renderSetsPanel(); if (p.k === 'props') return renderProps(); return f(p); }
 
 function pSet_3(k, mode, at) { const f = pSet_2; const r = f(k, mode, at); if (mode === 'dock' && ZK.includes(k)) { if (!zoneOf(k)) Z.A.push(k); zSave(); zShow(k); } else zApply(); return r; }
 
 function wire_ui_panels_23() {
-  pSet = pSet_3;
   pApply = pApply_2;
   pStrip = pStrip_1;
 }
@@ -410,12 +395,7 @@ function wire_ui_panels_25() {
 /* docking or hiding a pinned window unpins it; a window made again goes back to the dock */
 function pSet_4(k, mode, ...a) { const f = pSet_3; if (mode !== 'float' && RD.includes('fw:' + k)) rdPin('fw:' + k, false); return f(k, mode, ...a); }
 
-function wire_ui_panels_26() {
-  pSet = pSet_4;
-  fwEl = fwEl_1;
-}
-
-function fwEl_1(p) { const f = fwEl_0; const had = !!document.querySelector('.fwin[data-fw="' + p.k + '"]'), w = f(p); if (!had) setTimeout(rdApply, 0); return w; }
+function fwEl(p) { const f = fwEl_0; const had = !!document.querySelector('.fwin[data-fw="' + p.k + '"]'), w = f(p); if (!had) setTimeout(rdApply, 0); return w; }
 
 function wire_ui_panels_27() {
   pSave();
@@ -439,7 +419,6 @@ function pSet_5(k, mode, ...a) { const f = pSet_4;
 }
 
 function wire_ui_panels_29() {
-  pSet = pSet_5;
   renderPnl = renderPnl_5;
   for (const T of TOOLW) { twWas.set(T.k, !!T.on()); pPlace(pOf(T.k)); }
   pStrip();
@@ -480,11 +459,7 @@ function fwOnScreen(w) {
   w.style.left = x + 'px'; w.style.top = y + 'px';
 }
 
-function pFront_1(k) { const f = pFront_0; const r = f(k); fwOnScreen(document.querySelector('.fwin[data-fw="' + k + '"]')); return r; }
-
-function wire_ui_panels_32() {
-  pFront = pFront_1;
-}
+function pFront(k) { const f = pFront_0; const r = f(k); fwOnScreen(document.querySelector('.fwin[data-fw="' + k + '"]')); return r; }
 
 /* ================= windows open at the size of what they hold ================= */
 function fwFit(w, late) {
@@ -512,8 +487,5 @@ function fwFit(w, late) {
 
 const fwFitOf = el => fwFit(el?.closest('.fwin'));
 
-function pSet_6(k, mode, ...a) { const f = pSet_5; const was = pMode(k), r = f(k, mode, ...a); if (mode === 'float' && was !== 'float') fwFit(document.querySelector('.fwin[data-fw="' + k + '"]')); return r; }
+function pSet(k, mode, ...a) { const f = pSet_5; const was = pMode(k), r = f(k, mode, ...a); if (mode === 'float' && was !== 'float') fwFit(document.querySelector('.fwin[data-fw="' + k + '"]')); return r; }
 
-function wire_ui_panels_33() {
-  pSet = pSet_6;
-}

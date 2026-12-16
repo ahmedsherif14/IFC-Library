@@ -1,10 +1,6 @@
 'use strict';
 /* move/moves.js: temporary on-screen moves and their report */
 
-let edgesOf = edgesOf_0;
-
-let moveReport = moveReport_0;
-
 /* ================= temporary moves: move / rotate selected items on screen, report them to Claude ================= */
 function parseLen(s) {
   s = String(s ?? '').trim().replace(/[′’]/g, "'").replace(/[″”]/g, '"').replace(/−/g, '-'); if (!s) return 0;
@@ -110,23 +106,18 @@ function wire_move_moves() {
 /* ---------- wiring into the rest of the app ---------- */
 function setMeshMatrix(m, W) { const _setMM = setMeshMatrix_0; const o = xpl.get(m.userData.key); _setMM(m, o ? new THREE.Matrix4().makeTranslation(o.x, o.y, o.z).multiply(W) : W); }
 
-function edgesOf_1(m) { const _edges = edgesOf_0;
+function edgesOf(m) { const _edges = edgesOf_0;
     if (!xpl.has(m.userData.key)) { if (m.userData.xe) { m.userData.xe = null; if (moves.get(m.userData.key)) moves.get(m.userData.key).edges = null; } return _edges(m); }
     const sig = xplStamp + ':' + m.matrix.elements.join(','), c = m.userData.xe; if (c && c.sig === sig) return c.a;
     const a = m.userData.edges.slice(), v = new THREE.Vector3(); for (let i = 0; i < a.length; i += 3) v.fromArray(a, i).applyMatrix4(m.matrix).toArray(a, i);
     m.userData.xe = {sig, a}; return a;
   }
 
-function wire_move_moves_2() {
-  edgesOf = edgesOf_1;
-}
-
 /* ================= move and rotate: in file axes, project axes, or each item's own axes ================= */
 let mvOpt;
 
 function wire_move_moves_3() {
   mvOpt = store.get('mvOpt', {sys:'file', rax:'z', piv:'sel'});
-  moveReport = moveReport_1;
   { const f = renderMovePanel; renderMovePanel = function () {
     f(); const p = $('mvpanel'), g = p.querySelector('.frgrid'); if (!g) return;
     const seg = (k, opts) => '<div class="seg2">' + opts.map(([v, l, t]) => '<button data-mvo="' + k + '" data-v="' + v + '"' + (mvOpt[k] === v ? ' class="on"' : '') + (t ? ' title="' + esc(t) + '"' : '') + '>' + l + '</button>').join('') + '</div>';
@@ -200,11 +191,7 @@ function wire_move_moves_5() {
     p.addEventListener('change', e => { if (e.target.dataset?.mvcol === undefined) return; setLook(e.target.checked ? 'p:moved' : ''); toast(e.target.checked ? 'Moved items are orange, the rest faded (Colours tab)' : 'Colours back to normal'); }); }
 }
 
-function moveReport_2(k) { const f = moveReport_1; const r = f(k), mv = moves.get(k); if (r && mv?.sc?.length) r.sc = mv.sc; return r; }
-
-function wire_move_moves_6() {
-  moveReport = moveReport_2;
-}
+function moveReport(k) { const f = moveReport_1; const r = f(k), mv = moves.get(k); if (r && mv?.sc?.length) r.sc = mv.sc; return r; }
 
 function moveText(list) { const f = moveText_1; const t = f(list), ex = list.filter(r => r.sc?.length).map(r => '- ' + r.name + ' (GUID ' + r.guid + '): also scale ' + r.sc.map(s => '×' + s.f.join(' / ×') + ' along axes X(' + s.axes[0].join(', ') + ') Y(' + s.axes[1].join(', ') + ') Z(' + s.axes[2].join(', ') + ') in file coordinates, about ' + s.about).join(', then ') + '.'); return ex.length ? t + '\nScaling (applied after the moves above, in order):\n' + ex.join('\n') : t; }
 
