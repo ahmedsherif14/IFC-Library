@@ -85,13 +85,16 @@ function walkEye(v) {
   if (walk && walkOpt.grav) { camera.position.y += v - old; walk.vy = 0; }   // stay on the same floor
 }
 
+/* Walk and Fly are one mode with two states: Walk keeps you on the floor at eye height, Fly goes where you look. Space switches. */
+function walkFly(fly) { if (walkOpt.grav === !fly) return; walkOpt.grav = !fly; walkSave(); if (walk) walk.vy = 0; walkRib(); if (typeof navSync === 'function') navSync(); toast(fly ? 'Fly: W goes where you look (Space to walk)' : 'Walk: on the floor at eye height (Space to fly)'); }
+
 /* ---------- Walk group in the top toolbar (shown on every tab while walking or flying) ---------- */
 let walkGrp;
 
 function walkRib() {
   if (!walkGrp) return; const q = s => walkGrp.querySelector(s);
   const eye = q('#weye'); if (eye && document.activeElement !== eye) eye.value = fmtLen(walkOpt.eye || EYE_H);
-  q('#wgrav').checked = !!walkOpt.grav; q('#wcoll').checked = !!walkOpt.coll;
+  q('[data-wk2=walk]').classList.toggle('on', !!walkOpt.grav); q('[data-wk2=fly]').classList.toggle('on', !walkOpt.grav); q('#wcoll').checked = !!walkOpt.coll;
   q('#wspd').textContent = (+walkOpt.speed.toFixed(1)) + ' m/s';
   q('[data-wk2=guide]').classList.toggle('on', !!walkOpt.guide);
   q('small').textContent = walkOpt.grav ? 'Walk' : 'Fly';
@@ -103,22 +106,22 @@ function walkUnfocus() { const a = document.activeElement; if (a && a !== docume
 const walkTyping = () => { const a = document.activeElement; if (!a) return false; if (a.isContentEditable || a.tagName === 'TEXTAREA') return true; return a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|color|file)$/i.test(a.type || 'text'); };
 
 function wire_camera_walk_rib() {
-  walkGrp = ribGroup('*', '<div class="wrg"><div class="wrr"><label class="weye" title="Eye height above the floor when gravity is on. Standard: ' + esc(fmtLen(EYE_H)) + '">Eye <input id="weye" aria-label="Eye height"></label>' +
+  walkGrp = ribGroup('*', '<div class="wrg"><div class="wrr"><label class="weye" title="Eye height above the floor when walking. Standard: ' + esc(fmtLen(EYE_H)) + '">Eye <input id="weye" aria-label="Eye height"></label>' +
     '<button class="wib" data-wk2="eye0" title="Back to the standard eye height (' + esc(fmtLen(EYE_H)) + ')" aria-label="Standard eye height">↺</button>' +
     '<span class="wsp"><button class="wib" data-wk2="slow" title="Slower (−)" aria-label="Slower">−</button><span id="wspd"></span><button class="wib" data-wk2="fast" title="Faster (+)" aria-label="Faster">+</button></span></div>' +
-    '<div class="wrr"><label class="chk" title="Keeps you on the floor (Space switches)"><input type="checkbox" id="wgrav"> Gravity</label><label class="chk" title="Stops you going through walls"><input type="checkbox" id="wcoll"> Collision</label></div></div>' +
+    '<div class="wrr"><span class="seg2 wmode" title="Walk keeps you on the floor at eye height. Fly goes where you look. Space switches"><button data-wk2="walk">Walk</button><button data-wk2="fly">Fly</button></span><kbd class="wsk">Space</kbd><label class="chk" title="Stops you going through walls"><input type="checkbox" id="wcoll"> Collision</label></div></div>' +
     '<button class="tb" data-wk2="guide" title="Show or hide the controls guide (H)">' + SVG('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>') + '<span>Guide</span></button>' +
     '<button class="tb" data-wk2="stop" title="Stop walking (Esc)">' + SVG('<path d="M6 6l12 12M18 6L6 18"/>') + '<span>Stop</span></button>', 'Walk', $('m-sel')?.closest('.tgp')?.nextElementSibling);
   walkGrp.classList.add('walkgrp');
   walkGrp.addEventListener('click', e => {
     const a = e.target.closest('[data-wk2]')?.dataset.wk2; if (!a) return;
-    if (a === 'guide') walkGuide(); else if (a === 'eye0') walkEye(EYE_H); else if (a === 'stop') stopWalk();
+    if (a === 'walk' || a === 'fly') walkFly(a === 'fly'); else if (a === 'guide') walkGuide(); else if (a === 'eye0') walkEye(EYE_H); else if (a === 'stop') stopWalk();
     else if (a === 'slow' || a === 'fast') { walkOpt.speed = a === 'fast' ? Math.min(20, +(walkOpt.speed * 1.25).toFixed(2)) : Math.max(0.2, +(walkOpt.speed / 1.25).toFixed(2)); walkSave(); walkRib(); }
     e.target.closest('button')?.blur();
   });
   walkGrp.addEventListener('change', e => {
     const t = e.target; if (t.id === 'weye') { walkEye(parseLen(t.value)); t.blur(); return; }
-    if (t.id === 'wgrav') { walkOpt.grav = t.checked; if (walk) walk.vy = 0; } if (t.id === 'wcoll') walkOpt.coll = t.checked; walkSave(); walkRib(); t.blur();
+    if (t.id === 'wcoll') walkOpt.coll = t.checked; walkSave(); walkRib(); t.blur();
   });
   walkGrp.addEventListener('keydown', e => { if (e.target.id !== 'weye') return; e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = fmtLen(walkOpt.eye || EYE_H); e.target.blur(); } });
   $('walkhud').addEventListener('click', e => { if (e.target.closest('[data-wk2=guide]')) walkGuide(false); });
@@ -144,7 +147,7 @@ function wire_camera_walk_3() {
   WALKKEYS.add('control');
   addEventListener('keydown', e => {
     if (!walk || walkTyping()) return; const k = e.key;
-    if (k === ' ') { e.preventDefault(); e.stopImmediatePropagation(); walkOpt.grav = !walkOpt.grav; walkSave(); walkRib(); walk.vy = 0; toast(walkOpt.grav ? 'Walk: gravity on' : 'Fly: gravity off, W goes where you look'); }
+    if (k === ' ') { e.preventDefault(); e.stopImmediatePropagation(); walkFly(walkOpt.grav); }
     else if (k === '+' || k === '=') { e.preventDefault(); walkOpt.speed = Math.min(20, +(walkOpt.speed * 1.25).toFixed(2)); walkSave(); walkRib(); }
     else if (k === '-' || k === '_') { e.preventDefault(); walkOpt.speed = Math.max(0.2, +(walkOpt.speed / 1.25).toFixed(2)); walkSave(); walkRib(); }
   }, true);
