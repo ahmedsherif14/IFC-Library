@@ -3,7 +3,7 @@
    PICTURE: the live 3D model, with a view cube and numbered review pins
    COLOUR and TYPE: ice ground, deep ink, hot pink for selection and pins; Space Grotesk + Inter
    LAYOUT: one left palette (browser over properties), viewport right; stacks under 900px */
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f4f9);--panel:light-dark(#f4fbfd,#0b2d3b);--line:light-dark(#b9d9e4,#1d4a5c);--mute:light-dark(#4a6b78,#8fb3c1);--acc:#ff2e7e;--vp:light-dark(#eaf6fa,#041a23)}
+:root{--ctl-h:30px;--ctl-fs:12.5px;--ctl-pad:4px 8px;--ctl-r:7px;color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f4f9);--panel:light-dark(#f4fbfd,#0b2d3b);--line:light-dark(#b9d9e4,#1d4a5c);--mute:light-dark(#4a6b78,#8fb3c1);--acc:#ff2e7e;--vp:light-dark(#eaf6fa,#041a23)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
@@ -18,3 +18,7 @@ input,select,textarea{background:var(--bg);border:1px solid var(--line);border-r
 .mute{color:var(--mute);font-size:13px}
 .danger{color:var(--acc);border-color:var(--acc)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* dense places (toolbar, move box, walk bar, Measurements tool row) use smaller inputs */
+.bar,.gzbox,.walkhud{--ctl-h:26px;--ctl-fs:12px;--ctl-pad:1px 6px}
+
