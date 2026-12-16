@@ -2,9 +2,17 @@
 /* model/tree.js: classes and the model tree */
 
 /* ================= classes + tree ================= */
+/* IFC class names for display in their schema spelling (IfcBuildingStorey, not IfcBuildingstorey); keys and saved values keep prettyClass */
+let clsCase = null;
+function clsNice(s) {
+  s = String(s || ''); if (!/^ifc/i.test(s)) return s;
+  if (!clsCase) { clsCase = new Map(); for (const ns of ['IFC2X3', 'IFC4', 'IFC4X3']) for (const k of Object.keys(window.WebIFC?.[ns] || {})) if (/^Ifc/.test(k)) clsCase.set(k.toUpperCase(), k); }
+  return clsCase.get(s.toUpperCase()) || s;
+}
+
 function renderClasses() {
   const rows = [...classes].sort((a,b) => b[1].n - a[1].n);
-  $('p-cls').innerHTML = rows.length ? rows.map(([c,o]) => '<div class="cls"><input type="checkbox" aria-label="Show ' + esc(c) + '" data-c="' + esc(c) + '"' + (o.on ? ' checked' : '') + '><span>' + esc(c) + '</span><em>' + o.n + '</em><button class="ic" data-pick="' + esc(c) + '" title="Select all of this class">Select</button></div>').join('') : '<p class="mute">Open a model to toggle IFC classes.</p>';
+  $('p-cls').innerHTML = rows.length ? rows.map(([c,o]) => '<div class="cls"><input type="checkbox" aria-label="Show ' + esc(c) + '" data-c="' + esc(c) + '"' + (o.on ? ' checked' : '') + '><span>' + esc(clsNice(c)) + '</span><em>' + o.n + '</em><button class="ic" data-pick="' + esc(c) + '" title="Select all of this class">Select</button></div>').join('') : '<p class="mute">Open a model to toggle IFC classes.</p>';
 }
 
 function wire_model_tree() {
@@ -29,7 +37,7 @@ const descendants = (L, n) => { const out = []; const w = x => { if (L.meshes.ha
 function treeNode(L, n, depth) {
   const kids = n.children || [], open = depth < 3 && kids.length <= 60, tk = keyOf(L, n.expressID); treeIdx.set(tk, {L, n});
   return '<li data-n="' + tk + '"><div>' + (kids.length ? '<button class="tg" data-t aria-label="Expand">' + (open ? '▾' : '▸') + '</button>' : '<span style="width:20px;flex:none"></span>') +
-    '<span class="nm" data-key="' + tk + '" title="' + esc(treeLabel(L, n)) + '">' + esc(treeLabel(L, n)) + '</span><span class="ty">' + esc(prettyClass(n.type)) + (kids.length ? ' · ' + kids.length : '') + '</span>' +
+    '<span class="nm" data-key="' + tk + '" title="' + esc(treeLabel(L, n)) + '">' + esc(treeLabel(L, n)) + '</span><span class="ty">' + esc(clsNice(n.type)) + (kids.length ? ' · ' + kids.length : '') + '</span>' +
     (kids.length ? '<button class="tg" data-only title="Show only this">◎</button>' : '') + '</div>' +
     (kids.length ? '<ul' + (open ? '' : ' hidden data-lazy') + '>' + (open ? kids.map(k => treeNode(L, k, depth+1)).join('') : '') + '</ul>' : '') + '</li>';
 }
@@ -37,7 +45,7 @@ function treeNode(L, n, depth) {
 async function renderTree() {
   const pane = $('p-tree'), ms = treeModels();
   if (!ms.length) { treeFor = null; pane.innerHTML = '<p class="mute">Open a model to browse its spatial structure.</p>'; return; }
-  const sig = ms.map(L => L.k).join(','); if (treeFor === sig) return; treeFor = sig;
+  const sig = ms.map(L => L.k).join(','); if (treeFor === sig) return treeTags(); treeFor = sig;
   pane.innerHTML = '<p class="mute">Reading structure…</p>'; treeIdx = new Map(); treeParent = new Map();
   let h = '';
   for (const L of ms) {
@@ -45,11 +53,16 @@ async function renderTree() {
       const root = await ifc.properties.getSpatialStructure(L.modelID, false); if (treeFor !== sig) return;
       const walk = n => (n.children || []).forEach(c => { treeParent.set(keyOf(L, c.expressID), keyOf(L, n.expressID)); walk(c); }); walk(root);
       const mk = L.k + ':M'; treeIdx.set(mk, {L, n: {expressID: -1, children: [root]}}); treeParent.set(keyOf(L, root.expressID), mk);
-      h += '<li data-n="' + mk + '" class="tmod"><div><button class="tg" data-t aria-label="Expand">▾</button><span class="nm" data-mk="' + mk + '" title="Select the whole model">' + esc(labelOf(L)) + '</span>' + (L.visible ? '' : '<span class="ty">hidden</span>') + '<button class="tg" data-only title="Show only this model">◎</button></div><ul>' + treeNode(L, root, ms.length > 1 ? 1 : 0) + '</ul></li>';
+      h += '<li data-n="' + mk + '" class="tmod"><div><button class="tg" data-t aria-label="Expand">▾</button><span class="nm" data-mk="' + mk + '" title="Select the whole model">' + esc(labelOf(L)) + '</span>' + '<span class="ty tvis">' + (L.visible ? '' : 'hidden') + '</span>' + '<button class="tg" data-only title="Show only this model">◎</button></div><ul>' + treeNode(L, root, ms.length > 1 ? 1 : 0) + '</ul></li>';
     } catch (err) { h += '<li><div><span class="mute">' + esc(labelOf(L)) + ': could not read its structure (' + esc(err.message) + ')</span></div></li>'; }
   }
   if (treeFor !== sig) return;
   pane.innerHTML = '<div class="tree"><ul>' + h + '</ul></div>'; updateSelUI(); revealSoon();
+}
+
+/* the "hidden" tag on each model row follows the model's eye in Models without rebuilding the tree */
+function treeTags() {
+  for (const li of $('p-tree').querySelectorAll('li.tmod')) { const L = treeIdx.get(li.dataset.n)?.L, tg = li.querySelector(':scope>div>.tvis'); if (L && tg) tg.textContent = L.visible ? '' : 'hidden'; }
 }
 
 let revealT = 0, treeClick = false;

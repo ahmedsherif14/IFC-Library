@@ -126,7 +126,7 @@ How the files are built:
 | `model/load.js` | 12.6 | web-ifc loading, open / switch version | b64ToBytes, bytesToB64, unpackIfc, readIfcFile, fetchAsset, loadModel, unloadModel, rebuildClasses, renderHeader, guarded |
 | `model/properties.js` | 19.3 | Properties panel, property filter, IFC property sets | pset, propFilter, pctxShow, pctxMain, pcMatch, pcSaveSet, decStep, propText, propRows, attrRows, matRows, treeLabel |
 | `model/transform.js` | 15.6 | model transform (move / rotate saved on the model), length and angle input | parseNum, parseTerm, smartLen, parseAng, xfParts, xfFromParts, openXf, closeXf, setXf, ensureXfUi, xfUiChange, xfApplyNumbers, xfUiClick, xfClick, … |
-| `model/tree.js` | 5.7 | classes and the model tree | renderClasses, treeNode, renderTree, revealSoon, openTreeNode, revealInTree |
+| `model/tree.js` | 5.7 | classes and the model tree | clsNice, renderClasses, treeNode, renderTree, treeTags, revealSoon, openTreeNode, revealInTree |
 
 ## move/
 
