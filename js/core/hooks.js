@@ -23,7 +23,7 @@ function applyViewExtras(v) {
   if (v.proj) { projMode = v.proj; store.set('proj', projMode); $('proj').value = projMode; }
   if (v.ortho != null) setOrtho(v.ortho); else if (v.proj) setOrtho(v.proj === 'ortho');
   viewExtrasPending = null; lastFrameDoc = active?.doc.id || null;
-  setFrame(v.frame || (lastFrameDoc ? store.get('frame.' + lastFrameDoc, {rx:0, ry:0, rz:0}) : {rx:0, ry:0, rz:0}), false);
+  setFrame(v.frame || axFrameOf(lastFrameDoc), false);
   if (v.look != null) { lookSel = v.look; lookChosen = true; lkDraft = null; scheduleLooks(); }
   if (!v._keepSec) {
     (v.sections || []).forEach((x, i) => { if (x.color && sections[i]) sections[i].color = x.color; });
@@ -42,7 +42,7 @@ function upgradesAfterScene() {
   if (p !== lastLookProj) { lastLookProj = p; const s = store.get('look.' + p, null); lookChosen = s != null; lookSel = s ?? (profiles().find(x => x.auto && x.project === p)?.id || ''); lkDraft = null; matLocal = null; }
   const did = active?.doc.id || null;
   if (viewExtrasPending && viewExtrasPending !== currentView) viewExtrasPending = null;
-  if (did !== lastFrameDoc && !viewExtrasPending) { lastFrameDoc = did; setFrame(did ? store.get('frame.' + did, {rx:0, ry:0, rz:0}) : {rx:0, ry:0, rz:0}, false); }
+  if (did !== lastFrameDoc && !viewExtrasPending) { lastFrameDoc = did; setFrame(axFrameOf(did), false); }
   if (!views.length) { $('frtag').hidden = true; $('frpanel').hidden = true; $('mvpanel').hidden = true; }
   scheduleLooks(); updateSelUI();
   for (const k of [...gridCache.keys()]) if (!views.some(L => L.k === k)) gridCache.delete(k);

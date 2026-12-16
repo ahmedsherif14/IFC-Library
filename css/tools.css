@@ -622,6 +622,8 @@ body.navmoving.lg:not(.navglasskeep) :is(.side,.bar,.stb,.fwin,#dkR,#dkB,.dkfly)
 .veil.ldcard h2{font-size:13px;font-weight:600;margin:0 0 2px}.veil.ldcard #vs{font-size:12px;margin:0 0 6px}
 .veil.ldcard .prog{height:5px;border-radius:3px;margin:0}
 .ldall{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:8px;font-size:12px}.ldall .prog{display:block}.ldall b{font-weight:600}
+.ldbtns{display:flex;justify-content:flex-end;gap:6px;margin-top:8px;pointer-events:auto}.veil.lderr #vt{color:var(--bad,#c0392b)}
+.prog.ind i{width:35%!important;animation:ldind 1.2s ease-in-out infinite}@keyframes ldind{0%{margin-left:-35%}100%{margin-left:100%}}
 body.lg .veil.ldcard>div{background:linear-gradient(135deg,var(--gl-a),var(--gl-b) 55%,var(--gl-c));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 /* snap list as a dropdown box */
 .mksnapd.snapdd{flex:1;min-width:0;position:relative}

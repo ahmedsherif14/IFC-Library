@@ -44,11 +44,11 @@ const r3GroupRank = g => g === 'Pinned' ? 0 : g === 'Element' ? 1 : g === 'Ident
 async function r3ClearProps(L, id) {
   const line = lineOf(L, id), e = buildIndex(L).get(id) || {props:{}}, U = r3UnitSet(L), rows = [], key = keyOf(L, id), cfg = r3IfsCur(), fav = new Set(cfg.fav || []);
   const A = (g, label, v, f) => { if (v !== '' && v != null) rows.push({g, label, v:String(v), f:f || null, src:'inst'}); };
-  A('Element', 'Name', val(line.Name), 'Name'); A('Element', 'Category', r3Friendly(clsNice(e.Class || ifcClass(L, id)).replace(/^Ifc/, '')), 'Class'); A('Element', 'Type', e.Type, 'Type'); const loc = locRows(L, id); if (!loc.some(r => r[0] === 'Level')) A('Element', 'Level', e.Storey, 'Storey'); for (const [k, v, f] of loc) A('Element', k, v, f);
+  A('Element', 'Name', val(line.Name), 'Name'); A('Element', 'Category', r3Friendly(prettyClass(e.Class || ifcClass(L, id)).replace(/^Ifc/, '')), 'Class'); A('Element', 'Type', e.Type, 'Type'); const loc = locRows(L, id); if (!loc.some(r => r[0] === 'Level')) A('Element', 'Level', e.Storey, 'Storey'); for (const [k, v, f] of loc) A('Element', k, v, f);
   A('Element', 'Material', e.Material, 'Material'); A('Element', 'Model', labelOf(L) + (L.role === 'base' ? ' (removed in V' + compare?.head.n + ')' : ''), L.role === 'view' ? 'Model' : null);
   if (compare && L === compare.head) A('Element', 'Compare', compare.add.has(key) ? 'Added in V' + L.n : compare.mod.has(key) ? 'Changed since V' + compare.base.n : 'Unchanged');
   A('Identity', 'Description', val(line.Description), 'Description'); A('Identity', 'Object type', val(line.ObjectType), 'ObjectType'); A('Identity', 'Tag', val(line.Tag), 'Tag'); A('Identity', 'Predefined type', val(line.PredefinedType), 'PredefinedType');
-  A('Identity', 'IFC class', clsNice(ifcClass(L, id)), 'Class'); A('Identity', 'GlobalId', val(line.GlobalId), 'GlobalId'); A('Identity', 'Express ID', id);
+  A('Identity', 'IFC class', prettyClass(ifcClass(L, id)), 'Class'); A('Identity', 'GlobalId', val(line.GlobalId), 'GlobalId'); A('Identity', 'Express ID', id);
   for (const [k, v] of attrRows(line, ['Name', 'GlobalId', 'Description', 'ObjectType', 'Tag', 'PredefinedType'])) A('Identity', r3Friendly(k.replace(/ /g, '')), v);
   const sets = await ifc.properties.getPropertySets(L.modelID, id, true); let types = []; try { types = await ifc.properties.getTypeProperties(L.modelID, id, true); } catch {}
   for (const s of sets) r3PsetRows(s, 'inst', U, rows);
@@ -56,7 +56,7 @@ async function r3ClearProps(L, id) {
   for (const t of types) for (const s of (t.HasPropertySets || [])) { const tmp = []; r3PsetRows(s, 'type', U, tmp); for (const r of tmp) if (!have.has(r.f)) { rows.push(r); have.add(r.f); } }
   for (const [k, v] of matRows(L, id, e)) if (k !== 'Material') A('Material', k, v);
   const cref = [...new Set([...(L.clsRef?.get(id) || []), ...(e.typeId != null ? L.clsRef?.get(e.typeId) || [] : [])])]; cref.forEach((c, i) => A('Classification', i ? '' : 'Reference', c));
-  for (const f of fav) { const v = f === 'Class' ? clsNice(fieldVal(e, f)) : fieldVal(e, f); if (v !== '' && v != null) rows.push({g:'Pinned', label:r3Friendly(f.includes('.') ? f.slice(f.indexOf('.') + 1) : f), v:String(r3Bool(v) != null && typeof v !== 'number' ? (r3Bool(v) ? 'Yes' : 'No') : v), f, src:'inst', pset:f.includes('.') ? f.slice(0, f.indexOf('.')) : ''}); }
+  for (const f of fav) { const v = f === 'Class' ? prettyClass(fieldVal(e, f)) : fieldVal(e, f); if (v !== '' && v != null) rows.push({g:'Pinned', label:r3Friendly(f.includes('.') ? f.slice(f.indexOf('.') + 1) : f), v:String(r3Bool(v) != null && typeof v !== 'number' ? (r3Bool(v) ? 'Yes' : 'No') : v), f, src:'inst', pset:f.includes('.') ? f.slice(0, f.indexOf('.')) : ''}); }
   const groups = new Map(); let hiddenN = 0;
   for (const r of rows) { const blank = r.v === '' || r.v === 'null' || r.v === 'undefined'; if (blank && !R3.pv.empty) { hiddenN++; continue; } const g = groups.get(r.g) || groups.set(r.g, []).get(r.g);
     if (r.g !== 'Pinned' && g.some(x => x.label.toLowerCase() === r.label.toLowerCase() && x.v === r.v)) { hiddenN++; continue; } g.push(r); }

@@ -1,5 +1,5 @@
 'use strict';
-/* analyse/point-clouds.js: point clouds: read E57 / LAS / PTS / XYZ / PLY in chunks, level of detail while navigating, deviation heatmap against the model */
+/* analyse/point-clouds.js: point clouds on the page: worker reading (pc-worker.js), level of detail while navigating, deviation heatmap, saving with the model */
 
 /* ---------- options and state ---------- */
 let PC = null; // set in wire_analyse_point_clouds: {keep, det, mode, fill, round, hide, U, run, moving, t, busy, hidL}
@@ -9,150 +9,22 @@ const pcYield = () => new Promise(r => setTimeout(r, 0));
 
 function pcProg(label, frac) { PC.busy = label + (frac != null ? ' ' + Math.round(100 * Math.min(1, frac)) + '%' : ''); const el = document.getElementById('r3pcbusy'); if (el) el.textContent = PC.busy; }
 
-/* ---------- a sink that keeps an even sample of at most `keep` points while a file streams in ---------- */
-function pcSink(total) { const cap = Math.max(1000, Math.round(PC.keep)), step = Math.max(1, Math.ceil((total || 0) / cap)), m = Math.min(cap, Math.max(1000, Math.ceil((total || 0) / step) + 16));
-  return {step, cap, m, i:0, k:0, o:null, pos:new Float32Array(m * 3), col:new Uint16Array(m * 3), it:new Float32Array(m), hasCol:false, hasInt:false, total:total || 0}; }
+/* ---------- reading runs in analyse/pc-worker.js (a Web Worker; on the page if a worker cannot start) ---------- */
+const PCW_URL = () => new URL('./js/analyse/pc-worker.js', location.href).href;
+let pcW = null, pcWOff = false, pcWId = 0;
 
-function pcGrow(s) { const m = Math.min(s.cap, s.m * 2), g = (A, w) => { const B = new A.constructor(m * w); B.set(A.subarray(0, s.k * w)); return B; }; s.pos = g(s.pos, 3); s.col = g(s.col, 3); s.it = g(s.it, 1); s.m = m; }
-
-function pcAdd(s, x, y, z) { // returns the slot for colour / intensity, or -1
-  if (!(isFinite(x) && isFinite(y) && isFinite(z))) return -1;
-  if (s.k >= s.m && s.m < s.cap) pcGrow(s); // the count was a guess: make room
-  if (s.k >= s.m) { // at the limit: keep every other point and double the step
-    const h = Math.ceil(s.k / 2); for (let j = 0; j < h; j++) { const a = j * 3, b = j * 6; s.pos[a] = s.pos[b]; s.pos[a + 1] = s.pos[b + 1]; s.pos[a + 2] = s.pos[b + 2]; s.col[a] = s.col[b]; s.col[a + 1] = s.col[b + 1]; s.col[a + 2] = s.col[b + 2]; s.it[j] = s.it[j * 2]; }
-    s.k = h; s.step *= 2; if ((s.i - 1) % s.step) return -1; }
-  if (!s.o) s.o = [x, y, z]; const k = s.k++, j = k * 3; s.pos[j] = x - s.o[0]; s.pos[j + 1] = y - s.o[1]; s.pos[j + 2] = z - s.o[2]; return k;
+async function pcRead(f) {
+  if (!pcWOff) {
+    try { if (!pcW) pcW = new Worker(PCW_URL(), {type:'module'});
+      return await new Promise((ok, no) => { const id = ++pcWId, w = pcW;
+        const done = () => { w.removeEventListener('message', on); w.removeEventListener('error', er); };
+        const on = e => { const d = e.data || {}; if (d.id !== id) return; if (d.type === 'prog') return pcProg(d.label, d.frac); done(); d.type === 'done' ? ok(d.cloud) : no(new Error(d.message)); };
+        const er = e => { done(); e.preventDefault?.(); w.terminate(); if (pcW === w) pcW = null; no(Object.assign(new Error('the reading worker could not start'), {worker:true})); };
+        w.addEventListener('message', on); w.addEventListener('error', er); w.postMessage({file:f, keep:PC.keep, id}); }); }
+    catch (e) { if (!e.worker && pcW) throw e; pcWOff = true; console.warn('Point cloud worker unavailable, reading on the page', e); } }
+  return (await import(PCW_URL())).readCloud(f, PC.keep, pcProg);
 }
 
-/* ---------- LAS 1.0–1.4 (not LAZ), read in 32 MB slices so files of any size open ---------- */
-async function pcReadLas(f) {
-  const dv = new DataView(await f.slice(0, 400).arrayBuffer()), sig = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3)); if (sig !== 'LASF') throw new Error('Not a LAS file');
-  const minor = dv.getUint8(25), off = dv.getUint32(96, true), fmtRaw = dv.getUint8(104), fmt = fmtRaw & 0x3f, len = dv.getUint16(105, true);
-  if (fmtRaw & 0x80) throw new Error('This LAS file is compressed (LAZ). Save it uncompressed (LAS) or as E57, and load it again.');
-  let n = dv.getUint32(107, true); if (!n && minor >= 4 && dv.byteLength > 255) n = Number(dv.getBigUint64(247, true));
-  const sx = dv.getFloat64(131, true), sy = dv.getFloat64(139, true), sz = dv.getFloat64(147, true), ox = dv.getFloat64(155, true), oy = dv.getFloat64(163, true), oz = dv.getFloat64(171, true);
-  const rgbAt = {2:20, 3:28, 5:28, 7:30, 8:30, 10:30}[fmt]; n = Math.min(n, Math.floor((f.size - off) / len));
-  const s = pcSink(n); s.hasCol = rgbAt != null; s.hasInt = true; s.fmt = 'LAS 1.' + minor; const per = Math.max(1, Math.floor((32 << 20) / len));
-  for (let i0 = 0; i0 < n; i0 += per) {
-    const i1 = Math.min(n, i0 + per), v = new DataView(await f.slice(off + i0 * len, off + i1 * len).arrayBuffer());
-    for (let i = i0; i < i1; i++) { if (s.i++ % s.step) continue; const b = (i - i0) * len, k = pcAdd(s, v.getInt32(b, true) * sx + ox, v.getInt32(b + 4, true) * sy + oy, v.getInt32(b + 8, true) * sz + oz); if (k < 0) continue;
-      s.it[k] = v.getUint16(b + 12, true); if (rgbAt != null) { const j = k * 3; s.col[j] = v.getUint16(b + rgbAt, true); s.col[j + 1] = v.getUint16(b + rgbAt + 2, true); s.col[j + 2] = v.getUint16(b + rgbAt + 4, true); } }
-    pcProg('Reading', i1 / n); await pcYield(); }
-  return s;
-}
-
-/* ---------- PTS (ReCap export), XYZ, TXT, CSV: x y z [intensity] [r g b], read in 16 MB slices ---------- */
-async function pcReadText(f) {
-  const CH = 16 << 20, dec = new TextDecoder(); let carry = '', s = null, rgb = -1, ii = -1, count = 0;
-  for (let o = 0; o < f.size; o += CH) {
-    const last = o + CH >= f.size, txt = carry + dec.decode(await f.slice(o, o + CH).arrayBuffer(), {stream:!last}), lines = txt.split('\n'); carry = last ? '' : lines.pop();
-    for (const raw of lines) { const l = raw.trim(); if (!l) continue;
-      if (!s) { if (!/^[-+.\d]/.test(l)) continue; const w = l.split(/[\s,;]+/);
-        if (w.length === 1) { count += +w[0] || 0; continue; } // PTS: a count line first
-        const cols = w.length; if (cols < 3) throw new Error('Expected lines of x y z numbers'); rgb = cols >= 7 ? 4 : cols === 6 ? 3 : -1; ii = cols === 4 || cols >= 7 ? 3 : -1;
-        s = pcSink(count || Math.round(f.size / Math.max(12, txt.length / Math.max(1, lines.length)))); s.hasCol = rgb >= 0; s.hasInt = ii >= 0; s.fmt = /\.pts$/i.test(f.name) ? 'PTS' : 'XYZ text'; }
-      if (s.i++ % s.step) continue; const w = l.split(/[\s,;]+/); if (w.length < 3) continue; const k = pcAdd(s, +w[0], +w[1], +w[2]); if (k < 0) continue;
-      if (ii >= 0) s.it[k] = +w[ii] || 0; if (rgb >= 0) { const j = k * 3; s.col[j] = +w[rgb] || 0; s.col[j + 1] = +w[rgb + 1] || 0; s.col[j + 2] = +w[rgb + 2] || 0; } }
-    pcProg('Reading', (o + CH) / f.size); await pcYield(); }
-  if (s && !count) s.total = s.i; // no count line: the real count, not the guess
-  return s || pcSink(0);
-}
-
-/* ---------- E57 (ASTM E2807; what ReCap, Cyclone, Trimble and most scanners export) ---------- */
-function pcE57Reader(f, phys, page) { // logical bytes from a physical offset: every page ends with a 4-byte checksum that is skipped
-  const PL = page - 4; let next = phys, buf = new Uint8Array(0), at = 0;
-  const more = async () => {
-    if (next >= f.size) throw new Error('the E57 file ends early'); const start = next, end = Math.min(f.size, Math.floor(start / page) * page + page * 8192), raw = new Uint8Array(await f.slice(start, end).arrayBuffer()); next = end;
-    const out = new Uint8Array(raw.length); let w = 0;
-    for (let p = start; p < end;) { const pg = Math.floor(p / page) * page, e = Math.min(pg + PL, end); if (e > p) { out.set(raw.subarray(p - start, e - start), w); w += e - p; } p = pg + page; }
-    const rest = buf.subarray(at), nb = new Uint8Array(rest.length + w); nb.set(rest); nb.set(out.subarray(0, w), rest.length); buf = nb; at = 0; };
-  return {async read(n) { while (buf.length - at < n) await more(); const r = buf.subarray(at, at + n); at += n; return r; }};
-}
-
-const PCP2 = Array.from({length:64}, (_, i) => 2 ** i);
-function pcBits(u, bit, n) { let v = 0, k = 0, byte = bit >>> 3, sh = bit & 7; while (k < n) { const take = Math.min(8 - sh, n - k); v += ((u[byte] >> sh) & ((1 << take) - 1)) * PCP2[k]; k += take; byte++; sh = 0; } return v; }
-
-async function pcReadE57(f) {
-  const hd = new DataView(await f.slice(0, 48).arrayBuffer()), sig = new TextDecoder().decode(new Uint8Array(hd.buffer, 0, 8)); if (sig !== 'ASTM-E57') throw new Error('Not an E57 file');
-  const xmlOff = Number(hd.getBigUint64(24, true)), xmlLen = Number(hd.getBigUint64(32, true)), page = Number(hd.getBigUint64(40, true)) || 1024;
-  const xml = new DOMParser().parseFromString(new TextDecoder().decode((await pcE57Reader(f, xmlOff, page).read(xmlLen)).slice()), 'application/xml');
-  const kid = (el, n) => el && [...el.children].find(c => c.localName === n), num = (el, d = 0) => el ? +el.textContent : d;
-  const d3 = kid(xml.documentElement, 'data3D'), scans = d3 ? [...d3.children].filter(c => c.localName === 'vectorChild') : []; if (!scans.length) throw new Error('This E57 file has no 3D scans (only images?)');
-  const total = scans.reduce((t, sc) => t + (+kid(sc, 'points')?.getAttribute('recordCount') || 0), 0), s = pcSink(total); s.fmt = 'E57 · ' + scans.length + ' scan' + (scans.length > 1 ? 's' : '');
-  let doneAll = 0;
-  for (const sc of scans) {
-    const pts = kid(sc, 'points'), N = +pts.getAttribute('recordCount') || 0, at = +pts.getAttribute('fileOffset'); if (!N) continue;
-    const pose = kid(sc, 'pose'), R = kid(pose, 'rotation'), T = kid(pose, 'translation'), qw = num(kid(R, 'w'), 1), qx = num(kid(R, 'x')), qy = num(kid(R, 'y')), qz = num(kid(R, 'z')), tx = num(kid(T, 'x')), ty = num(kid(T, 'y')), tz = num(kid(T, 'z'));
-    const ql = Math.hypot(qw, qx, qy, qz) || 1, w = qw / ql, x = qx / ql, y = qy / ql, z = qz / ql;
-    const M = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
-    const F = [...kid(pts, 'prototype').children].map((c, idx) => { const t = c.getAttribute('type'), mn = +(c.getAttribute('minimum') ?? 0), mx = +(c.getAttribute('maximum') ?? 0);
-      return {name:c.localName, idx, float:t === 'Float', size:c.getAttribute('precision') === 'single' ? 4 : 8, min:mn, max:mx, scale:+(c.getAttribute('scale') ?? 1), off:+(c.getAttribute('offset') ?? 0), bits:t === 'Float' ? 0 : Math.ceil(Math.log2(mx - mn + 1)), carry:new Uint8Array(0), bit:0}; });
-    const by = n => F.find(q => q.name === n), cart = !!by('cartesianX'), XYZ = cart ? ['cartesianX', 'cartesianY', 'cartesianZ'].map(by) : ['sphericalRange', 'sphericalAzimuth', 'sphericalElevation'].map(by);
-    if (XYZ.some(q => !q)) throw new Error('an E57 scan has no x, y, z');
-    const C = ['colorRed', 'colorGreen', 'colorBlue'].map(by), hasC = C.every(Boolean), I = by('intensity'), BAD = by(cart ? 'cartesianInvalidState' : 'sphericalInvalidState'), use = [...XYZ, ...(hasC ? C : []), ...(I ? [I] : []), ...(BAD ? [BAD] : [])];
-    if (hasC) s.hasCol = true; if (I) s.hasInt = true;
-    for (const q of use) if (!q.float && q.bits > 52) throw new Error('an E57 field (' + q.name + ') uses more than 52 bits');
-    const cRange = hasC ? C.map(q => q.float ? [q.min, (q.max - q.min) || 1] : [q.min, (q.max - q.min) || 1]) : null;
-    const rd = new Uint8Array(await pcE57Reader(f, at, page).read(32)), sv = new DataView(rd.buffer, rd.byteOffset, 32); if (rd[0] !== 1) throw new Error('E57 point data not found');
-    const data = pcE57Reader(f, Number(sv.getBigUint64(16, true)), page); let done = 0;
-    const val = (q, r) => { if (q.float) return q.dv[q.size === 4 ? 'getFloat32' : 'getFloat64'](r * q.size, true); const raw = q.bits ? pcBits(q.carry, q.bit + r * q.bits, q.bits) : 0; return (raw + q.min) * q.scale + q.off; };
-    while (done < N) {
-      const h = await data.read(4), type = h[0], plen = (h[2] | (h[3] << 8)) + 1, body = await data.read(plen - 4); if (type !== 1) continue; // index or empty packet
-      const bv = new DataView(body.buffer, body.byteOffset, body.length), cnt = bv.getUint16(0, true); let p = 2 + cnt * 2;
-      for (let b = 0; b < cnt; b++) { const L = bv.getUint16(2 + b * 2, true), q = F[b]; if (q && use.includes(q)) { const nb = new Uint8Array(q.carry.length + L); nb.set(q.carry); nb.set(body.subarray(p, p + L), q.carry.length); q.carry = nb; } p += L; }
-      let nrec = N - done; for (const q of use) { if (q.float) nrec = Math.min(nrec, Math.floor(q.carry.length / q.size)); else if (q.bits) nrec = Math.min(nrec, Math.floor((q.carry.length * 8 - q.bit) / q.bits)); }
-      if (nrec <= 0) continue;
-      for (const q of use) if (q.float) q.dv = new DataView(q.carry.buffer, q.carry.byteOffset, q.carry.length);
-      for (let r = 0; r < nrec; r++) {
-        if (s.i++ % s.step) continue; if (BAD && val(BAD, r)) continue;
-        let a = val(XYZ[0], r), b = val(XYZ[1], r), c = val(XYZ[2], r); if (!cart) { const ce = Math.cos(c); [a, b, c] = [a * ce * Math.cos(b), a * ce * Math.sin(b), a * Math.sin(c)]; }
-        const k = pcAdd(s, M[0] * a + M[1] * b + M[2] * c + tx, M[3] * a + M[4] * b + M[5] * c + ty, M[6] * a + M[7] * b + M[8] * c + tz); if (k < 0) continue;
-        if (hasC) for (let e = 0; e < 3; e++) s.col[k * 3 + e] = Math.max(0, Math.min(255, Math.round(255 * (val(C[e], r) - cRange[e][0]) / cRange[e][1])));
-        if (I) s.it[k] = val(I, r); }
-      for (const q of use) { if (q.float) q.carry = q.carry.slice(nrec * q.size); else if (q.bits) { const end = q.bit + nrec * q.bits; q.carry = q.carry.slice(end >>> 3); q.bit = end & 7; } q.dv = null; }
-      done += nrec; pcProg('Reading', (doneAll + done) / Math.max(1, total)); await pcMaybeYield(); }
-    doneAll += N; }
-  return s;
-}
-let pcYT = 0;
-async function pcMaybeYield() { const t = performance.now(); if (t - pcYT > 60) { pcYT = t; await pcYield(); } }
-
-/* ---------- PLY (whole file) ---------- */
-function r3Cloud(n, hasCol) { const step = Math.max(1, Math.ceil(n / PC.keep)), m = Math.ceil(n / step); return {step, m, pos:new Float64Array(m * 3), col:hasCol ? new Float32Array(m * 3) : null, k:0}; }
-
-function parsePly(buf) {
-  const u8 = new Uint8Array(buf); let hend = -1; const scan = Math.min(u8.length, 65536);
-  for (let i = 0; i < scan - 10; i++) if (u8[i] === 101 && String.fromCharCode(...u8.subarray(i, i + 10)) === 'end_header') { hend = i + 10; while (u8[hend] === 13 || u8[hend] === 32) hend++; if (u8[hend] === 10) hend++; break; }
-  if (hend < 0) throw new Error('Not a PLY file (no header)');
-  const head = new TextDecoder().decode(u8.subarray(0, hend)).split(/\r?\n/), els = []; let format = 'ascii';
-  for (const l of head) { const w = l.trim().split(/\s+/); if (w[0] === 'format') format = w[1]; else if (w[0] === 'element') els.push({name:w[1], n:+w[2], props:[]}); else if (w[0] === 'property' && els.length) els[els.length - 1].props.push(w[1] === 'list' ? {list:true, ct:w[2], it:w[3], name:w[4]} : {t:w[1], name:w[2]}); }
-  const vi = els.findIndex(e => e.name === 'vertex'); if (vi < 0) throw new Error('PLY has no vertices');
-  const V = els[vi], P = n => V.props.findIndex(p => p.name === n), ix = P('x'), iy = P('y'), iz = P('z'), ir = Math.max(P('red'), P('r'), P('diffuse_red')), ig = Math.max(P('green'), P('g'), P('diffuse_green')), ib = Math.max(P('blue'), P('b'), P('diffuse_blue'));
-  if (ix < 0 || iy < 0 || iz < 0) throw new Error('PLY vertices have no x, y, z');
-  const c = r3Cloud(V.n, ir >= 0 && ig >= 0 && ib >= 0), SZ = {char:1, uchar:1, int8:1, uint8:1, short:2, ushort:2, int16:2, uint16:2, int:4, uint:4, int32:4, uint32:4, float:4, float32:4, double:8, float64:8};
-  let maxc = 0;
-  if (format === 'ascii') {
-    const lines = new TextDecoder().decode(u8.subarray(hend)).split(/\r?\n/); let li = 0;
-    for (let e = 0; e < vi; e++) li += els[e].n;
-    for (let i = 0; i < V.n; i++, li++) { if (i % c.step) continue; const w = (lines[li] || '').trim().split(/\s+/).map(Number), j = c.k * 3; c.pos[j] = w[ix]; c.pos[j + 1] = w[iy]; c.pos[j + 2] = w[iz]; if (c.col) { c.col[j] = w[ir]; c.col[j + 1] = w[ig]; c.col[j + 2] = w[ib]; maxc = Math.max(maxc, w[ir], w[ig], w[ib]); } c.k++; }
-  } else {
-    const le = format === 'binary_little_endian', dv = new DataView(buf); let o = hend;
-    const rd = (t) => { let v; switch (t) { case 'char': case 'int8': v = dv.getInt8(o); o += 1; break; case 'uchar': case 'uint8': v = dv.getUint8(o); o += 1; break; case 'short': case 'int16': v = dv.getInt16(o, le); o += 2; break; case 'ushort': case 'uint16': v = dv.getUint16(o, le); o += 2; break; case 'int': case 'int32': v = dv.getInt32(o, le); o += 4; break; case 'uint': case 'uint32': v = dv.getUint32(o, le); o += 4; break; case 'float': case 'float32': v = dv.getFloat32(o, le); o += 4; break; default: v = dv.getFloat64(o, le); o += 8; } return v; };
-    const skipEl = el => { const fixed = el.props.every(p => !p.list); if (fixed) { o += el.n * el.props.reduce((s, p) => s + (SZ[p.t] || 4), 0); return; } for (let i = 0; i < el.n; i++) for (const p of el.props) { if (p.list) { const k = rd(p.ct); o += k * (SZ[p.it] || 4); } else o += SZ[p.t] || 4; } };
-    for (let e = 0; e < vi; e++) skipEl(els[e]);
-    const offs = []; let rec = 0, fixed = true; for (const p of V.props) { if (p.list) fixed = false; offs.push(rec); rec += SZ[p.t] || 4; }
-    for (let i = 0; i < V.n; i++) {
-      if (fixed) { if (i % c.step) { o += rec; continue; } const b = o, j = c.k * 3, at = k => { o = b + offs[k]; return rd(V.props[k].t); }; c.pos[j] = at(ix); c.pos[j + 1] = at(iy); c.pos[j + 2] = at(iz); if (c.col) { c.col[j] = at(ir); c.col[j + 1] = at(ig); c.col[j + 2] = at(ib); maxc = Math.max(maxc, c.col[j], c.col[j + 1], c.col[j + 2]); } o = b + rec; c.k++; continue; }
-      const vals = V.props.map(p => p.list ? (o += rd(p.ct) * (SZ[p.it] || 4), 0) : rd(p.t)); if (i % c.step) continue; const j = c.k * 3; c.pos[j] = vals[ix]; c.pos[j + 1] = vals[iy]; c.pos[j + 2] = vals[iz]; if (c.col) { c.col[j] = vals[ir]; c.col[j + 1] = vals[ig]; c.col[j + 2] = vals[ib]; maxc = Math.max(maxc, vals[ir], vals[ig], vals[ib]); } c.k++;
-    }
-  }
-  if (c.col) { const k = maxc > 1.0001 ? (maxc > 255 ? 65535 : 255) : 1; for (let i = 0; i < c.k * 3; i++) c.col[i] /= k; }
-  return {pos:c.pos.subarray(0, c.k * 3), col:c.col?.subarray(0, c.k * 3) || null, n:c.k, total:V.n, fmt:'PLY ' + format};
-}
-
-function pcFromPly(cl) { const s = pcSink(cl.n); s.fmt = cl.fmt; s.hasCol = !!cl.col;
-  for (let i = 0; i < cl.n; i++) { s.i++; const j = i * 3, k = pcAdd(s, cl.pos[j], cl.pos[j + 1], cl.pos[j + 2]); if (k >= 0 && cl.col) { s.col[k * 3] = cl.col[j] * 255; s.col[k * 3 + 1] = cl.col[j + 1] * 255; s.col[k * 3 + 2] = cl.col[j + 2] * 255; } }
-  s.total = cl.total; return s; }
 
 /* ---------- xlsx (SpreadsheetML in a zip) and Revit's user-defined property set file ---------- */
 function r3Col(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
@@ -166,28 +38,18 @@ function pcMat() {
   m.customProgramCacheKey = () => 'r3pc'; r3Mats.push(m); return m;
 }
 
-function pcBuild(s) {
-  const N = s.k, P = s.pos, idx = new Uint32Array(N), tmp = new Uint32Array(N), mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < N; i++) { idx[i] = i; for (let e = 0; e < 3; e++) { const v = P[i * 3 + e]; if (v < mn[e]) mn[e] = v; if (v > mx[e]) mx[e] = v; } }
-  let cmax = 0; if (s.hasCol) for (let i = 0; i < N * 3; i++) if (s.col[i] > cmax) cmax = s.col[i]; const hasCol = s.hasCol && cmax > 0, ck = cmax > 255 ? 257 : 1;
-  let i0 = 0, i1 = 1; if (s.hasInt) { let a = Infinity, b = -Infinity; for (let i = 0; i < N; i++) { const v = s.it[i]; if (v < a) a = v; if (v > b) b = v; }
-    if (b > a) { const H = new Uint32Array(1024), w = (b - a) / 1023; for (let i = 0; i < N; i++) H[Math.round((s.it[i] - a) / w)]++; let c = 0, lo = 0, hi = 1023; for (; lo < 1023 && (c += H[lo]) < N * 0.01; lo++); c = 0; for (; hi > 0 && (c += H[hi]) < N * 0.01; hi--); i0 = a + lo * w; i1 = a + Math.max(hi, lo + 1) * w; } }
-  const hasInt = s.hasInt && i1 > i0, leaves = [], LEAF = 50000;
-  const leaf = (lo, hi) => { const n = hi - lo; for (let i = hi - 1; i > lo; i--) { const j = lo + Math.floor(Math.random() * (i - lo + 1)), t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
-    const pos = new Float32Array(n * 3), rgb = hasCol ? new Uint8Array(n * 3) : null, it = hasInt ? new Uint8Array(n) : null;
-    for (let a = 0; a < n; a++) { const p = idx[lo + a], b = p * 3, c = a * 3; pos[c] = P[b]; pos[c + 1] = P[b + 1]; pos[c + 2] = P[b + 2]; if (rgb) { rgb[c] = s.col[b] / ck; rgb[c + 1] = s.col[b + 1] / ck; rgb[c + 2] = s.col[b + 2] / ck; } if (it) it[a] = Math.max(0, Math.min(255, 255 * (s.it[p] - i0) / (i1 - i0))); }
-    const g = new THREE.BufferGeometry(), dev = new Float32Array(n).fill(1e9); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(n * 3), 3, true)); g.setAttribute('pdev', new THREE.BufferAttribute(dev, 1)); g.computeBoundingBox(); g.computeBoundingSphere();
-    const obj = new THREE.Points(g, pcMat()); obj.frustumCulled = false; obj.matrixAutoUpdate = false; leaves.push({obj, n, rgb, it, dev, w:0}); };
-  const part = (lo, hi, a, b, d) => {
-    if (hi - lo <= LEAF || d >= 18) return leaf(lo, hi);
-    const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], oc = i => { const p = idx[i] * 3; return (P[p] >= c[0] ? 1 : 0) | (P[p + 1] >= c[1] ? 2 : 0) | (P[p + 2] >= c[2] ? 4 : 0); };
-    const st = new Array(9).fill(0); for (let i = lo; i < hi; i++) st[oc(i) + 1]++; st[0] = lo; for (let o = 0; o < 8; o++) st[o + 1] += st[o]; const w = st.slice(0, 8);
-    for (let i = lo; i < hi; i++) tmp[w[oc(i)]++] = idx[i]; idx.set(tmp.subarray(lo, hi), lo);
-    for (let o = 0; o < 8; o++) if (st[o + 1] > st[o]) part(st[o], st[o + 1], [o & 1 ? c[0] : a[0], o & 2 ? c[1] : a[1], o & 4 ? c[2] : a[2]], [o & 1 ? b[0] : c[0], o & 2 ? b[1] : c[1], o & 4 ? b[2] : c[2]], d + 1);
-  };
-  if (N) part(0, N, mn, mx, 0);
-  const obj = new THREE.Group(); obj.name = 'r3cloud'; for (const L of leaves) obj.add(L.obj);
-  return {obj, leaves, hasCol, hasInt, lbox:new THREE.Box3(new THREE.Vector3(...mn), new THREE.Vector3(...mx))};
+function pcMake(cl) { // worker output → three.js objects
+  const leaves = cl.leaves.map(L => { const g = new THREE.BufferGeometry(), dev = new Float32Array(L.n).fill(1e9);
+    g.setAttribute('position', new THREE.BufferAttribute(L.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(L.n * 3), 3, true)); g.setAttribute('pdev', new THREE.BufferAttribute(dev, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...L.c), L.r);
+    const obj = new THREE.Points(g, pcMat()); obj.frustumCulled = false; obj.matrixAutoUpdate = false; return {obj, n:L.n, rgb:L.rgb, it:L.it, dev, c:L.c, r:L.r, w:0}; });
+  const obj = new THREE.Group(); obj.name = 'r3cloud'; for (const L of leaves) obj.add(L.obj); const b = cl.lbox;
+  return {obj, leaves, hasCol:cl.hasCol, hasInt:cl.hasInt, lbox:new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])), o:cl.o, n:cl.n, total:cl.total, fmt:cl.fmt};
+}
+
+function pcShow(cl, name, place) { // place: {csys, unit, nudge (16 numbers)} from a saved cloud
+  r3CloudDrop(); const b = pcMake(cl); if (place) { R3.ov.csys = place.csys || 'proj'; R3.ov.unit = +place.unit || 1; }
+  R3.ov.cloud = {...b, name, nudge:place?.nudge ? new THREE.Matrix4().fromArray(place.nudge) : null, dev:null, saved:place?.saved || null}; R3.ov.dev = null; scene.add(b.obj);
+  PC.mode = b.hasCol ? 'rgb' : b.hasInt ? 'int' : 'height'; r3CloudPlace(); pcRecolor();
 }
 
 function pcWorldBox() { const c = R3.ov.cloud; if (!c) return new THREE.Box3(); c.obj.updateMatrixWorld(true); return c.lbox.clone().applyMatrix4(c.obj.matrixWorld); }
@@ -247,18 +109,79 @@ function r3CloudMatrix() { // cloud coordinates → world
 function r3CloudPlace() { const c = R3.ov.cloud; if (!c) return; c.obj.matrixAutoUpdate = false; pcFollow(c); redraw(); }
 
 async function r3CloudLoad(f) {
-  const name = f.name.toLowerCase(); let s;
+  const name = f.name.toLowerCase();
   if (/\.(rcs|rcp)$/.test(name)) throw new Error('ReCap RCS / RCP is a closed Autodesk format that no browser can read. In ReCap use Export, choose E57 (or PTS), and load that file here');
   if (/\.laz$/.test(name)) throw new Error('LAZ (compressed) files are not supported; export as E57 or LAS');
   PC.busy = 'Reading'; r3Rerender('ovl');
+  try { const cl = await pcRead(f); pcProg('Building detail levels'); await pcYield(); if (/\.e57$/.test(name)) R3.ov.unit = 1; pcShow(cl, f.name, null); }
+  finally { PC.busy = ''; }
+}
+
+/* ---------- saved with the model: full copy in this browser (IndexedDB), thinned copy as an artifact file so it opens on other devices ---------- */
+const PCMAXB = 31e6; // packed size an artifact file may have
+function pcIdb(mode, fn) { return new Promise((ok, no) => { const r = indexedDB.open('ifclib-pc', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onerror = () => no(r.error);
+  r.onsuccess = () => { const d = r.result, t = d.transaction('c', mode), q = fn(t.objectStore('c')); t.oncomplete = () => { d.close(); ok(q?.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; }); }
+const pcRef = () => active?.role === 'view' ? active : r3VL()[0];
+const pcData = c => ({leaves:c.leaves.map(L => ({pos:L.obj.geometry.attributes.position.array, rgb:L.rgb, it:L.it, n:L.n, c:L.c, r:L.r})), hasCol:c.hasCol, hasInt:c.hasInt, lbox:[...c.lbox.min.toArray(), ...c.lbox.max.toArray()], o:c.o, n:c.n, total:c.total, fmt:c.fmt});
+
+async function pcPack(c, f) { // the first share f of every cell (cells are shuffled, so it is an even sample), positions as 16-bit steps of each cell's box
+  const parts = [], meta = {v:1, o:c.o, lbox:[...c.lbox.min.toArray(), ...c.lbox.max.toArray()], hasCol:c.hasCol, hasInt:c.hasInt, fmt:c.fmt, total:c.total, leaves:[]};
+  for (const L of c.leaves) { const m = Math.max(1, Math.min(L.n, Math.ceil(L.n * f))), P = L.obj.geometry.attributes.position.array, mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < m * 3; i++) { const e = i % 3; if (P[i] < mn[e]) mn[e] = P[i]; if (P[i] > mx[e]) mx[e] = P[i]; }
+    const q = new Uint16Array(m * 3); for (let i = 0; i < m * 3; i++) { const e = i % 3, w = mx[e] - mn[e]; q[i] = w > 0 ? Math.round(65535 * (P[i] - mn[e]) / w) : 0; }
+    meta.leaves.push({m, mn, mx}); parts.push(new Uint8Array(q.buffer)); if (c.hasCol) parts.push(L.rgb.slice(0, m * 3)); if (c.hasInt) parts.push(L.it.slice(0, m)); }
+  const js = new TextEncoder().encode(JSON.stringify(meta)), head = new Uint8Array(8); head.set([80, 67, 76, 49]); new DataView(head.buffer).setUint32(4, js.length, true);
+  const all = new Uint8Array(8 + js.length + parts.reduce((t, x) => t + x.length, 0)); let o = 0; for (const x of [head, js, ...parts]) { all.set(x, o); o += x.length; }
+  const z = await new Promise((ok, no) => { try { window.fflate.zip({'cloud.pcl':all}, {level:6}, (e, d) => e ? no(e) : ok(d)); } catch { ok(window.fflate.zipSync({'cloud.pcl':all}, {level:6})); } }); // zips in a worker when it can
+  return new TextEncoder().encode(bytesToB64(z));
+}
+
+function pcUnpack(text) {
+  const z = window.fflate.unzipSync(b64ToBytes(text)), u = z['cloud.pcl']; if (!u || String.fromCharCode(...u.subarray(0, 4)) !== 'PCL1') throw new Error('not a saved point cloud');
+  const jl = new DataView(u.buffer, u.byteOffset, 8).getUint32(4, true), meta = JSON.parse(new TextDecoder().decode(u.subarray(8, 8 + jl))); let o = 8 + jl, n = 0;
+  const leaves = meta.leaves.map(({m, mn, mx}) => { const q = new Uint16Array(u.slice(o, o + m * 6).buffer); o += m * 6; const pos = new Float32Array(m * 3);
+    for (let i = 0; i < m * 3; i++) { const e = i % 3; pos[i] = mn[e] + (mx[e] - mn[e]) * q[i] / 65535; }
+    const rgb = meta.hasCol ? u.slice(o, o + m * 3) : null; if (rgb) o += m * 3; const it = meta.hasInt ? u.slice(o, o + m) : null; if (it) o += m; n += m;
+    const c = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2]; let r = 0; for (let i = 0; i < m * 3; i += 3) r = Math.max(r, (pos[i] - c[0]) ** 2 + (pos[i + 1] - c[1]) ** 2 + (pos[i + 2] - c[2]) ** 2);
+    return {pos, rgb, it, n:m, c, r:Math.sqrt(r)}; });
+  return {leaves, hasCol:meta.hasCol, hasInt:meta.hasInt, lbox:meta.lbox, o:meta.o, n, total:meta.total, fmt:meta.fmt};
+}
+
+async function pcSaveWithModel() {
+  const c = R3.ov.cloud, L = pcRef(); if (!c || !L?.doc?.id) return toast('Save the model in the library first'); const id = L.doc.id, savedAt = nowISO(), place = {csys:R3.ov.csys, unit:R3.ov.unit, nudge:c.nudge ? c.nudge.toArray() : null};
+  PC.busy = 'Saving'; r3Rerender('ovl');
   try {
-    if (/\.e57$/.test(name)) s = await pcReadE57(f); else if (/\.las$/.test(name)) s = await pcReadLas(f); else if (/\.ply$/.test(name)) s = pcFromPly(parsePly(await f.arrayBuffer())); else s = await pcReadText(f);
-    if (!s.k) throw new Error('no points found');
-    pcProg('Building detail levels'); await pcYield();
-    r3CloudDrop(); const b = pcBuild(s);
-    R3.ov.cloud = {...b, o:s.o, n:s.k, total:Math.max(s.total, s.i), fmt:s.fmt || '', name:f.name, nudge:null, dev:null}; R3.ov.dev = null; scene.add(b.obj);
-    if (/\.e57$/.test(name)) R3.ov.unit = 1; PC.mode = b.hasCol ? 'rgb' : b.hasInt ? 'int' : 'height'; r3CloudPlace(); pcRecolor();
-  } finally { PC.busy = ''; }
+    await pcIdb('readwrite', s => s.put({savedAt, name:c.name, place, cloud:pcData(c)}, 'm:' + id));
+    let rec = {name:c.name, n:c.n, savedN:0, fmt:c.fmt, place, savedAt, assetId:null}, note = 'Saved in this browser (all ' + c.n.toLocaleString() + ' points)';
+    if (db && assets && R3.me?.edit !== false) {
+      let f = Math.min(1, 2.5e6 / c.n), packed; for (let t = 0; t < 8; t++) { pcProg('Packing for other devices'); await pcYield(); packed = await pcPack(c, f); if (packed.length <= PCMAXB) break; f *= 0.7 * PCMAXB / packed.length; }
+      pcProg('Uploading'); const a = await assets.upload(new Blob([packed], {type:'text/plain'})), old = L.doc.pcloud?.assetId;
+      rec = {...rec, assetId:a.id, savedN:c.leaves.reduce((t, x) => t + Math.max(1, Math.min(x.n, Math.ceil(x.n * f))), 0), storedBytes:packed.length};
+      await db.doc('models/' + id).update({pcloud:rec, updatedAt:nowISO()}); if (old && old !== a.id) assets.delete(old).catch(() => {});
+      note += '; ' + rec.savedN.toLocaleString() + ' points saved with the model for other devices'; }
+    L.doc.pcloud = rec; c.saved = rec; toast(note);
+  } catch (err) { toast('Could not save the point cloud: ' + err.message); }
+  finally { PC.busy = ''; r3Rerender('ovl'); }
+}
+
+async function pcForget() {
+  const c = R3.ov.cloud, L = pcRef(); if (!L) return; const id = L.doc.id, old = L.doc.pcloud;
+  try { await pcIdb('readwrite', s => s.delete('m:' + id));
+    if (old && db && R3.me?.edit !== false) { await db.doc('models/' + id).update({pcloud:null, updatedAt:nowISO()}); if (old.assetId) assets?.delete(old.assetId).catch(() => {}); }
+    delete L.doc.pcloud; if (c) c.saved = null; toast('The point cloud is no longer saved with this model');
+  } catch (err) { toast('Could not remove it: ' + err.message); } r3Rerender('ovl');
+}
+
+async function pcOpenSaved(L) { // full copy from this browser if it matches, else the thinned copy saved with the model
+  const meta = L.doc.pcloud; let rec = null; try { rec = await pcIdb('readonly', s => s.get('m:' + L.doc.id)); } catch {}
+  if (rec && meta && rec.savedAt !== meta.savedAt) rec = null; if (!rec && !meta?.assetId) return;
+  PC.busy = 'Opening the saved point cloud'; r3Rerender('ovl');
+  try { let cl, place, name;
+    if (rec) ({cloud:cl, place, name} = rec);
+    else { if (!safeId(meta.assetId)) return; const res = await fetch('/_blob/' + meta.assetId); if (!res.ok) throw new Error('HTTP ' + res.status); pcProg('Unpacking'); await pcYield(); cl = pcUnpack(new Uint8Array(await res.arrayBuffer())); place = meta.place; name = meta.name; }
+    if (R3.ov.cloud || pcRef() !== L) return; pcShow(cl, name, {...place, saved:meta || {savedAt:rec.savedAt, local:true}}); toast('Opened the point cloud saved with ' + (L.doc.name || 'this model'));
+  } catch (err) { toast('Could not open the saved point cloud: ' + err.message); }
+  finally { PC.busy = ''; r3Rerender('ovl'); }
 }
 
 function r3CloudDrop() { const c = R3.ov.cloud; if (!c) return; PC.run++; scene.remove(c.obj); for (const L of c.leaves) { L.obj.geometry.dispose(); const i = r3Mats.indexOf(L.obj.material); if (i >= 0) r3Mats.splice(i, 1); L.obj.material.dispose(); } R3.ov.cloud = null; R3.ov.dev = null; PC.U.uHide.value = 0; redraw(); }
@@ -310,6 +233,7 @@ function pcHtml() {
   h += '<div class="r3row"><label class="mute">Coordinates ' + sel('r3ovcs', [['proj', 'Same as the model'], ['map', 'Survey (map) coordinates']], o.csys) + '</label><label class="mute">Units ' + sel('r3ovu', [[1, 'm'], [0.001, 'mm'], [0.01, 'cm'], [0.3048, 'ft']], o.unit) + '</label></div>' +
     '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pcshow"' + (c.obj.visible ? ' checked' : '') + '> Cloud</label><label class="chk"><input type="checkbox" id="r3pcmodel"' + (PC.hidL ? '' : ' checked') + '> Model</label><button data-r3pc="xray" class="' + (xray ? 'on' : '') + '" title="See the cloud through the model">X-ray model</button><button data-r3pc="fit">Zoom to cloud</button></div>' +
     '<div class="r3row"><button data-r3pc="onto" title="A rough move by extents, for when the cloud is in its own coordinates">Move onto model</button>' + (c.nudge ? '<button data-r3pc="unnudge">Undo move</button>' : '') + '</div>' +
+    (pcRef()?.doc?.id ? '<div class="r3row"><button data-r3pc="save" title="Opens again with this model: all points in this browser, a lighter copy on other devices">' + (c.saved ? 'Update saved cloud' : 'Save with model') + '</button>' + (c.saved ? '<button data-r3pc="forget">Don\'t save</button><span class="mute">' + (c.saved.local ? 'Saved in this browser' : 'Saved with the model' + (c.saved.savedN ? ' (' + c.saved.savedN.toLocaleString() + ' points for other devices)' : '')) + '</span>' : '') + '</div>' : '') +
     '<div class="r3row"><label class="mute">Colour ' + sel('r3pcmode', pcModes(c), PC.mode) + '</label><label class="mute">Size <input id="r3ovsz" type="range" min="1" max="8" value="' + o.size + '" style="width:70px;flex:none"></label></div>' +
     '<div class="r3row"><label class="mute">Detail ' + sel('r3pcdet', [['light', 'Light'], ['balanced', 'Balanced'], ['high', 'High']], PC.det) + '</label><label class="chk" title="Bigger points where the cloud is thinned, so surfaces stay solid"><input type="checkbox" id="r3pcfill"' + (PC.fill ? ' checked' : '') + '> Fill gaps</label><label class="chk"><input type="checkbox" id="r3pcround"' + (PC.round ? ' checked' : '') + '> Round points</label></div>' +
     '<h3>Compare with the model</h3><div class="r3row"><label class="mute">Tolerance (m) <input id="r3ovtol" type="number" step="0.005" min="0.001" value="' + o.tol + '" style="width:70px;flex:none"></label>' + (dv?.busy ? '<button data-r3pc="stop">Stop</button>' : '<button data-r3pc="dev" class="on">' + (dv ? 'Check again' : 'Check deviation') + '</button>') + '</div>';
@@ -328,11 +252,16 @@ function pcSetModel(on) {
   applyVis(); try { renderView(); } catch {} redraw();
 }
 
+function pcAutoOpen() { // once per model and session: open the cloud saved with it
+  const L = pcRef(); if (!L?.doc?.id || PC.busy || PC.tried.has(L.doc.id)) return; PC.tried.add(L.doc.id); if (!L.doc.pcloud && !('indexedDB' in window)) return;
+  setTimeout(() => pcOpenSaved(L).catch(err => console.warn('saved point cloud', err)), 0);
+}
+
 function wire_analyse_point_clouds() {
-  PC = Object.assign({keep:15e6, det:'balanced', fill:true, round:true}, store.get('pcOpt', {}), {mode:'rgb', hide:false, U:{uHide:{value:0}, uRound:{value:1}}, run:0, moving:false, t:0, busy:'', hidL:null, drawn:0});
+  PC = Object.assign({keep:15e6, det:'balanced', fill:true, round:true}, store.get('pcOpt', {}), {mode:'rgb', hide:false, U:{uHide:{value:0}, uRound:{value:1}}, run:0, moving:false, t:0, busy:'', hidL:null, drawn:0, tried:new Set()});
   PC.keep = Math.min(3e7, Math.max(1e6, +PC.keep || 15e6)); if (!PCDET[PC.det]) PC.det = 'balanced'; PC.U.uRound.value = PC.round ? 1 : 0;
   { const f = renderer.render.bind(renderer);
-    renderer.render = function (sc, cam) { if (sc === scene && R3.ov?.cloud) { try { pcLod(cam); } catch (err) { console.warn('point cloud', err); } } return f(sc, cam); }; }
+    renderer.render = function (sc, cam) { if (sc === scene) { if (R3.ov?.cloud) { try { pcLod(cam); } catch (err) { console.warn('point cloud', err); } } else pcAutoOpen(); } return f(sc, cam); }; }
   $('p-more').addEventListener('change', async e => {
     const t = e.target, c = R3.ov.cloud;
     if (t.id === 'r3ovf' && t.files?.[0]) { try { await r3OvLoadPhoto(t.files[0]); } catch (err) { toast('Could not open the photo: ' + err.message); } t.value = ''; r3Rerender('ovl'); }
@@ -354,6 +283,8 @@ function wire_analyse_point_clouds() {
     const t = e.target.closest('[data-r3pc]'); if (!t) return; const a = t.dataset.r3pc, c = R3.ov.cloud;
     if (a === 'drop') { pcSetModel(true); r3CloudDrop(); }
     else if (a === 'onto') r3CloudOntoModel();
+    else if (a === 'save') { pcSaveWithModel(); return; }
+    else if (a === 'forget') { pcForget(); return; }
     else if (a === 'unnudge' && c) { c.nudge = null; r3CloudPlace(); }
     else if (a === 'fit' && c) fitBox(pcWorldBox());
     else if (a === 'xray') $('xray')?.click();

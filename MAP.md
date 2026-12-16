@@ -24,7 +24,8 @@ How the files are built:
 | `analyse/explode.js` | 3.3 | exploded view | xplHtml, explode |
 | `analyse/health.js` | 3.3 | model health report | r3Health, healthHtml |
 | `analyse/ids.js` | 20.7 | model check against IDS rules: parse, run, colour, CSV | idsValue, idsValueOk, idsCard, idsFacet, idsParseDoc, idsNameOk, idsFacetHits, idsApplies, idsCheck, idsXml, r3DbSave, r3QuickToSpecs, r3IdsAcc, r3IdsRun, … |
-| `analyse/point-clouds.js` | 40.3 | point clouds: read E57 / LAS / PTS / XYZ / PLY in slices, octree level of detail, colour modes, signed deviation heatmap, cloud panel (`pcHtml`) | pcSink, pcAdd, pcReadLas, pcReadText, pcReadE57, pcE57Reader, parsePly, pcBuild, pcLod, pcRecolor, r3CloudMatrix, r3CloudPlace, r3CloudLoad, r3CloudDrop, r3CloudOntoModel, r3CloudDeviation, pcHtml |
+| `analyse/point-clouds.js` | 32.5 | point clouds on the page: starts the reading worker (`pcRead`), three.js cells (`pcMake`, `pcShow`), level of detail, colours, deviation heatmap, save with the model (IndexedDB + thinned artifact file), panel (`pcHtml`) | pcRead, pcMake, pcShow, pcLod, pcRecolor, r3CloudLoad, pcSaveWithModel, pcPack, pcUnpack, pcOpenSaved, pcForget, pcAutoOpen, r3CloudDeviation, pcHtml |
+| `analyse/pc-worker.js` | 22.7 | NOT in PARTS: module run as a Web Worker (or imported on the page as fallback). Reads E57 / LAS / PTS / XYZ / PLY in slices, cuts level-of-detail cells | readCloud, pcReadE57, pcReadLas, pcReadText, pcReadPly, xmlParse, pcPartition |
 | `analyse/quantities.js` | 15.3 | quantities and takeoff of the selection (Takeoff card, units, CSV) | qUnits, meshQty, qtoHtml, runQto, r3UnitSet, r3PropNum, r3PerLen, r3ItemQty, r3TakeoffCalc, r3TakeoffLine, r3TakeoffCsv, takeoffHtml |
 | `analyse/schedule.js` | 15.8 | 4D sequence and schedule link (XER / XML import, play) | seqValues, seqHtml, seqStart, seqApply, seqGo, seqPlay, seqStop, r3Date, parseXer, parseSchedXml, r3SchSync, r3SchLink, r3SchRange, r3SchApply, … |
 | `analyse/shared.js` | 7.6 | shared state and colours for the round-3 analysis tools (r3 helpers, pass / fail colours) | r3Float, r3ChipUi, r3ClearColours |
@@ -76,6 +77,7 @@ How the files are built:
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `core/boot.js` | 3.8 | boot: connects to the library storage and starts listening | r3Boot |
+| `core/errors.js` | 6 | unexpected errors: toast with Copy details, `errLog` (Copy for Claude adds it); stored layout/settings versioning | errNote, errText, errToast, stateMigrate, stateResetAll |
 | `core/files.js` | 3.8 | small helpers: save file, CSV, copy text, scopes | saveFile, copyText, evalSet, scopeOptions, scopeKeys |
 | `core/hooks.js` | 4.2 | hooks run after scene changes and when comments load | extrasAfterScene, extrasComments, applyViewExtras, viewExtras |
 | `core/keys.js` | 5.2 | keyboard: arrow-key nudges, Esc back to Select, your own shortcuts | nudgeSel, navKey |
@@ -115,6 +117,7 @@ How the files are built:
 | `measure/refface-volume.js` | 5.4 | reference face and volume tools | refMarker, volOf, volLive, volCard |
 | `measure/snapping.js` | 12.3 | snapping to corners, real edges, centres, grid lines | gridSnapOn, gScreen, gridSnapPt, rayToGrid, edgeSnap, snapTagAt, realEdges, scrOf, edgeSnapReal, snapAt, snapGlyphAt |
 | `measure/tools.js` | 12 | measuring tools: shortest, point, elevation, polyline, area, radius, volume | polyArea, upLabel, triWorld, uniqPts, segSeg, shortestBetween, faceArea, cylFit, circle3, mxFinish |
+| `measure/autosave.js` | 1 | measurements and folders kept per set of open models in db `measures` (2 s poll, restores on open unless a view is open) | mkAutoId, mkAutoOpen, mkAutoTick |
 
 ## model/
 
@@ -123,7 +126,9 @@ How the files are built:
 | `model/batching.js` | 5.2 | batched rendering (few big meshes per model) | buildStatic, makeProxy, dropProxy, syncBatches |
 | `model/ifc-settings.js` | 19.1 | IFC settings and clearer property display (Revit psets, value text) | revitPsetTxt, r3IfsSave, r3ValText, r3PsetRows, r3ClearProps, r3GuessType, ifcsetHtml, r3IfsJson |
 | `model/in-view.js` | 7.4 | In view panel and model banner |  |
-| `model/load.js` | 12.6 | web-ifc loading, open / switch version | b64ToBytes, bytesToB64, unpackIfc, readIfcFile, fetchAsset, loadModel, unloadModel, rebuildClasses, renderHeader, guarded |
+| `model/load.js` | 16 | web-ifc loading, open / switch version; starts the geometry worker, Cancel/Retry | cachePut, fetchAsset, geoWorker, geoBuild, geoBuildHere, geoKill, loadModel, buildModel, unloadModel, rebuildClasses, renderHeader, guarded |
+| `model/geo-worker.js` | 6 | module file, not in PARTS: builds mesh buffers in a Web Worker (or on the page as fallback) | buildParts, merge |
+| `model/model-cache.js` | 4 | NWC-style cache in this browser (IndexedDB): IFC bytes + built meshes per version file id, LRU above 1.5 GB; Settings › Backup has on/off and Clear | mcGet, mcPut, mcTrim, mcStats, mcClear, mcOn, mcSetOn |
 | `model/properties.js` | 19.3 | Properties panel, property filter, IFC property sets | pset, propFilter, pctxShow, pctxMain, pcMatch, pcSaveSet, decStep, propText, propRows, attrRows, matRows, treeLabel |
 | `model/rooms.js` | 9.5 | room (IfcSpace) and level of every element: containment, space boundaries, space volumes; worked out in idle time; `locOf(key)` for other tools; search fields Location.Room / Level / From room / To room | locSteps, locShapes, locInside, locBackground, locPatch, locOf, locAtPoint, locRows |
 | `model/transform.js` | 15.6 | model transform (move / rotate saved on the model), length and angle input | parseNum, parseTerm, smartLen, parseAng, xfParts, xfFromParts, openXf, closeXf, setXf, ensureXfUi, xfUiChange, xfApplyNumbers, xfUiClick, xfClick, … |
@@ -189,7 +194,7 @@ How the files are built:
 | `ui/home.js` | 4.3 | Home toolbar tab |  |
 | `ui/hover-help.js` | 0.8 | hover help pop-ups | tipParse |
 | `ui/icons.js` | 7.8 | one icon style, tidy toolbar groups | uniToolBtns, uniTidyGroups, uniNode, uniDash |
-| `ui/loading.js` | 2.5 | loading card and bar |  |
+| `ui/loading.js` | 3.5 | loading card: bar, All models bar, Cancel, error card with Retry | veil, veilIdle, ldError, ldButtons |
 | `ui/menus.js` | 7.5 | right-click menu in the 3D view, Select same menu | ctxOpen, sameMenu |
 | `ui/onscreen.js` | 2.7 | show / hide on-screen tools | uiApply, uiSet, pinsAlign |
 | `ui/panels.js` | 31.3 | floating panels, side panel position, status bar | pSave, sfSet, spApply, spSet, ptShow, ptSet, fwOnScreen, fwFit |
@@ -201,3 +206,8 @@ How the files are built:
 | `ui/tool-windows.js` | 6.0 | tool windows (Measurements, Sections, Move, Axes, Compare, Transform, Sheet layers, Test checklist): open, close, size to content. New tool panels go in `TOOLW` so they move, pin and dock like the rest | twSync |
 | `ui/toolbar.js` | 14 | toolbar ribbon, tool groups, mode bar | barH, renderRib, endModes, keepBelowBar |
 | `ui/zones.js` | 15.3 | tab strips and zones (older docking layer the tree builds on) | zList, zLabel, zRefresh, zReset, zMenu |
+
+## tools/ (not loaded by the app)
+| File | What |
+|---|---|
+| `tools/smoke.mjs` | headless smoke test of the whole app; run before every publish (see AGENTS.md) |

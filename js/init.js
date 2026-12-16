@@ -1,12 +1,14 @@
 'use strict';
 /* init.js: runs every wire_* function in the order the old parts ran their load-time code. Keep it last. */
 
+wire_core_errors();
 wire_core_util();
 wire_ui_popmenu();
 wire_core_scene();
 wire_core_visibility();
 wire_sections_planes();
 wire_sections_list();
+wire_sections_store();
 wire_model_load();
 wire_model_in_view();
 wire_model_properties();
@@ -30,7 +32,6 @@ wire_comments_dashboard();
 wire_analyse_quantities();
 wire_comments_dashboard_2();
 wire_analyse_clash();
-wire_comments_dashboard_3();
 wire_camera_walk();
 wire_comments_bcf();
 wire_camera_walk_2();
@@ -182,7 +183,7 @@ wire_search_smart();
 wire_analyse_shared();
 wire_analyse_shared_2();
 wire_analyse_shared_3();
-wire_comments_dashboard_4();
+wire_analyse_clash_2();
 wire_analyse_clash_3();
 wire_analyse_shared_4();
 wire_analyse_quantities_2();
@@ -335,4 +336,6 @@ wire_sheets_panel_7();
 wire_camera_navmodes();
 wire_camera_walk_rib();
 wire_colours_palette_2();
+wire_measure_autosave();
 wire_core_boot();
+wire_core_errors_2();
