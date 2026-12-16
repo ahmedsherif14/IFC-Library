@@ -258,20 +258,23 @@ function wire_sections_panel_7() {
   } catch (err) { console.error('sections layout', err); } })();
 }
 
-/* the add menu: a simple cube; each visible face is split in two, its own side and the opposite one
-   (top face: Top | Bottom, front face: Front | Back, right face: Right | Left) */
+/* the add menu (option C, picked 16 Dec): six named buttons beside a small 3D cube that turns to show the side
+   you point at; the cube's faces can be clicked too, and dragging it spins it */
+const SX_VIEW = {front:[-20, -30], side:[-20, -120], back:[-20, 150], left:[-20, 60], top:[-70, -30], bottom:[70, -30]};
+
 function sxCube(attr) {
-  const P = {A:[100,12], B:[176,50], C:[100,88], D:[24,50], Cb:[100,174], Db:[24,136], Bb:[176,136]}, mid = (a, b) => [(a[0]+b[0])/2, (a[1]+b[1])/2];
-  const mAD = mid(P.A, P.D), mBC = mid(P.B, P.C), mDC = mid(P.D, P.C), mDbCb = mid(P.Db, P.Cb), mCB = mid(P.C, P.B), mCbBb = mid(P.Cb, P.Bb);
-  const F = [['top', 'Top', [mAD, mBC, P.C, P.D], 'sxf-t'], ['bottom', 'Bottom', [P.A, P.B, mBC, mAD], 'sxf-t sxf-o'],
-    ['front', 'Front', [mDC, P.C, P.Cb, mDbCb], 'sxf-f'], ['back', 'Back', [P.D, mDC, mDbCb, P.Db], 'sxf-f sxf-o'],
-    ['side', 'Right', [P.C, mCB, mCbBb, P.Cb], 'sxf-r'], ['left', 'Left', [mCB, P.B, P.Bb, mCbBb], 'sxf-r sxf-o']];
-  const tip = Object.fromEntries(SX_ADD.map(([k, , t]) => [k, t]));
-  return '<svg class="sxcube" viewBox="0 0 200 186" role="group" aria-label="Pick a side of the model">' + F.map(([k, l, pts, cl]) => {
-    const cx = pts.reduce((a, p) => a + p[0], 0) / 4, cy = pts.reduce((a, p) => a + p[1], 0) / 4;
-    return '<g class="sxf ' + cl + '"><title>' + esc(tip[k]) + '</title><polygon data-' + attr + '="' + k + '" points="' + pts.map(p => p.join(',')).join(' ') + '"/><text x="' + cx + '" y="' + (cy + 4) + '">' + l + '</text></g>';
-  }).join('') + '</svg>';
+  const F = [['front', 'sxq-ft'], ['back', 'sxq-bk'], ['side', 'sxq-rt'], ['left', 'sxq-lf'], ['top', 'sxq-tp'], ['bottom', 'sxq-bt']], lab = {top:'Top', bottom:'Bottom', front:'Front', back:'Back', side:'Right', left:'Left'};
+  return '<div class="sxc3"><div class="sxq-sc" title="Drag to spin; click a side"><div class="sxq" style="transform:rotateX(-20deg) rotateY(-30deg)">' +
+    F.map(([k, c]) => '<div class="sxq-f ' + c + '" data-' + attr + '="' + k + '" data-sxq="' + k + '">' + lab[k] + '</div>').join('') + '</div></div>' +
+    '<div class="sxq-l">' + SX_ADD.map(([k, l, t]) => '<button data-' + attr + '="' + k + '" data-sxq="' + k + '" title="' + esc(t) + '">' + l + '</button>').join('') + '</div></div>';
 }
+
+function sxCubeTurn(q, k) {
+  const [x, y] = SX_VIEW[k] || SX_VIEW.front; q.style.transition = 'transform .35s ease'; q.style.transform = 'rotateX(' + x + 'deg) rotateY(' + y + 'deg)';
+  q.closest('.sxc3').querySelectorAll('[data-sxq]').forEach(e => e.classList.toggle('hot', e.dataset.sxq === k));
+}
+
+let sxQDrag = null, sxQMoved = false;
 
 /* turn a plane about project X, Y or Z through its handle point, and keep the per-axis total */
 function sxAddRot(s, k, deg) { s.rot ||= {x:0, y:0, z:0}; s.rot[k] = Math.round((s.rot[k] + deg) * 1000) / 1000; }
@@ -284,8 +287,8 @@ function sxTurn(s, k, deg) {
 /* Cut faces: colour boxes show only where they do something */
 function sxCutUI() { const m = CUT.mode, w = document.querySelector('#secpanel .sxw-cut'); if (!w) return; $('sxw-cc').hidden = m === 'off' || m === 'lines'; w.querySelector('.sxhrow').hidden = m !== 'hatch' && m !== 'cross'; const ol = m === 'lines' || !!CUT.ol; $('sxw-ol').checked = ol; $('sxw-ol').disabled = m === 'lines'; $('sxw-olc').disabled = $('sxw-olw').disabled = !ol; }
 
-/* the six sides laid out as an unfolded cube: Top above Front, Left · Front · Right · Back across, Bottom below */
-const SX_ADD = [['top', 'Top', 'Plan cut from above'], ['left', 'Left', 'Cut from the left side'], ['front', 'Front', 'Cut from the front'], ['side', 'Right', 'Cut from the right side'], ['back', 'Back', 'Cut from the back'], ['bottom', 'Bottom', 'Cut from below']];
+/* the six sides, in the order the add menu lists them */
+const SX_ADD = [['top', 'Top (plan)', 'Plan cut from above'], ['bottom', 'Bottom', 'Cut from below'], ['front', 'Front', 'Cut from the front'], ['back', 'Back', 'Cut from the back'], ['left', 'Left', 'Cut from the left side'], ['side', 'Right', 'Cut from the right side']];
 
 let sxEdit = null;
 
@@ -294,6 +297,15 @@ function sxEditOn() { if (!sxEdit) return; const i = $('seclist').querySelector(
 let sxLastClk = null;
 
 function wire_sections_panel_8() {
+  /* the add-menu cube: hover a name to turn the cube to it; drag the cube to spin it */
+  document.addEventListener('pointerover', e => { const b = e.target.closest?.('.sxq-l [data-sxq]'); if (b) sxCubeTurn(b.closest('.sxc3').querySelector('.sxq'), b.dataset.sxq); });
+  document.addEventListener('pointerdown', e => {
+    const sc = e.target.closest?.('.sxq-sc'); if (!sc || e.button !== 0) return; const q = sc.querySelector('.sxq'), m = /rotateX\((-?[\d.]+)deg\) rotateY\((-?[\d.]+)deg\)/.exec(q.style.transform) || [0, -20, -30];
+    sxQDrag = {q, x:e.clientX, y:e.clientY, rx:+m[1], ry:+m[2]}; sxQMoved = false; q.style.transition = 'none';
+  });
+  addEventListener('pointermove', e => { const g = sxQDrag; if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y; if (Math.hypot(dx, dy) > 4) sxQMoved = true; if (!sxQMoved) return; g.q.style.transform = 'rotateX(' + Math.max(-89, Math.min(89, g.rx - dy * 0.8)) + 'deg) rotateY(' + (g.ry + dx * 0.8) + 'deg)'; });
+  addEventListener('pointerup', () => { sxQDrag = null; });
+  document.addEventListener('click', e => { if (sxQMoved && e.target.closest?.('.sxq-sc')) { e.stopImmediatePropagation(); e.preventDefault(); sxQMoved = false; } }, true);
   $('seclist').addEventListener('click', e => {   // the list redraws on the first click, so a double-click is two clicks on the same row
     const r0 = e.target.closest('.secrow'); if (!r0 || e.target.closest('input:not(.sn),button,select,label')) return;
     const key = r0.dataset.s ? '.secrow[data-s="' + r0.dataset.s + '"]' : '.secrow[data-box="' + r0.dataset.box + '"]', now = performance.now();
