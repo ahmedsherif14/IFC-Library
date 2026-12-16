@@ -38,3 +38,9 @@ Collections: projects, models, comments, views, sets, looks, sheets, coords, che
 stage?, ui?}`. `cat` is the fix category (see `ISSUES.md`). Issues the user reports with the picker carry `ui`
 (selector, panel path, rect, label) and, from Round 32, `ctx` (tool, file, element id, screenshot asset): read those
 first, they point at the exact element and file.
+
+## One look for similar things
+- Lists with folders use the Measurements structure: `.mkfold` header (`.mkft` button: fold arrow on the right, folder icon, name, count),
+  `.mkfin` indented body, `.mkrow` compact rows, `.mkb` icon buttons, ⋯ opens a small `.mkpop.zpop` menu. Viewpoints follows it.
+- Tool panels that open over the 3D view are tool windows (`TOOLW` in `js/ui/tool-windows.js`), never bare `.svpanel` popups,
+  so every one moves, pins to the right edge, docks and floats the same way.

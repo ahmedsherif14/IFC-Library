@@ -31,7 +31,26 @@ function renderCmp() {
     '<div class="row"><button data-cmp="go" class="on">Compare</button><button data-cmp="close">Cancel</button></div><span class="mute">Added elements show in green, changed in orange, removed in red.</span>';
 }
 
-function cmpOpen(on) { cmpPanel.hidden = !on; if (on) { $('svpanel').hidden = true; renderCmp(); } for (const b of toolsEl.querySelectorAll('[data-tool="cmp"]')) b.classList.toggle('on', on); }
+/* Compare is one tool window (js/ui/tool-windows.js, key 'compare') with three parts: Versions, Changes, Properties */
+let cmpBox, cmpTab = 'pick';
+
+function cmpOpen(on, part) {
+  if (on) { cmpTab = part || (cmpBox.hidden ? 'pick' : cmpTab); $('svpanel').hidden = true; }
+  cmpBox.hidden = !on; cmpShow();
+}
+
+function cmpShow() {
+  if (!cmpBox) return; const on = !cmpBox.hidden;
+  if (!compare && cmpTab !== 'pick') cmpTab = 'pick';
+  cmpPanel.hidden = !on || cmpTab !== 'pick'; cxList.hidden = !on || cmpTab !== 'list'; cxDiff.hidden = !on || cmpTab !== 'diff';
+  for (const b of cmpBox.querySelectorAll('[data-cmpt]')) { b.classList.toggle('on', b.dataset.cmpt === cmpTab); b.disabled = b.dataset.cmpt !== 'pick' && !compare; }
+  for (const b of toolsEl.querySelectorAll('[data-tool="cmp"]')) b.classList.toggle('on', on && cmpTab === 'pick');
+  $('cx-list')?.classList.toggle('on', on && cmpTab === 'list'); $('cx-diff')?.classList.toggle('on', on && cmpTab === 'diff');
+  if (on) { if (cmpTab === 'pick') renderCmp(); else if (cmpTab === 'list') renderCxList(); else renderCxDiff(); }
+}
+
+/* a ribbon button opens its part of the window, or closes the window when that part is already showing */
+const cmpToggle = part => cmpOpen(cmpBox.hidden || cmpTab !== part, part);
 
 function wire_compare_tab_2() {
   cmpPanel.addEventListener('change', e => {
@@ -48,14 +67,14 @@ function wire_compare_tab_2() {
       const h = +$('cmph').value, bs = +$('cmpb').value; if (h === bs) return toast('Pick two different versions');
       let L = coLoaded().find(x => x.doc.id === cmpPick); if (!L) return;
       active = L; if (L.n !== h) { await switchVersion(L, h); L = coLoaded().find(x => x.doc.id === cmpPick); if (!L) return; active = L; }
-      await runCompare(bs); renderCmp();
+      await runCompare(bs); cmpShow();
     }
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !cmpPanel.hidden && !e.target.closest?.('input,select,textarea')) cmpOpen(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && cmpBox && !cmpBox.hidden && !e.target.closest?.('input,select,textarea')) cmpOpen(false); });
 }
 
 function wire_compare_tab_3() {
-  toolsEl.addEventListener('click', e => { const b = e.target.closest('[data-tool="cmp"]'); if (b) { e.stopImmediatePropagation(); cmpOpen(cmpPanel.hidden); } }, true);
+  toolsEl.addEventListener('click', e => { const b = e.target.closest('[data-tool="cmp"]'); if (b) { e.stopImmediatePropagation(); cmpToggle('pick'); } }, true);
   ribEl.addEventListener('click', e => { const b = e.target.closest('[data-rib-t="compare"]'); if (b) cmpOpen(true); });
 }
 
@@ -75,7 +94,7 @@ const cxF = () => compare ? (compare.fl ||= {add:true, mod:true, unch:'ghost'}) 
 function cxUI() {
   const on = !!compare; for (const id of ['cx-add', 'cx-mod', 'cx-del', 'cx-unch', 'cx-sadd', 'cx-smod', 'cx-sdel', 'cx-fit', 'cx-list', 'cx-diff', 'cx-csv', 'cx-copy', 'cx-end']) { const el = $(id); if (el) el.disabled = !on; }
   if (on) { const fl = cxF(); $('cx-add').checked = fl.add; $('cx-mod').checked = fl.mod; $('cx-del').checked = compare.showDel; $('cx-unch').value = fl.unch; }
-  if (!on) { cxList.hidden = true; cxDiff.hidden = true; $('cx-list')?.classList.remove('on'); $('cx-diff')?.classList.remove('on'); } else { if (!cxList.hidden) renderCxList(); if (!cxDiff.hidden) renderCxDiff(); }
+  cmpShow();
 }
 
 function wire_compare_tab_5() {
@@ -87,25 +106,30 @@ function wire_compare_tab_5() {
   $('cx-end').onclick = () => exitCompare();
   $('cx-csv').onclick = () => { const b = $('cmpcsv'); if (b) b.click(); else toast('Export is on the comparison banner'); };
   cxList = document.createElement('div');
-  cxList.className = 'svpanel cxwin';
+  cxList.className = 'cxwin cmpsec';
   cxList.id = 'cxlist';
   cxList.hidden = true;
   $('svpanel').after(cxList);
   cxDiff = document.createElement('div');
-  cxDiff.className = 'svpanel cxwin cxdiff';
+  cxDiff.className = 'cxwin cxdiff cmpsec';
   cxDiff.id = 'cxdiff';
   cxDiff.hidden = true;
   cxList.after(cxDiff);
   cxList.addEventListener('click', e => {
-    if (e.target.closest('[data-cxx]')) { cxList.hidden = true; $('cx-list').classList.remove('on'); return; }
+    if (e.target.closest('[data-cxx]')) return cmpOpen(false);
     const f = e.target.closest('[data-cxf]'); if (f) { cxFilt = f.dataset.cxf; return renderCxList(); }
     const r = e.target.closest('.cxr'); if (r) { const k = r.dataset.k; if (compare.del.has(k) && !compare.showDel) { compare.showDel = true; applyVis(); cxUI(); } setSel([k]); fitSel(); if (!cxDiff.hidden) renderCxDiff(); }
   });
   cxList.addEventListener('input', e => { if (e.target.id === 'cxq') { cxQ = e.target.value.trim().toLowerCase(); renderCxList(); } });
-  $('cx-list').onclick = () => { if (!cmpPanel.hidden) cmpOpen(false); cxList.hidden = !cxList.hidden; $('cx-list').classList.toggle('on', !cxList.hidden); renderCxList(); };
-  cxDiff.addEventListener('click', e => { if (e.target.closest('[data-cxd]')) { cxDiff.hidden = true; $('cx-diff').classList.remove('on'); } });
+  $('cx-list').onclick = () => cmpToggle('list');
+  cxDiff.addEventListener('click', e => { if (e.target.closest('[data-cxd]')) cmpOpen(false); });
   cxDiff.addEventListener('change', e => { if (e.target.id === 'cxall') { cxAll = e.target.checked; renderCxDiff(); } });
-  $('cx-diff').onclick = () => { if (!cmpPanel.hidden) cmpOpen(false); cxDiff.hidden = !cxDiff.hidden; $('cx-diff').classList.toggle('on', !cxDiff.hidden); renderCxDiff(); };
+  $('cx-diff').onclick = () => cmpToggle('diff');
+  /* the window that holds the three parts, with a tab row on top (same as Transform's Move / Rotate / Scale) */
+  cmpBox = document.createElement('div'); cmpBox.className = 'svpanel cmpbox'; cmpBox.id = 'cmpbox'; cmpBox.hidden = true;
+  cmpBox.innerHTML = '<div class="seg2 cmptabs">' + [['pick', 'Versions'], ['list', 'Changes'], ['diff', 'Properties']].map(([k, l]) => '<button type="button" data-cmpt="' + k + '">' + l + '</button>').join('') + '</div>';
+  $('svpanel').after(cmpBox); cmpBox.append(cmpPanel, cxList, cxDiff); cmpPanel.hidden = cxList.hidden = cxDiff.hidden = false;
+  cmpBox.addEventListener('click', e => { const b = e.target.closest('[data-cmpt]'); if (b && !b.disabled) { cmpTab = b.dataset.cmpt; cmpShow(); } });
 }
 
 function cxRows() {

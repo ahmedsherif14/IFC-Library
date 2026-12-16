@@ -142,7 +142,7 @@ function wire_ui_toolbar_13() {
   setRib(ribTab);
 }
 
-function toolMarks_1() { const f = toolMarks_0; f(); for (const b of toolsEl.querySelectorAll('[data-tool="cmp"]')) b.classList.toggle('on', !cmpPanel.hidden); }
+function toolMarks_1() { const f = toolMarks_0; f(); for (const b of toolsEl.querySelectorAll('[data-tool="cmp"]')) b.classList.toggle('on', !!cmpBox && !cmpBox.hidden && cmpTab === 'pick'); }
 
 function wire_ui_toolbar_14() {
   toolMarks = toolMarks_1;

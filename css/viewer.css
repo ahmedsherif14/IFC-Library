@@ -11,7 +11,7 @@
 .tgp small{font-size:10.5px;color:var(--mute);line-height:1.2;padding-bottom:1px}
 .tbs{display:flex;gap:2px;align-items:stretch}
 .tb{border:0;background:none;border-radius:8px;padding:3px 5px;min-height:44px;min-width:46px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;line-height:1.1;color:var(--ink)}
-.tb svg{width:20px;height:20px}.tb:hover:not(:disabled){background:var(--bg)}.tb.on{background:var(--ink);color:var(--bg)}
+.tb svg{width:20px;height:20px}.tb:hover:not(:disabled):not(.on){background:var(--bg)}.tb.on{background:var(--ink);color:var(--bg)}
 .sep{width:1px;background:var(--line);margin:4px 3px}
 .tsel{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:3px 4px}.tsel select{font-size:13px;padding:3px 6px;width:auto}
 .svpanel{position:absolute;top:120px;right:130px;width:min(340px,calc(100% - 20px));background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px;box-shadow:0 8px 24px #0003;z-index:6}

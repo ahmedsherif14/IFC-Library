@@ -38,7 +38,7 @@ function wire_ui_panels_3() {
 }
 
 function wire_ui_panels_4() {
-  cmpPanel.className = 'svpanel cmppanel';
+  cmpPanel.className = 'cmppanel cmpsec';
   cmpPanel.id = 'cmppanel';
   cmpPanel.hidden = true;
   $('svpanel').after(cmpPanel);
