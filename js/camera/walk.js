@@ -124,10 +124,13 @@ function walkWheel(e) {
   const pos = camera.position.clone(); walkMove(pos, d.multiplyScalar(e.deltaY < 0 ? 0.5 : -0.5), walkOpt.coll ? nearMeshes(pos, 3) : []); camera.position.copy(pos);
 }
 
+/* single-key shortcuts that fight the walk camera (orthographic, fit, measure, comment): ignored while walking */
+const WALKBLOCK = new Set(['o', 'f', 'm', 'c']);
+
 const WALKKEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'h', 'shift', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'escape']);
 
 function wire_camera_walk_2() {
-  addEventListener('keydown', e => { if (!walk || walkTyping()) return; const k = e.key.toLowerCase(); if (!WALKKEYS.has(k)) return; e.preventDefault(); e.stopImmediatePropagation(); if (k === 'escape') stopWalk(); else if (k === 'h') { if (!e.repeat) walkGuide(); } else walk.keys.add(k); }, {capture:true});
+  addEventListener('keydown', e => { if (!walk || walkTyping()) return; const k = e.key.toLowerCase(); if (WALKBLOCK.has(k) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); return; } if (!WALKKEYS.has(k)) return; e.preventDefault(); e.stopImmediatePropagation(); if (k === 'escape') stopWalk(); else if (k === 'h') { if (!e.repeat) walkGuide(); } else walk.keys.add(k); }, {capture:true});
 }
 
 function wire_camera_walk_3() {

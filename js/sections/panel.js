@@ -306,9 +306,9 @@ function wire_sections_panel_8() {
   $('seclist').addEventListener('click', e => {   // the list redraws on the first click, so a double-click is two clicks on the same row
     const r0 = e.target.closest('.secrow'); if (!r0 || e.target.closest('input:not(.sn),button,select,label')) return;
     const key = r0.dataset.s ? '.secrow[data-s="' + r0.dataset.s + '"]' : '.secrow[data-box="' + r0.dataset.box + '"]', now = performance.now();
-    if (sxLastClk && sxLastClk.k === key && now - sxLastClk.t < 450) { sxLastClk = null; sxEdit = key; setTimeout(sxEditOn, 0); setTimeout(sxEditOn, 60); setTimeout(() => { const i = $('seclist').querySelector(key + ' .sn.editing'); if (i) i.select(); }, 120); } else sxLastClk = {k:key, t:now};
+    if (sxLastClk && sxLastClk.k === key && now - sxLastClk.t < 450) { sxLastClk = null; sxEdit = key; const v0 = $('seclist').querySelector(key + ' .sn')?.value; setTimeout(sxEditOn, 0); setTimeout(sxEditOn, 60); setTimeout(() => { const i = $('seclist').querySelector(key + ' .sn.editing'); if (i && i.value === v0) i.select(); }, 120); } else sxLastClk = {k:key, t:now};   // the late select is skipped once typing has started, or the first letters are lost
   }, true);
-  $('seclist').addEventListener('focusout', e => { if (e.target.classList?.contains('sn')) { e.target.readOnly = true; e.target.classList.remove('editing'); setTimeout(() => { if (!$('seclist').contains(document.activeElement)) sxEdit = null; }, 0); } });
+  $('seclist').addEventListener('focusout', e => { if (e.target.classList?.contains('sn')) { e.target.readOnly = true; e.target.classList.remove('editing'); const el = e.target; setTimeout(() => { if (el.isConnected && !$('seclist').contains(document.activeElement)) sxEdit = null; else if (!el.isConnected) sxEditOn(); }, 0); } });   // a list redraw removes the box being renamed: carry on in the new one
   $('seclist').addEventListener('keydown', e => { if (e.target.classList?.contains('sn') && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); e.target.blur(); } });
   /* the row's look icon selects the plane or box and looks at it */
   $('seclist').addEventListener('click', e => {
