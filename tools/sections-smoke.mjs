@@ -1,15 +1,65 @@
-// Sections smoke test: drives every Sections feature in a headless browser and prints PASS / FAIL lines.
-// Usage: tests/setup-lib.sh once, then  node tests/sections-smoke.js path/to/model.ifc
-// Needs Playwright with Chromium (require('playwright')). Exit code 1 when a check fails or the page logs an error.
-const { chromium } = require('playwright');
-const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), IFC = path.resolve(process.argv[2] || '');
-if (!fs.existsSync(IFC)) { console.error('Give an .ifc file: node tests/sections-smoke.js model.ifc'); process.exit(2); }
-if (!fs.existsSync(path.join(ROOT, 'lib/web-ifc-api.js'))) { console.error('Run tests/setup-lib.sh first'); process.exit(2); }
-const TYPES = {'.html':'text/html', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.wasm':'application/wasm', '.json':'application/json'};
-const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/^\/+/, '') || 'index.html'); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type':TYPES[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
-(async () => {
-  await new Promise(r => server.listen(0, r)); const URL0 = 'http://localhost:' + server.address().port + '/';
+#!/usr/bin/env node
+/* tools/sections-smoke.mjs: drives every Sections feature in headless Chromium and prints PASS / FAIL lines.
+
+     node tools/sections-smoke.mjs [--ifc path/to/model.ifc]
+
+   Same setup as tools/smoke.mjs: serves this repo on a local port, lib/ comes from npm into tools/.lib (git-ignored),
+   the model is opened from disk with the file picker. Covers the add menu (cube and list), rows, position, rotate,
+   T key, flip, tick, colour, look, rename, right-click align, solo, handles, cut faces and outline, the box, delete,
+   Ctrl+Z, all off, clear, pick a face, window drag, saving on the model record, and planes coming back after a reload.
+   The app runs as one module, so the served loader.js gets a `window.__ev` hook to read its state (the repo is unchanged).
+   Exit code 1 on a failed check or a page error. Needs Node 18+ and Playwright (`NODE_PATH=$(npm root -g)` if global). */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {execSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2), arg = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const DEFAULT_IFC = ['/mnt/project-files/Moved chats/IFC file navigation interface-2e375df6/CHL_Copings_CO-4_CO-6_IFC4_Rev03.ifc', path.join(ROOT, 'tools/sample.ifc')];
+const IFC = arg('--ifc') || args.find(a => /\.ifc$/i.test(a)) || DEFAULT_IFC.find(f => fs.existsSync(f));
+if (!IFC || !fs.existsSync(IFC)) { console.error('Give a model: node tools/sections-smoke.mjs --ifc model.ifc'); process.exit(2); }
+
+/* ---------- lib/: three, OrbitControls, web-ifc, fflate from npm, cached in tools/.lib ---------- */
+function ensureLib() {
+  const dir = path.join(ROOT, 'tools/.lib'), want = ['three.module.min.js', 'three.core.js', 'OrbitControls.js', 'web-ifc-api.js', 'web-ifc.wasm', 'fflate.js'];
+  if (want.every(f => fs.existsSync(path.join(dir, f)))) return dir;
+  fs.mkdirSync(dir, {recursive: true});
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ifclib-'));
+  for (const p of ['three', 'web-ifc@0.0.81', 'fflate']) execSync('npm pack -q ' + p, {cwd: tmp, stdio: 'ignore'});
+  for (const f of fs.readdirSync(tmp).filter(f => f.endsWith('.tgz'))) { const d = path.join(tmp, f.replace(/\.tgz$/, '')); fs.mkdirSync(d); execSync('tar xzf "' + path.join(tmp, f) + '" -C "' + d + '"'); }
+  const pk = n => path.join(tmp, fs.readdirSync(tmp).find(f => f.startsWith(n) && !f.endsWith('.tgz')), 'package');
+  const cp = (a, b) => fs.copyFileSync(a, path.join(dir, b));
+  cp(path.join(pk('three-'), 'build/three.module.js'), 'three.module.min.js');
+  cp(path.join(pk('three-'), 'build/three.core.js'), 'three.core.js');
+  cp(path.join(pk('three-'), 'examples/jsm/controls/OrbitControls.js'), 'OrbitControls.js');
+  cp(path.join(pk('web-ifc-'), 'web-ifc-api.js'), 'web-ifc-api.js');
+  cp(path.join(pk('web-ifc-'), 'web-ifc.wasm'), 'web-ifc.wasm');
+  cp(path.join(pk('fflate-'), 'umd/index.js'), 'fflate.js');
+  return dir;
+}
+
+/* ---------- a tiny static server: repo files, lib/ from the cache ---------- */
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png'};
+function serve(libDir) {
+  return new Promise(res => {
+    const srv = http.createServer((q, r) => {
+      let u = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (u === '/') u = '/index.html';
+      const f = u.startsWith('/lib/') ? path.join(libDir, u.slice(5)) : path.join(ROOT, u);
+      if (!f.startsWith(ROOT) && !f.startsWith(libDir)) { r.writeHead(403); return r.end(); }
+      fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'}); r.end(b); });
+    });
+    srv.listen(0, '127.0.0.1', () => res(srv));
+  });
+}
+
+/* ---------- the run ---------- */
+const {chromium} = require('playwright');
+  const server = await serve(ensureLib()), URL0 = 'http://127.0.0.1:' + server.address().port + '/index.html';
   const b = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}); const p = await b.newPage({viewport:{width:1600,height:950}});
   /* the app runs as one module; a hook lets the test read its state */
   await p.route('**/js/loader.js', async rt => { const res = await rt.fetch(); const t = (await res.text()).replace("\\n//# sourceURL", "\\nwindow.__ev = s => eval(s);\\n//# sourceURL"); rt.fulfill({response:res, body:t}); });
@@ -49,6 +99,14 @@ const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI
   await step('alloff/clear', async()=>{ await p.click('#secoff'); await p.waitForTimeout(150); ok('all off', await ev(()=>sections.every(s=>!s.on))); await p.click('#secclear'); await p.waitForTimeout(200); ok('clear', await ev(()=>sections.length)===0); });
   await step('face pick', async()=>{ await p.evaluate(c=>window.__ev('camera.position.fromArray('+JSON.stringify(c[0])+'); controls.target.fromArray('+JSON.stringify(c[1])+'); controls.update(); redraw();'), cam0); await p.waitForTimeout(400); await p.click('#sxw-add'); await p.click('#secpanel .sxaddm [data-add=face]'); await p.waitForTimeout(200); const xy = await p.evaluate(()=>window.__ev(`(()=>{ for (const m of meshByKey.values()) { if (!m.visible) continue; const c = m.userData.wb.getCenter(new THREE.Vector3()), q = toScreen(c); if (!q) continue; const h = pick(q[0], q[1]); if (h && h.object === m) return q; } return null; })()`)); if (!xy) throw new Error('no face on screen to pick'); await p.mouse.click(xy[0], xy[1]); await p.waitForTimeout(300); ok('from face', await ev(()=>sections.length)===1); });
   await step('window drag', async()=>{ const h=await p.$('#secpanel .sechd'); const bb=await h.boundingBox(); await p.mouse.move(bb.x+60,bb.y+10); await p.mouse.down(); await p.mouse.move(bb.x-200,bb.y+60,{steps:5}); await p.mouse.up(); await p.waitForTimeout(200); const bb2=await (await p.$('#secbox')).boundingBox(); ok('window moves', true, JSON.stringify([bb.x,bb2.x])); });
+  await step('project save', async()=>{ /* a library model: planes go on its record (models/<id>.sections) and come back from it */
+    const r = await ev(()=>{ const sent=[], col={onSnapshot:()=>()=>{}, where(){return col}, orderBy(){return col}, get:()=>Promise.resolve({docs:[]})}; window.__keep = [db, docs, views[0].doc]; db = {doc:p=>({update:o=>{ sent.push([p,o]); return Promise.resolve(); }, set:()=>Promise.resolve(), get:()=>Promise.resolve({exists:false, data:()=>({})}), onSnapshot:()=>()=>{}}), collection:()=>col}; docs = [{id:'m-test', name:'test'}]; views[0].doc = {...(views[0].doc||{}), id:'m-test', name:'test'}; sxKeyDone = null; window.__sent = sent; return 1; });
+    await p.waitForTimeout(1500); await p.click('#sxw-add'); await p.click('#secpanel .sxq-l [data-sxq=left]'); await p.waitForTimeout(2200);
+    const sent = await ev(()=>window.__sent.map(([p,o])=>[p,o.sections?.length]));
+    ok('saved on the model record', sent.length>0 && sent.at(-1)[0]==='models/m-test' && sent.at(-1)[1]===await ev(()=>sections.length), JSON.stringify(sent));
+    await ev(()=>{ docs[0].sections = sxPack(); sections.length = 0; applyPlanes(); sxKeyDone = null; return 1; }); await p.waitForTimeout(1500);
+    ok('restored from the model record', await ev(()=>sections.length)===await ev(()=>docs[0].sections.length), ''+await ev(()=>sections.length));
+    await ev(()=>{ [db, docs, views[0].doc] = window.__keep; sxKeyDone = null; return 1; }); await p.waitForTimeout(1200); });
   await step('persist', async()=>{ await p.click('#sxw-add'); await p.click('#secpanel .sxq-l [data-sxq=front]'); await p.waitForTimeout(900);
     const pack = 'JSON.stringify(sxPack().map(x=>[x.name,x.on,x.box?1:0]))', before = await p.evaluate(s=>window.__ev(s), pack);
     await p.goto(URL0); await p.waitForTimeout(2500); await p.setInputFiles('#file', IFC); await p.waitForTimeout(9000);
@@ -56,4 +114,3 @@ const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURI
   console.log(R.join('\n')); const E = [...new Set(errs)]; if (E.length) console.log('--- page errors\n' + E.slice(0,20).join('\n'));
   await b.close(); server.close();
   const bad = R.filter(x => !x.startsWith('PASS')).length + E.length; console.log(bad ? bad + ' problem(s)' : 'All ' + R.length + ' checks pass'); process.exit(bad ? 1 : 0);
-})();

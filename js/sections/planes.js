@@ -150,12 +150,17 @@ function wire_sections_list() {
   });
 }
 
-/* ---------- planes and the box are kept per model (or per set of models) in this browser, so a reload brings them back ----------
-   Viewpoints keep their own copy (library/views.js). On opening another model its saved planes replace the current ones;
-   a model with nothing saved keeps whatever is there. */
-let sxRestoring = false, sxKeyDone = null, sxSaveT = 0;
+/* ---------- planes and the box are kept per model, so they come back on reload and on other devices ----------
+   One model from the library: saved on its record (models/<id>.sections), like project axes on the project record, so
+   they follow the model to other devices and people; this browser keeps a copy as a fallback (no edit access, offline,
+   a file opened from disk, or several models together, which are keyed by their ids here only).
+   Viewpoints keep their own copy (library/views.js). On opening another model its saved planes replace the current
+   ones; a model with nothing saved keeps whatever is there. */
+let sxRestoring = false, sxKeyDone = null, sxSaveT = 0, sxDbT = 0, sxDbLast = null;
 
 const sxStoreKey = () => views.length ? 'secs.' + views.map(L => String(L.doc?.id || L.doc?.name || L.k)).sort().join('+') : null;
+
+const sxDocId = () => views.length === 1 && views[0].doc?.id && (docs || []).some(d => d.id === views[0].doc.id) ? views[0].doc.id : null;
 
 function sxPack() {
   return sections.map(x => ({kind:x.kind, name:x.name, n:x.n.toArray(), d:x.d, on:x.on !== false, color:x.color || null, rot:x.rot || null, box:x.box || null, axis:x.axis || null}));
@@ -164,6 +169,11 @@ function sxPack() {
 function sxSave() {
   const k = sxStoreKey(); if (!k || sxRestoring || sxKeyDone !== k) return;
   clearTimeout(sxSaveT); sxSaveT = setTimeout(() => { if (sxStoreKey() === k) store.set(k, sxPack()); }, 300);
+  const id = sxDocId(); if (!id || !db) return;
+  clearTimeout(sxDbT); sxDbT = setTimeout(() => {
+    if (sxDocId() !== id) return; const pack = sxPack(), j = JSON.stringify(pack); if (j === sxDbLast) return; sxDbLast = j;
+    db.doc('models/' + id).update({sections:pack}).catch(() => {});   // no updatedAt: moving a plane is not a model change
+  }, 1500);
 }
 
 function sxRestore(list) {
@@ -186,7 +196,8 @@ function wire_sections_store() {
     if (!k) { sxKeyDone = null; return; }
     if (viewExtrasPending || !sceneBox || sceneBox.isEmpty()) return;   // still loading, or a viewpoint is setting the planes
     sxKeyDone = k;
-    const saved = store.get(k, null);
+    const id = sxDocId(), rec = id ? (docs || []).find(d => d.id === id)?.sections : null, saved = Array.isArray(rec) ? rec : store.get(k, null);
+    sxDbLast = Array.isArray(rec) ? JSON.stringify(rec) : null;
     if (Array.isArray(saved) && saved.length) { sxRestore(saved); toast('Sections restored for this model (' + saved.filter(x => !x.box).length + ' planes' + (saved.some(x => x.box) ? ' and a box' : '') + ')'); }
     else sxSave();
   }, 600);
