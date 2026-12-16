@@ -1,6 +1,7 @@
 'use strict';
 /* init.js: runs every wire_* function in the order the old parts ran their load-time code. Keep it last. */
 
+wire_core_errors();
 wire_core_util();
 wire_ui_popmenu();
 wire_core_scene();
@@ -336,3 +337,4 @@ wire_camera_navmodes();
 wire_camera_walk_rib();
 wire_colours_palette_2();
 wire_core_boot();
+wire_core_errors_2();
