@@ -187,7 +187,7 @@ function wire_move_moves_4() {
   { const f = renderMovePanel; renderMovePanel = function () {
     f(); const p = $('mvpanel'); if (p.querySelector('.nudge')) return;
     const g = p.querySelector('.frgrid'); if (!g) return;
-    g.insertAdjacentHTML('afterend', '<div class="mvopts nudge"><span class="mute">Arrow keys nudge by</span><input id="mvnudge" placeholder="' + esc(fmtLen(nudgeLen())) + '" value="' + esc(nudgeIn) + '" style="width:110px;flex:none;font-size:13px;padding:3px 8px"><span class="mute">Shift ×10 · Page Up / Down for Z</span></div>');
+    g.insertAdjacentHTML('afterend', '<div class="mvopts nudge"><span class="mute">Arrow keys nudge by</span><input id="mvnudge" placeholder="' + esc(fmtLen(nudgeLen())) + '" value="' + esc(nudgeIn) + '" style="width:110px;flex:none"><span class="mute">Shift ×10 · Page Up / Down for Z</span></div>');
   }; }
 }
 

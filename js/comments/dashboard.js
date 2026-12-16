@@ -133,7 +133,7 @@ function selectionLink() {
 }
 
 /* ---------- assignees and links inside the Comments tab ---------- */
-function asgSelect(c) { return '<select data-asg="' + esc(c.id) + '" aria-label="Assigned to" title="Assigned to" style="width:auto;min-height:30px;font-size:12px;padding:2px 6px"><option value="">Unassigned</option>' + [...new Set([...team, ...(c.assignee ? [c.assignee] : [])])].map(p => '<option' + (p === c.assignee ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select>'; }
+function asgSelect(c) { return '<select data-asg="' + esc(c.id) + '" aria-label="Assigned to" title="Assigned to" style="width:auto"><option value="">Unassigned</option>' + [...new Set([...team, ...(c.assignee ? [c.assignee] : [])])].map(p => '<option' + (p === c.assignee ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select>'; }
 
 /* ---------- export properties to CSV (opens in Excel) ---------- */
 let exp;

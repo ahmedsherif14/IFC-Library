@@ -47,5 +47,8 @@ first, they point at the exact element and file.
 - Every pop-up menu (⋯, right-click, drop-down) is made with `popNew(cls, {keep, onClose})` from `js/ui/popmenu.js` and shown with
   `popAt` / `popUnder` / `popToggle`. It gets the `.zpop` look (one item per line, `.pophd` title + note, `.danger` last); never write
   your own positioning, outside-click or Esc code for a menu.
+- Inputs and drop-downs have one size on desktop, set by tokens in `css/base.css` (`--ctl-h`, `--ctl-fs`, `--ctl-pad`, `--ctl-r`).
+  Never give an input or select its own font-size, padding or height (in CSS or inline style); for a dense place, set smaller tokens
+  on its container, as `.bar`, `.gzbox` and `.stb` do.
 - Tool panels that open over the 3D view are tool windows (`TOOLW` in `js/ui/tool-windows.js`), never bare `.svpanel` popups,
   so every one moves, pins to the right edge, docks and floats the same way.

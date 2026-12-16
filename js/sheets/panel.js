@@ -53,7 +53,7 @@ function renderSheets_0() {
   if (document.activeElement?.closest?.('#p-sheets .shctl input[type=text], #p-sheets .edit')) return;
   const names = projectNames(), cur = active?.doc.project, tgt = $('shtarget')?.value || store.get('shtarget', cur || '');
   const projs = [...new Set([...(cur ? [cur] : []), ...names, ...sheetDocs.map(s => s.project || UNSORTED)])];
-  let h = '<div class="drop" id="shdrop">Drop a PDF sheet set here or <label class="f" for="shfile">choose a file</label> → <select id="shtarget" aria-label="Add sheets to project" style="width:auto;padding:2px 6px;font-size:13px">' + (projs.length ? projs : [UNSORTED]).map(n => '<option' + (n === tgt ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select><input id="shfile" type="file" accept=".pdf,application/pdf" hidden><div id="shmsg"></div></div>';
+  let h = '<div class="drop" id="shdrop">Drop a PDF sheet set here or <label class="f" for="shfile">choose a file</label> → <select id="shtarget" aria-label="Add sheets to project" style="width:auto">' + (projs.length ? projs : [UNSORTED]).map(n => '<option' + (n === tgt ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select><input id="shfile" type="file" accept=".pdf,application/pdf" hidden><div id="shmsg"></div></div>';
   if (!sheetDocs.length) h += '<p class="mute">Add a PDF of your plans, sections or elevations. Each page becomes a sheet you can line up with the model by clicking two matching points, then show over the model like an overlay. A sheet with the same number added later becomes its next revision and keeps the alignment.</p>';
   if (sheetDocs.length && !views.length) h += '<p class="mute">Open a model to show aligned sheets over it.</p>';
   for (const pr of projs) {
@@ -90,7 +90,7 @@ function renderSheets_0() {
           '<label for="shp">Project</label><select id="shp">' + projs.map(n => '<option' + (n === (s.project || UNSORTED) ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
           '<div class="row"><button data-sa="esave">Save</button><button data-sa="eclose">Close</button><button class="danger" data-sa="edel">Delete sheet</button></div><label>Revisions</label>' +
           vs.slice().reverse().map(x => '<div class="vrow" data-n="' + x.n + '"><b>V' + x.n + '</b><span>' + esc([fmtDate(x.addedAt), fmtSize(x.sizeBytes), x.rev ? 'file ' + x.rev : '', x.fileName, 'page ' + (x.page || 1)].filter(Boolean).join(' · ')) + '</span><button data-sa="vshow">' + (x === v ? 'Showing' : 'Show') + '</button></div>').join('') +
-          '<div class="row" style="margin-top:6px"><label class="f" style="font-size:13px;color:var(--ink);text-decoration:underline;cursor:pointer" for="shvfile">Upload new revision…</label><input id="shvfile" type="file" accept=".pdf,application/pdf" hidden><label class="mute">Page <input id="shpage" type="number" min="1" value="' + (tipOf(s)?.page || 1) + '" style="width:70px;padding:3px 6px;font-size:14px"></label></div><span class="mute">The alignment and crop carry over to the new revision.</span></div>';
+          '<div class="row" style="margin-top:6px"><label class="f" style="font-size:13px;color:var(--ink);text-decoration:underline;cursor:pointer" for="shvfile">Upload new revision…</label><input id="shvfile" type="file" accept=".pdf,application/pdf" hidden><label class="mute">Page <input id="shpage" type="number" min="1" value="' + (tipOf(s)?.page || 1) + '" style="width:70px"></label></div><span class="mute">The alignment and crop carry over to the new revision.</span></div>';
       }
     }
   }
