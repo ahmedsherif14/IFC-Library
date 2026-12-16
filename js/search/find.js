@@ -4,13 +4,25 @@
 /* ================= search (find items) + sets ================= */
 const ATTRS = ['Class','Name','Type','Material','ObjectType','Tag','Storey','Model','PredefinedType','Description','GlobalId'];
 
+/* the property index of a model. ixSteps does the work in small steps (yield = a place to pause);
+   buildIndex runs what is left at once, ixBackground runs it in idle time after a model has loaded so the
+   first search, right-click or Select same does not freeze. Both share one run per model. */
+const IX_EVERY = 150;
+
 function buildIndex(L) {
   if (L.idx) return L.idx;
-  const M = L.modelID, idx = new Map(), cache = new Map();
-  for (const [id, m] of L.meshes) { const l = lineOf(L, id); idx.set(id, {Class:m.userData.cls, Name:val(l.Name), ObjectType:val(l.ObjectType), Tag:val(l.Tag), Description:val(l.Description), PredefinedType:val(l.PredefinedType), GlobalId:val(l.GlobalId), Model:L.doc.name || '', Type:'', Material:'', Storey:'', props:{}}); }
+  const run = L.ixRun ||= ixSteps(L);
+  while (!run.next().done);
+  return L.idx || new Map();
+}
+
+function* ixSteps(L) {
+  const M = L.modelID, idx = new Map(), cache = new Map(); let n = 0;
+  const step = () => ++n % IX_EVERY === 0;
+  for (const [id, m] of L.meshes) { if (step()) yield; const l = lineOf(L, id); idx.set(id, {Class:m.userData.cls, Name:val(l.Name), ObjectType:val(l.ObjectType), Tag:val(l.Tag), Description:val(l.Description), PredefinedType:val(l.PredefinedType), GlobalId:val(l.GlobalId), Model:L.doc.name || '', Type:'', Material:'', Storey:'', props:{}}); }
   const ids = t => { try { const v = ifc.GetLineIDsWithType(M, t), o = []; for (let i = 0; i < v.size(); i++) o.push(v.get(i)); return o; } catch { return []; } };
   const readPset = pid => { if (cache.has(pid)) return cache.get(pid); let kv = null; try { const p = ifc.GetLine(M, pid, true), nm = val(p.Name) || 'Properties'; kv = {}; for (const [k, v] of propRows(p.HasProperties || p.Quantities || [])) { if (k) kv[nm + '.' + k] = v ?? ''; } } catch {} cache.set(pid, kv); return kv; };
-  for (const rid of ids(WebIFC.IFCRELDEFINESBYPROPERTIES)) { let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } const kv = r.RelatingPropertyDefinition && readPset(r.RelatingPropertyDefinition.value); if (!kv) continue; for (const o of [].concat(r.RelatedObjects || [])) { const e = idx.get(o.value); if (e) Object.assign(e.props, kv); } }
+  for (const rid of ids(WebIFC.IFCRELDEFINESBYPROPERTIES)) { if (step()) yield; let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } const kv = r.RelatingPropertyDefinition && readPset(r.RelatingPropertyDefinition.value); if (!kv) continue; for (const o of [].concat(r.RelatedObjects || [])) { const e = idx.get(o.value); if (e) Object.assign(e.props, kv); } }
   /* materials: IfcMaterial, layer sets (and usages), profile sets, constituent sets, lists; types pass theirs to their items */
   const matRel = L.matRel = new Map();
   const matOf = new Map(), mn = (o, d = 0) => { if (!o || typeof o !== 'object' || d > 6) return []; if (o.ForLayerSet) return mn(o.ForLayerSet, d+1); if (o.ForProfileSet) return mn(o.ForProfileSet, d+1);
@@ -18,14 +30,36 @@ function buildIndex(L) {
     if (o.MaterialConstituents) return [].concat(o.MaterialConstituents).flatMap(x => mn(x?.Material, d+1)); if (o.Materials) return [].concat(o.Materials).flatMap(x => mn(x, d+1)); const n = val(o.Name); return n ? [n] : []; };
   /* read each relation flat and only its material deep: flattening the relation also flattened every related element (seconds on big models) */
   const deep = ref => { try { return ref?.value != null ? ifc.GetLine(M, ref.value, true) : null; } catch { return null; } };
-  for (const rid of ids(WebIFC.IFCRELASSOCIATESMATERIAL)) { let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } r.RelatingMaterial = deep(r.RelatingMaterial); const nm = [...new Set(mn(r.RelatingMaterial))].join(' / '); if (!nm) continue; for (const o of [].concat(r.RelatedObjects || [])) { const oid = o?.expressID ?? o?.value; if (oid == null) continue; matOf.set(oid, nm); matRel.set(oid, r.RelatingMaterial); const e = idx.get(oid); if (e) e.Material = nm; } }
-  for (const rid of ids(WebIFC.IFCRELDEFINESBYTYPE)) { let r, t; try { r = ifc.GetLine(M, rid, false); t = ifc.GetLine(M, r.RelatingType.value, false); } catch { continue; } const tp = {}; for (const ps of [].concat(t.HasPropertySets || [])) { const kv = ps && readPset(ps.value); if (kv) Object.assign(tp, kv); } for (const o of [].concat(r.RelatedObjects || [])) { const e = idx.get(o.value); if (e) { e.Type = val(t.Name); e.typeId = r.RelatingType.value; if (!e.Material && matOf.get(r.RelatingType.value)) e.Material = matOf.get(r.RelatingType.value); for (const k in tp) if (!(k in e.props)) e.props[k] = tp[k]; } } }
-  for (const rid of ids(WebIFC.IFCRELCONTAINEDINSPATIALSTRUCTURE)) { let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } const sn = val(lineOf(L, r.RelatingStructure?.value).Name); for (const o of [].concat(r.RelatedElements || [])) { const e = idx.get(o.value); if (e) e.Storey = sn; } }
+  for (const rid of ids(WebIFC.IFCRELASSOCIATESMATERIAL)) { let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } r.RelatingMaterial = deep(r.RelatingMaterial); const nm = [...new Set(mn(r.RelatingMaterial))].join(' / '); if (!nm) continue; for (const o of [].concat(r.RelatedObjects || [])) { if (step()) yield; const oid = o?.expressID ?? o?.value; if (oid == null) continue; matOf.set(oid, nm); matRel.set(oid, r.RelatingMaterial); const e = idx.get(oid); if (e) e.Material = nm; } }
+  for (const rid of ids(WebIFC.IFCRELDEFINESBYTYPE)) { if (step()) yield; let r, t; try { r = ifc.GetLine(M, rid, false); t = ifc.GetLine(M, r.RelatingType.value, false); } catch { continue; } const tp = {}; for (const ps of [].concat(t.HasPropertySets || [])) { const kv = ps && readPset(ps.value); if (kv) Object.assign(tp, kv); } for (const o of [].concat(r.RelatedObjects || [])) { const e = idx.get(o.value); if (e) { e.Type = val(t.Name); e.typeId = r.RelatingType.value; if (!e.Material && matOf.get(r.RelatingType.value)) e.Material = matOf.get(r.RelatingType.value); for (const k in tp) if (!(k in e.props)) e.props[k] = tp[k]; } } }
+  for (const rid of ids(WebIFC.IFCRELCONTAINEDINSPATIALSTRUCTURE)) { if (step()) yield; let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } const sn = val(lineOf(L, r.RelatingStructure?.value).Name); for (const o of [].concat(r.RelatedElements || [])) { const e = idx.get(o.value); if (e) e.Storey = sn; } }
   const clsRef = L.clsRef = new Map();
-  for (const rid of ids(WebIFC.IFCRELASSOCIATESCLASSIFICATION)) { let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } const c = deep(r.RelatingClassification); if (!c) continue;
+  for (const rid of ids(WebIFC.IFCRELASSOCIATESCLASSIFICATION)) { if (step()) yield; let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } const c = deep(r.RelatingClassification); if (!c) continue;
     const src = val(c.ReferencedSource?.Name), t = [val(c.Identification) || val(c.ItemReference), val(c.Name)].filter(x => x !== '').join(' ') + (src ? ' (' + src + ')' : '') || val(c.Edition);
     if (t) for (const o of [].concat(r.RelatedObjects || [])) { const oid = o?.expressID ?? o?.value; if (oid != null) clsRef.set(oid, [...(clsRef.get(oid) || []), t]); } }
-  L.idx = idx; return idx;
+  L.idx = idx; L.ixRun = null;
+}
+
+/* after a model loads (and nothing else is loading), index it in slices of a few ms while the page is idle */
+let ixOn = false;
+
+const ixLater = f => window.requestIdleCallback ? requestIdleCallback(f, {timeout:200}) : setTimeout(f, 16);
+
+function ixBackground() {
+  if (ixOn) return; ixOn = true;
+  const next = () => {
+    if (typeof busy !== 'undefined' && busy) return setTimeout(next, 500); /* a model is loading: wait */
+    const L = views.find(v => v.role === 'view' && !v.idx); if (!L) { ixOn = false; return; }
+    const run = L.ixRun ||= ixSteps(L);
+    ixLater(dl => {
+      const end = performance.now() + Math.max(4, Math.min(12, dl?.timeRemaining?.() ?? 12));
+      try { while (!L.idx && performance.now() < end) if (run.next().done) break; }
+      catch (err) { console.warn('index', err); L.ixRun = null; ixOn = false; return; }
+      if (L.idx && views.includes(L) && !$('p-find').hidden) renderFind();
+      next();
+    });
+  };
+  next();
 }
 
 const fieldVal = (e, f) => ATTRS.includes(f) ? e[f] : e.props[f];
@@ -52,6 +86,7 @@ function wire_search_find() {
   find = store.get('find', {conds:[{f:'Class', op:'=', v:''}], match:'all', scope:'view'});
   findRes = null;
   sets = [];
+  setInterval(() => { if (views.some(v => v.role === 'view' && !v.idx)) ixBackground(); }, 1000);
   $('p-find').addEventListener('input', e => {
     const t = e.target, row = t.closest('.cond');
     if (row) { const c = find.conds[+row.dataset.i]; c[t.dataset.c] = t.value; store.set('find', find); if (t.dataset.c !== 'v') { const keep = document.activeElement === t; if (t.dataset.c === 'op' || e.inputType === 'insertReplacementText' || !e.inputType) { renderFind(); } } }

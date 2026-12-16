@@ -57,3 +57,8 @@
 .cm.closed{opacity:.6}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:min(92vw,1100px)}dialog::backdrop{background:#000a}#lbimg{max-width:100%;max-height:78vh;display:block}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:14px;z-index:50}
+/* unexpected error toast (js/core/errors.js) */
+.errtoast{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:8px;max-width:min(560px,92vw);padding:8px 8px 8px 14px;border-radius:10px;background:#7f1d1d;color:#fff;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.errtoast span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.errtoast button{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);color:#fff;white-space:nowrap}
+.errtoast button.ic{background:none;border:0;padding:0 4px}

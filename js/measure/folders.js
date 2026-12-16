@@ -8,7 +8,7 @@ function wire_measure_folders() {
   MKSEL = '#f59e0b';
   mkSelLine = new THREE.LineBasicMaterial({color:MKSEL, depthTest:false, transparent:true});
   mkFolderCol = store.get('mkFolderCol', {});
-  /* empty folders are not kept between sessions: a folder lives on through the measurements in it */
+  /* folders are kept per model by measure/autosave.js, not in this browser */
   mkFolders = []; store.set('mkFolders', []);
 }
 

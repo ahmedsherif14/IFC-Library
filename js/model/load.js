@@ -61,10 +61,10 @@ async function readIfcFile(f) {
   return {buf:u.buf, name:/\.ifc$/i.test(u.name) ? u.name : f.name.replace(/\.(ifczip|zip)$/i, '.ifc')};
 }
 
-async function fetchAsset(assetId, onProg) {
+async function fetchAsset(assetId, onProg, signal) {
   if (bufCache.has(assetId)) return bufCache.get(assetId);
   if (!safeId(assetId)) throw new Error('This version has no file attached');
-  const res = await fetch('/_blob/' + assetId); if (!res.ok) throw new Error('HTTP ' + res.status);
+  const res = await fetch('/_blob/' + assetId, signal ? {signal} : undefined); if (!res.ok) throw new Error('HTTP ' + res.status);
   const total = +res.headers.get('content-length') || 0, rd = res.body.getReader(), chunks = []; let got = 0;
   for (;;) { const {done, value} = await rd.read(); if (done) break; chunks.push(value); got += value.length; onProg?.(got, total); }
   let buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
@@ -72,81 +72,109 @@ async function fetchAsset(assetId, onProg) {
   cachePut(assetId, buf); return buf;
 }
 
-async function loadModel(doc, n, role = 'view') {
+/* ---------- geometry worker (js/model/geo-worker.js) ----------
+   One shared worker builds mesh buffers away from the page. Cancel ends it; the next load starts a new one.
+   If a worker can't start here (page security rules), the same code runs on the page instead, as before. */
+const GEO_URL = () => new URL('./js/model/geo-worker.js', location.href).href;
+
+let geoW = null, geoReady = null, geoOff = false, geoJob = 0, geoPending = null;
+
+function geoKill() {
+  if (geoPending) { const r = geoPending; geoPending = null; r(new Error('cancelled')); }
+  try { geoW?.terminate(); } catch {}
+  geoW = null; geoReady = null;
+}
+
+function geoWorker() {
+  if (geoOff) return Promise.resolve(false);
+  if (geoReady) return geoReady;
+  let w; try { w = geoW = new Worker(GEO_URL(), {type:'module'}); } catch (e) { geoOff = true; console.warn('Geometry worker unavailable, building on the page', e); return Promise.resolve(false); }
+  geoReady = new Promise(res => {
+    const to = setTimeout(() => res(false), 20000);
+    w.addEventListener('message', function f(e) { if (e.data?.t === 'ready' || e.data?.t === 'fail') { clearTimeout(to); w.removeEventListener('message', f); res(e.data.t === 'ready'); } });
+    w.addEventListener('error', e => { e.preventDefault?.(); clearTimeout(to); res(false); if (geoPending) { const r = geoPending; geoPending = null; r(new Error('the geometry worker stopped')); } });
+  }).then(ok => { if (!ok && geoW === w) { geoKill(); geoOff = true; console.warn('Geometry worker did not start, building on the page'); } return ok; });
+  return geoReady;
+}
+
+/* build in the worker: resolves with the coordination matrix; records arrive through onChunk */
+function geoBuild(buf, onChunk, onProg) {
+  return new Promise((res, rej) => {
+    const w = geoW, job = ++geoJob, copy = buf.slice();
+    const f = e => { const m = e.data; if (m?.job !== job) return;
+      if (m.t === 'chunk') onChunk(m.recs); else if (m.t === 'prog') onProg(m.f);
+      else { w.removeEventListener('message', f); geoPending = null; m.t === 'done' ? res(m.coord) : rej(new Error(m.msg)); } };
+    w.addEventListener('message', f); geoPending = rej;
+    w.postMessage({t:'build', job, buf:copy.buffer}, [copy.buffer]);
+  });
+}
+
+let geoMod = null;
+
+/* the page fallback: the same builder, run with the page's own web-ifc */
+async function geoBuildHere(modelID, onChunk, onProg, stop) {
+  geoMod ||= import(GEO_URL());
+  const {buildParts} = await geoMod;
+  return buildParts(ifc, modelID, {onChunk, onProg, stop});
+}
+
+const cancelled = () => Object.assign(new Error('Loading cancelled'), {cancelled:true});
+
+/* fresh: place this model by its own origin (a version switch of the only model), the caller adopts L.anchor0 */
+async function loadModel(doc, n, role = 'view', fresh = false) {
   const ver = verOf(doc, n); if (!ver) throw new Error('No file in this entry');
-  const buf = doc.localBuf || await fetchAsset(ver.assetId, (g,t) => { const all = t || ver.storedBytes || ver.sizeBytes, f = all ? Math.min(1, g/all) : null; veil(ldTitle('Downloading ' + (doc.name || '') + ' V' + ver.n + '…'), fmtSize(g) + (ldMulti && f != null ? ' · all models ' + Math.round(ldOverall(f * 0.3) * 100) + '%' : ''), f); });
-  await ready; veil(ldTitle('Building geometry…'), (doc.name || '') + ' V' + ver.n, 0); await new Promise(r => setTimeout(r, 30));
+  const stop = ldStop, halt = () => { if (stop?.cancelled) throw cancelled(); };
+  const buf = doc.localBuf || await fetchAsset(ver.assetId, (g,t) => { const all = t || ver.storedBytes || ver.sizeBytes, f = all ? Math.min(1, g/all) : null; veil(ldTitle('Downloading ' + (doc.name || '') + ' V' + ver.n + '…'), fmtSize(g) + (ldMulti && f != null ? ' · all models ' + Math.round(ldOverall(f * 0.3) * 100) + '%' : ''), f); }, stop?.ctl.signal);
+  halt();
+  const nm0 = (doc.name || '') + ' V' + ver.n, prog = (stage, f) => { const o = ldOverall(0.3 + 0.7 * f); veil(ldTitle(stage), nm0 + (ldMulti ? ' · all models ' + Math.round(o * 100) + '%' : ''), f); };
+  await ready; prog('Building geometry…', 0); await new Promise(r => setTimeout(r, 30));
+  /* the worker starts on its copy first, then the page opens its own copy for names and properties (no geometry) */
+  const recs = [], onChunk = r => { for (const x of r) recs.push(x); }, onProg = f => prog('Building geometry…', 0.85 * f);
+  const useW = await geoWorker(); halt();
+  const job = useW ? geoBuild(buf, onChunk, onProg) : null;
+  job?.catch(() => {});
   const modelID = ifc.OpenModel(new Uint8Array(buf), {COORDINATE_TO_ORIGIN:true});
   const L = {k:++kSeq, doc, n:ver.n, ver, modelID, group:new THREE.Group(), meshes:new Map(), visible:true, ghost:false, role, guids:null};
-  try { return await buildModel(L); }
-  catch (err) { /* a model that fails half way is closed, so it does not keep memory or leave meshes behind */
+  try {
+    /* if the worker fails on this file, build it on the page instead before giving up */
+    const here = () => geoBuildHere(modelID, onChunk, onProg, () => stop?.cancelled);
+    const coord = job ? await job.catch(e => { if (stop?.cancelled) throw e; console.warn('Worker build failed, building on the page', e); recs.length = 0; return here(); }) : await here();
+    halt();
+    L.worker = !!job;
+    return await buildModel(L, coord, recs, prog, halt, fresh);
+  }
+  catch (err) { /* a model that fails or is cancelled half way is closed, so it does not keep memory or leave meshes behind */
     for (const [, m] of L.meshes) { meshByKey.delete(m.userData.key); m.geometry?.dispose(); }
     try { ifc.CloseModel(modelID); } catch {}
     if (!views.length) anchor = null;
+    if (err.cancelled || stop?.cancelled) throw cancelled();
     throw new Error('Could not build ' + (doc.name || 'the model') + ' V' + ver.n + ': ' + (err.message || err));
   }
 }
 
-async function buildModel(L) {
-  const {doc, ver, modelID} = L;
-  const parts = new Map();
-  /* geometry streams in batches of elements, so the loading bar can show a real percentage (per model, and overall when several open) */
-  const take = fm => {
-    const list = parts.get(fm.expressID) || [];
-    for (let i = 0; i < fm.geometries.size(); i++) {
-      const pg = fm.geometries.get(i), g = ifc.GetGeometry(modelID, pg.geometryExpressID);
-      list.push({v:ifc.GetVertexArray(g.GetVertexData(), g.GetVertexDataSize()).slice(), ix:ifc.GetIndexArray(g.GetIndexData(), g.GetIndexDataSize()).slice(), m:pg.flatTransformation, c:pg.color});
-      g.delete();
-    }
-    parts.set(fm.expressID, list);
-  };
-  const nm0 = (doc.name || '') + ' V' + ver.n, prog = (stage, f) => { const o = ldOverall(0.3 + 0.7 * f); veil(ldTitle(stage), nm0 + (ldMulti ? ' · all models ' + Math.round(o * 100) + '%' : ''), f); };
-  let ids = null;
-  try {
-    const skip = new Set([WebIFC.IFCOPENINGELEMENT, WebIFC.IFCSPACE, WebIFC.IFCOPENINGSTANDARDCASE].filter(x => x != null));
-    const v = ifc.GetLineIDsWithType(modelID, WebIFC.IFCPRODUCT, true); ids = [];
-    for (let i = 0; i < v.size(); i++) { const id = v.get(i); if (!skip.has(ifc.GetLineType(modelID, id))) ids.push(id); }
-  } catch { ids = null; }
-  if (ids && ids.length) {
-    const B = 150; let t0 = performance.now();
-    for (let i = 0; i < ids.length; i += B) {
-      ifc.StreamMeshes(modelID, ids.slice(i, i + B), take);
-      if (performance.now() - t0 > 60) { prog('Building geometry…', 0.85 * Math.min(1, (i + B) / ids.length)); await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); }
-    }
-  }
-  if (!parts.size) ifc.StreamAllMeshes(modelID, take);   // fallback: the old one-shot way
+/* turn the built records into meshes on the page (light work: buffers and boxes come ready) */
+async function buildModel(L, coord, recs, prog, halt, fresh) {
+  const {doc} = L;
   prog('Building geometry…', 0.87);
-  const M = new THREE.Matrix4().fromArray(ifc.GetCoordinationMatrix(modelID));
-  if (!anchor) anchor = M.clone();
-  L.coord = M.clone(); L.group.matrixAutoUpdate = false; L.group.matrix.copy(anchor).multiply(xfMatrix(doc)).multiply(M.clone().invert()); L.group.updateMatrixWorld(true); L.xfKey = JSON.stringify(doc.transform?.m || null);
-  const mtx = new THREE.Matrix4(), nm = new THREE.Matrix3(), t = new THREE.Vector3();
+  const M = new THREE.Matrix4().fromArray(coord);
+  if (!anchor && !fresh) anchor = M.clone();
+  const A = fresh ? M.clone() : anchor; L.anchor0 = A;
+  L.coord = M.clone(); L.group.matrixAutoUpdate = false; L.group.matrix.copy(A).multiply(xfMatrix(doc)).multiply(M.clone().invert()); L.group.updateMatrixWorld(true); L.xfKey = JSON.stringify(doc.transform?.m || null);
   let nDone = 0, tB = performance.now();
-  for (const [id,list] of parts) {
-    if (++nDone % 50 === 0 && performance.now() - tB > 60) { prog('Building geometry…', 0.87 + 0.13 * nDone / parts.size); await new Promise(r => setTimeout(r, 0)); tB = performance.now(); }
-    let nv = 0, ni = 0; for (const p of list) { nv += p.v.length/6; ni += p.ix.length; }
-    const pos = new Float32Array(nv*3), nor = new Float32Array(nv*3), col = new Float32Array(nv*3), idx = new Uint32Array(ni);
-    let ov = 0, oi = 0, glass = false;
-    for (const p of list) {
-      mtx.fromArray(p.m); nm.getNormalMatrix(mtx); if (p.c.w < 0.99) glass = true;
-      const cnt = p.v.length/6, me = mtx.elements, ne = nm.elements, V = p.v, cr = s2l(p.c.x), cg = s2l(p.c.y), cb = s2l(p.c.z);
-      for (let q = 0; q < cnt; q++) {
-        const o = (ov+q)*3, i = q*6, x = V[i], y = V[i+1], z = V[i+2], a = V[i+3], b = V[i+4], c = V[i+5];
-        pos[o] = me[0]*x + me[4]*y + me[8]*z + me[12]; pos[o+1] = me[1]*x + me[5]*y + me[9]*z + me[13]; pos[o+2] = me[2]*x + me[6]*y + me[10]*z + me[14];
-        const nx = ne[0]*a + ne[3]*b + ne[6]*c, ny = ne[1]*a + ne[4]*b + ne[7]*c, nz = ne[2]*a + ne[5]*b + ne[8]*c, l = Math.sqrt(nx*nx + ny*ny + nz*nz) || 1;
-        nor[o] = nx/l; nor[o+1] = ny/l; nor[o+2] = nz/l;
-        col[o] = cr; col[o+1] = cg; col[o+2] = cb;
-      }
-      for (let q = 0; q < p.ix.length; q++) idx[oi+q] = p.ix[q] + ov;
-      ov += cnt; oi += p.ix.length;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos,3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor,3)); geo.setAttribute('color', new THREE.BufferAttribute(col,3));
-    geo.setIndex(new THREE.BufferAttribute(idx,1)); geo.computeBoundingBox(); geo.computeBoundingSphere();
-    const base = glass ? matGlass : matOpaque, mesh = new THREE.Mesh(geo, base), key = keyOf(L, id);
+  for (const r of recs) {
+    if (++nDone % 25 === 0 && performance.now() - tB > 30) { prog('Building geometry…', 0.87 + 0.13 * nDone / recs.length); await new Promise(res => setTimeout(res, 0)); halt(); tB = performance.now(); }
+    const geo = new THREE.BufferGeometry(), id = r.id;
+    geo.setAttribute('position', new THREE.BufferAttribute(r.pos,3)); geo.setAttribute('normal', new THREE.BufferAttribute(r.nor,3)); geo.setAttribute('color', new THREE.BufferAttribute(r.col,3));
+    geo.setIndex(new THREE.BufferAttribute(r.idx,1));
+    const b = r.box; geo.boundingBox = new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5]));
+    if (!isFinite(b[0])) geo.computeBoundingBox();
+    geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const base = r.glass ? matGlass : matOpaque, mesh = new THREE.Mesh(geo, base), key = keyOf(L, id);
     mesh.matrixAutoUpdate = false; L.group.add(mesh); mesh.updateMatrixWorld(true);
-    mesh.userData = {key, id, L, base, cls:ifcClass(L, id), wb:geo.boundingBox.clone().applyMatrix4(mesh.matrixWorld)};
+    mesh.userData = {key, id, L, base, cls:r.type ? prettyClass(r.type) : ifcClass(L, id), wb:geo.boundingBox.clone().applyMatrix4(mesh.matrixWorld)};
     L.meshes.set(id, mesh); meshByKey.set(key, mesh);
   }
+  recs.length = 0;
   buildStatic(L);
   scene.add(L.group); views.push(L);
   return L;
@@ -181,16 +209,22 @@ function renderHeader() {
 /* open = replace the view; add = federate; switchVersion keeps others */
 let busy = false;
 
+/* the running load: Cancel on the loading card sets cancelled, stops the download and ends the geometry worker */
+let ldStop = null;
+
 async function guarded(fn) {
   if (busy) return toast('Still loading…');
   busy = true;
+  const stop = ldStop = {cancelled:false, ctl:new AbortController()};
+  ldCancel = () => { if (stop.cancelled) return; stop.cancelled = true; ldCancel = null; stop.ctl.abort(); geoKill(); veil(ldTitle('Cancelling…'), '', null); };
   try { await fn(); }
   catch (err) {
     /* models may have been closed before the failure: bring the header, lists and toolbar in step with what is open */
-    ldMulti = null; try { afterSceneChange(false); } catch {}
-    if (views.length) { veil(null); toast('Could not load: ' + err.message); } else veil('Could not open this model', err.message);
+    ldMulti = null; ldCancel = null; try { afterSceneChange(false); } catch {}
+    if (stop.cancelled) toast('Loading cancelled');
+    else ldError(views.length ? 'Could not load' : 'Could not open this model', err.message, () => guarded(fn));
   }
-  finally { busy = false; if (routeWait) { routeWait = false; setTimeout(() => route(), 0); } }
+  finally { busy = false; ldCancel = null; ldStop = null; if (routeWait) { routeWait = false; setTimeout(() => route(), 0); } }
 }
 
 /* a library link clicked while another model loads opens once that one is done */
@@ -210,8 +244,12 @@ const addToView = (d, n) => guarded(async () => {
 
 const switchVersion = (L, n) => guarded(async () => {
   if (L.n === n) return; exitCompare(true);
-  const idx = views.indexOf(L), wasActive = L === active, vis = L.visible, gh = L.ghost;
-  unloadModel(L); const N = await loadModel(L.doc, n); N.visible = vis; N.ghost = gh;
+  /* the new version loads first, so the old one stays on screen if loading fails or is cancelled */
+  const wasActive = L === active, only = views.every(v => v === L);
+  const N = await loadModel(L.doc, n, 'view', only);   // on its own, the new version sets the origin, as when it is opened fresh
+  if (only) anchor = N.anchor0;
+  N.visible = L.visible; N.ghost = L.ghost;
+  const idx = views.indexOf(L); unloadModel(L);
   views.splice(views.indexOf(N), 1); views.splice(idx, 0, N); if (wasActive || !active) active = N;
   afterSceneChange(false);
 });
@@ -224,7 +262,7 @@ function afterSceneChange(fit) {
   applyVis(); paint();
   if (fit) { fitAll(new THREE.Vector3(...VIEWS.home)); if (tween) tween.ms = 0; }
   renderHeader(); renderView(); renderClasses(); renderTree(); renderProps(); updateSelUI(); subscribeComments(); renderList(); sheets3D(); renderSheets(); upgradesAfterScene(); extrasAfterScene();
-  if (!views.length) veil('Pick a model from the library', 'IFC files Claude makes in any chat land here, grouped by project.'); else veil(null);
+  veilIdle();
   try { orgDraw(); axUI(); } catch {}
 }
 
