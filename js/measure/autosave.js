@@ -4,7 +4,8 @@
 
 let mkAutoKey = '', mkAutoSig = '', mkAutoT = 0, mkAutoOff = false;
 
-const mkAutoId = () => views.length ? 'mk-' + [...new Set(views.map(L => L.doc?.id).filter(Boolean))].sort().join('-').slice(0, 400) : '';
+/* only for models from the library: a model opened from disk (no library id) or no database means no autosave */
+const mkAutoId = () => typeof db === 'undefined' || !db?.doc || !views.length || views.some(L => !L.doc?.id || L.doc.localBuf) ? '' : 'mk-' + [...new Set(views.map(L => L.doc?.id).filter(Boolean))].sort().join('-').slice(0, 400);
 
 const mkAutoNow = () => JSON.stringify([markupData(), [...new Set([...mkFolders, ...markups.filter(m => m.folder).map(m => m.folder)])].sort(), mkFolderCol]);
 
