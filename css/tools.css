@@ -1005,3 +1005,5 @@ body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-f
 .chbar.on{color:var(--ink)!important}.chbar.on .cht i{background:var(--acc)}.chbar.on .chl{font-weight:700}
 .chbar b{font-weight:600;font-variant-numeric:tabular-nums;min-width:1.6em;text-align:right}
 .chmore{font-size:11px;margin-top:2px}
+.pivtag{position:absolute;left:50%;top:calc(var(--barh,0px) + 10px);transform:translateX(-50%);z-index:6;font-size:12px;min-height:26px!important;padding:2px 10px!important;border-radius:999px;border:1px solid #e5484d;color:#e5484d;background:var(--panel)}.pivtag[hidden]{display:none}.pivtag b{margin-left:4px}
+#cv[data-nav=pivot],#cv[data-nav=front]{cursor:crosshair}
