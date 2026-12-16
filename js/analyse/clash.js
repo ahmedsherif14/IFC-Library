@@ -26,96 +26,7 @@ function worldTris(m, cache) {
   t = {p:w, ix, box:m.geometry.boundingBox.clone().applyMatrix4(M)}; cache.set(m, t); return t;
 }
 
-/* tolerance-aware triangle–triangle intersection: each triangle must cross the other's plane by more than tol on both sides */
-const _n1 = new THREE.Vector3(), _n2 = new THREE.Vector3(), _D = new THREE.Vector3(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
-
-function triSide(P, a, b, c, n, tol, out) {
-  const d0 = n.x*(P[a]-out.ox) + n.y*(P[a+1]-out.oy) + n.z*(P[a+2]-out.oz), d1 = n.x*(P[b]-out.ox) + n.y*(P[b+1]-out.oy) + n.z*(P[b+2]-out.oz), d2 = n.x*(P[c]-out.ox) + n.y*(P[c+1]-out.oy) + n.z*(P[c+2]-out.oz);
-  out.d0 = d0; out.d1 = d1; out.d2 = d2;
-  return Math.max(d0, d1, d2) > tol && Math.min(d0, d1, d2) < -tol;
-}
-
-function triInterval(P, ids, d, D) {
-  let lo = Infinity, hi = -Infinity; const pr = ids.map(i => D.x*P[i] + D.y*P[i+1] + D.z*P[i+2]);
-  for (let i = 0; i < 3; i++) { if (Math.abs(d[i]) < 1e-12) { lo = Math.min(lo, pr[i]); hi = Math.max(hi, pr[i]); } for (let j = i+1; j < 3; j++) if (d[i]*d[j] < 0) { const t = pr[i] + (pr[j]-pr[i]) * d[i] / (d[i]-d[j]); lo = Math.min(lo, t); hi = Math.max(hi, t); } }
-  return [lo, hi];
-}
-
-function trisCross(P, a, Q, b, tol) {
-  const a0 = a[0], a1 = a[1], a2 = a[2], b0 = b[0], b1 = b[1], b2 = b[2];
-  _e1.set(P[a1]-P[a0], P[a1+1]-P[a0+1], P[a1+2]-P[a0+2]); _e2.set(P[a2]-P[a0], P[a2+1]-P[a0+1], P[a2+2]-P[a0+2]); _n1.crossVectors(_e1, _e2); let l = _n1.length(); if (l < 1e-14) return false; _n1.multiplyScalar(1/l);
-  const s = {ox:P[a0], oy:P[a0+1], oz:P[a0+2]}; if (!triSide(Q, b0, b1, b2, _n1, tol, s)) return false; const dB = [s.d0, s.d1, s.d2];
-  _e1.set(Q[b1]-Q[b0], Q[b1+1]-Q[b0+1], Q[b1+2]-Q[b0+2]); _e2.set(Q[b2]-Q[b0], Q[b2+1]-Q[b0+1], Q[b2+2]-Q[b0+2]); _n2.crossVectors(_e1, _e2); l = _n2.length(); if (l < 1e-14) return false; _n2.multiplyScalar(1/l);
-  const t = {ox:Q[b0], oy:Q[b0+1], oz:Q[b0+2]}; if (!triSide(P, a0, a1, a2, _n2, tol, t)) return false; const dA = [t.d0, t.d1, t.d2];
-  _D.crossVectors(_n1, _n2); if (_D.lengthSq() < 1e-16) return false;
-  const [l1, h1] = triInterval(P, a, dA, _D), [l2, h2] = triInterval(Q, b, dB, _D);
-  return Math.min(h1, h2) - Math.max(l1, l2) > 1e-9;
-}
-
-const triIn = (T, box) => { const out = []; const P = T.p, ix = T.ix; for (let i = 0; i < ix.length; i += 3) { const a = ix[i]*3, b = ix[i+1]*3, c = ix[i+2]*3;
-  if (Math.max(P[a], P[b], P[c]) < box.min.x || Math.min(P[a], P[b], P[c]) > box.max.x || Math.max(P[a+1], P[b+1], P[c+1]) < box.min.y || Math.min(P[a+1], P[b+1], P[c+1]) > box.max.y || Math.max(P[a+2], P[b+2], P[c+2]) < box.min.z || Math.min(P[a+2], P[b+2], P[c+2]) > box.max.z) continue; out.push([a, b, c]); } return out; };
-
-/* point inside a closed mesh: count crossings of a ray along +x */
-function pointInside(x, y, z, T) {
-  const P = T.p, ix = T.ix; let n = 0;
-  if (x > T.box.max.x || x < T.box.min.x || y < T.box.min.y || y > T.box.max.y || z < T.box.min.z || z > T.box.max.z) return false;
-  const yy = y + 1.37e-7, zz = z + 2.11e-7;
-  for (let i = 0; i < ix.length; i += 3) {
-    const a = ix[i]*3, b = ix[i+1]*3, c = ix[i+2]*3, ay = P[a+1]-yy, az = P[a+2]-zz, by = P[b+1]-yy, bz = P[b+2]-zz, cy = P[c+1]-yy, cz = P[c+2]-zz;
-    const w0 = by*cz - bz*cy, w1 = cy*az - cz*ay, w2 = ay*bz - az*by;
-    if (!((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0))) continue; const s = w0 + w1 + w2; if (!s) continue;
-    if ((w0*P[a] + w1*P[b] + w2*P[c]) / s > x) n++;
-  }
-  return n % 2 === 1;
-}
-
-const TRI = new THREE.Triangle(), _q = new THREE.Vector3(), _cp = new THREE.Vector3();
-
-/* shortest distance between segments p1-q1 and p2-q2 (flat arrays P, Q, start indexes) */
-function segDist(P, i1, j1, Q, i2, j2) {
-  const d1x = P[j1]-P[i1], d1y = P[j1+1]-P[i1+1], d1z = P[j1+2]-P[i1+2], d2x = Q[j2]-Q[i2], d2y = Q[j2+1]-Q[i2+1], d2z = Q[j2+2]-Q[i2+2], rx = P[i1]-Q[i2], ry = P[i1+1]-Q[i2+1], rz = P[i1+2]-Q[i2+2];
-  const a = d1x*d1x + d1y*d1y + d1z*d1z, e = d2x*d2x + d2y*d2y + d2z*d2z, f = d2x*rx + d2y*ry + d2z*rz; let s, t;
-  if (a < 1e-18 && e < 1e-18) { s = t = 0; }
-  else if (a < 1e-18) { s = 0; t = Math.min(1, Math.max(0, f / e)); }
-  else { const c = d1x*rx + d1y*ry + d1z*rz;
-    if (e < 1e-18) { t = 0; s = Math.min(1, Math.max(0, -c / a)); }
-    else { const b = d1x*d2x + d1y*d2y + d1z*d2z, den = a*e - b*b; s = den > 1e-18 ? Math.min(1, Math.max(0, (b*f - c*e) / den)) : 0; t = (b*s + f) / e;
-      if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); } else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); } } }
-  const x = rx + d1x*s - d2x*t, y = ry + d1y*s - d2y*t, z = rz + d1z*s - d2z*t; return Math.sqrt(x*x + y*y + z*z);
-}
-
-function minGap(TA, TB, box, cap) { // smallest distance inside the shared box: vertex to triangle both ways, then edge to edge (faces that only touch along an edge)
-  let best = Infinity, work = 0, capped = false;
-  const run = (S, T) => { const tri = triIn(T, box), P = S.p, Q = T.p;
-    for (let i = 0; i < P.length; i += 3) { if (P[i] < box.min.x || P[i] > box.max.x || P[i+1] < box.min.y || P[i+1] > box.max.y || P[i+2] < box.min.z || P[i+2] > box.max.z) continue; _q.set(P[i], P[i+1], P[i+2]);
-      for (const [a, b, c] of tri) { if (++work > cap) { capped = true; return; } TRI.a.set(Q[a], Q[a+1], Q[a+2]); TRI.b.set(Q[b], Q[b+1], Q[b+2]); TRI.c.set(Q[c], Q[c+1], Q[c+2]); TRI.closestPointToPoint(_q, _cp); const d = _cp.distanceTo(_q); if (d < best) best = d; } } };
-  run(TA, TB); run(TB, TA);
-  if (!capped && best > 0) { const ta = triIn(TA, box), tb = triIn(TB, box);
-    edges: for (const ea of ta) for (let u = 0; u < 3; u++) for (const eb of tb) for (let w = 0; w < 3; w++) { if (++work > cap) { capped = true; break edges; } const d = segDist(TA.p, ea[u], ea[(u+1)%3], TB.p, eb[w], eb[(w+1)%3]); if (d < best) { best = d; if (d === 0) break edges; } } }
-  return {d:best, capped};
-}
-
-function clashPair(TA, TB, kind, tol, gap, cap) {
-  const box = TA.box.clone().expandByScalar(kind === 'clear' ? gap : 0).intersect(TB.box.clone().expandByScalar(kind === 'clear' ? gap : 0)); if (box.isEmpty()) return null;
-  const ta = triIn(TA, box), tb = triIn(TB, box); let capped = false;
-  if (ta.length && tb.length) {
-    const tol2 = kind === 'hard' ? tol : 0; let work = 0;
-    outer: for (const a of ta) for (const b of tb) { if (++work > cap) { capped = true; break outer; } if (trisCross(TA.p, a, TB.p, b, tol2)) return {kind:'hard', d:0, capped}; }
-  }
-  const inA = TB.box.containsBox(TA.box) && pointInside(TA.p[0], TA.p[1], TA.p[2], TB), inB = !inA && TA.box.containsBox(TB.box) && pointInside(TB.p[0], TB.p[1], TB.p[2], TA);
-  if (inA || inB) return {kind:'inside', d:0, capped};
-  if (kind === 'hard') { /* faces that only meet along shared edges (e.g. two elements of equal height overlapping): test points inside the overlap */
-    const ov = TA.box.clone().intersect(TB.box), sz = ov.getSize(new THREE.Vector3());
-    if (!ov.isEmpty() && sz.x > tol && sz.y > tol && sz.z > tol) {
-      for (const f of [[.5,.5,.5],[.25,.25,.25],[.75,.25,.25],[.25,.75,.25],[.75,.75,.25],[.25,.25,.75],[.75,.25,.75],[.25,.75,.75],[.75,.75,.75]]) {
-        const x = ov.min.x + sz.x*f[0], y = ov.min.y + sz.y*f[1], z = ov.min.z + sz.z*f[2];
-        if (pointInside(x, y, z, TA) && pointInside(x, y, z, TB)) return {kind:'hard', d:0, capped};
-      }
-    }
-  }
-  if (kind === 'clear') { const g = minGap(TA, TB, box, cap); if (g.d < gap) return {kind:'clear', d:g.d, capped:capped || g.capped}; }
-  return capped ? {none:true, capped} : null;
-}
+/* the triangle tests themselves (hard, inside, clearance) run in analyse/clash-worker.js, with a tree of boxes per item */
 
 async function clashComment(x) {
   if (!x || !ensureDb()) return; const A = meshByKey.get(x.a), B = meshByKey.get(x.b); if (!A || !B) return toast('Those items are no longer loaded');
@@ -153,6 +64,8 @@ function r3Trade(k) {
      Clash id = r3ClashId (model doc id + GlobalId of both, sorted), so it survives new versions.
    - In memory: clashRes.rows = clashes found in the last run [{id, a, b (mesh keys), kind, d, st...}], ckRows() = rows to list (found + remembered resolved),
      ckGroups(rows) = [{key, label, ids:[clash id]}] for the chosen grouping. */
+const CKW_URL = () => new URL('./js/analyse/clash-worker.js', location.href).href;
+
 const CK = {test:null, state:new Map(), runs:[], loaded:'', t:0};
 const CKST = [['new', 'New'], ['active', 'Active'], ['reviewed', 'Reviewed'], ['approved', 'Approved'], ['resolved', 'Resolved']];
 const CKPRI = [['low', 'Low'], ['normal', 'Normal'], ['high', 'High'], ['critical', 'Critical']];
@@ -287,14 +200,22 @@ async function runClash() {
   const pairs = [], seen = new Set(); let j0 = 0, skipped = 0;
   for (const a of la) { while (j0 < lb.length && lb[j0].b.max.x < a.b.min.x - 50) j0++;
     for (let j = j0; j < lb.length && lb[j].b.min.x <= a.b.max.x; j++) { const b = lb[j]; if (b.b.max.x < a.b.min.x || a.k === b.k || !a.b.intersectsBox(b.b)) continue; const id = a.k < b.k ? a.k + '|' + b.k : b.k + '|' + a.k; if (seen.has(id)) continue; seen.add(id); if (skip(a.k, b.k)) { skipped++; continue; } pairs.push([a.k, b.k]); } }
-  clashJob = {stop:false, msg:'Testing ' + pairs.length + ' close pairs…'}; clashRes = null; renderMore();
-  const rows = []; let capped = false, t0 = performance.now();
-  for (let i = 0; i < pairs.length; i++) {
-    if (clashJob.stop) break;
-    const [ka, kb] = pairs[i], r = clashPair(worldTris(meshByKey.get(ka), cache), worldTris(meshByKey.get(kb), cache), kind, tol, gap, 2e6);
-    if (r?.capped) capped = true; if (r && !r.none && !(ig.touching && r.kind === 'clear' && r.d < 0.001)) rows.push({a:ka, b:kb, kind:r.kind, d:r.d});
-    if (performance.now() - t0 > 30) { clashJob.msg = 'Tested ' + (i+1) + ' of ' + pairs.length + ' close pairs · ' + rows.length + ' found'; const pg = $('ckprog'); if (pg) pg.textContent = clashJob.msg; await sleep(0); t0 = performance.now(); }
-  }
+  clashJob = {stop:false, msg:'Testing ' + pairs.length + ' close pairs…', frac:0}; clashRes = null; renderMore();
+  /* the triangles go to analyse/clash-worker.js once (world positions, temporary moves and explode ignored); results come back as pair indexes */
+  const mi = new Map(), meshes = [], pi = new Int32Array(pairs.length * 2), idx = k => { let i = mi.get(k); if (i == null) { const T = worldTris(meshByKey.get(k), cache); i = meshes.length; mi.set(k, i); meshes.push({p:T.p, ix:new Uint32Array(T.ix)}); } return i; };
+  pairs.forEach(([ka, kb], i) => { pi[i*2] = idx(ka); pi[i*2+1] = idx(kb); }); cache.clear();
+  const rows = [], job = clashJob, take = hits => { for (const [i, k, d] of hits) if (!(ig.touching && k === 'clear' && d < 0.001)) rows.push({a:pairs[i][0], b:pairs[i][1], kind:k, d}); };
+  const prog = m => { take(m.hits || []); job.frac = m.done / Math.max(1, m.total); job.msg = 'Tested ' + m.done + ' of ' + m.total + ' close pairs · ' + rows.length + ' found'; const pg = $('ckprog'), bar = $('ckbar'); if (pg) pg.textContent = job.msg; if (bar) bar.value = job.frac; };
+  const msg = {meshes, pairs:pi, kind, tol, gap};
+  let capped = false;
+  if (pairs.length) { let done = null;
+    try { done = await new Promise((ok, no) => { const w = new Worker(CKW_URL(), {type:'module'}); job.cancel = () => { w.terminate(); ok(null); };
+        w.onmessage = e => { const m = e.data; if (m.type === 'prog') prog(m); else if (m.type === 'done') { w.terminate(); ok(m); } else { w.terminate(); no(new Error(m.message)); } };
+        w.onerror = e => { e.preventDefault?.(); w.terminate(); no(Object.assign(new Error('the clash worker could not start'), {worker:true})); };
+        w.postMessage(msg); }); }
+    catch (err) { if (!err.worker) { clashJob = null; renderMore(); return toast('Clash test failed: ' + err.message); }
+      console.warn('Clash worker unavailable, testing on the page', err); done = await (await import(CKW_URL())).runClashPairs(msg, prog, () => job.stop); }
+    if (done) { take(done.hits); capped = done.capped; } }
   const stopped = clashJob.stop; clashJob = null;
   clashRes = {rows, capped, stopped, skipped, an:scopeName(clash.a), bn:scopeName(clash.b), kind, at:nowISO()};
   const c = ckMerge(rows, stopped); Object.assign(clashRes, c); clashRes.hadPrev = CK.runs.length > 1 || c.nAct > 0;
@@ -358,7 +279,7 @@ function clashHtml() {
     '<div class="row" style="margin-top:4px"><select id="ckk" style="flex:1"><option value="hard"' + (clash.kind === 'hard' ? ' selected' : '') + '>Hard: solids cut into each other</option><option value="clear"' + (clash.kind === 'clear' ? ' selected' : '') + '>Clearance: closer than a gap</option></select></div>' +
     '<div class="row" style="margin-top:4px">' + (clash.kind === 'hard' ? '<span class="mute">Ignore overlaps up to (mm)</span><input id="cktol" inputmode="decimal" value="' + esc(clash.tol) + '" style="flex:0 1 80px">' : '<span class="mute">Report items closer than (mm)</span><input id="ckgap" inputmode="decimal" value="' + esc(clash.gap) + '" style="flex:0 1 80px">') + '</div>' +
     '<div class="r3row"><span class="mute">Ignore</span><label class="chk"><input type="checkbox" data-ckig="system"' + (ig.system ? ' checked' : '') + '> same system</label><label class="chk"><input type="checkbox" data-ckig="type"' + (ig.type ? ' checked' : '') + '> same type</label><label class="chk"><input type="checkbox" data-ckig="touching"' + (ig.touching ? ' checked' : '') + '> touching (clearance)</label></div>' +
-    '<div class="row" style="margin-top:6px">' + (clashJob ? '<button id="ckstop" class="danger">Stop</button><span class="mute" id="ckprog">' + esc(clashJob.msg || 'Working…') + '</span>' : '<button id="ckgo" class="on">' + (CK.runs.length ? 'Run again' : 'Run clash test') + '</button>') + '</div>';
+    '<div class="row" style="margin-top:6px">' + (clashJob ? '<button id="ckstop" class="danger">Cancel</button><progress id="ckbar" max="1" value="' + (clashJob.frac || 0) + '" style="flex:1 1 80px"></progress><span class="mute" id="ckprog">' + esc(clashJob.msg || 'Working…') + '</span>' : '<button id="ckgo" class="on">' + (CK.runs.length ? 'Run again' : 'Run clash test') + '</button>') + '</div>';
   const last = CK.runs[CK.runs.length - 1];
   if (last && !clashRes && !clashJob) { const now = r3VL().filter(L => L.visible).map(L => (L.doc.name || '') + ' V' + L.n).join(', ');
     h += '<p class="mute">Last run ' + esc(fmtDate(last.at)) + ' on ' + esc(last.models.join(', ')) + ': ' + last.counts.found + ' found.' + (now && now !== last.models.join(', ') ? ' <b class="r3warn">Other versions are open now: run again to update.</b>' : '') + '</p>'; }
@@ -420,7 +341,7 @@ function wire_analyse_clash_3() {
   $('p-more').addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.id === 'ckgo') { if ($('cktol')) clash.tol = $('cktol').value; if ($('ckgap')) clash.gap = $('ckgap').value; store.set('clash', clash); runClash(); }
-    else if (t.id === 'ckstop' && clashJob) clashJob.stop = true;
+    else if (t.id === 'ckstop' && clashJob) { clashJob.stop = true; clashJob.cancel?.(); }
     else if (t.id === 'cksave') ckSaveTest();
     else if (t.id === 'cksaveas') { const n = $('ckname')?.value.trim(); if (!n) { toast('Type a name for the test first'); $('ckname')?.focus(); return; } ckSaveTest(n); }
     else if (t.id === 'ckdel' && CK.test) { if (!CK.delSure) { CK.delSure = true; t.textContent = 'Delete?'; setTimeout(() => { CK.delSure = false; r3Rerender('clash'); }, 4000); return; }

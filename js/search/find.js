@@ -11,6 +11,7 @@ const IX_EVERY = 150;
 
 function buildIndex(L) {
   if (L.idx) return L.idx;
+  if (!views.includes(L)) return new Map(); /* an unloaded model: nothing to read */
   const run = L.ixRun ||= ixSteps(L);
   while (!run.next().done);
   return L.idx || new Map();
@@ -52,6 +53,7 @@ function ixBackground() {
     const L = views.find(v => v.role === 'view' && !v.idx); if (!L) { ixOn = false; return; }
     const run = L.ixRun ||= ixSteps(L);
     ixLater(dl => {
+      if (!views.includes(L)) { L.ixRun = null; return next(); } /* unloaded (version switch, closed, trashed) while waiting: its IFC is gone */
       const end = performance.now() + Math.max(4, Math.min(12, dl?.timeRemaining?.() ?? 12));
       try { while (!L.idx && performance.now() < end) if (run.next().done) break; }
       catch (err) { console.warn('index', err); L.ixRun = null; ixOn = false; return; }

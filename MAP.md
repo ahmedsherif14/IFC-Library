@@ -18,7 +18,8 @@ How the files are built:
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `analyse/clash.js` | 22 | clash detection: triangle tests, trades, clash list, show / comment a clash | worldTris, triSide, triInterval, trisCross, pointInside, minGap, clashPair, clashComment, r3Trade, showClash, r3ShowAllClashes, runClash |
+| `analyse/clash.js` | 22 | clash detection: triangle tests, trades, clash list, show / comment a clash | worldTris, runClash (sends the triangles to clash-worker.js), saved tests (ckTests, ckSaveTest, ckPick), records (ckMerge, ckSet, ckLoadState, ckSaveState), groups (ckGroups, clashGroups), clashHtml, ckCsv |
+| `analyse/clash-worker.js` | 11 | clash triangle tests in a Web Worker (module file, not in PARTS): BVH per item, hard / inside / clearance, progress batches; also importable on the page as a fallback | buildBvh, trisCross, ptTri, segSeg, triTriDist, pointInside, pairWalk, clashPair, runClashPairs |
 | `analyse/cobie.js` | 11.5 | COBie export and the xlsx writer | makeXlsx, r3Cobie |
 | `analyse/cost.js` | 7.1 | cost estimate from quantities and rates | r3CostSave, r3RateFor, r3CostCalc, costHtml |
 | `analyse/explode.js` | 3.3 | exploded view | xplHtml, explode |
@@ -83,7 +84,7 @@ How the files are built:
 | `core/hooks.js` | 4.2 | hooks run after scene changes and when comments load | extrasAfterScene, extrasComments, applyViewExtras, viewExtras |
 | `core/keys.js` | 5.2 | keyboard: arrow-key nudges, Esc back to Select, your own shortcuts | nudgeSel, navKey |
 | `core/scene.js` | 8.9 | three.js scene, camera, renderer, fit / fly, view directions | flyTo, fitBox, drawCube, setView |
-| `core/undo.js` | 4.2 | undo / redo | undoSnap, undoCheck, undoRestore, undo, redo, undoUI |
+| `core/undo.js` | 7.3 | undo / redo: tracked snapshots (visibility, selection, sections, measurements, moves, colours) plus steps other tools add with pushUndo; Select previous (P) | undoSnap, undoCheck, pushUndo, undoRestore, undoRun, undo, redo, selPrev, undoUI |
 | `core/util.js` | 7 | helpers: $, esc, formatting, ids, local store, toast |  |
 | `core/visibility.js` | 18.5 | visibility, selection, paint, orbit and box select | refreshEdges, buildEdges, setAppear, setMode, pick, isRotateGesture, pivotFor, orbitBy, showPivot, hidePivot, boxSelect |
 
