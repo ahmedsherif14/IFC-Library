@@ -70,7 +70,7 @@ function snapCloud(x, y) {
 
 /* ---------- the engine: model snaps first, then section edges and cloud points when they are nearer on screen ---------- */
 function snapAt(x, y) {
-  let s = snapAt_0(x, y);
+  let s = modelSnapAt(x, y);
   const base = s && s.kind !== 'face' ? snapScrD(s.p, x, y) : Infinity;
   for (const c of [snapSection(x, y), snapCloud(x, y)]) {
     if (!c) continue;
