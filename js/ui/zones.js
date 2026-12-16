@@ -89,7 +89,7 @@ function wire_ui_zones_2() {
   pTabs = false;
   store.set('ptabs', false);
   propsTabOn = false;
-  ptApply_0(); zApply_0(zoneOf_0);
+  ptApply(true); zApply_0(zoneOf_0);
 }
 
 function wire_ui_zones_3() {
