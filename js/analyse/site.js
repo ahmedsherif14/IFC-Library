@@ -100,7 +100,7 @@ function r3LocWorldMove(key, A, B) {
 }
 
 function r3LocRun() {
-  const ls = r3VL().filter(L => L.visible !== false || true); R3.loc.byModel = new Map();
+  const ls = r3VL(); R3.loc.byModel = new Map();
   if (ls.length < 2) { r3LocBanner(); return; }
   const A = r3LocInfo(ls[0]); R3.loc.ref = A;
   R3.loc.byModel.set(ls[0].k, {warn:false, text:'Reference for the location check', sugs:[]});
