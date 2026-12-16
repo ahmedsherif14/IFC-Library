@@ -41,6 +41,7 @@ const PARTS = [
   'core/keys.js',
   'core/scene.js',
   'core/undo.js',
+  'core/errors.js',
   'core/util.js',
   'core/visibility.js',
   'display/ambient.js',

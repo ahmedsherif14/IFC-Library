@@ -7,7 +7,7 @@ publish from files that are not on `main`.
 ## The loop every session follows
 1. `git pull` on `main` before you start and again just before you push.
 2. Edit only the files your task owns (see `MAP.md` and `ISSUES.md` → "Categories and the files they own").
-3. Syntax check (below), commit, pull (rebase), push to `main`.
+3. Syntax check (below) and the smoke test (below), commit, pull (rebase), push to `main`.
 4. Publish to the artifact **only the files you changed** with `publish_files` in patch mode
    (`as` = repo path, `base_version` = live version from `get_artifact`). Never `mode: "replace"`, never send `lib/`.
    If the publish conflicts, another session published first: `git pull`, re-read the live version, retry.
@@ -30,6 +30,22 @@ the repo first and commit "Sync from live <version>" before doing anything else.
 - Styles: find a rule by class name in `css/` and edit it in place (tools.css has a heading per area).
 - Check syntax before committing:
   `for p in $(sed -n "/const PARTS/,/];/p" js/loader.js | grep -oE "'[^']+\.js'" | tr -d "'"); do cat js/$p; echo; done > /tmp/joined.mjs && node --check /tmp/joined.mjs`
+
+## Smoke test (run before every publish)
+`node tools/smoke.mjs` (add `--ifc path/to/model.ifc` if the default sample is not there, `--keep` for screenshots in /tmp).
+It serves the repo locally (lib/ comes from npm into `tools/.lib`, git-ignored), opens a model from disk, then clicks every
+ribbon tab, side tab, Settings section, side-panel position, Float / Hidden / Side for every panel and tool window, the rail,
+glass and phone mode, and checks a small window. It exits 1 on any page error, console error or app error log entry, and the
+log names the file and line (`ui/panels.js:88`). If it fails on something your change did not touch, say so in your reply
+instead of fixing another category's file. Needs Playwright (`NODE_PATH=$(npm root -g)` if it is installed globally).
+
+## Errors and stored state
+- `js/core/errors.js` catches errors nobody handled: a red toast with **Copy details**, and `errLog` (last 25, kept on the
+  device). The checklist's **Copy for Claude** appends it, so a pasted brief already says what broke and where.
+- Layout and settings kept in the browser are versioned (`STATE_VER`, `STATE_SHAPE` in errors.js). When you change the
+  shape of a stored key, bump `STATE_VER`, add a step in `stateMigrate()` that converts the old value, and update its
+  shape check; a value that fails its check is dropped and the app uses its default. Settings › Panels and layout ›
+  Reset everything on this device clears all of it.
 
 ## lib/ is not in this repo
 The artifact also serves `lib/three.module.min.js`, `lib/OrbitControls.js`, `lib/fflate.js`, `lib/web-ifc-api.js`,
