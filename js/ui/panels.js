@@ -51,7 +51,7 @@ function wire_ui_panels_5() {
 
 function wire_ui_panels_6() {
   /* drag a viewpoint onto a folder, or onto "Not in a folder" */
-  pvOn('dragstart', e => { const r = e.target.closest?.('.item.sv[data-v]'); if (!r || e.currentTarget.id !== 'p-vp') return; e.dataTransfer.setData('text/x-vp', r.dataset.v); e.dataTransfer.effectAllowed = 'move'; });
+  pvOn('dragstart', e => { const r = e.target.closest?.('[data-v][draggable]'); if (!r || e.currentTarget.id !== 'p-vp') return; e.dataTransfer.setData('text/x-vp', r.dataset.v); e.dataTransfer.effectAllowed = 'move'; });
   pvOn('dragover', e => { const z = e.target.closest?.('[data-vf],[data-vtop]'); if (!z || e.currentTarget.id !== 'p-vp') return; e.preventDefault(); e.currentTarget.querySelectorAll('.drop').forEach(x => x !== z && x.classList.remove('drop')); z.classList.add('drop'); });
   pvOn('dragleave', e => { const z = e.target.closest?.('[data-vf],[data-vtop]'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('drop'); });
 }

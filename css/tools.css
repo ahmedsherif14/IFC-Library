@@ -823,3 +823,21 @@ body.phone .twhost>.tstbox{height:auto}
 /* navigation modes (camera/navmodes.js) */
 .navmenu{min-width:170px}.navmenu>button{display:block;width:100%;text-align:left}.navmenu>button.on{background:var(--acc);color:#fff}
 #cv[data-nav=look]{cursor:move}#cv[data-nav=zoom]{cursor:ns-resize}#cv[data-nav=zwin]{cursor:crosshair}#cv[data-nav=lookat],#cv[data-nav=focus]{cursor:cell}
+
+/* ================= Viewpoints list: the same rows and folders as the Measurements list ================= */
+#p-vp .vplist{display:flex;flex-direction:column;margin-top:2px}
+#p-vp .mkrow{display:flex;align-items:center;gap:6px;padding:2px 2px 2px 4px;min-height:30px;border:0;border-left:3px solid transparent;border-radius:6px;font-size:12.5px}
+#p-vp .mkrow.sel{background:color-mix(in srgb,var(--acc) 12%,transparent);border-left-color:var(--acc)}
+#p-vp .vpop{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;min-height:26px;text-align:left;color:var(--ink);cursor:pointer}
+#p-vp .vpop .mkico{display:inline-grid;place-items:center}#p-vp .vpop .mkico svg{width:15px;height:15px}
+#p-vp .mkrow .mktx b{font-size:13px;font-weight:600}
+#p-vp .mkrow .vpu .ic{min-height:26px;padding:0 2px}#p-vp .mkrow .vpu svg{width:14px;height:14px}
+#p-vp .mkfold.drop,#p-vp .vplist.drop{outline:2px dashed var(--acc);outline-offset:-2px;border-radius:6px}
+#p-vp .mkfold.tgt .mkft b{color:var(--acc)}
+#p-vp .mkfold .mkb,#p-vp .mkrow>.mkb{color:var(--mute)}
+.mkfempty{margin:2px 0 4px 4px!important;font-size:11.5px}
+#p-vp .vphint{font-size:11px;margin-top:8px}
+.vppop h4 svg{width:15px;height:15px;flex:none}
+.vppop select[data-vm]{width:100%;margin-top:3px;font-size:12.5px;padding:3px 6px;height:auto}
+.vppop .mkpbtns{display:flex;gap:6px;margin:4px 0}.vppop .mkpbtns button{flex:1;border:1px solid var(--line);border-radius:7px;text-align:center;padding:4px 6px}
+#p-vp .mkrow .vpu,#p-vp .mkrow .vpu .ic,#p-vp .mkrow .vpu svg{flex:none}#p-vp .mkrow .vpu svg{min-width:14px}
