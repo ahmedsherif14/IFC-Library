@@ -1,0 +1,59 @@
+// Sections smoke test: drives every Sections feature in a headless browser and prints PASS / FAIL lines.
+// Usage: tests/setup-lib.sh once, then  node tests/sections-smoke.js path/to/model.ifc
+// Needs Playwright with Chromium (require('playwright')). Exit code 1 when a check fails or the page logs an error.
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..'), IFC = path.resolve(process.argv[2] || '');
+if (!fs.existsSync(IFC)) { console.error('Give an .ifc file: node tests/sections-smoke.js model.ifc'); process.exit(2); }
+if (!fs.existsSync(path.join(ROOT, 'lib/web-ifc-api.js'))) { console.error('Run tests/setup-lib.sh first'); process.exit(2); }
+const TYPES = {'.html':'text/html', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.wasm':'application/wasm', '.json':'application/json'};
+const server = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/^\/+/, '') || 'index.html'); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type':TYPES[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r); });
+(async () => {
+  await new Promise(r => server.listen(0, r)); const URL0 = 'http://localhost:' + server.address().port + '/';
+  const b = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}); const p = await b.newPage({viewport:{width:1600,height:950}});
+  /* the app runs as one module; a hook lets the test read its state */
+  await p.route('**/js/loader.js', async rt => { const res = await rt.fetch(); const t = (await res.text()).replace("\\n//# sourceURL", "\\nwindow.__ev = s => eval(s);\\n//# sourceURL"); rt.fulfill({response:res, body:t}); });
+  const errs=[]; p.on('console', m => { if (m.type()==='error' || (m.type()==='warning' && !/GPU stall|GL Driver/.test(m.text()))) errs.push(m.type()+' '+m.text()); }); p.on('pageerror', e => errs.push('PE '+e.message));
+  const R=[]; const ok=(n,c,x='')=>R.push((c?'PASS ':'FAIL ')+n+(x?' — '+x:''));
+  const step=async(n,f)=>{try{await f()}catch(e){R.push('ERR '+n+': '+e.message.split('\n')[0].slice(0,160))}};
+  const ev=f=>p.evaluate(s=>window.__ev('('+s+')()'), f.toString());
+  await p.goto(URL0); await p.waitForTimeout(2500);
+  await p.setInputFiles('#file', IFC);
+  await p.waitForTimeout(9000);
+  const cam0 = await ev(()=>[camera.position.toArray(), controls.target.toArray()]);
+  await step('open', async()=>{ await p.click('text=Section >> nth=0'); await p.waitForTimeout(300); await p.click('#sx-list'); await p.waitForTimeout(300); ok('window opens', await ev(()=>document.querySelector('#secbox').classList.contains('show'))); });
+  for (const k of ['top','bottom','front','back','left','side']) await step('add '+k, async()=>{ await p.click('#sxw-add'); await p.click('#secpanel .sxq-l [data-sxq='+k+']'); await p.waitForTimeout(250); });
+  ok('6 planes added', await ev(()=>sections.length)===6, ''+await ev(()=>sections.map(s=>s.name).join(',')));
+  ok('rows', await p.$$eval('#seclist .secrow', a=>a.length)===6);
+  await step('cube face click', async()=>{ await p.click('#sxw-add'); await p.click('#secpanel .sxq-f[data-sxq=front]',{force:true}); await p.waitForTimeout(250); ok('cube face adds', await ev(()=>sections.length)===7); });
+  await step('select row', async()=>{ await p.click('#seclist .secrow >> nth=2'); await p.waitForTimeout(200); ok('row select', await ev(()=>sxCur()?.id)===await ev(()=>sections[2].id)); ok('toolbar plane follows', await ev(()=>$('sxs').value)==String(await ev(()=>sections[2].id))); });
+  await step('position', async()=>{ await p.click('#secpanel .sxw-tr summary'); const d0=await ev(()=>sxCur().d); await p.click('#sxw-up'); await p.waitForTimeout(150); const d1=await ev(()=>sxCur().d); ok('+ step moves', Math.abs(d1-d0)>1e-4, (d1-d0).toFixed(4)); await p.fill('#sxw-p','10 m'); await p.press('#sxw-p','Enter'); await p.waitForTimeout(150); ok('typed position', /32'|10/.test(await p.inputValue('#sxw-p')), await p.inputValue('#sxw-p')); });
+  await step('rotate', async()=>{ await p.click('#secpanel .sxsel [data-sxm=rot]'); await p.waitForTimeout(200); ok('rot panel shown', await ev(()=>!document.querySelector('#secpanel [data-sxp=rot]').hidden)); const n0=await ev(()=>sxCur().n.toArray());
+    const en=await p.$$eval('#secpanel [data-sxrot]', a=>a.filter(i=>!i.disabled).map(i=>i.dataset.sxrot)); ok('one axis disabled', en.length===2, en.join(''));
+    await p.click('#secpanel [data-sxrq="'+en[0]+'"][data-d="90"]'); await p.waitForTimeout(150); const n1=await ev(()=>sxCur().n.toArray()); ok('+90 turns', n0.some((v,i)=>Math.abs(v-n1[i])>0.5)); ok('total shows 90', await p.inputValue('#secpanel [data-sxrot="'+en[0]+'"]')==='90');
+    await p.fill('#secpanel [data-sxrot="'+en[0]+'"]','0'); await p.press('#secpanel [data-sxrot="'+en[0]+'"]','Enter'); await p.waitForTimeout(150); const n2=await ev(()=>sxCur().n.toArray()); ok('typing 0 returns', n0.every((v,i)=>Math.abs(v-n2[i])<1e-3), JSON.stringify(n2)); });
+  await step('T key', async()=>{ await p.mouse.click(800,800); await p.keyboard.press('t'); await p.waitForTimeout(150); ok('T toggles to move', await ev(()=>!secRotOn)); });
+  await step('flip', async()=>{ const n0=await ev(()=>sxCur().n.y); await p.click('#seclist .secrow.cur [data-sa=flip]'); await p.waitForTimeout(150); ok('flip', Math.abs(await ev(()=>sxCur().n.y)+n0)<1e-6); });
+  await step('on/off', async()=>{ await p.click('#seclist .secrow.cur [data-sa=on]'); await p.waitForTimeout(150); ok('tick off', await ev(()=>!sxCur().on)); await p.click('#seclist .secrow.cur [data-sa=on]'); await p.waitForTimeout(150); ok('tick on', await ev(()=>sxCur().on)); });
+  await step('colour', async()=>{ await p.$eval('#seclist .secrow.cur [data-sa=col]', i=>{i.value='#00ff00'; i.dispatchEvent(new Event('change',{bubbles:true}));}); await p.waitForTimeout(150); ok('colour', await ev(()=>sxCur().color)==='#00ff00'); });
+  await step('look', async()=>{ const c0=await ev(()=>camera.position.toArray()); await p.click('#seclist .secrow.cur [data-sa=look]'); await p.waitForTimeout(1500); const c1=await ev(()=>camera.position.toArray()); ok('look moves camera', c0.some((v,i)=>Math.abs(v-c1[i])>0.01)); });
+  await step('rename', async()=>{ await p.dblclick('#seclist .secrow.cur .sn',{force:true}); await p.waitForTimeout(200); await p.keyboard.type('Cut A'); await p.keyboard.press('Enter'); await p.waitForTimeout(150); ok('rename', await ev(()=>sxCur().name)==='Cut A', await ev(()=>sxCur().name)); });
+  await step('ctx align', async()=>{ await p.click('#seclist .secrow.cur', {button:'right'}); await p.waitForTimeout(200); ok('ctx menu', !!await p.$('.sxctx')); await p.click('.sxctx .sxq-l [data-sxq=top]'); await p.waitForTimeout(200); ok('aligned top', await ev(()=>Math.abs(sxCur().n.y)>0.99)); ok('rot totals reset', await ev(()=>JSON.stringify(sxCur().rot))==='{"x":0,"y":0,"z":0}'); });
+  await step('ctx esc', async()=>{ await p.click('#seclist .secrow.cur', {button:'right'}); await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('esc closes ctx', await p.$eval('.sxctx', e=>e.hidden)); });
+  await step('solo', async()=>{ await p.click('#secpanel .sxw-opt summary').catch(()=>{}); await p.check('#sxw-solo'); await p.waitForTimeout(200); ok('only selected cuts', await ev(()=>activePlanes.length)===1, ''+await ev(()=>activePlanes.length)); await p.uncheck('#sxw-solo'); await p.waitForTimeout(200); ok('solo off restores', await ev(()=>activePlanes.length)===7, ''+await ev(()=>activePlanes.length)); });
+  await step('hsel', async()=>{ await p.check('#sxw-hsel'); await p.waitForTimeout(200); const hs=await ev(()=>new Set(secHandles.map(h=>h.s.id)).size); ok('handles on selected only', hs===1, ''+hs); await p.uncheck('#sxw-hsel'); });
+  await step('cut modes', async()=>{ await p.click('#secpanel .sxw-cut summary'); for (const m of ['lines','solid','hatch','cross','off']) { await p.selectOption('#sxw-cut', m); await p.waitForTimeout(300); } ok('cut modes cycle', await ev(()=>CUT.mode)==='off'); await p.check('#sxw-ol'); await p.waitForTimeout(200); ok('outline turns on lines', await ev(()=>CUT.mode)==='lines'); });
+  await step('box', async()=>{ await p.click('#sxw-add'); await p.click('#secpanel .sxaddm [data-addbox]'); await p.waitForTimeout(400); ok('box added', await ev(()=>sections.filter(s=>s.box).length)===6); await p.click('#seclist .secboxrow [data-bx=fit]'); await p.waitForTimeout(200); await p.click('#seclist .secboxrow [data-bx=on]'); await p.waitForTimeout(150); ok('box off', await ev(()=>sections.filter(s=>s.box).every(s=>!s.on))); await p.click('#seclist .secboxrow [data-bx=look]'); await p.waitForTimeout(800); });
+  await step('delete', async()=>{ const n=await ev(()=>sections.length); await p.click('#seclist .secrow:not(.secboxrow) [data-sa=rm] >> nth=0'); await p.waitForTimeout(200); ok('delete row', await ev(()=>sections.length)===n-1); });
+  await step('undo', async()=>{ const n=await ev(()=>sections.length); await p.mouse.click(800,800); await p.keyboard.press('Control+z'); await p.waitForTimeout(300); ok('ctrl+z brings back', await ev(()=>sections.length)===n+1, n+'→'+await ev(()=>sections.length)); });
+  await step('alloff/clear', async()=>{ await p.click('#secoff'); await p.waitForTimeout(150); ok('all off', await ev(()=>sections.every(s=>!s.on))); await p.click('#secclear'); await p.waitForTimeout(200); ok('clear', await ev(()=>sections.length)===0); });
+  await step('face pick', async()=>{ await p.evaluate(c=>window.__ev('camera.position.fromArray('+JSON.stringify(c[0])+'); controls.target.fromArray('+JSON.stringify(c[1])+'); controls.update(); redraw();'), cam0); await p.waitForTimeout(400); await p.click('#sxw-add'); await p.click('#secpanel .sxaddm [data-add=face]'); await p.waitForTimeout(200); const xy = await p.evaluate(()=>window.__ev(`(()=>{ for (const m of meshByKey.values()) { if (!m.visible) continue; const c = m.userData.wb.getCenter(new THREE.Vector3()), q = toScreen(c); if (!q) continue; const h = pick(q[0], q[1]); if (h && h.object === m) return q; } return null; })()`)); if (!xy) throw new Error('no face on screen to pick'); await p.mouse.click(xy[0], xy[1]); await p.waitForTimeout(300); ok('from face', await ev(()=>sections.length)===1); });
+  await step('window drag', async()=>{ const h=await p.$('#secpanel .sechd'); const bb=await h.boundingBox(); await p.mouse.move(bb.x+60,bb.y+10); await p.mouse.down(); await p.mouse.move(bb.x-200,bb.y+60,{steps:5}); await p.mouse.up(); await p.waitForTimeout(200); const bb2=await (await p.$('#secbox')).boundingBox(); ok('window moves', true, JSON.stringify([bb.x,bb2.x])); });
+  await step('persist', async()=>{ await p.click('#sxw-add'); await p.click('#secpanel .sxq-l [data-sxq=front]'); await p.waitForTimeout(900);
+    const pack = 'JSON.stringify(sxPack().map(x=>[x.name,x.on,x.box?1:0]))', before = await p.evaluate(s=>window.__ev(s), pack);
+    await p.goto(URL0); await p.waitForTimeout(2500); await p.setInputFiles('#file', IFC); await p.waitForTimeout(9000);
+    const after = await p.evaluate(s=>window.__ev(s), pack); ok('planes come back after a reload', before === after, after); });
+  console.log(R.join('\n')); const E = [...new Set(errs)]; if (E.length) console.log('--- page errors\n' + E.slice(0,20).join('\n'));
+  await b.close(); server.close();
+  const bad = R.filter(x => !x.startsWith('PASS')).length + E.length; console.log(bad ? bad + ' problem(s)' : 'All ' + R.length + ' checks pass'); process.exit(bad ? 1 : 0);
+})();

@@ -73,7 +73,7 @@ function addSection(kind, n, d, name, extra) {
     sections.push({id:++secSeq, kind, name: name || (SEC_KINDS[kind]?.name || 'From face') + ' ' + (sections.filter(x => x.kind === kind).length + 1), n, d: d ?? (lo + (hi-lo)*0.5), on:true, plane:new THREE.Plane(), helper:null});
   }
   applyPlanes(); $('secpanel').classList.add('open');
-  if (!viewExtrasPending) secPanel(true);
+  if (!viewExtrasPending && !sxRestoring) secPanel(true);
   const t = sections[sections.length - 1]; if (t?.box) { sxBox = t.box; } else { sxBox = null; sxAct = t?.id ?? null; } try { renderSections(); drawSecHandles(); } catch {}
 }
 
@@ -92,6 +92,7 @@ function applyPlanes() {
   drawSecHandles();
   for (const m of r3Mats) { m.clippingPlanes = activePlanes; m.needsUpdate = true; } redraw();
   if (sxSolo) sxSoloApply();
+  sxSave();
 }
 
 function wire_sections_planes_13() {
@@ -147,4 +148,48 @@ function wire_sections_list() {
     else if (t.dataset.sa === 'name') s.name = t.value;
     else if (t.dataset.sa === 'on') { s.on = t.checked; applyPlanes(); }
   });
+}
+
+/* ---------- planes and the box are kept per model (or per set of models) in this browser, so a reload brings them back ----------
+   Viewpoints keep their own copy (library/views.js). On opening another model its saved planes replace the current ones;
+   a model with nothing saved keeps whatever is there. */
+let sxRestoring = false, sxKeyDone = null, sxSaveT = 0;
+
+const sxStoreKey = () => views.length ? 'secs.' + views.map(L => String(L.doc?.id || L.doc?.name || L.k)).sort().join('+') : null;
+
+function sxPack() {
+  return sections.map(x => ({kind:x.kind, name:x.name, n:x.n.toArray(), d:x.d, on:x.on !== false, color:x.color || null, rot:x.rot || null, box:x.box || null, axis:x.axis || null}));
+}
+
+function sxSave() {
+  const k = sxStoreKey(); if (!k || sxRestoring || sxKeyDone !== k) return;
+  clearTimeout(sxSaveT); sxSaveT = setTimeout(() => { if (sxStoreKey() === k) store.set(k, sxPack()); }, 300);
+}
+
+function sxRestore(list) {
+  sxRestoring = true;
+  try {
+    sections.forEach(x => x.helper && scene.remove(x.helper)); sections = []; shLink.clear();
+    for (const x of list) {
+      addSection(x.kind, x.n, x.d, x.name, x.box ? {box:x.box, axis:x.axis} : null);
+      const t = sections[sections.length - 1]; if (!t) continue;
+      t.on = x.on !== false; if (x.color) t.color = x.color; if (x.rot) t.rot = {...x.rot};
+    }
+    sxBox = null; sxAct = sections.find(x => !x.box)?.id ?? null;
+  } finally { sxRestoring = false; }
+  applyPlanes();
+}
+
+function wire_sections_store() {
+  setInterval(() => {
+    const k = sxStoreKey(); if (k === sxKeyDone) return;
+    if (!k) { sxKeyDone = null; return; }
+    if (viewExtrasPending || !sceneBox || sceneBox.isEmpty()) return;   // still loading, or a viewpoint is setting the planes
+    sxKeyDone = k;
+    const saved = store.get(k, null);
+    if (Array.isArray(saved) && saved.length) { sxRestore(saved); toast('Sections restored for this model (' + saved.filter(x => !x.box).length + ' planes' + (saved.some(x => x.box) ? ' and a box' : '') + ')'); }
+    else sxSave();
+  }, 600);
+  $('secpanel').addEventListener('change', () => sxSave());
+  $('secpanel').addEventListener('focusout', () => sxSave());
 }
