@@ -36,6 +36,7 @@ Open: none. Fixed, live 1797417256-f504, waiting for your retest:
 - `ti-mxpzn1y5mmsp` Compare colours toggles off (Stop comparing; also ends when the sheet is turned off).
 Earlier round (live 1797339333-e8e2): `ti-mxnucsl5kgah`, `ti-mxnsq479szo8`, `ti-mxnrv9nlzmgb`, `ti-mxokx0k8ixai`, `ti-mxokzm54op2s`.
 Round 37 audit (live 1797458470-f1af): lint clean; fixed the right-click sheet menu going dead after a click on its title, and folder rename now saves on blur. Retest list `sh-r37-1` … `sh-r37-11` in the app checklist.
+Round 38 (PR 29, live 1797461836-0e49): empty folders → projects/<id>.sheetFolders, Compare session → projects/<id>.sheetCompare, local fallback. Retest `sh-r38-1` … `sh-r38-3`.
 
 ## Transform (move / rotate / scale)
 Files: `js/move/*`, `js/model/transform.js` (and `nudgeSel` in `js/core/keys.js`)
@@ -98,5 +99,5 @@ Rooms (PR after 33, items `cm39-*`): comments store `loc` {level, rooms} from mo
 - Selection & search: `js/core/visibility.js`, `js/core/undo.js`, `js/search/*`, `js/ui/menus.js`
 - Navigation (view cube, walk, arrow keys): `js/camera/cube.js`, `js/camera/walk.js`, `js/camera/navmodes.js`, `js/camera/projection.js`. 15 Dec: t28 (collision, eye height, small guide), cube beside docked panels (ti-mxoqzv8wm6lg), more modes (ti-mxor6sxnmtqj) fixed, live 1797351067-4ddc. 16 Dec: one Navigate group on Home, Walk toolbar group, new guide, W A S D focus fix, live 1797417338-12b4, to retest
 - Compare: `js/compare/*`
-- Loading & library (loading card, backup): `js/ui/loading.js`, `js/model/load.js`, `js/model/geo-worker.js`, `js/library/*`
+- Loading & library (loading card, backup): `js/ui/loading.js`, `js/model/load.js`, `js/model/geo-worker.js`, `js/model/model-cache.js`, `js/library/*`
 - Checklist: `js/tests/*`, plus the `tests` entry in `js/ui/tool-windows.js`. Round 32 (live 1797339481-c6ce): dockable window, categories, Copy for Claude, picker records `ctx`. To test: `r32a`, `r32b`, `r32c`.

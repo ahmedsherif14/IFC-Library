@@ -323,8 +323,25 @@ let shDiscPending = null;
 let shPop = null;
 
 const shProjKey = () => shOpenProj() || UNSORTED;
-const shEmptyFolders = () => (store.get('shFoldersE', {})[shProjKey()] || []).filter(fd => !sheetDocs.some(s => s.folder === fd && (s.project || UNSORTED) === shProjKey()));
-const shSetEmpty = list => { const all = store.get('shFoldersE', {}); all[shProjKey()] = [...new Set(list)].slice(-100); store.set('shFoldersE', all); };
+/* the open project's record in the library database (projects/<id>); null for Unsorted or when there is none */
+const shPDoc = () => { const n = shProjKey(); return (Array.isArray(projDocs) && projDocs.find(p => p.name === n)) || null; };
+/* write fields on the project's record (synced to every device); false when that is not possible, so the caller keeps them on this device */
+function shPWrite(data) {
+  const p = shPDoc(); if (!p || !db) return false;
+  Object.assign(p, data); db.doc('projects/' + p.id).update({...data, updatedAt:nowISO()}).catch(err => { console.warn('sheets: project save failed', err); });
+  return true;
+}
+/* empty sheet folders live on the project record (sheetFolders); this device's list is the fallback, and is moved to the project once */
+const shFoldersAll = () => {
+  const p = shPDoc(), loc = store.get('shFoldersE', {})[shProjKey()] || [];
+  if (p && db && loc.length) { const all = store.get('shFoldersE', {}); delete all[shProjKey()]; store.set('shFoldersE', all); shPWrite({sheetFolders:[...new Set([...(p.sheetFolders || []), ...loc])].slice(-100)}); }
+  return p && Array.isArray(p.sheetFolders) ? p.sheetFolders : loc;
+};
+const shEmptyFolders = () => shFoldersAll().filter(fd => !sheetDocs.some(s => s.folder === fd && (s.project || UNSORTED) === shProjKey()));
+const shSetEmpty = list => {
+  const v = [...new Set(list)].slice(-100); if (shPWrite({sheetFolders:v})) return;
+  const all = store.get('shFoldersE', {}); all[shProjKey()] = v; store.set('shFoldersE', all);
+};
 const shFoldersHere = () => [...new Set([...sheetDocs.filter(s => (s.project || UNSORTED) === shProjKey()).map(s => s.folder).filter(Boolean), ...shEmptyFolders()])].sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
 
 function shPopClose() { popClose(shPop); }
@@ -343,7 +360,7 @@ function shNewFolder(forS) {
   const box = document.createElement('div'); box.className = 'mknewf'; box.innerHTML = '<input placeholder="Folder name, then Enter" maxlength="60" aria-label="New folder name">';
   (p.querySelector('.shbar') || p.firstChild)?.after(box); const i = box.querySelector('input'); i.focus();
   let fin = false; const done = ok => { if (fin) return; fin = true; const v = i.value.trim().replace(/\s+/g, ' ').slice(0, 60); box.remove(); if (!ok || !v) return;
-    shSetEmpty([...(store.get('shFoldersE', {})[shProjKey()] || []), v]); shClosed.delete(v); shOpt.group = 'folder'; store.set('shOpt', shOpt);
+    shSetEmpty([...shFoldersAll(), v]); shClosed.delete(v); shOpt.group = 'folder'; store.set('shOpt', shOpt);
     if (forS) saveSheet(forS, {folder:v}); renderSheets(); toast('Folder “' + v + '” made' + (forS ? ' with ' + sheetLabel(forS) : '') + '. Drag sheets onto it.'); };
   i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
   i.addEventListener('blur', () => done(true));
@@ -352,12 +369,12 @@ function shNewFolder(forS) {
 function shRenameFolder(fd, to) {
   to = to.trim().replace(/\s+/g, ' ').slice(0, 60); if (!to || to === fd) return;
   for (const s of sheetDocs.filter(x => x.folder === fd && (x.project || UNSORTED) === shProjKey())) saveSheet(s, {folder:to});
-  shSetEmpty((store.get('shFoldersE', {})[shProjKey()] || []).map(x => x === fd ? to : x)); renderSheets();
+  shSetEmpty(shFoldersAll().map(x => x === fd ? to : x)); renderSheets();
 }
 
 function shDeleteFolder(fd) {
   const ss = sheetDocs.filter(x => x.folder === fd && (x.project || UNSORTED) === shProjKey()); for (const s of ss) saveSheet(s, {folder:''});
-  shSetEmpty((store.get('shFoldersE', {})[shProjKey()] || []).filter(x => x !== fd)); renderSheets(); toast('Folder “' + fd + '” removed' + (ss.length ? '; its ' + ss.length + ' sheet' + (ss.length === 1 ? '' : 's') + ' are loose again' : ''));
+  shSetEmpty(shFoldersAll().filter(x => x !== fd)); renderSheets(); toast('Folder “' + fd + '” removed' + (ss.length ? '; its ' + ss.length + ' sheet' + (ss.length === 1 ? '' : 's') + ' are loose again' : ''));
 }
 
 function shFolderMenu(fd, x, y) {
@@ -375,7 +392,7 @@ function shSheetMenu(s, x, y) {
     (s.folder ? '<button data-shm="mv" data-f="">Out of the folder</button>' : '') + '<button data-shm="newf">＋ New folder…</button>');
   m.onclick = e => { const b = e.target.closest('[data-shm]'); if (!b) return; m.onclick = null; shPopClose();
     if (b.dataset.shm === 'newf') return shNewFolder(s);
-    if ((s.folder || '') !== b.dataset.f) { saveSheet(s, {folder:b.dataset.f}); shSetEmpty((store.get('shFoldersE', {})[shProjKey()] || [])); toast(b.dataset.f ? 'Moved to “' + b.dataset.f + '”' : 'Taken out of the folder'); }
+    if ((s.folder || '') !== b.dataset.f) { saveSheet(s, {folder:b.dataset.f}); shSetEmpty(shFoldersAll()); toast(b.dataset.f ? 'Moved to “' + b.dataset.f + '”' : 'Taken out of the folder'); }
   };
 }
 

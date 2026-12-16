@@ -24,7 +24,8 @@ How the files are built:
 | `analyse/explode.js` | 3.3 | exploded view | xplHtml, explode |
 | `analyse/health.js` | 3.3 | model health report | r3Health, healthHtml |
 | `analyse/ids.js` | 20.7 | model check against IDS rules: parse, run, colour, CSV | idsValue, idsValueOk, idsCard, idsFacet, idsParseDoc, idsNameOk, idsFacetHits, idsApplies, idsCheck, idsXml, r3DbSave, r3QuickToSpecs, r3IdsAcc, r3IdsRun, … |
-| `analyse/point-clouds.js` | 40.3 | point clouds: read E57 / LAS / PTS / XYZ / PLY in slices, octree level of detail, colour modes, signed deviation heatmap, cloud panel (`pcHtml`) | pcSink, pcAdd, pcReadLas, pcReadText, pcReadE57, pcE57Reader, parsePly, pcBuild, pcLod, pcRecolor, r3CloudMatrix, r3CloudPlace, r3CloudLoad, r3CloudDrop, r3CloudOntoModel, r3CloudDeviation, pcHtml |
+| `analyse/point-clouds.js` | 32.5 | point clouds on the page: starts the reading worker (`pcRead`), three.js cells (`pcMake`, `pcShow`), level of detail, colours, deviation heatmap, save with the model (IndexedDB + thinned artifact file), panel (`pcHtml`) | pcRead, pcMake, pcShow, pcLod, pcRecolor, r3CloudLoad, pcSaveWithModel, pcPack, pcUnpack, pcOpenSaved, pcForget, pcAutoOpen, r3CloudDeviation, pcHtml |
+| `analyse/pc-worker.js` | 22.7 | NOT in PARTS: module run as a Web Worker (or imported on the page as fallback). Reads E57 / LAS / PTS / XYZ / PLY in slices, cuts level-of-detail cells | readCloud, pcReadE57, pcReadLas, pcReadText, pcReadPly, xmlParse, pcPartition |
 | `analyse/quantities.js` | 15.3 | quantities and takeoff of the selection (Takeoff card, units, CSV) | qUnits, meshQty, qtoHtml, runQto, r3UnitSet, r3PropNum, r3PerLen, r3ItemQty, r3TakeoffCalc, r3TakeoffLine, r3TakeoffCsv, takeoffHtml |
 | `analyse/schedule.js` | 15.8 | 4D sequence and schedule link (XER / XML import, play) | seqValues, seqHtml, seqStart, seqApply, seqGo, seqPlay, seqStop, r3Date, parseXer, parseSchedXml, r3SchSync, r3SchLink, r3SchRange, r3SchApply, … |
 | `analyse/shared.js` | 7.6 | shared state and colours for the round-3 analysis tools (r3 helpers, pass / fail colours) | r3Float, r3ChipUi, r3ClearColours |
@@ -100,9 +101,11 @@ How the files are built:
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `library/backup.js` | 6.9 | backup zip download | xpProjects, xpIn, xpRun |
-| `library/coordination.js` | 7.6 | coordination models | coLoaded, coCurModels, coHash, curCoord, coDefaultName, ensureCoord, svCoNote, coRow, coHeadHtml, migrateViews |
+| `library/coordination.js` | 7.6 | coordination models | coLoaded, coCurModels, coHash, curCoord, coDefaultName, ensureCoord, svCoNote, coRow, coHeadHtml, migrateViews, coEditForm, coSaveForm, coApplyOptOut (coordination sets: models + left-out classes) |
 | `library/list.js` | 25.6 | library: projects, models, versions, upload, rename, move | editForm, moveModel, createProject, download, projStats, projTotal, setLibProj, modelRow, projEdit, renameProject, route, libFiltHtml |
 | `library/share.js` | 1.5 | share panel | shareHtml |
+| `library/status.js` | 4 | model status WIP / Shared / Published / Archived, owner approval of Publish; viewers see Published by default (display filter) | mStatus, mStatusPill, mStatusForm, mStatusShows, setMStatus |
+| `library/trash.js` | 4 | Trash for models and projects: deletedAt, Restore, Delete forever (record + files); boot.js calls trashSplit | trashSplit, trashModel, trashProject, restoreModel, purgeModel, trashHtml |
 | `library/viewpoints.js` | 16 | Viewpoints tab: folders and rows on the same classes as the Measurements list (`mkfold`, `mkft`, `mkfin`, `mkrow`), ⋯ menus (`vpMenu`, `vpFolderMenu`), quick save, update | vpFolders, vpTarget, vpNextName, vpQuickSave, vpUpdate, vpSetFolders, vpNewFolder, vpRenameFolder, vpDeleteFolder, vpMove, countVis, vpUse, vpExtras, vpSaved, … |
 | `library/views.js` | 19.7 | saved views (like NWF) | saveView, sameModelsAs, uploadIfc, addVersion, addFile, openSavePanel, viewEditClick, captureView |
 
@@ -128,6 +131,7 @@ How the files are built:
 | `model/in-view.js` | 7.4 | In view panel and model banner |  |
 | `model/load.js` | 16 | web-ifc loading, open / switch version; starts the geometry worker, Cancel/Retry | cachePut, fetchAsset, geoWorker, geoBuild, geoBuildHere, geoKill, loadModel, buildModel, unloadModel, rebuildClasses, renderHeader, guarded |
 | `model/geo-worker.js` | 6 | module file, not in PARTS: builds mesh buffers in a Web Worker (or on the page as fallback) | buildParts, merge |
+| `model/model-cache.js` | 4 | NWC-style cache in this browser (IndexedDB): IFC bytes + built meshes per version file id, LRU above 1.5 GB; Settings › Backup has on/off and Clear | mcGet, mcPut, mcTrim, mcStats, mcClear, mcOn, mcSetOn |
 | `model/properties.js` | 19.3 | Properties panel, property filter, IFC property sets | pset, propFilter, pctxShow, pctxMain, pcMatch, pcSaveSet, decStep, propText, propRows, attrRows, matRows, treeLabel |
 | `model/rooms.js` | 9.5 | room (IfcSpace) and level of every element: containment, space boundaries, space volumes; worked out in idle time; `locOf(key)` for other tools; search fields Location.Room / Level / From room / To room | locSteps, locShapes, locInside, locBackground, locPatch, locOf, locAtPoint, locRows |
 | `model/transform.js` | 15.6 | model transform (move / rotate saved on the model), length and angle input | parseNum, parseTerm, smartLen, parseAng, xfParts, xfFromParts, openXf, closeXf, setXf, ensureXfUi, xfUiChange, xfApplyNumbers, xfUiClick, xfClick, … |
