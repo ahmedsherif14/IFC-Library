@@ -85,6 +85,7 @@ Round 38 audit (16 Dec, PR "Analyse audit"), to retest once merged: `an38-1` …
 - Clash Stop: a stopped run no longer marks untested clashes as resolved or replaces the last full run.
 - Model check (IDS): specification cardinality (required: at least one must exist; prohibited: none may exist); measure values compared in SI units as IDS requires.
 - Schedule: MS Project tasks also link by ID / UID / WBS / outline number.
+- Wave 2 (PR "Schedule saved with the project"): schedule, link property and manual links live in db `schedules/<project>` (needs the `schedules` rule added to the artifact declaration, read view / write admin); a schedule kept only on a device is copied up once the project's schedules have loaded. Checks `an38-13`, `an38-14`.
 
 ## Comments
 Files: `js/comments/*` (comments, BCF, dashboard, issue report, markup bar, sketch)
