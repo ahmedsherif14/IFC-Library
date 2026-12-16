@@ -77,6 +77,15 @@ Fixed in Round 33, live 1797339663-3996 (to retest):
 Open:
 - `u30` One icon style everywhere (to test).
 
+## Analyse (clash, model check, quantities, cost, COBie, schedule, sequence, explode, health, site overlay)
+Files: `js/analyse/*` except `point-clouds.js` (own thread) and the Takeoff card (Measurements)
+Round 38 audit (16 Dec, PR "Analyse audit"), to retest once merged: `an38-1` … `an38-12` in the checklist.
+- Quantities: IFC length/area/volume now converted from the model's units (a mm model showed lengths 1000× too big); Pieces per ft² now right.
+- Clearance clashes: gap now includes edge to edge distance (faces touching along an edge reported 1 m instead of 0).
+- Clash Stop: a stopped run no longer marks untested clashes as resolved or replaces the last full run.
+- Model check (IDS): specification cardinality (required: at least one must exist; prohibited: none may exist); measure values compared in SI units as IDS requires.
+- Schedule: MS Project tasks also link by ID / UID / WBS / outline number.
+
 ## Comments
 Files: `js/comments/*` (comments, BCF, dashboard, issue report, markup bar, sketch)
 Audit 16 Dec (to retest, items `cm-*` in the checklist): Sketch panel uses the Markup bar's controls; BCF cameras in IFC Z-up coordinates; BCF and report snapshots of the saved view with its markup; BCF 3.0 replies import; comment numbers per model; edit can replace or remove a comment's markup.

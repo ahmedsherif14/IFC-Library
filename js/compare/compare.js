@@ -11,6 +11,9 @@ function guidMap(L) {
   return L.guids;
 }
 
+/* the shape-and-place part of a guidMap signature (vertex count and world box), without Name, ObjectType, Tag and class */
+const geoSig = s => s ? s.split('|').slice(0, 7).join('|') : '';
+
 const runCompare = baseN => guarded(async () => {
   if (!active) return; exitCompare(true);
   if (baseN === active.n) return toast('Pick a different version');

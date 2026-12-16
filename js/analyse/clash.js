@@ -71,12 +71,28 @@ function pointInside(x, y, z, T) {
 
 const TRI = new THREE.Triangle(), _q = new THREE.Vector3(), _cp = new THREE.Vector3();
 
-function minGap(TA, TB, box, cap) { // smallest vertex-to-triangle distance, both ways, inside the shared box
+/* shortest distance between segments p1-q1 and p2-q2 (flat arrays P, Q, start indexes) */
+function segDist(P, i1, j1, Q, i2, j2) {
+  const d1x = P[j1]-P[i1], d1y = P[j1+1]-P[i1+1], d1z = P[j1+2]-P[i1+2], d2x = Q[j2]-Q[i2], d2y = Q[j2+1]-Q[i2+1], d2z = Q[j2+2]-Q[i2+2], rx = P[i1]-Q[i2], ry = P[i1+1]-Q[i2+1], rz = P[i1+2]-Q[i2+2];
+  const a = d1x*d1x + d1y*d1y + d1z*d1z, e = d2x*d2x + d2y*d2y + d2z*d2z, f = d2x*rx + d2y*ry + d2z*rz; let s, t;
+  if (a < 1e-18 && e < 1e-18) { s = t = 0; }
+  else if (a < 1e-18) { s = 0; t = Math.min(1, Math.max(0, f / e)); }
+  else { const c = d1x*rx + d1y*ry + d1z*rz;
+    if (e < 1e-18) { t = 0; s = Math.min(1, Math.max(0, -c / a)); }
+    else { const b = d1x*d2x + d1y*d2y + d1z*d2z, den = a*e - b*b; s = den > 1e-18 ? Math.min(1, Math.max(0, (b*f - c*e) / den)) : 0; t = (b*s + f) / e;
+      if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); } else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); } } }
+  const x = rx + d1x*s - d2x*t, y = ry + d1y*s - d2y*t, z = rz + d1z*s - d2z*t; return Math.sqrt(x*x + y*y + z*z);
+}
+
+function minGap(TA, TB, box, cap) { // smallest distance inside the shared box: vertex to triangle both ways, then edge to edge (faces that only touch along an edge)
   let best = Infinity, work = 0, capped = false;
   const run = (S, T) => { const tri = triIn(T, box), P = S.p, Q = T.p;
     for (let i = 0; i < P.length; i += 3) { if (P[i] < box.min.x || P[i] > box.max.x || P[i+1] < box.min.y || P[i+1] > box.max.y || P[i+2] < box.min.z || P[i+2] > box.max.z) continue; _q.set(P[i], P[i+1], P[i+2]);
       for (const [a, b, c] of tri) { if (++work > cap) { capped = true; return; } TRI.a.set(Q[a], Q[a+1], Q[a+2]); TRI.b.set(Q[b], Q[b+1], Q[b+2]); TRI.c.set(Q[c], Q[c+1], Q[c+2]); TRI.closestPointToPoint(_q, _cp); const d = _cp.distanceTo(_q); if (d < best) best = d; } } };
-  run(TA, TB); run(TB, TA); return {d:best, capped};
+  run(TA, TB); run(TB, TA);
+  if (!capped && best > 0) { const ta = triIn(TA, box), tb = triIn(TB, box);
+    edges: for (const ea of ta) for (let u = 0; u < 3; u++) for (const eb of tb) for (let w = 0; w < 3; w++) { if (++work > cap) { capped = true; break edges; } const d = segDist(TA.p, ea[u], ea[(u+1)%3], TB.p, eb[w], eb[(w+1)%3]); if (d < best) { best = d; if (d === 0) break edges; } } }
+  return {d:best, capped};
 }
 
 function clashPair(TA, TB, kind, tol, gap, cap) {
@@ -169,13 +185,13 @@ async function runClash() {
     if (performance.now() - t0 > 30) { clashJob.msg = 'Tested ' + (i+1) + ' of ' + pairs.length + ' close pairs · ' + rows.length + ' found'; const pg = $('ckprog'); if (pg) pg.textContent = clashJob.msg; await sleep(0); t0 = performance.now(); }
   }
   const stopped = clashJob.stop; clashJob = null;
-  clashRes = {rows, capped, an:scopeName(clash.a), bn:scopeName(clash.b), kind, at:nowISO()};
-  renderMore(); toast((stopped ? 'Stopped · ' : '') + rows.length + ' clash' + (rows.length === 1 ? '' : 'es') + ' found');
-  if (!clashRes) return;
+  clashRes = {rows, capped, stopped, an:scopeName(clash.a), bn:scopeName(clash.b), kind, at:nowISO()};
+  toast((stopped ? 'Stopped · ' : '') + rows.length + ' clash' + (rows.length === 1 ? '' : 'es') + ' found');
   const runKey = pk + ' | ' + clashRes.kind, runs = r3Get('ckruns', {}), prev = new Set(runs[runKey]?.ids || []), now = new Set();
   for (const x of clashRes.rows) { const id = r3ClashId(x); now.add(id); x.st = prev.has(id) ? 'open' : 'new'; }
-  clashRes.resolved = [...prev].filter(id => !now.has(id)).length; clashRes.hadPrev = !!runs[runKey];
-  runs[runKey] = {ids:[...now].slice(0, 20000), at:nowISO()}; const ks = Object.keys(runs); if (ks.length > 40) delete runs[ks[0]]; r3Put('ckruns', runs);
+  clashRes.hadPrev = !!runs[runKey];
+  /* a stopped run did not test every pair, so it neither counts clashes as resolved nor replaces the last full run */
+  if (!stopped) { clashRes.resolved = [...prev].filter(id => !now.has(id)).length; runs[runKey] = {ids:[...now].slice(0, 20000), at:nowISO()}; const ks = Object.keys(runs); if (ks.length > 40) delete runs[ks[0]]; r3Put('ckruns', runs); }
   renderMore();
 }
 
@@ -193,7 +209,7 @@ function clashHtml() {
   if (!r || clashJob) return h;
   const st = {new:0, open:0}; for (const x of r.rows) if (x.st) st[x.st]++;
   h += '<p class="mute">' + r.rows.length + ' clash' + (r.rows.length === 1 ? '' : 'es') + ' between ' + esc(r.an) + ' and ' + esc(r.bn) + (r.capped ? ' (very dense items were sampled, so a few may be missed)' : '') + '.' +
-    (r.hadPrev ? ' Since the last run: ' + st.new + ' new, ' + st.open + ' still open, ' + (r.resolved || 0) + ' resolved.' : '') + '</p>';
+    (r.stopped ? ' Stopped before every pair was tested.' : '') + (r.hadPrev ? ' Since the last run: ' + st.new + ' new, ' + st.open + ' still open' + (r.stopped ? '' : ', ' + (r.resolved || 0) + ' resolved') + '.' : '') + '</p>';
   if (!r.rows.length) return h;
   const o = (v, l, cur) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>';
   h += '<div class="r3row"><span class="mute">Show clash</span><select id="r3ckmode">' + o('ghost', 'Grey out the rest', R3.ck.mode) + o('iso', 'Isolate the two items', R3.ck.mode) + o('normal', 'Keep the rest as is', R3.ck.mode) + '</select></div>' +

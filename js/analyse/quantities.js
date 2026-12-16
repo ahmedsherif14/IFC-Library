@@ -26,6 +26,9 @@ function meshQty(m) {
 
 let qto, qtoRes;
 
+/* pieces for a row: the rate is per m² or per ft² (shown unit); areas are kept in m² */
+const qPieces = (g, rate) => Math.ceil((g.iarea || g.face) * qUnits().rateK * rate);
+
 function wire_analyse_quantities() {
   qto = store.get('qto', {scope:'vis', by:'Class', rate:''});
   qtoRes = null;
@@ -40,7 +43,7 @@ function qtoHtml() {
   if (qtoRes) {
     const r = qtoRes, rate = +qto.rate || 0;
     h += '<p class="mute">' + r.n + ' items in ' + esc(r.name) + ', grouped by ' + esc(r.by) + '. Geometry figures are measured from the 3D shapes; IFC figures are summed from the file\'s quantity sets where they exist.</p><div class="qtab"><table class="kv qt"><tr><th>' + esc(r.by) + '</th><th>Count</th><th>Volume ' + U.v + '</th><th>Face area ' + U.a + '</th><th>IFC volume</th><th>IFC area</th><th>IFC length ' + U.l + '</th>' + (rate ? '<th>Pieces</th>' : '') + '</tr>' +
-      r.rows.map((g, i) => '<tr data-qg="' + i + '"><td><button class="ic" data-qsel="' + i + '" title="Select these items">' + esc(g.v || '(none)') + '</button></td><td>' + g.n + '</td><td>' + U.fv(g.vol) + '</td><td>' + U.fa(g.face) + '</td><td>' + (g.ivol ? U.fv(g.ivol) : '') + '</td><td>' + (g.iarea ? U.fa(g.iarea) : '') + '</td><td>' + (g.ilen ? U.fl(g.ilen) : '') + '</td>' + (rate ? '<td>' + Math.ceil((g.iarea || g.face) * rate / U.rateK * (U.rateK === 1 ? 1 : 1)) + '</td>' : '') + '</tr>').join('') +
+      r.rows.map((g, i) => '<tr data-qg="' + i + '"><td><button class="ic" data-qsel="' + i + '" title="Select these items">' + esc(g.v || '(none)') + '</button></td><td>' + g.n + '</td><td>' + U.fv(g.vol) + '</td><td>' + U.fa(g.face) + '</td><td>' + (g.ivol ? U.fv(g.ivol) : '') + '</td><td>' + (g.iarea ? U.fa(g.iarea) : '') + '</td><td>' + (g.ilen ? U.fl(g.ilen) : '') + '</td>' + (rate ? '<td>' + qPieces(g, rate) + '</td>' : '') + '</tr>').join('') +
       '<tr class="tot"><td>Total</td><td>' + r.n + '</td><td>' + U.fv(r.rows.reduce((a, g) => a + g.vol, 0)) + '</td><td>' + U.fa(r.rows.reduce((a, g) => a + g.face, 0)) + '</td><td></td><td></td><td></td>' + (rate ? '<td></td>' : '') + '</tr></table></div>' +
       '<p class="mute">Face area is half the measured surface, which suits walls, slabs and panels. Pieces use the IFC area when the file has one, otherwise the face area.</p>';
   }
@@ -51,9 +54,10 @@ function runQto() {
   const keys = scopeKeys(qto.scope); if (!keys.length) { qtoRes = null; renderMore(); return toast('No items in ' + scopeName(qto.scope).toLowerCase()); }
   const by = qto.by || 'Class', groups = new Map(), pick = (e, list) => { for (const n of list) for (const k in e.props) if (k.endsWith('.' + n)) { const v = num(e.props[k]); if (v != null) return v; } return 0; };
   for (const k of keys) {
-    const e = entryOf(k), m = meshByKey.get(k), v = String((by === 'Class' ? m.userData.cls : fieldVal(e, by)) ?? ''), q = meshQty(m);
+    const e = entryOf(k), m = meshByKey.get(k), v = String((by === 'Class' ? m.userData.cls : fieldVal(e, by)) ?? ''), q = meshQty(m), U = r3UnitSet(m.userData.L);
     const g = groups.get(v) || groups.set(v, {v, n:0, vol:0, face:0, ivol:0, iarea:0, ilen:0, keys:[]}).get(v);
-    g.n++; g.vol += q.vol; g.face += q.area/2; g.ivol += pick(e, QK.vol); g.iarea += pick(e, QK.area); g.ilen += pick(e, QK.len); g.keys.push(k);
+    /* IFC figures are in the model's own units (a millimetre model gives lengths in mm): convert to metres, m², m³ */
+    g.n++; g.vol += q.vol; g.face += q.area/2; g.ivol += pick(e, QK.vol) * U.VOLUMEUNIT; g.iarea += pick(e, QK.area) * U.AREAUNIT; g.ilen += pick(e, QK.len) * U.LENGTHUNIT; g.keys.push(k);
   }
   qtoRes = {by, name:scopeName(qto.scope).toLowerCase(), n:keys.length, rows:[...groups.values()].sort((a, b) => String(a.v).localeCompare(String(b.v), undefined, {numeric:true}))};
   renderMore();

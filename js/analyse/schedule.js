@@ -91,7 +91,7 @@ function r3SchSync() { const p = r3Proj(); if (R3.sch.proj === p) return; const 
 
 function r3SchLink() { // element key → activity
   r3SchSync();
-  const A = R3.sch.acts, byCode = new Map(), byName = new Map(), out = new Map(); for (const a of A) { if (a.code) byCode.set(String(a.code).toLowerCase(), a); if (a.id) byCode.set(String(a.id).toLowerCase(), a); if (a.name) byName.set(String(a.name).toLowerCase(), a); }
+  const A = R3.sch.acts, byCode = new Map(), byName = new Map(), out = new Map(); for (const a of A) { for (const c of [...(a.alt || []), a.id, a.code]) if (c) byCode.set(String(c).toLowerCase(), a); if (a.name) byName.set(String(a.name).toLowerCase(), a); }
   const f = R3.sch.field;
   for (const L of r3VL()) { buildIndex(L); for (const [id, e] of L.idx) { const k = keyOf(L, id); let a = R3.sch.manual[e.GlobalId] ? byCode.get(String(R3.sch.manual[e.GlobalId]).toLowerCase()) : null;
     if (!a && f) { const v = fieldVal(e, f); if (v != null && v !== '') { const s = String(v).toLowerCase(); a = byCode.get(s) || byName.get(s) || null; } } if (a) out.set(k, a); } }

@@ -146,7 +146,7 @@ function wire_comments_dashboard_2() {
     else if (t.id === 'qcsv' && qtoRes) {
       const U = qUnits(), rate = +qto.rate || 0;
       const rows = [[qtoRes.by, 'Count', 'Volume (' + U.v + ')', 'Face area (' + U.a + ')', 'IFC volume (' + U.v + ')', 'IFC area (' + U.a + ')', 'IFC length (' + U.l + ')', ...(rate ? ['Pieces'] : [])],
-        ...qtoRes.rows.map(g => [g.v, g.n, U.fv(g.vol), U.fa(g.face), g.ivol ? U.fv(g.ivol) : '', g.iarea ? U.fa(g.iarea) : '', g.ilen ? U.fl(g.ilen) : '', ...(rate ? [Math.ceil((g.iarea || g.face) * rate / U.rateK)] : [])])];
+        ...qtoRes.rows.map(g => [g.v, g.n, U.fv(g.vol), U.fa(g.face), g.ivol ? U.fv(g.ivol) : '', g.iarea ? U.fa(g.iarea) : '', g.ilen ? U.fl(g.ilen) : '', ...(rate ? [qPieces(g, rate)] : [])])];
       saveFile(fnSafe('Quantities_' + (active?.doc.name || '') + '_by_' + qtoRes.by) + '_' + today() + '.csv', toCsv(rows), 'text/csv');
     }
   });

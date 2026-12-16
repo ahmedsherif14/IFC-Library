@@ -175,7 +175,7 @@ body.uh-cube #cube,body.uh-home #home,body.uh-mk #mkbox,body.uh-sec #secbox,body
 .dsppop details.dspd{border-top:1px solid var(--line);padding:4px 0}.dsppop details.dspd>summary{cursor:pointer;font-weight:600;padding:4px 2px;list-style:none;display:flex;align-items:center;gap:6px}.dsppop details.dspd>summary::before{content:'▸';font-size:11px;transition:transform .15s}.dsppop details.dspd[open]>summary::before{transform:rotate(90deg)}
 .dsppop{max-height:calc(100vh - 120px);overflow:auto}.bgmine{margin-top:4px}
 /* compare */
-.cxk{display:flex;align-items:center;gap:4px;font-size:12px;padding:2px 6px;white-space:nowrap}.cxk i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.cxk{display:flex;align-items:center;gap:4px;font-size:12px;padding:2px 6px;white-space:nowrap}.cxk i{width:10px;height:10px;border-radius:2px;display:inline-block;flex:none}
 .tgp[data-rib=compare] .tbs{flex-wrap:wrap;max-width:420px}
 .cxwin{right:10px;left:auto;top:calc(var(--barh) + 110px);width:min(380px,calc(100% - 20px));max-height:calc(100% - var(--barh) - 170px);overflow:auto;position:absolute}
 .cxdiff{right:400px}
@@ -890,7 +890,7 @@ body.phone .twhost>.tstbox{height:auto}
 .cmptabs{display:flex}.cmptabs button{flex:1}.cmptabs button:disabled{opacity:.45;cursor:default}
 .twhost.twoff>.cmpbox{display:none!important}
 #secpanel .sxsel>span{flex:none}
-.cmpbox .cxt th:first-child,.cmpbox .cxt td:first-child{word-break:normal;overflow-wrap:anywhere;min-width:84px}
+.cmpbox .cxt th:first-child,.cmpbox .cxt td:first-child{word-break:normal;overflow-wrap:anywhere;min-width:84px}.cmpbox .cxt th{white-space:nowrap;word-break:normal}
 #p-vp .mkrow>[data-vedit]{flex:none;min-height:26px;min-width:26px;padding:2px;display:grid;place-items:center;color:var(--mute)}
 /* the Markup button on a viewpoint row (markup bar, PR 2) keeps its look in the compact row */
 #p-vp .vprow .vpmk{position:relative;opacity:.55;flex:none}#p-vp .vprow .vpmk:hover,#p-vp .vprow .vpmk.has{opacity:1}#p-vp .vprow .vpmk.has{color:#e11d48}
