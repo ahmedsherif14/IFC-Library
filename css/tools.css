@@ -800,10 +800,21 @@ button.uiclose:hover svg.uix{opacity:1}
 #frpanel .lprow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 /* sheets: groups stack full width (.shgrp was also a flex row in viewer.css), options fit the panel */
 .shlib>.shgrp{display:block;min-width:0}.shlib .shrow,.shlib .shctl{min-width:0;max-width:100%;box-sizing:border-box}
-.shctl .shtabs{display:flex}.shctl .shtabs button{flex:1 1 0;min-width:0;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shctl .shtabs{display:flex}.shctl .shtabs button{flex:1 1 0;min-width:0;padding:2px 3px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shctl .shsec input[type=color]{flex:none;width:40px;padding:2px}.shctl .shsec label.rbl{flex-wrap:wrap}
 #p-sheets #shfold{white-space:nowrap;flex:none}
-.shctl .shfoot{border-top:1px solid var(--line);padding-top:6px}.shctl .shfoot .shclose{margin-left:auto}
+/* sheet row: name, then plan/section icon and version at the right beside the icon tools */
+#p-sheets .shrow .op>b{flex:1 1 auto;min-width:0}#p-sheets .shrow .op>.ver{flex:none;margin-left:0}#p-sheets .shrow .op>.shk{margin-left:auto}
+#p-sheets .shrow .shrb{flex:none;width:28px;min-width:28px;min-height:28px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--mute);border-radius:6px}
+#p-sheets .shrow .shrb:hover{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--ink)}#p-sheets .shrow .shrb svg{width:16px;height:16px}#p-sheets .shrow .shrb.need{color:var(--acc)}
+#p-sheets .shrow .op{min-height:34px;padding:3px 2px}
+/* sheet folders reuse the Measurements folder rows (.mkfold / .mkft / .mkfin) */
+.shlib>.shgrp{border:0;padding:0}.shlib .mkfin{display:grid;gap:2px}.shlib .mkfold .mkft b{font-weight:600}
+.shlib.mkdrop,.shlib .shgrp.mkdrop{outline:2px dashed var(--acc);outline-offset:-2px;border-radius:6px}.shrow.mkdragging{opacity:.4}
+.shpop h4{display:flex;align-items:center;gap:6px}.shpop h4 svg,.shpop button svg{width:15px;height:15px}.shpop button{display:flex;align-items:center;gap:6px;width:100%;text-align:left}
+.shlib .mkfhd svg{width:15px;height:15px;vertical-align:-3px}
+#p-sheets .mknewf{padding:2px 0 6px}#p-sheets .mknewf input{width:100%}
+.shctl [data-sa=tintc].on{border-color:var(--acc);color:var(--acc)}
 /* ===== Test checklist as a dockable tool window (Round 32, js/tests/*) ===== */
 .tstbox{display:flex;flex-direction:column;min-height:0;height:100%}
 .tstbox[hidden]{display:none!important}

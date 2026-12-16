@@ -67,12 +67,12 @@ function renderSheets_0() {
         '<button data-sa="align" title="Line the sheet up with the model">' + (s.align ? 'Re-align' : 'Align') + '</button><button class="ic" data-sa="edit" title="Name, revisions, delete">⋯</button></div>';
       if (sheetOpen === s.id && s.align) {
         const k = Math.hypot(...s.align.c);
-        /* tabs: Display (look), Layers, Position (where it sits in 3D), Measure; Go to / 2D / Close stay in the footer */
+        /* tabs: Display (look), Layers, Position (where it sits in 3D), Measure; Go to and Open in 2D are icons on the row */
         h += '<div class="shctl" data-sh="' + esc(s.id) + '">' +
           '<div class="shsec" data-sht="disp"><b>Display</b><label>Opacity <input type="range" min="5" max="100" value="' + Math.round(sh.opacity*100) + '" data-sa="op"></label>' +
           '<div class="row"><select data-sa="mode2" aria-label="Line colours" style="flex:1 1 130px"><option value="red"' + (sh.mode === 'red' ? ' selected' : '') + '>One colour</option><option value="lines"' + (sh.mode === 'lines' ? ' selected' : '') + '>Original colours</option><option value="paper"' + (sh.mode === 'paper' ? ' selected' : '') + '>Paper</option></select>' +
           (sh.mode === 'red' ? '<input type="color" data-sa="col" value="' + esc(sh.color || '#e11d48') + '" title="Line colour" aria-label="Line colour">' : '') + '</div>' +
-          '<div class="row"><label class="chk"><input type="checkbox" data-sa="top"' + (sh.top ? ' checked' : '') + '> Draw on top</label><button data-sa="tintc" title="Sheet in one colour, model as blue lines">Compare colours</button><button data-sa="crop" title="Show only part of the sheet">Crop…</button></div></div>' +
+          '<div class="row"><label class="chk"><input type="checkbox" data-sa="top"' + (sh.top ? ' checked' : '') + '> Draw on top</label>' + (appear === 'blue' ? '<button data-sa="tintc" class="on" title="Back to the model\'s normal look">Stop comparing</button>' : '<button data-sa="tintc" title="Sheet in one colour, model as blue lines">Compare colours</button>') + '<button data-sa="crop" title="Show only part of the sheet">Crop…</button></div></div>' +
           '<div class="shsec" data-sht="lay"><b>Layers</b>' + layersHtml(s) + '</div>' +
           '<div class="shsec" data-sht="pos"><b>Position</b>' + (s.align.kind === 'plan' ? (shLinked(s) ? '<div class="row"><span class="mute" style="flex:1 1 120px">Height follows the section “' + esc(shLinked(s).name) + '”</span><button disabled>−</button><button disabled>＋</button><button disabled>Pick height</button></div>' : '<div class="row"><span class="mute" style="flex:1 1 120px">Sheet height ' + esc(fmtLen(s.align.O[1], true)) + '</span><button data-sa="dn" title="Lower">−</button><button data-sa="up" title="Raise">＋</button><button data-sa="hgt" title="Click the model to set the sheet height">Pick height</button></div>') : '') +
           '<label class="rbl">Moves with section ' + linkSel(s, 'data-sa="lnk"') + '</label>' +
@@ -80,11 +80,11 @@ function renderSheets_0() {
           '<p class="mute" style="margin:2px 0">Scale ' + esc(scaleText(k)) + (s.align.err > 0.0005 ? ' · fit error ' + esc(fmtLen(s.align.err)) : '') + (s.align.ref ? ' · aligned on ' + esc(docs.find(d => d.id === s.align.ref)?.name || 'a model') : '') + (s.alignScale ? ' · fixed at ' + esc(s.alignScale) : '') + '</p></div>' +
           '<div class="shsec" data-sht="meas"><b>Measure</b><p class="mute" style="margin:2px 0">Measure on the sheet, or calibrate it if the scale is off (now ' + esc(scaleText(k)) + ').</p>' +
           '<div class="row"><button data-sa="meas">Measure</button><button data-sa="cal">Calibrate</button></div></div>' +
-          '<div class="row shfoot"><button data-sa="go" title="Turn the camera to face the sheet">Go to sheet</button><button data-sa="twod" title="Open the sheet beside the 3D view">Open in 2D</button><button data-sa="close" class="shclose">Close</button></div></div>';
+          '</div>';
       } else if (sheetOpen === s.id) h += '<div class="shctl" data-sh="' + esc(s.id) + '"><p class="mute shhint">Not aligned yet. Press the align button on the row, click two points on the sheet that you can also find in the model (grid intersections work best), then click the same two points in the model.</p>' +
           '<div class="shsec" data-sht="lay"><b>Layers</b>' + layersHtml(s) + '</div>' +
           '<div class="shsec" data-sht="meas"><b>Measure</b><div class="row"><button data-sa="meas">Measure</button><button data-sa="cal">Calibrate</button></div></div>' +
-          '<div class="row shfoot"><button data-sa="twod" title="Open the sheet beside the 3D view">Open in 2D</button><button data-sa="close" class="shclose">Close</button></div></div>';
+          '</div>';
       if (sheetEdit === s.id) {
         h += '<div class="edit" data-she="' + esc(s.id) + '"><label for="shn">Name</label><input id="shn" value="' + esc(s.name || '') + '"><label for="shno">Sheet number (new PDFs with this number become revisions)</label><input id="shno" value="' + esc(s.number || '') + '">' +
           '<label for="shp">Project</label><select id="shp">' + projs.map(n => '<option' + (n === (s.project || UNSORTED) ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
@@ -152,7 +152,7 @@ const DISC = {A:'Architectural', S:'Structural', M:'Mechanical', E:'Electrical',
 
 function discOf_0(s) { const m = String(s.number || s.name || '').trim().match(/^([A-Za-z]{1,3})(?=[\s._-]*\d)/); if (!m) return 'No discipline code'; const k = m[1].toUpperCase(); return k + ' · ' + (DISC[k] || DISC[k[0]] || 'Other'); }
 
-const shGroupOf = s => shOpt.group === 'folder' ? (s.folder || 'No folder') : shOpt.group === 'disc' ? discOf(s) : shOpt.group === 'status' ? (sheetsOn.has(s.id) ? 'Shown over the model' : s.align ? 'Aligned' : 'Not aligned') : shOpt.group === 'none' ? '' : (s.project || UNSORTED);
+const shGroupOf = s => shOpt.group === 'folder' ? (s.folder || '') : shOpt.group === 'disc' ? discOf(s) : shOpt.group === 'status' ? (sheetsOn.has(s.id) ? 'Shown over the model' : s.align ? 'Aligned' : 'Not aligned') : shOpt.group === 'none' ? '' : (s.project || UNSORTED);
 
 const shText = s => [s.name, s.number, s.folder, s.project, ...(versionsOf(s).map(v => v.fileName))].filter(Boolean).join(' ').toLowerCase();
 
@@ -164,8 +164,8 @@ function renderSheets_3() { const f = renderSheets_2;
   const p = $('p-sheets'); if (!p || p.hidden) return;
   if (document.activeElement?.closest?.('#p-sheets .shctl input[type=text], #p-sheets .edit')) return;
   const qFocus = document.activeElement?.id === 'shq' ? document.activeElement.selectionStart : null;
-  const all = sheetDocs, q = shq.trim().toLowerCase(), list = all.filter(s => !q || q.split(/\s+/).every(w => shText(s).includes(w))).sort(shSort);
-  sheetDocs = list; try { f(); } finally { sheetDocs = all; }
+  const orig = sheetDocs, cpj = curProj(), all = cpj ? sheetDocs.filter(inProj(cpj)) : sheetDocs, q = shq.trim().toLowerCase(), list = all.filter(s => !q || q.split(/\s+/).every(w => shText(s).includes(w))).sort(shSort);
+  sheetDocs = list; try { f(); } finally { sheetDocs = orig; }
   /* regroup the rendered rows: each sheet's row with its open controls and edit form */
   const blocks = new Map(); let lastId = null;
   for (const el of [...p.children]) {
@@ -176,14 +176,21 @@ function renderSheets_3() { const f = renderSheets_2;
   }
   const groups = new Map(), multiProj = new Set(list.map(s => s.project || UNSORTED)).size > 1;
   for (const s of list) { const b = blocks.get(s.id); if (!b) continue; let g = shGroupOf(s); if (multiProj && shOpt.group !== 'project' && shOpt.group !== 'none') g = (s.project || UNSORTED) + ' · ' + g; (groups.get(g) || groups.set(g, []).get(g)).push(b); }
-  const cur = active?.doc.project, order = [...groups.keys()].sort((a, b) => shOpt.group === 'project' && (a === cur) !== (b === cur) ? (a === cur ? -1 : 1) : a.localeCompare(b, undefined, {numeric:true}));
+  const cur = active?.doc.project, order = [...groups.keys()].sort((a, b) => !a !== !b ? (a ? -1 : 1) : shOpt.group === 'project' && (a === cur) !== (b === cur) ? (a === cur ? -1 : 1) : a.localeCompare(b, undefined, {numeric:true}));
   const host = document.createElement('div'); host.className = 'shlib';
   for (const g of order) {
     if (!g) { for (const b of groups.get(g)) host.append(...b); continue; }
-    const d = document.createElement('details'); d.className = 'shgrp'; d.dataset.g = g; d.open = !shClosed.has(g) || [...groups.get(g)].some(b => b[0].classList.contains('cur'));
-    d.innerHTML = '<summary><span>' + esc(g) + (shOpt.group === 'project' && g === cur ? ' <span class="mute">· open model</span>' : '') + '</span><span class="n">' + groups.get(g).length + '</span></summary>';
-    for (const b of groups.get(g)) d.append(...b); host.append(d);
+    /* same structure and classes as a Measurements folder: header row (.mkfold > .mkft) and indented rows (.mkfin) */
+    const open = !shClosed.has(g) || [...groups.get(g)].some(b => b[0].classList.contains('cur')), isF = shOpt.group === 'folder' && g !== 'No folder' && !multiProj;
+    const d = document.createElement('div'); d.className = 'shgrp'; d.dataset.g = g; if (isF) d.dataset.shf = g;
+    d.innerHTML = '<div class="mkfold' + (open ? '' : ' shut') + '"><button class="mkft" data-shg="fold" title="Fold or unfold"><span class="car">▾</span> ' + SVG(shOpt.group === 'folder' ? SHI.fold : SHI.tag) + ' <b>' + esc(g) + '</b>' + (shOpt.group === 'project' && g === cur ? ' <span class="mute">· open model</span>' : '') + ' <span class="mute">' + groups.get(g).length + '</span></button>' +
+      (isF ? '<button class="ic mkb" data-shg="fmenu" title="Rename or delete this folder">' + SVG('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>') + '</button>' : '') + '</div>';
+    if (open) { const fin = document.createElement('div'); fin.className = 'mkfin'; for (const b of groups.get(g)) fin.append(...b); d.append(fin); }
+    host.append(d);
   }
+  /* empty folders made with New folder (kept per project until a sheet goes in) */
+  if (shOpt.group === 'folder' && !multiProj) for (const fd of shEmptyFolders().filter(x => !groups.has(x))) (host.querySelector(':scope > .shrow') || host.appendChild(document.createElement('i'))).insertAdjacentHTML('beforebegin', '<div class="shgrp" data-g="' + esc(fd) + '" data-shf="' + esc(fd) + '"><div class="mkfold mkempty"><div class="mkfhd"><span class="mute">' + SVG(SHI.fold) + ' ' + esc(fd) + ' · empty: drag sheets here</span><button class="ic mkb" data-shg="fmenu" title="Rename or delete this folder">' + SVG('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>') + '</button></div></div></div>');
+  host.querySelectorAll(':scope > i:empty').forEach(x => x.remove());
   const drop = $('shdrop'); if (drop) drop.after(host); else p.append(host);
   const bar = document.createElement('div'); bar.className = 'shbar';
   const o = (v, l, c) => '<option value="' + v + '"' + (v === c ? ' selected' : '') + '>' + l + '</option>';
@@ -210,7 +217,9 @@ function wire_sheets_panel_5() {
 }
 
 const SHI = {plan:'<path d="M4 4h16v16H4z"/><path d="M4 12h9v8M13 4v8"/>', sec:'<path d="M3 20h18M6 20V9l6-5 6 5v11"/><path d="M10 20v-6h4v6"/>', none:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h0"/>',
-  align:'<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>', sort:'<path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/>', group:'<rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="11" width="18" height="4" rx="1"/><rect x="3" y="17" width="18" height="3" rx="1"/>'};
+  align:'<path d="M3 3h9v9H3z" stroke-dasharray="2.5 2"/><circle cx="7.5" cy="7.5" r="1.6" fill="currentColor"/><circle cx="17" cy="17" r="4"/><path d="M17 11.5v2M17 20.5v2M11.5 17h2M20.5 17h2"/><path d="M9 9l5 5"/>',
+  go:'<path d="M3 8V5a2 2 0 012-2h3M16 3h3a2 2 0 012 2v3M21 16v3a2 2 0 01-2 2h-3M8 21H5a2 2 0 01-2-2v-3"/><circle cx="12" cy="12" r="3.5"/>', twod:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M6 9h3M6 12h3M6 15h2M15 9l3 3-3 3"/>',
+  fold:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>', newf:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M12 10v6M9 13h6"/>', tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>', sort:'<path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/>', group:'<rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="11" width="18" height="4" rx="1"/><rect x="3" y="17" width="18" height="3" rx="1"/>'};
 
 let shTab;
 
@@ -252,8 +261,14 @@ function renderSheets_4(...a) { const f = renderSheets_3;
       if (row.dataset.slim) continue; row.dataset.slim = '1';
       const s = sheetDocs.find(x => x.id === row.dataset.sh), kind = !s?.align ? 'none' : s.align.kind === 'plan' ? 'plan' : 'sec';
       const op = row.querySelector('.op'), det = op?.querySelector(':scope > span');
-      if (op) { op.insertAdjacentHTML('afterbegin', '<i class="shk shk-' + kind + '" title="' + (kind === 'plan' ? 'Plan' : kind === 'sec' ? 'Section / elevation' : 'Not aligned yet') + '">' + SVG(SHI[kind]) + '</i>'); if (det) { op.title = det.textContent; det.remove(); } }
-      const al = row.querySelector('[data-sa="align"]'); if (al) { al.classList.add('ic', 'shal'); al.title = s?.align ? 'Re-align: line it up with the model again' : 'Align: line it up with the model'; al.innerHTML = SVG(SHI.align); al.classList.toggle('need', !s?.align); }
+      if (op) {
+        const b = op.querySelector(':scope > b'), ver = b?.querySelector('.ver');
+        op.insertAdjacentHTML('beforeend', '<i class="shk shk-' + kind + '" title="' + (kind === 'plan' ? 'Plan' : kind === 'sec' ? 'Section / elevation' : 'Not aligned yet') + '">' + SVG(SHI[kind]) + '</i>');
+        if (ver) op.append(ver); if (det) { op.title = det.textContent; det.remove(); }
+      }
+      const al = row.querySelector('[data-sa="align"]'); if (al) { al.classList.add('ic', 'shal', 'shrb'); al.title = s?.align ? 'Re-align: line it up with the model again' : 'Align: pick two points on the sheet, then the same two in the model'; al.innerHTML = SVG(SHI.align); al.classList.toggle('need', !s?.align);
+        al.insertAdjacentHTML('afterend', '<button class="ic shrb" data-sa="go"' + (s?.align ? ' title="Go to sheet: face the sheet in 3D"' : ' disabled title="Go to sheet (align it first)"') + '>' + SVG(SHI.go) + '</button>' + '<button class="ic shrb" data-sa="twod" title="Open in 2D beside the 3D view">' + SVG(SHI.twod) + '</button>'); }
+      row.querySelector('[data-sa="edit"]')?.classList.add('shrb');
     }
     /* an open sheet's options as tabs */
     for (const c of p.querySelectorAll('.shctl')) {
@@ -282,6 +297,7 @@ function wire_sheets_panel_7() {
     }
     if (t.dataset.sa === 'esave') { const d = $('shdisc'); shDiscPending = d ? d.value : null; }
   }, true);
+  wire_sheets_folders();
   try { renderSheets(); } catch {}
 }
 
@@ -329,3 +345,101 @@ function shInfoLayout(p) {
 }
 
 let shDiscPending = null;
+
+/* ---------- sheet folders, like Measurements: New folder button, right-click menus, drag sheets onto a folder ---------- */
+let shPop = null;
+
+const shProjKey = () => shOpenProj() || UNSORTED;
+const shEmptyFolders = () => (store.get('shFoldersE', {})[shProjKey()] || []).filter(fd => !sheetDocs.some(s => s.folder === fd && (s.project || UNSORTED) === shProjKey()));
+const shSetEmpty = list => { const all = store.get('shFoldersE', {}); all[shProjKey()] = [...new Set(list)].slice(-100); store.set('shFoldersE', all); };
+const shFoldersHere = () => [...new Set([...sheetDocs.filter(s => (s.project || UNSORTED) === shProjKey()).map(s => s.folder).filter(Boolean), ...shEmptyFolders()])].sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
+
+function shPopClose() { if (shPop) shPop.hidden = true; }
+
+function shPopAt(x, y, html) {
+  if (!shPop) {
+    shPop = document.createElement('div'); shPop.className = 'mkpop zpop shpop'; shPop.hidden = true; document.body.append(shPop);
+    addEventListener('pointerdown', e => { if (!shPop.hidden && !shPop.contains(e.target)) shPopClose(); }, true);
+    shPop.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') shPopClose(); });
+  }
+  shPop.innerHTML = html; shPop.hidden = false;
+  const r = shPop.getBoundingClientRect(); shPop.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 6)) + 'px'; shPop.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + 'px';
+  return shPop;
+}
+
+function shNewFolder(forS) {
+  const p = $('p-sheets'); p.querySelector('.mknewf')?.remove();
+  const box = document.createElement('div'); box.className = 'mknewf'; box.innerHTML = '<input placeholder="Folder name, then Enter" maxlength="60" aria-label="New folder name">';
+  (p.querySelector('.shbar') || p.firstChild)?.after(box); const i = box.querySelector('input'); i.focus();
+  let fin = false; const done = ok => { if (fin) return; fin = true; const v = i.value.trim().replace(/\s+/g, ' ').slice(0, 60); box.remove(); if (!ok || !v) return;
+    shSetEmpty([...(store.get('shFoldersE', {})[shProjKey()] || []), v]); shClosed.delete(v); shOpt.group = 'folder'; store.set('shOpt', shOpt);
+    if (forS) saveSheet(forS, {folder:v}); renderSheets(); toast('Folder “' + v + '” made' + (forS ? ' with ' + sheetLabel(forS) : '') + '. Drag sheets onto it.'); };
+  i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
+  i.addEventListener('blur', () => done(true));
+}
+
+function shRenameFolder(fd, to) {
+  to = to.trim().replace(/\s+/g, ' ').slice(0, 60); if (!to || to === fd) return;
+  for (const s of sheetDocs.filter(x => x.folder === fd && (x.project || UNSORTED) === shProjKey())) saveSheet(s, {folder:to});
+  shSetEmpty((store.get('shFoldersE', {})[shProjKey()] || []).map(x => x === fd ? to : x)); renderSheets();
+}
+
+function shDeleteFolder(fd) {
+  const ss = sheetDocs.filter(x => x.folder === fd && (x.project || UNSORTED) === shProjKey()); for (const s of ss) saveSheet(s, {folder:''});
+  shSetEmpty((store.get('shFoldersE', {})[shProjKey()] || []).filter(x => x !== fd)); renderSheets(); toast('Folder “' + fd + '” removed' + (ss.length ? '; its ' + ss.length + ' sheet' + (ss.length === 1 ? '' : 's') + ' are loose again' : ''));
+}
+
+function shFolderMenu(fd, x, y) {
+  const m = shPopAt(x, y, '<h4>' + SVG(SHI.fold) + ' ' + esc(fd) + '</h4><input data-shm="ren" value="' + esc(fd) + '" aria-label="Folder name" style="width:100%"><hr><button data-shm="del" class="danger">Delete folder (sheets stay)</button>');
+  const i = m.querySelector('[data-shm="ren"]'); i.addEventListener('keydown', e => { if (e.key === 'Enter') { shPopClose(); shRenameFolder(fd, i.value); } });
+  m.querySelector('[data-shm="del"]').onclick = () => { shPopClose(); shDeleteFolder(fd); };
+}
+
+function shSheetMenu(s, x, y) {
+  const fs = shFoldersHere();
+  const m = shPopAt(x, y, '<h4>' + esc(sheetLabel(s)) + '</h4><b class="mute" style="display:block;font-size:11.5px;margin:2px 8px">Move to folder</b>' +
+    fs.map(fd => '<button data-shm="mv" data-f="' + esc(fd) + '">' + (s.folder === fd ? '✓ ' : '') + esc(fd) + '</button>').join('') +
+    (s.folder ? '<button data-shm="mv" data-f="">Out of the folder</button>' : '') + '<button data-shm="newf">＋ New folder…</button>');
+  m.addEventListener('click', e => { const b = e.target.closest('[data-shm]'); if (!b) return; shPopClose();
+    if (b.dataset.shm === 'newf') return shNewFolder(s);
+    if ((s.folder || '') !== b.dataset.f) { saveSheet(s, {folder:b.dataset.f}); shSetEmpty((store.get('shFoldersE', {})[shProjKey()] || [])); toast(b.dataset.f ? 'Moved to “' + b.dataset.f + '”' : 'Taken out of the folder'); }
+  }, {once:true});
+}
+
+let shDragId = null;
+
+function wire_sheets_folders() {
+  const p = $('p-sheets');
+  p.addEventListener('click', e => {
+    const b = e.target.closest('[data-shg],#shnewf'); if (!b) return; e.stopPropagation();
+    if (b.id === 'shnewf') return shNewFolder();
+    const g = b.closest('.shgrp')?.dataset.g; if (g == null) return;
+    if (b.dataset.shg === 'fold') { shClosed.has(g) ? shClosed.delete(g) : shClosed.add(g); store.set('shClosed', [...shClosed].slice(-200)); renderSheets(); }
+    else if (b.dataset.shg === 'fmenu') { const r = b.getBoundingClientRect(); shFolderMenu(g, r.left, r.bottom + 4); }
+  }, true);
+  /* right-click: a sheet (move to folder), a folder (rename, delete) or empty space (new folder) */
+  p.addEventListener('contextmenu', e => {
+    if (e.target.closest('input,select,textarea,.shctl')) return; e.preventDefault();
+    const row = e.target.closest('.shrow[data-sh]'), fd = e.target.closest('[data-shf]')?.dataset.shf;
+    if (row) { const s = sheetDocs.find(x => x.id === row.dataset.sh); if (s) shSheetMenu(s, e.clientX, e.clientY); }
+    else if (fd && e.target.closest('.mkfold')) shFolderMenu(fd, e.clientX, e.clientY);
+    else { const m = shPopAt(e.clientX, e.clientY, '<button data-shm="newf">' + SVG(SHI.newf) + ' New folder</button>'); m.querySelector('[data-shm]').onclick = () => { shPopClose(); shNewFolder(); }; }
+  });
+  /* drag a sheet onto a folder; onto the loose part of the list takes it out */
+  p.addEventListener('dragstart', e => { const row = e.target.closest?.('.shrow[data-sh]'); if (!row) return; shDragId = row.dataset.sh; e.dataTransfer.setData('text/x-sheet', shDragId); e.dataTransfer.effectAllowed = 'move'; row.classList.add('mkdragging'); });
+  p.addEventListener('dragend', () => { shDragId = null; p.querySelectorAll('.mkdragging,.mkdrop').forEach(x => x.classList.remove('mkdragging', 'mkdrop')); });
+  p.addEventListener('dragover', e => { if (!shDragId || shOpt.group !== 'folder') return; e.preventDefault(); p.querySelectorAll('.mkdrop').forEach(x => x.classList.remove('mkdrop')); (e.target.closest('[data-shf]') || p.querySelector('.shlib'))?.classList.add('mkdrop'); });
+  p.addEventListener('drop', e => { if (!shDragId || shOpt.group !== 'folder') return; e.preventDefault(); const s = sheetDocs.find(x => x.id === shDragId), fd = e.target.closest('[data-shf]')?.dataset.shf || ''; shDragId = null; if (!s || (s.folder || '') === fd) return renderSheets();
+    saveSheet(s, {folder:fd}); toast(fd ? 'Moved to “' + fd + '”' : 'Taken out of the folder'); });
+  renderSheets = renderSheets_6;
+}
+
+function renderSheets_6(...a) { const f = renderSheets_5;
+  const r = f(...a); const p = $('p-sheets'); if (!p || p.hidden) return r;
+  try {
+    const add = p.querySelector('.shaddic'); if (add && !$('shnewf')) add.insertAdjacentHTML('afterend', '<button class="ic shaddic" id="shnewf" title="New folder (or right-click the list)" aria-label="New folder">' + SVG(SHI.newf) + '</button>');
+    p.querySelectorAll('.shrow[data-sh]').forEach(r => { r.draggable = shOpt.group === 'folder'; });
+    const fo = $('shfold'); if (fo && !fo.dataset.ic) { const shut = fo.textContent.trim() === 'Open all'; fo.dataset.ic = 1; fo.classList.add('shaddic'); fo.title = shut ? 'Open all groups' : 'Close all groups'; fo.setAttribute('aria-label', fo.title); fo.innerHTML = SVG(shut ? '<path d="M8 9l4-4 4 4M8 15l4 4 4-4"/>' : '<path d="M8 4l4 4 4-4M8 20l4-4 4 4M5 12h14"/>'); }
+  } catch (err) { console.error('sheet folders', err); }
+  return r;
+}

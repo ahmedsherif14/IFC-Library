@@ -26,7 +26,7 @@ function wire_sheets_place() {
     if (a === 'vshow') { const n = +t.closest('.vrow').dataset.n; if (n === tipOf(s).n) delete sheetVerPick[s.id]; else sheetVerPick[s.id] = n; sheets3D(); return renderSheets(); }
     if (a === 'go') return goToSheet(s);
     if (a === 'cut') return cutAtSheet(s);
-    if (a === 'tintc') { saveSheet(s, {show:{...sheetShow(s), mode:'red', top:true}}); setAppear('blue'); return; }
+    if (a === 'tintc') return shCompare(s);
     if (a === 'up' || a === 'dn') { const st = units === 'mm' || units === 'm' ? 0.01 : 0.0254, O = [...s.align.O]; O[1] += a === 'up' ? st : -st; saveSheetLater(s, {align:{...s.align, O}}); sheets3D(); return renderSheets(); }
     if (a === 'hgt') { if (!views.length) return toast('Open the model first'); return startSheetPick({s, need:1, what:'the height to put the sheet at (for example the top of the floor slab)', done:sp => { const O = [...s.align.O]; O[1] = toIfc(sp.pts[0]).y; saveSheet(s, {align:{...s.align, O}}); }}); }
   });
@@ -36,7 +36,7 @@ function wire_sheets_place() {
   });
   $('p-sheets').addEventListener('change', e => {
     const t = e.target, a = t.dataset.sa, s = a && sheetOf(t); if (!s) return;
-    if (a === 'on') { t.checked ? sheetsOn.add(s.id) : sheetsOn.delete(s.id); saveSheetsOn(); sheets3D(); renderSheets(); if (t.checked && !views.length) toast('Open a model to see the sheet over it'); }
+    if (a === 'on') { t.checked ? sheetsOn.add(s.id) : sheetsOn.delete(s.id); saveSheetsOn(); sheets3D(); if (!t.checked && shCmp && (shCmp.id === s.id || !sheetsOn.size)) shCompareEnd(); renderSheets(); if (t.checked && !views.length) toast('Open a model to see the sheet over it'); }
     else if (a === 'mode') saveSheet(s, {show:{...sheetShow(s), mode:t.value}});
     else if (a === 'top') saveSheet(s, {show:{...sheetShow(s), top:t.checked}});
   });
@@ -186,3 +186,19 @@ function wire_sheets_place_4() {
 }
 
 function saveSheet(s, data, ...rest) { const f = saveSheet_0; if (shDiscPending != null && data && 'number' in data) { data = {...data, disc:shDiscPending}; shDiscPending = null; } return f(s, data, ...rest); }
+
+/* Compare colours is a toggle: on = sheet in one colour, model as blue lines; off (or the sheet turned off) = both back as they were */
+let shCmp = null;
+
+function shCompare(s) {
+  if (appear === 'blue') return shCompareEnd();
+  shCmp = {id:s.id, appear, show:sheetShow(s)};
+  saveSheet(s, {show:{...sheetShow(s), mode:'red', top:true}}); setAppear('blue'); renderSheets();
+}
+
+function shCompareEnd() {
+  const c = shCmp; shCmp = null;
+  setAppear(c?.appear && c.appear !== 'blue' ? c.appear : 'shaded');
+  const s = c && sheetDocs.find(x => x.id === c.id); if (s && c.show) saveSheet(s, {show:{...sheetShow(s), mode:c.show.mode, top:c.show.top}});
+  renderSheets(); toast('Compare colours off');
+}
