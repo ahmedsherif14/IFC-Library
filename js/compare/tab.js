@@ -17,18 +17,26 @@ function renderCmp() {
   if (!ls.length) { cmpPanel.innerHTML = h + '<span class="mute">Open a coordination model or a model from the Library first.</span>'; return; }
   if (compare) {
     /* while comparing, this part only says what is compared; showing and selecting live on the Compare toolbar (one place, always in sync) */
-    cmpPanel.innerHTML = h + '<div class="cmpnow"><b>' + esc(compare.head.doc.name || '') + '</b> <span class="mute">V' + compare.head.n + ' against V' + compare.base.n + '</span></div>' +
-      '<div class="cmpcnt"><span><i class="cx-added"></i>' + compare.add.size + ' added</span><span><i class="cx-changed"></i>' + compare.mod.size + ' changed</span><span><i class="cx-removed"></i>' + compare.del.size + ' removed</span></div>' +
-      '<div class="row"><button data-cmpt2="list">Changes list</button><button data-cmp="end">End compare</button></div><span class="mute">Show, hide and select added, changed or removed items with the Compare toolbar. Changed means the same GlobalId with a different shape, position, Name, ObjectType, Tag or property value.</span>';
+    cmpPanel.innerHTML = h + '<div class="cmpnow"><b>' + esc(compare.head.doc.name || '') + '</b> <span class="mute">V' + compare.head.n + ' against ' + esc(cmpV(compare.base)) + '</span></div>' +
+      '<div class="cmpcnt"><span><i class="cx-added"></i>' + compare.add.size + ' added</span><span><i class="cx-changed"></i>' + compare.mod.size + ' changed</span><span><i class="cx-removed"></i>' + compare.del.size + ' removed</span>' + (compare.reid.size ? '<span><i class="cx-reid"></i>' + compare.reid.size + ' new GUID</span>' : '') + '</div>' +
+      '<div class="row"><button data-cmpt2="list">Changes list</button><button data-cmp="end">End compare</button></div><span class="mute">Show, hide and select added, changed or removed items with the Compare toolbar. Changed means the same item (same GlobalId, or the same class, name and shape when the GlobalId is new) with a different shape, position, Name, ObjectType, Tag or property value.</span>';
     return;
   }
   const L = ls.find(x => x.doc.id === cmpPick) || (active && ls.includes(active) ? active : ls[0]); cmpPick = L.doc.id;
   const vs = versionsOf(L.doc).slice().reverse(), o = (n, cur) => '<option value="' + n + '"' + (n === cur ? ' selected' : '') + '>V' + n + '</option>';
-  const head = L.n, base = (vs.find(v => v.n < head) || vs.find(v => v.n !== head))?.n;
+  /* a re-render (library update, scene change) keeps what was already picked in the two lists */
+  const keepH = cmpPanel.dataset.m === L.doc.id ? +$('cmph')?.value : 0, keepB = cmpPanel.dataset.m === L.doc.id ? $('cmpb')?.value : ''; cmpPanel.dataset.m = L.doc.id;
+  const head = vs.some(v => v.n === keepH) ? keepH : L.n, base = (vs.find(v => v.n < head) || vs.find(v => v.n !== head))?.n;
   h += '<label class="rbl">Model' + (c ? ' in ' + esc(c.name) : '') + ' <select id="cmpm">' + ls.map(x => '<option value="' + esc(x.doc.id) + '"' + (x === L ? ' selected' : '') + '>' + esc(x.doc.name || '') + '</option>').join('') + '</select></label>';
-  if (vs.length < 2) { cmpPanel.innerHTML = h + '<span class="mute">This model has a single version. Add a new version to compare.</span>'; return; }
-  cmpPanel.innerHTML = h + '<div class="row"><label class="rbl">Version <select id="cmph">' + vs.map(v => o(v.n, head)).join('') + '</select></label><label class="rbl">against <select id="cmpb">' + vs.map(v => o(v.n, base)).join('') + '</select></label></div>' +
-    '<div class="row"><button data-cmp="go" class="on">Compare</button><button data-cmp="close">Cancel</button></div><span class="mute">Added elements show in green, changed in orange, removed in red.</span>';
+  /* against: another version of this model, or any version of any other library model */
+  const others = (typeof docs !== 'undefined' ? docs : []).filter(d => d.id && d.id !== L.doc.id && versionsOf(d).length);
+  if (vs.length < 2 && !others.length) { cmpPanel.innerHTML = h + '<span class="mute">This model has a single version. Add a new version, or another model to the Library, to compare.</span>'; return; }
+  const ob = (d, n, on) => '<option value="' + esc(d.id) + ':' + n + '"' + (on ? ' selected' : '') + '>' + (d === L.doc ? '' : esc(d.name || '') + ' ') + 'V' + n + '</option>';
+  const bsel = (vs.length > 1 ? '<optgroup label="' + esc(L.doc.name || 'This model') + '">' + vs.map(v => ob(L.doc, v.n, v.n === base)).join('') + '</optgroup>' : '') +
+    others.map(d => '<optgroup label="' + esc(d.name || '') + '">' + versionsOf(d).slice().reverse().map((v, i) => ob(d, v.n, vs.length < 2 && d === others[0] && i === 0)).join('') + '</optgroup>').join('');
+  cmpPanel.innerHTML = h + '<div class="row"><label class="rbl">Version <select id="cmph">' + vs.map(v => o(v.n, head)).join('') + '</select></label><label class="rbl">against <select id="cmpb">' + bsel + '</select></label></div>' +
+    '<div class="row"><button data-cmp="go" class="on">Compare</button><button data-cmp="close">Cancel</button></div><span class="mute">Added elements show in green, changed in orange, removed in red. Against another model, items are matched by GlobalId, then by class, name and shape.</span>';
+  if (keepB && [...$('cmpb').options].some(x => x.value === keepB)) $('cmpb').value = keepB;
 }
 
 /* Compare is one tool window (js/ui/tool-windows.js, key 'compare') with three parts: Versions, Changes, Properties */
@@ -66,10 +74,12 @@ function wire_compare_tab_2() {
     if (a === 'close') return cmpOpen(false);
     if (a === 'end') { exitCompare(); return renderCmp(); }
     if (a === 'go') {
-      const h = +$('cmph').value, bs = +$('cmpb').value; if (h === bs) return toast('Pick two different versions');
+      const h = +$('cmph').value, bv = $('cmpb').value, i = bv.lastIndexOf(':'), bd = bv.slice(0, i), bs = +bv.slice(i + 1);
+      if (bd === cmpPick && h === bs) return toast('Pick two different versions');
+      const bDoc = bd === cmpPick ? null : docs.find(d => d.id === bd); if (bd !== cmpPick && !bDoc) return toast('That model is no longer in the Library');
       let L = coLoaded().find(x => x.doc.id === cmpPick); if (!L) return;
       active = L; if (L.n !== h) { await switchVersion(L, h); L = coLoaded().find(x => x.doc.id === cmpPick); if (!L) return; active = L; }
-      await runCompare(bs); cmpShow();
+      await runCompare(bs, bDoc); cmpShow();
     }
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && cmpBox && !cmpBox.hidden && !e.target.closest?.('input,select,textarea')) cmpOpen(false); });
@@ -135,8 +145,9 @@ function wire_compare_tab_5() {
 }
 
 /* why an item counts as changed: shape, moved or size (from the world box), name, type, tag, and properties (from compareProps) */
-function cxWhy(g, k) {
-  const a = guidMap(compare.head).get(g)?.sig.split('|'), b = guidMap(compare.base).get(g)?.sig.split('|'); if (!a || !b) return ''; const r = [];
+function cxWhy(k) {
+  const a = compare.sig.get(k)?.split('|'), b = compare.sig.get(compare.pairs.get(k))?.split('|'); if (!a || !b) return ''; const r = [];
+  if (compare.reid.has(k)) r.push('new GUID');
   if (a[0] !== b[0]) r.push('shape'); else if (a.slice(1, 7).join() !== b.slice(1, 7).join()) r.push(a.slice(1, 4).map((v, i) => +a[4+i] - +v).join() === b.slice(1, 4).map((v, i) => +b[4+i] - +v).join() ? 'moved' : 'size');
   if (a[7] !== b[7]) r.push('name'); if (a[8] !== b[8]) r.push('type'); if (a[9] !== b[9]) r.push('tag');
   if ((compare.pdiff?.get(k)?.d || []).some(([p]) => !['Name', 'ObjectType', 'Tag'].includes(p))) r.push('properties');
@@ -145,7 +156,8 @@ function cxWhy(g, k) {
 
 function cxRows() {
   if (!compare) return []; const out = [], H = compare.head, B = compare.base;
-  for (const [st, set, L] of [['added', compare.add, H], ['changed', compare.mod, H], ['removed', compare.del, B]]) for (const k of set) { const {id} = parseKey(k), g = val(lineOf(L, id).GlobalId); out.push({st, k, name:nameOf(L, id), cls:ifcClass(L, id), g, why:st === 'changed' ? cxWhy(g, k) : ''}); }
+  const reidOnly = new Set([...compare.reid].filter(k => !compare.mod.has(k)));
+  for (const [st, set, L] of [['added', compare.add, H], ['changed', compare.mod, H], ['removed', compare.del, B], ['reid', reidOnly, H]]) for (const k of set) { const {id} = parseKey(k), g = val(lineOf(L, id).GlobalId); out.push({st, k, name:nameOf(L, id), cls:ifcClass(L, id), g, why:st === 'changed' ? cxWhy(k) : st === 'reid' ? 'same item, new GUID' : ''}); }
   return out;
 }
 
@@ -159,8 +171,8 @@ function renderCxList() {
   if (cxList.hidden || !compare) return; const rows = cxRows(), n = s => rows.filter(r => r.st === s).length;
   const vis = rows.filter(r => (cxFilt === 'all' || r.st === cxFilt) && (!cxQ || (r.name + ' ' + r.cls + ' ' + r.g).toLowerCase().includes(cxQ)));
   const ae = document.activeElement?.id === 'cxq';
-  cxList.innerHTML = '<div class="aphd"><b>Changes · V' + compare.head.n + ' vs V' + compare.base.n + '</b><button class="ic" data-cxx title="Close">✕</button></div>' +
-    '<div class="seg2">' + [['all', 'All ' + rows.length], ['added', 'Added ' + n('added')], ['changed', 'Changed ' + n('changed')], ['removed', 'Removed ' + n('removed')]].map(([v, l]) => '<button data-cxf="' + v + '"' + (cxFilt === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+  cxList.innerHTML = '<div class="aphd"><b>Changes · V' + compare.head.n + ' vs ' + esc(cmpV(compare.base)) + '</b><button class="ic" data-cxx title="Close">✕</button></div>' +
+    '<div class="seg2">' + [['all', 'All ' + rows.length], ['added', 'Added ' + n('added')], ['changed', 'Changed ' + n('changed')], ['removed', 'Removed ' + n('removed')], ...(n('reid') ? [['reid', 'New GUID ' + n('reid')]] : [])].map(([v, l]) => '<button data-cxf="' + v + '"' + (cxFilt === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
     '<input id="cxq" placeholder="Filter by name, class or GUID" value="' + esc(cxQ) + '" style="width:100%;margin:6px 0">' +
     '<div class="cxrows">' + vis.slice(0, 800).map(r => '<div class="cxr" data-k="' + esc(r.k) + '"><i class="cx-' + r.st + '"></i><span>' + esc(r.name) + '<small class="mute">' + esc(r.cls) + (r.why ? ' · ' + esc(r.why) : '') + '</small></span></div>').join('') + (vis.length > 800 ? '<p class="mute">First 800 shown.</p>' : '') + (vis.length ? '' : '<p class="mute">Nothing here.</p>') + '</div>';
   if (ae) { const q = $('cxq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
@@ -176,22 +188,22 @@ function renderCxDiff() {
   if (cxDiff.hidden || !compare) return; const k = [...sel][0];
   let h = '<div class="aphd"><b>Property differences</b><button class="ic" data-cxd title="Close">✕</button></div>';
   if (!k) { cxDiff.innerHTML = h + '<p class="mute">Select one item (in the 3D view or from Changes).</p>'; return; }
-  const P = parseKey(k), g = val(lineOf(P.L, P.id).GlobalId), other = P.L === compare.head ? compare.base : compare.head, o = guidMap(other).get(g), Q = o ? parseKey(o.key) : null;
-  const flat = (L, id) => { let e = null; try { e = buildIndex(L).get(id); } catch {} if (!e) return {}; const r = {}; for (const a of ATTRS) if (a !== 'Model') r[a] = e[a]; Object.assign(r, e.props); return r; };
+  const P = parseKey(k), o = (P.L === compare.head ? compare.pairs.get(k) : P.L === compare.base ? compare.rev.get(k) : null) || null, Q = o ? parseKey(o) : null;
+  const flat = (L, id) => { let e = null; try { e = buildIndex(L).get(id); } catch {} if (!e) return {}; const r = {}; for (const a of ATTRS) if (a !== 'Model') r[a] = e[a]; for (const [x, v] of Object.entries(e.props)) if (!x.startsWith('Location.')) r[x] = v; return r; };
   const hv = P.L === compare.head ? flat(P.L, P.id) : Q ? flat(Q.L, Q.id) : {}, bv = P.L === compare.base ? flat(P.L, P.id) : Q ? flat(Q.L, Q.id) : {};
   const keys = [...new Set([...Object.keys(hv), ...Object.keys(bv)])].sort((a, b) => (ATTRS.includes(a) ? 0 : 1) - (ATTRS.includes(b) ? 0 : 1) || a.localeCompare(b));
   const diff = keys.filter(x => String(hv[x] ?? '') !== String(bv[x] ?? '')), show = cxAll ? keys : diff;
-  h += '<p class="mute" style="margin:2px 0 6px">' + esc(nameOf(P.L, P.id)) + ' · ' + (o || P.L === compare.base ? '' : 'only in V' + compare.head.n + ' · ') + (Q || P.L === compare.head ? '' : 'only in V' + compare.base.n + ' · ') + diff.length + ' different</p>' +
-    (P.L === compare.head && compare.mod.has(k) && (w => w ? '<p class="mute" style="margin:0 0 6px">Changed: ' + esc(w) + '</p>' : '')(cxWhy(g, k)) || '') +
+  h += '<p class="mute" style="margin:2px 0 6px">' + esc(nameOf(P.L, P.id)) + ' · ' + (o || P.L === compare.base ? '' : 'only in ' + esc(cmpV(compare.head)) + ' · ') + (Q || P.L === compare.head ? '' : 'only in ' + esc(cmpV(compare.base)) + ' · ') + diff.length + ' different</p>' +
+    (P.L === compare.head && compare.mod.has(k) && (w => w ? '<p class="mute" style="margin:0 0 6px">Changed: ' + esc(w) + '</p>' : '')(cxWhy(k)) || '') +
     '<label class="chk"><input type="checkbox" id="cxall"' + (cxAll ? ' checked' : '') + '> Show all properties</label>' +
-    '<table class="cxt"><tr><th>Property</th><th>V' + compare.base.n + '</th><th>V' + compare.head.n + '</th></tr>' + show.map(x => { const d = String(hv[x] ?? '') !== String(bv[x] ?? ''); return '<tr' + (d ? ' class="d"' : '') + '><td>' + esc(x) + '</td><td>' + esc(String(bv[x] ?? '—')) + '</td><td>' + esc(String(hv[x] ?? '—')) + '</td></tr>'; }).join('') + '</table>' + (show.length ? '' : '<p class="mute">No property differences.</p>');
+    '<table class="cxt"><tr><th>Property</th><th>' + esc(cmpV(compare.base)) + '</th><th>' + esc(cmpV(compare.head)) + '</th></tr>' + show.map(x => { const d = String(hv[x] ?? '') !== String(bv[x] ?? ''); return '<tr' + (d ? ' class="d"' : '') + '><td>' + esc(x) + '</td><td>' + esc(String(bv[x] ?? '—')) + '</td><td>' + esc(String(hv[x] ?? '—')) + '</td></tr>'; }).join('') + '</table>' + (show.length ? '' : '<p class="mute">No property differences.</p>');
   cxDiff.innerHTML = h; cmpRefit();
 }
 
 function wire_compare_tab_6() {
   $('cx-copy').onclick = () => { if (!compare) return; const rows = cxRows(), by = s => rows.filter(r => r.st === s);
-    const t = 'Comparison of ' + (compare.head.doc.name || '') + ' V' + compare.head.n + ' against V' + compare.base.n + ' (IFC Library):\n' +
-      ['added', 'changed', 'removed'].map(s => { const l = by(s); return s[0].toUpperCase() + s.slice(1) + ': ' + l.length + (l.length ? '\n' + l.slice(0, 150).map(r => '- ' + r.name + ' (' + r.cls + ', GUID ' + r.g + ')' + (r.why ? ': ' + r.why : '')).join('\n') + (l.length > 150 ? '\n- …and ' + (l.length - 150) + ' more' : '') : ''); }).join('\n');
+    const t = 'Comparison of ' + (compare.head.doc.name || '') + ' V' + compare.head.n + ' against ' + cmpV(compare.base) + ' (IFC Library):\n' +
+      ['added', 'changed', 'removed', 'reid'].filter(s => s !== 'reid' || by(s).length).map(s => { const l = by(s); return ({added:'Added', changed:'Changed', removed:'Removed', reid:'Same item with a new GUID'})[s] + ': ' + l.length + (l.length ? '\n' + l.slice(0, 150).map(r => '- ' + r.name + ' (' + r.cls + ', GUID ' + r.g + ')' + (r.why ? ': ' + r.why : '')).join('\n') + (l.length > 150 ? '\n- …and ' + (l.length - 150) + ' more' : '') : ''); }).join('\n');
     copyText(t, 'Summary copied — paste it in a chat with Claude'); };
   cxUI();
 }

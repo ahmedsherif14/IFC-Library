@@ -14,17 +14,41 @@ function guidMap(L) {
 /* the shape-and-place part of a guidMap signature (vertex count and world box), without Name, ObjectType, Tag and class */
 const geoSig = s => s ? s.split('|').slice(0, 7).join('|') : '';
 
-const runCompare = baseN => guarded(async () => {
+/* compare the active model with version baseN of baseDoc (default: another version of the same model; any library model works) */
+const runCompare = (baseN, baseDoc) => guarded(async () => {
   if (!active) return; exitCompare(true);
-  if (baseN === active.n) return toast('Pick a different version');
-  const head = active, base = await loadModel(head.doc, baseN, 'base');
-  veil('Comparing V' + head.n + ' with V' + baseN + '…', ''); await new Promise(r => setTimeout(r, 30));
-  const H = guidMap(head), B = guidMap(base), add = new Set(), mod = new Set(), del = new Set();
-  for (const [g, h] of H) { const b = B.get(g); if (!b) add.add(h.key); else if (b.sig !== h.sig) mod.add(h.key); }
-  for (const [g, b] of B) if (!H.has(g)) del.add(b.key);
-  compare = {head, base, add, mod, del, showDel:true};
+  const head = active; baseDoc ||= head.doc;
+  if (baseDoc.id === head.doc.id && baseN === head.n) return toast('Pick a different version');
+  const base = await loadModel(baseDoc, baseN, 'base');
+  veil('Comparing ' + (head.doc.name || '') + ' V' + head.n + ' with ' + (baseDoc.id === head.doc.id ? '' : (baseDoc.name || '') + ' ') + 'V' + baseN + '…', ''); await new Promise(r => setTimeout(r, 30));
+  compare = cmpMatch(head, base);
   afterSceneChange(false); tab('view'); fitAll();
 });
+
+/* pairs every head item with its base item: by GlobalId first; then items whose GUID changed (a re-export, or two different
+   models) by class + name + same shape and place, then by class + name when that name is the only one left on both sides, then by class + same shape and place (renamed too) */
+function cmpMatch(head, base) {
+  const H = guidMap(head), B = guidMap(base), pairs = new Map(), reid = new Set(), sig = new Map(), add = new Set(), mod = new Set(), del = new Set();
+  for (const m of [...H.values(), ...B.values()]) sig.set(m.key, m.sig);
+  for (const [g, h] of H) { const b = B.get(g); if (b) pairs.set(h.key, b.key); }
+  const used = new Set(pairs.values()), restH = [...H.values()].filter(h => !pairs.has(h.key)), restB = [...B.values()].filter(b => !used.has(b.key));
+  const cn = s => { const a = s.split('|'); return a[10] + '|' + a[7]; };
+  for (const [key, named] of [[s => cn(s) + '|' + geoSig(s), false], [cn, true], [s => s.split('|')[10] + '|' + geoSig(s), false]]) {
+    const idx = new Map(), cnt = new Map();
+    for (const b of restB) if (!used.has(b.key)) { const k = key(b.sig); idx.set(k, idx.has(k) ? null : b); }
+    for (const h of restH) if (!pairs.has(h.key)) { const k = key(h.sig); cnt.set(k, (cnt.get(k) || 0) + 1); }
+    for (const h of restH) {
+      if (pairs.has(h.key) || (named && !h.sig.split('|')[7])) continue; const k = key(h.sig), b = idx.get(k);
+      if (b && !used.has(b.key) && cnt.get(k) === 1) { pairs.set(h.key, b.key); used.add(b.key); reid.add(h.key); }
+    }
+  }
+  for (const h of H.values()) { const bk = pairs.get(h.key); if (!bk) add.add(h.key); else if (sig.get(bk) !== h.sig) mod.add(h.key); }
+  for (const b of B.values()) if (!used.has(b.key)) del.add(b.key);
+  return {head, base, add, mod, del, pairs, rev:new Map([...pairs].map(([h, b]) => [b, h])), reid, sig, showDel:true};
+}
+
+/* how a compared model is named in headers: "V2", or "Other model V2" when two different models are compared */
+const cmpV = L => (compare && compare.head.doc.id !== compare.base.doc.id ? (L.doc.name || '') + ' ' : '') + 'V' + L.n;
 
 /* while comparing, other models of the coordination model are hidden so only the compared model shows */
 function timelineHtml() {
@@ -80,7 +104,7 @@ function wire_compare_compare_3() {
 function renderBanner() {
   const b = $('cmpban'); b.hidden = !compare;
   if (compare) {
-    b.innerHTML = '<b>' + esc(compare.head.doc.name || '') + ' V' + compare.head.n + ' vs V' + compare.base.n + '</b><span><i style="background:#22b45a"></i>' + compare.add.size + ' added</span><span><i style="background:#f59e0b"></i>' + compare.mod.size + ' changed</span><span><i style="background:#e11d48"></i>' + compare.del.size + ' removed</span><span><i style="background:#9aa7ad"></i>unchanged</span><button id="cmpx">Exit compare</button>';
+    b.innerHTML = '<b>' + esc(compare.head.doc.name || '') + ' V' + compare.head.n + ' vs ' + esc(cmpV(compare.base)) + '</b><span><i style="background:#22b45a"></i>' + compare.add.size + ' added</span><span><i style="background:#f59e0b"></i>' + compare.mod.size + ' changed</span><span><i style="background:#e11d48"></i>' + compare.del.size + ' removed</span><span><i style="background:#9aa7ad"></i>unchanged</span>' + (compare.reid.size ? '<span class="mute" title="Matched by class, name and shape because the GlobalId differs">' + compare.reid.size + ' matched with a new GUID</span>' : '') + '<button id="cmpx">Exit compare</button>';
     $('cmpx').onclick = () => exitCompare();
     const csv = document.createElement('button'); csv.id = 'cmpcsv'; csv.textContent = 'Changes CSV'; csv.onclick = compareCsv; b.insertBefore(csv, $('cmpx'));
     if (views.some(L => L.role === 'view' && L !== compare.head)) b.insertAdjacentHTML('beforeend', '<span class="mute">Other models hidden</span>');
