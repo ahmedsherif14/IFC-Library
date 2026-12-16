@@ -23,12 +23,12 @@ const openSavedView = v => guarded(async () => {
   }
   if (u.vis || !same) { hidden.clear(); isoSet = null; } sel.clear(); currentView = v; viewExtrasPending = v; if (v.coordId) currentCoord = v.coordId;
   if (u.vis && Array.isArray(v.sheetsOn)) { sheetsOn = new Set(v.sheetsOn); saveSheetsOn(); }
-  const missing = [];
+  const missing = [], failed = [];
   { const nL = same ? 0 : (v.models || []).filter(m => docs.some(x => x.id === m.modelId) && !reuse.has(m.modelId)).length; ldMulti = nL > 1 ? {i:0, n:nL} : null; }
   try {
   for (const m of v.models || []) {
     const d = docs.find(x => x.id === m.modelId); if (!d) { missing.push(m.modelId); continue; }
-    const L = same ? views.find(x => x.role === 'view' && x.doc.id === m.modelId) : reuse.get(m.modelId) || await ldStep(() => loadModel(d, m.pin ?? undefined)); if (u.vis || !same) L.visible = m.visible !== false; if (u.look || !same) L.ghost = !!m.ghost;
+    let L; try { L = same ? views.find(x => x.role === 'view' && x.doc.id === m.modelId) : reuse.get(m.modelId) || await ldStep(() => loadModel(d, m.pin ?? undefined)); } catch (err) { failed.push(d.name || 'model'); console.warn(err); continue; } if (!L) continue; if (u.vis || !same) L.visible = m.visible !== false; if (u.look || !same) L.ghost = !!m.ghost;
     if (m.modelId === v.activeId || !active) active = L;
   }
   } finally { ldMulti = null; }
@@ -46,12 +46,12 @@ const openSavedView = v => guarded(async () => {
   if (u.camera && v.camera?.pos) { camera.position.fromArray(v.camera.pos); controls.target.fromArray(v.camera.target); const d = camera.position.distanceTo(controls.target); camera.near = Math.max(d/2000, 0.01); camera.far = Math.max(d*40, 1000); camera.updateProjectionMatrix(); controls.update(); }
   paint(); applyViewExtras(vpExtras(v, u));
   const upd = (v.models || []).filter(m => m.pin == null).length;
-  toast('Opened view “' + v.name + '”' + (missing.length ? ' — ' + missing.length + ' model(s) no longer in the library' : upd ? ' · latest versions' : ''));
+  toast('Opened view “' + v.name + '”' + (missing.length ? ' — ' + missing.length + ' model(s) no longer in the library' : upd ? ' · latest versions' : '') + (failed.length ? ' — could not load ' + failed.join(', ') : ''));
 });
 
 function wire_library_views() {
   addEventListener('hashchange', () => route());
-  $('file').onchange = e => e.target.files[0] && addFile(e.target.files[0]);
+  $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) addFile(f); };   // cleared so picking the same file again (a new version) still fires
   addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); $('drop').classList.add('hot'); } });
   addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.remove('hot'); });
   addEventListener('drop', e => { $('drop').classList.remove('hot'); if (e.target.closest?.('.thumbs-drop')) return; const f = e.dataTransfer?.files?.[0]; if (f && IFC_RE.test(f.name)) { e.preventDefault(); addFile(f); } else if (f && (/\.pdf$/i.test(f.name) || f.type === 'application/pdf')) { e.preventDefault(); tab('sheets'); addSheets(f); } else if (f) e.preventDefault(); });
@@ -84,12 +84,13 @@ async function addFile(f) {
     msg.textContent = 'Uploading…';
     const v = await uploadIfc(f), id = uid('m-'), name = v.fileName.replace(/\.ifc$/i,'').replace(/[_ -]*Rev\d+$/i,'');
     const same = docs.find(d => (d.project || UNSORTED) === ($('uptarget').value || UNSORTED) && baseName(d).toLowerCase() === name.replace(/[^\w.-]+/g,'_').toLowerCase());
-    if (same) { msg.textContent = ''; const vs = versionsOf(same), n = vs[vs.length-1].n + 1; await db.doc('models/' + same.id).update({versions:[...vs, {n, ...v, source:'Uploaded by hand'}], updatedAt:nowISO()}); toast('Matched ' + same.name + ' — saved as V' + n + ' (open it from the Library when you need it)'); renderList(); return; }
+    if (same) { msg.textContent = ''; const vs = versionsOf(same), n = (vs[vs.length-1]?.n || 0) + 1; await db.doc('models/' + same.id).update({versions:[...vs, {n, ...v, source:'Uploaded by hand'}], updatedAt:nowISO()}); toast('Matched ' + same.name + ' — saved as V' + n + ' (open it from the Library when you need it)'); renderList(); return; }
     await db.doc('models/' + id).set({name, project:$('uptarget').value || UNSORTED, description:'', versions:[{n:1, ...v, source:'Uploaded by hand'}], addedAt:v.addedAt, updatedAt:v.addedAt});
     msg.textContent = ''; toast('Saved to ' + ($('uptarget').value || UNSORTED) + ' — click it in the Library to open it');
   } catch (err) {
-    msg.textContent = err.message + ' — opened without saving.';
-    try { const r = await readIfcFile(f); openDoc({id:'', name:r.name, localBuf:r.buf, versions:[{n:1, fileName:r.name, sizeBytes:r.buf.length}]}); } catch {}
+    let r = null; try { r = await readIfcFile(f); } catch {}
+    msg.textContent = err.message + (r ? ' — opened without saving.' : '');
+    if (r) openDoc({id:'', name:r.name, localBuf:r.buf, versions:[{n:1, fileName:r.name, sizeBytes:r.buf.length}]});
   }
 }
 
