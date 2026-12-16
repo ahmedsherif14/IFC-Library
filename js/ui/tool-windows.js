@@ -4,6 +4,7 @@
 let TOOLW;
 
 function wire_ui_tool_windows() {
+  ensureXfUi();   // the Transform box exists from the start so it can live in its window
   TOOLW = [
   {k:'measure', t:'Measurements', box:'mkbox', on:() => !$('mkbox').hidden && !$('mkbox').classList.contains('mkempty'),
     empty:'No measurements yet.', act:['Measure', () => setRib('measure')], close:() => { if (measureMode) setMeasure(null); }},
@@ -15,6 +16,10 @@ function wire_ui_tool_windows() {
     empty:'Working axes are closed.', act:['Open Axes', () => { if ($('frpanel').hidden) $('frbtn').click(); }], close:() => { $('frpanel').hidden = true; }},
   {k:'compare', t:'Compare', box:'cmpbox', on:() => !$('cmpbox').hidden,   // js/compare/tab.js
     empty:'Compare is closed.', act:['Open Compare', () => cmpOpen(true)], close:() => cmpOpen(false)},
+  {k:'transform', t:'Transform', box:'xfp', on:() => !$('xfp').hidden,   // js/model/transform.js
+    empty:'Transform is closed. Use Transform on a model in the Models list.', act:['Open Transform', () => { const L = views.find(v => v.role === 'view'); if (L) openXf(L); else toast('Open a model first'); }], close:() => closeXf(true)},
+  {k:'layers', t:'Sheet layers', box:'lypanel', on:() => !$('lypanel').hidden,   // js/sheets/layers.js
+    empty:'Sheet layers are closed. Open them from a sheet.', act:['Show Sheets', () => zShow('sheets')], close:() => { $('lypanel').hidden = true; }},
   {k:'tests', t:'Test checklist', box:'tstbox', on:() => !$('tstbox').hidden,   // js/tests/checklist.js
     empty:'The test checklist is closed.', act:['Open checklist', () => tShow(true)], close:() => tShow(false)},
 ].filter(T => $(T.box));

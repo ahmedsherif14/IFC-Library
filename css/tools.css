@@ -468,7 +468,7 @@ body.tipicking,body.tipicking *{cursor:crosshair!important}
 .twhost.twoff>.twempty{display:block}
 .twhost.twoff>#mkbox,.twhost.twoff>#secbox,.twhost.twoff>.svpanel{display:none!important}
 .twhost>.twempty button{margin-left:6px}
-.twhost #secbtn,.twhost #secx{display:none!important}
+.twhost #secbtn,.twhost #secx,.twhost #xfx,.twhost [data-lyx]{display:none!important}
 .twhost .sechd{min-height:0!important;padding:0!important}
 /* ---- 32-appearance: dark glass contrast, same tint behind the docked side panel, display options inside Settings ---- */
 body.lg{background:var(--lgbehind,var(--bg))!important;
