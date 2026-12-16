@@ -46,6 +46,7 @@ async function issueReport(list) {
   if (!list.length) return toast('No comments in this list'); if (rptBusy) return; rptBusy = true;
   const msg = $('bcfmsg'), say = t => { if (msg) msg.textContent = t; };
   const cam0 = {p:camera.position.clone(), t:controls.target.clone()}, sel0 = [...sel];
+  list = [...list].sort((a, b) => String(a.project || '').localeCompare(String(b.project || '')) || String(a.modelName || '').localeCompare(String(b.modelName || '')) || (a.n || 0) - (b.n || 0));
   try {
     const D = pdfLayout(), counts = ['open', 'review', 'closed'].map(s => list.filter(c => statusOf(c) === s).length);
     D.text('Issue report', 20, {bold:true, gap:6}); D.text((dash.project || 'All projects') + (dash.model ? ' · ' + (docs.find(d => d.id === dash.model)?.name || '') : '') + ' · ' + new Date().toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}), 10, {grey:true});
@@ -57,10 +58,7 @@ async function issueReport(list) {
       if ((c.text || '').includes('\n')) D.text(c.text.split('\n').slice(1).join('\n'), 10);
       let pics = 0;
       for (const im of (c.images || []).filter(x => safeId(x.assetId)).slice(0, 3)) { try { D.image(await imgToBytes('/_blob/' + im.assetId, 'image/jpeg', 1400, 0.82), 280); pics++; } catch {} }
-      if (!pics && active?.doc.id === c.modelId && c.camera?.pos) {
-        try { setSel(keysForComment(c)); tween = null; camera.position.fromArray(c.camera.pos); controls.target.fromArray(c.camera.target); camera.lookAt(controls.target); controls.update(); await sleep(60);
-          const b = await captureCanvas('image/jpeg', 0.85); if (b) D.image(await imgToBytes(URL.createObjectURL(b), 'image/jpeg', 1400, 0.82), 280); } catch {}
-      }
+      if (!pics) { try { const b = await cmtShot(c); if (b) { const u = URL.createObjectURL(b); D.image(await imgToBytes(u, 'image/jpeg', 1400, 0.82), 280); URL.revokeObjectURL(u); } } catch {} }
       const els = c.elements || []; if (els.length) D.text('Elements (' + (c.elementCount || els.length) + '): ' + els.slice(0, 12).map(e => (e.name || e.cls) + ' [' + e.cls + ']').join('; ') + (els.length > 12 ? ' …' : ''), 8, {grey:true});
       const th = threadOf(c); if (th.length) { D.space(2); for (const m of th) D.text((m.by === 'claude' ? 'Claude' + (m.v ? ' (V' + m.v + ')' : '') : 'Reviewer') + (m.at ? ', ' + fmtDate(m.at) : '') + ': ' + m.text, 9, {indent:12}); }
       D.space(6);
@@ -69,6 +67,17 @@ async function issueReport(list) {
     if (await saveFile(name, bytes, 'application/pdf')) say('Saved ' + name + ' (' + list.length + ' issues)'); else say('');
   } catch (err) { say(''); toast('Could not build the report: ' + err.message); }
   finally { rptBusy = false; setSel(sel0); flyTo(cam0.p, cam0.t, 0); }
+}
+
+/* a picture of a comment's saved view, with its markup drawn on top: the comment's model must be the open one
+   and the comment must hold a camera. Moves the camera and selection (the caller puts them back). → JPEG Blob or null */
+async function cmtShot(c, type = 'image/jpeg') {
+  if (active?.doc.id !== c.modelId || !c.camera?.pos) return null;
+  setSel(keysForComment(c)); tween = null; camera.position.fromArray(c.camera.pos); controls.target.fromArray(c.camera.target); camera.lookAt(controls.target); controls.update(); await sleep(60);
+  const b = await captureCanvas(type, 0.85); if (!b || !c.sketch?.strokes?.length) return b;
+  const bmp = await createImageBitmap(b), cv2 = document.createElement('canvas'); cv2.width = bmp.width; cv2.height = bmp.height; const x = cv2.getContext('2d'); x.drawImage(bmp, 0, 0);
+  r3SkPaint(x, cv2.width, cv2.height, c.sketch.strokes);
+  return new Promise(r => cv2.toBlob(r, type, 0.85));
 }
 
 /* ---------- Arabic and other text the PDF's built-in font can't show ---------- */

@@ -57,11 +57,11 @@ How the files are built:
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `comments/bcf.js` | 12 | BCF import / export | hashGuid, imgToBytes, exportBcf, importBcf |
-| `comments/comments.js` | 22.9 | comments: compose, thread, pins, images | subscribeComments, compose, threadOf, imgPickerHtml, addDraftImgs, uploadDraftImgs, clearDraft, lightbox, keysForComment, drawPins |
+| `comments/comments.js` | 22.9 | comments: compose, thread, pins, images; numbers count per model | subscribeComments, compose, cmtNextN, threadOf, imgPickerHtml, addDraftImgs, uploadDraftImgs, clearDraft, lightbox, keysForComment, drawPins |
 | `comments/dashboard.js` | 18.3 | comments dashboard, assignees, links, HTML / CSV export | renderMore, dashFilter, dashListHtml, dashHtml, openComment, tryPendingCmt, openSelection, selectionLink, asgSelect, exportCsv |
-| `comments/report.js` | 11.1 | issue report PDF | wrapText, makePdf, issueReport, r3PdfLine, r3WrapCanvas, pdfLayout |
-| `comments/markup-bar.js` | 9.5 | markups on viewpoints: draw bar over the 3D view (pen, arrow, cloud, text typed in place, colours), Save to viewpoint (`views.sketch`), Markup button on each viewpoint row, markup carried by comments (`comments.sketch`) | skData, skShow, mkbOpen, mkbClose, mkbOpenView, mkbSave, mkbRemove, mkbRender, mkbTxtAt, vpMkBtn |
-| `comments/sketch.js` | 8 | sketch markups on the view (strokes, drawing canvas, Sketch panel in Review) | r3SkCam, r3SkSameCam, r3SkPaint, r3SkDraw, r3SkSetTool, r3SkPng, sketchHtml |
+| `comments/report.js` | 11.1 | issue report PDF; cmtShot = picture of a comment's saved view with its markup (report + BCF snapshot) | wrapText, makePdf, issueReport, cmtShot, r3PdfLine, r3WrapCanvas, pdfLayout |
+| `comments/markup-bar.js` | 9.5 | markups on viewpoints: draw bar over the 3D view (pen, arrow, cloud, text typed in place, colours), Save to viewpoint (`views.sketch`), Markup button on each viewpoint row, markup carried by comments (`comments.sketch`). `mkbBody` builds the controls the bar and Review > Sketch share; every button is `data-mkb`, run by `mkbAct` | skData, skShow, mkbAct, mkbBody, mkbCurView, mkbOpen, mkbClose, mkbOpenView, mkbSave, mkbRemove, mkbRender, mkbTxtAt, vpMkBtn |
+| `comments/sketch.js` | 8 | sketch markups on the view (strokes, drawing canvas, Sketch panel in Review: the Markup bar's controls in the side panel) | r3SkCam, r3SkBack, r3SkSameCam, r3SkPaint, r3SkDraw, r3SkSetTool, r3SkPng, sketchHtml |
 
 ## compare/
 

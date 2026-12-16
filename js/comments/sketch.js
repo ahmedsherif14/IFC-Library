@@ -17,21 +17,12 @@ function wire_comments_sketch() {
   });
   r3SkCv.addEventListener('pointermove', e => { const s = R3.sk.cur; if (!s) return; const p = r3SkXY(e); if (s.t === 'pen') s.pts.push(p); else s.pts[1] = p; r3SkDraw(); });
   r3SkCv.addEventListener('pointerup', () => { const s = R3.sk.cur; if (!s) return; R3.sk.cur = null; if (s.pts.length > 1) R3.sk.strokes.push(s); r3SkDraw(); r3Rerender('sketch'); });
-  document.addEventListener('click', e => {
-    const t = e.target.closest?.('[data-r3skt],[data-r3sk]'); if (!t) return;
-    if (t.dataset.r3skt) { r3SkSetTool(t.dataset.r3skt); r3Rerender('sketch'); return; }
-    const a = t.dataset.r3sk;
-    if (a === 'undo') { R3.sk.strokes.pop(); if (!R3.sk.strokes.length) R3.sk.hiddenByMove = false; }
-    else if (a === 'clear') { R3.sk.strokes = []; R3.sk.hiddenByMove = false; R3.sk.fromView = null; }
-    else if (a === 'back' && R3.sk.cam) { camera.position.fromArray(R3.sk.cam.pos); controls.target.fromArray(R3.sk.cam.target); camera.lookAt(controls.target); controls.update(); R3.sk.hiddenByMove = false; }
-    else if (a === 'png') { r3SkPng(); return; }
-    else if (a === 'save') { if (R3.sk.hiddenByMove) return toast('Go back to the sketch view first'); if (mkbEl.hidden) mkbFor = currentView && savedViews.some(x => x.id === currentView.id) ? currentView.id : null; mkbSave(); return; }
-    else if (a === 'bar') { mkbOpen(); return; }
-    r3SkDraw(); r3Rerender('sketch');
-  });
 }
 
 let r3SkNote;
+
+/* back to the camera the sketch was drawn from */
+function r3SkBack() { if (!R3.sk.cam) return; camera.position.fromArray(R3.sk.cam.pos); controls.target.fromArray(R3.sk.cam.target); camera.lookAt(controls.target); controls.update(); R3.sk.hiddenByMove = false; }
 
 function r3SkCam() { return {pos:camera.position.toArray().map(x => +x.toFixed(5)), target:controls.target.toArray().map(x => +x.toFixed(5))}; }
 
@@ -60,7 +51,7 @@ function r3SkDraw() {
   if (show) r3SkPaint(ctx, W, H, R3.sk.strokes); if (R3.sk.cur) r3SkPaint(ctx, W, H, [R3.sk.cur]);
   r3SkNote.hidden = !(R3.sk.strokes.length && R3.sk.hiddenByMove);
   mkbRender();
-  if (!r3SkNote.hidden) r3SkNote.innerHTML = '<span class="mute">Sketch hidden: the view moved.</span> <button class="ic" data-r3sk="back">Back to sketch view</button> <button class="ic" data-r3sk="clear">Clear sketch</button>';
+  if (!r3SkNote.hidden) r3SkNote.innerHTML = '<span class="mute">Sketch hidden: the view moved.</span> <button class="ic" data-mkb="back">Back to sketch view</button> <button class="ic" data-mkb="clear">Clear sketch</button>';
 }
 
 const r3SkXY = e => { const r = r3SkCv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
@@ -75,12 +66,10 @@ async function r3SkPng() {
   saveFile(fnSafe((currentView?.name || active?.doc.name || 'view') + '_sketch') + '_' + today() + '.png', out, 'image/png').then(ok => ok && toast('Picture saved'));
 }
 
+/* Review > Sketch: the Markup bar's controls in the side panel (one look, one set of actions: mkbBody in markup-bar.js) */
 function sketchHtml() {
-  const tb = (t, l) => '<button data-r3skt="' + t + '"' + (R3.sk.tool === t ? ' class="on"' : '') + '>' + l + '</button>';
-  return '<h3>Sketch on the view</h3><p class="mute" style="margin:0 0 6px">Draw over the 3D view, then save it into a viewpoint, add it to a comment on the selected items, or export a picture. With Text, click in the view and type. If the view moves, the sketch hides until you go back.</p>' +
-    '<div class="r3pg">' + tb('pen', 'Pen') + tb('arrow', 'Arrow') + tb('cloud', 'Cloud') + tb('text', 'Text') + tb('off', 'Stop drawing') + '</div>' +
-    '<div class="r3row"><button data-r3sk="bar">Open the markup bar on the view</button></div>' +
-    '<div class="r3row"><label class="mute">Colour <input id="r3skc" type="color" value="' + R3.sk.color + '" style="width:40px;flex:none"></label><label class="mute">Width <input id="r3skw" type="range" min="1" max="10" value="' + R3.sk.width + '" style="width:100px;flex:none"></label></div>' +
-    '<div class="r3row"><button data-r3sk="undo"' + (R3.sk.strokes.length ? '' : ' disabled') + '>Undo</button><button data-r3sk="clear"' + (R3.sk.strokes.length ? '' : ' disabled') + '>Clear</button><button data-r3sk="png">Export picture</button><button data-r3sk="save" class="on"' + (R3.sk.strokes.length ? '' : ' disabled') + '>' + (currentView ? 'Save into “' + esc(currentView.name) + '”' : 'Save as viewpoint') + '</button></div>' +
-    '<p class="mute">' + R3.sk.strokes.length + ' mark' + (R3.sk.strokes.length === 1 ? '' : 's') + (R3.sk.fromView ? ' · from “' + esc(R3.sk.fromView) + '”' : '') + '</p>';
+  const vid = mkbEl.hidden ? mkbCurView() : mkbFor, v = vid ? savedViews.find(x => x.id === vid) || null : null, n = R3.sk.strokes.length;
+  return '<h3>Sketch on the view</h3><p class="mute" style="margin:0 0 6px">Pick a tool and draw over the 3D view. Click the tool again to stop drawing. If the view moves, the sketch hides until you go back.</p>' +
+    '<div class="mkbset mkbpanel"><div class="mkbhd"><span class="mute">' + (v ? 'On viewpoint “' + esc(v.name) + '”' : 'Saves as a new viewpoint') + ' · ' + n + ' mark' + (n === 1 ? '' : 's') + '</span>' +
+    (mkbEl.hidden ? '<button data-mkb="bar" title="Show these tools as a bar over the view">Open on the view</button>' : '') + '</div>' + mkbBody(v, true) + '</div>';
 }
