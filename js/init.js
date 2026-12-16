@@ -241,7 +241,6 @@ wire_compare_tab_6();
 wire_display_settings_8();
 wire_tests_checklist();
 wire_core_visibility_11();
-wire_measure_list_4();
 wire_measure_list_5();
 wire_library_backup();
 wire_measure_list_6();

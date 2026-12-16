@@ -55,6 +55,15 @@ function r3FieldsEnding(fields, names) { const out = []; for (const f of fields)
 
 function r3FieldsLike(fields, word) { const w = word.toLowerCase().replace(/[\s_-]+/g, ''); if (w.length < 3) return []; return fields.filter(f => { const p = (f.includes('.') ? f.slice(f.lastIndexOf('.') + 1) : f).toLowerCase().replace(/[\s_-]+/g, ''); return p === w || (w.length >= 5 && p.includes(w)); }); }
 
+/* a class word → the classes in the model that are that class or its standard case, segment or flight (pipes → IfcPipeSegment, not IfcPipeFitting; rooms → IfcSpace, not IfcSpaceHeater) */
+const R3CLSUFFIX = /^(standardcase|elementedcase|segment|carriersegment|flight)?$/;
+
+function r3ClassConds(c, present) {
+  if (!present?.length) return [{f:'Class', op:'starts with', v:c}];
+  const lc = c.toLowerCase(), hit = present.filter(p => { const pl = String(p).toLowerCase(); return pl.startsWith(lc) && R3CLSUFFIX.test(pl.slice(lc.length)); });
+  return (hit.length ? hit : [c]).map(v => ({f:'Class', op:'=', v}));
+}
+
 function r3StoreyMatch(storeys, tok) {
   const t = String(tok).toLowerCase();
   const num = t.match(/^-?\d+$/) ? +t : null;
@@ -113,7 +122,7 @@ function smartParse(text, ctx) {
     if (!hit && ctx.classes) { const c = ctx.classes.find(c => c.toLowerCase() === 'ifc' + w.replace(/s$/, '')); if (c) hit = [c]; }
     if (hit) hit.forEach(c => cls.add(c)); else rest.push(w);
   }
-  if (cls.size) { groups.push([...cls].map(c => ({f:'Class', op:'starts with', v:c}))); chips.push([...cls].map(c => c.replace(/^Ifc/, '')).join(' or ')); }
+  if (cls.size) { groups.push([...new Map([...cls].flatMap(c => r3ClassConds(c, ctx.classes)).map(c => [c.op + c.v.toLowerCase(), c])).values()]); chips.push([...cls].map(c => c.replace(/^Ifc/, '')).join(' or ')); }
   /* materials */
   const mats = []; const rest2 = [];
   for (const w of rest) { if (R3MAT[w]) mats.push(R3MAT[w]); else rest2.push(w); }
