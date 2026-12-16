@@ -32,7 +32,7 @@ async function viewEditClick_0(e, t) {
 function captureView_0() {
   const vs = views.filter(v => v.role === 'view' && v.doc.id);
   const guidsOf = set => { const out = {}; for (const k of set) { const {L, id} = parseKey(k); if (!L?.doc.id || L.role !== 'view') continue; const g = val(lineOf(L, id).GlobalId); if (g) (out[L.doc.id] ||= []).push(g); } for (const k in out) out[k] = out[k].slice(0, 3000); return out; };
-  return {models: vs.map(L => ({modelId:L.doc.id, pin: L.n === tipOf(L.doc)?.n ? null : L.n, visible:L.visible, ghost:L.ghost})),
+  return {models: vs.filter(L => !(L.vpOff && !L.visible)).map(L => ({modelId:L.doc.id, pin: L.n === tipOf(L.doc)?.n ? null : L.n, visible:L.visible, ghost:L.ghost})),
     activeId: active?.doc.id || null, camera:{pos:camera.position.toArray(), target:controls.target.toArray()}, appear, xray, sections:sections.map(x => ({name:x.name, kind:x.kind, n:x.n.toArray(), d:x.d, on:x.on, ...(x.box ? {box:x.box, axis:x.axis} : {})})),
     markups:markupData(), showMarkups, sheetsOn:[...sheetsOn],
     classesOff:[...classes].filter(([,c]) => !c.on).map(([n]) => n), hidden:guidsOf(hidden), iso: isoSet ? guidsOf(isoSet) : null, project: active?.doc.project || UNSORTED};
@@ -68,14 +68,24 @@ function sameModelsAs(ms) {
 }
 
 const openSavedView = v => guarded(async () => {
-  exitCompare(true); const same = sameModelsAs(v.models), u = vpUse(v); if (!same) [...views].forEach(unloadModel); if (u.vis || !same) { hidden.clear(); isoSet = null; } sel.clear(); currentView = v; viewExtrasPending = v; if (v.coordId) currentCoord = v.coordId;
+  exitCompare(true); const same = sameModelsAs(v.models), u = vpUse(v);
+  /* a viewpoint is a camera and what is shown: models already open stay open (no reload, no loading bar). Only a model the
+     viewpoint needs that is not open, or is open on another version, loads. Open models the viewpoint does not list are hidden, not closed. */
+  const want = new Map((v.models || []).map(m => [m.modelId, m])), reuse = new Map();
+  if (!same) for (const L of [...views]) {
+    if (L.role !== 'view') continue; const m = L.doc.id && want.get(L.doc.id);
+    if (m && L.n === (m.pin ?? tipOf(L.doc)?.n) && !reuse.has(L.doc.id)) { reuse.set(L.doc.id, L); L.vpOff = false; }
+    else if (m) unloadModel(L);
+    else { L.visible = false; L.vpOff = true; if (active === L) active = null; }
+  }
+  if (u.vis || !same) { hidden.clear(); isoSet = null; } sel.clear(); currentView = v; viewExtrasPending = v; if (v.coordId) currentCoord = v.coordId;
   if (u.vis && Array.isArray(v.sheetsOn)) { sheetsOn = new Set(v.sheetsOn); saveSheetsOn(); }
   const missing = [];
-  { const nL = same ? 0 : (v.models || []).filter(m => docs.some(x => x.id === m.modelId)).length; ldMulti = nL > 1 ? {i:0, n:nL} : null; }
+  { const nL = same ? 0 : (v.models || []).filter(m => docs.some(x => x.id === m.modelId) && !reuse.has(m.modelId)).length; ldMulti = nL > 1 ? {i:0, n:nL} : null; }
   try {
   for (const m of v.models || []) {
     const d = docs.find(x => x.id === m.modelId); if (!d) { missing.push(m.modelId); continue; }
-    const L = same ? views.find(x => x.role === 'view' && x.doc.id === m.modelId) : await ldStep(() => loadModel(d, m.pin ?? undefined)); if (u.vis || !same) L.visible = m.visible !== false; if (u.look || !same) L.ghost = !!m.ghost;
+    const L = same ? views.find(x => x.role === 'view' && x.doc.id === m.modelId) : reuse.get(m.modelId) || await ldStep(() => loadModel(d, m.pin ?? undefined)); if (u.vis || !same) L.visible = m.visible !== false; if (u.look || !same) L.ghost = !!m.ghost;
     if (m.modelId === v.activeId || !active) active = L;
   }
   } finally { ldMulti = null; }
