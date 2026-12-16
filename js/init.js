@@ -139,6 +139,7 @@ wire_ui_panels_13();
 wire_ui_tabs_8();
 wire_ui_panels_15();
 wire_ui_settings();
+wire_ui_palette();
 wire_ui_panels_16();
 wire_ui_settings_2();
 wire_ui_panels_17();

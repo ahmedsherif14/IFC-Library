@@ -201,6 +201,7 @@ How the files are built:
 | `ui/loading.js` | 3.5 | loading card: bar, All models bar, Cancel, error card with Retry | veil, veilIdle, ldError, ldButtons |
 | `ui/menus.js` | 7.5 | right-click menu in the 3D view, Select same menu | ctxOpen, sameMenu |
 | `ui/onscreen.js` | 2.7 | show / hide on-screen tools | uiApply, uiSet, pinsAlign |
+| `ui/palette.js` | 5.1 | command search (Ctrl+K / Cmd+K): toolbar commands, panels, tool windows, Settings sections and ribbon tabs in one fuzzy list; Enter runs, Esc closes. `window.__ifcPalette()` lists entries for the smoke test | palOpen, palClose, palBuild, palScore |
 | `ui/panels.js` | 31.3 | floating panels, side panel position, status bar | pSave, sfSet, spApply, spSet, ptShow, ptSet, fwOnScreen, fwFit |
 | `ui/phone.js` | 2.3 | phone mode | touchDev |
 | `ui/popmenu.js` | 2.6 | the one pop-up menu: every ⋯, right-click and drop-down menu is made with `popNew` and shown with `popAt` / `popUnder` / `popToggle`; click outside or Esc closes it, menus stack (palette over a ⋯ menu) | popNew, popAt, popUnder, popToggle, popClose |
