@@ -2,17 +2,9 @@
 /* model/tree.js: classes and the model tree */
 
 /* ================= classes + tree ================= */
-/* IFC class names for display in their schema spelling (IfcBuildingStorey, not IfcBuildingstorey); keys and saved values keep prettyClass */
-let clsCase = null;
-function clsNice(s) {
-  s = String(s || ''); if (!/^ifc/i.test(s)) return s;
-  if (!clsCase) { clsCase = new Map(); for (const ns of ['IFC2X3', 'IFC4', 'IFC4X3']) for (const k of Object.keys(window.WebIFC?.[ns] || {})) if (/^Ifc/.test(k)) clsCase.set(k.toUpperCase(), k); }
-  return clsCase.get(s.toUpperCase()) || s;
-}
-
 function renderClasses() {
   const rows = [...classes].sort((a,b) => b[1].n - a[1].n);
-  $('p-cls').innerHTML = rows.length ? rows.map(([c,o]) => '<div class="cls"><input type="checkbox" aria-label="Show ' + esc(c) + '" data-c="' + esc(c) + '"' + (o.on ? ' checked' : '') + '><span>' + esc(clsNice(c)) + '</span><em>' + o.n + '</em><button class="ic" data-pick="' + esc(c) + '" title="Select all of this class">Select</button></div>').join('') : '<p class="mute">Open a model to toggle IFC classes.</p>';
+  $('p-cls').innerHTML = rows.length ? rows.map(([c,o]) => '<div class="cls"><input type="checkbox" aria-label="Show ' + esc(c) + '" data-c="' + esc(c) + '"' + (o.on ? ' checked' : '') + '><span>' + esc(prettyClass(c)) + '</span><em>' + o.n + '</em><button class="ic" data-pick="' + esc(c) + '" title="Select all of this class">Select</button></div>').join('') : '<p class="mute">Open a model to toggle IFC classes.</p>';
 }
 
 function wire_model_tree() {
@@ -37,7 +29,7 @@ const descendants = (L, n) => { const out = []; const w = x => { if (L.meshes.ha
 function treeNode(L, n, depth) {
   const kids = n.children || [], open = depth < 3 && kids.length <= 60, tk = keyOf(L, n.expressID); treeIdx.set(tk, {L, n});
   return '<li data-n="' + tk + '"><div>' + (kids.length ? '<button class="tg" data-t aria-label="Expand">' + (open ? '▾' : '▸') + '</button>' : '<span style="width:20px;flex:none"></span>') +
-    '<span class="nm" data-key="' + tk + '" title="' + esc(treeLabel(L, n)) + '">' + esc(treeLabel(L, n)) + '</span><span class="ty">' + esc(clsNice(n.type)) + (kids.length ? ' · ' + kids.length : '') + '</span>' +
+    '<span class="nm" data-key="' + tk + '" title="' + esc(treeLabel(L, n)) + '">' + esc(treeLabel(L, n)) + '</span><span class="ty">' + esc(prettyClass(n.type)) + (kids.length ? ' · ' + kids.length : '') + '</span>' +
     (kids.length ? '<button class="tg" data-only title="Show only this">◎</button>' : '') + '</div>' +
     (kids.length ? '<ul' + (open ? '' : ' hidden data-lazy') + '>' + (open ? kids.map(k => treeNode(L, k, depth+1)).join('') : '') + '</ul>' : '') + '</li>';
 }

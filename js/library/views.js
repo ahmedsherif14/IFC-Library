@@ -35,7 +35,7 @@ const openSavedView = v => guarded(async () => {
   if (u.look && v.appear) { appear = v.appear; $('appear').value = appear; }
   if (u.meas) { showMarkups = v.showMarkups !== false; setMarkups(v.markups || []); }
   if (u.look) { xray = !!v.xray; $('xray').classList.toggle('on', xray); }
-  if (u.vis || !same) { rebuildClasses(); for (const n of v.classesOff || []) { const c = classes.get(n); if (c) c.on = false; } }
+  if (u.vis || !same) { rebuildClasses(); for (const n of v.classesOff || []) { const c = classes.get(n) || classes.get(prettyClass(n)); if (c) c.on = false; } }
   const byGuid = map => { const out = new Set(); for (const [mid, gs] of Object.entries(map || {})) { const L = views.find(x => x.doc.id === mid && x.role === 'view'); if (!L) continue; const G = guidMap(L); for (const g of gs) { const h = G.get(g); if (h) out.add(h.key); } } return out; };
   if (u.vis) { hidden = byGuid(v.hidden); isoSet = v.iso ? byGuid(v.iso) : null; }
   afterSceneChange(false);
