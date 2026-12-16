@@ -160,17 +160,28 @@ function cmtLocFor(L, ids) {
 
 const cmtLocText = c => c?.loc ? [c.loc.level, ...(c.loc.rooms || []).slice(0, 3)].filter(Boolean).join(' · ') + ((c.loc.rooms || []).length > 3 ? ' +' + (c.loc.rooms.length - 3) : '') : '';
 
+/* a sheet pin's point in the model (as its pin is placed), tried a little above the sheet's plane too; null when outside every room */
+function cmtLocSheet(c) {
+  const sh = sheetDocs.find(x => x.id === c.sheet?.id); if (!sh?.align || typeof locAtPoint !== 'function' || !anchor) return null;
+  const p = new THREE.Vector3(c.sheet.x, -c.sheet.y, 0).applyMatrix4(sheetWorld(sh.align, 0.05));
+  for (const dy of [0, 0.5, 1.2, -0.5]) { const r = locAtPoint(p.clone().add(new THREE.Vector3(0, dy, 0))); if (r) return {level:r.level, rooms:r.rooms.slice(0, 8)}; }
+  return null;
+}
+
 /* older comments: once a model's rooms are known, store level and rooms on its comments that have none (once per session) */
 const cmtLocTried = new Set();
 
 async function cmtLocFill() {
   if (!db || !allCmts?.length) return;
   for (const c of allCmts) {
-    if (c.loc || cmtLocTried.has(c.id) || !(c.elements || []).length) continue;
+    if (c.loc || cmtLocTried.has(c.id)) continue;
     const L = cmtModel(c); if (!L?.loc?.ready) continue;
-    cmtLocTried.add(c.id);
-    const G = guidMap(L), ids = c.elements.map(x => G.get(x.guid)?.key).filter(Boolean).map(k => parseKey(k).id); if (!ids.length) continue;
-    const lo = cmtLocFor(L, ids); if (!lo) continue;
+    let lo = null;
+    if ((c.elements || []).length) {
+      const G = guidMap(L), ids = c.elements.map(x => G.get(x.guid)?.key).filter(Boolean).map(k => parseKey(k).id); if (ids.length) lo = cmtLocFor(L, ids);
+    } else if (c.sheet) lo = cmtLocSheet(c);   /* a pin on a PDF sheet: the room its point falls in */
+    else continue;
+    cmtLocTried.add(c.id); if (!lo) continue;
     try { await db.doc('comments/' + c.id).update({loc:lo}); } catch (err) { console.warn('comment location', err.message); return; }
   }
 }
