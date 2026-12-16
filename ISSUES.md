@@ -35,6 +35,7 @@ Open: none. Fixed, live 1797417256-f504, waiting for your retest:
 - `ti-mxpzk8fdwnot` folders use the Measurements folder rows: New folder icon, right-click menus, drag onto a folder.
 - `ti-mxpzn1y5mmsp` Compare colours toggles off (Stop comparing; also ends when the sheet is turned off).
 Earlier round (live 1797339333-e8e2): `ti-mxnucsl5kgah`, `ti-mxnsq479szo8`, `ti-mxnrv9nlzmgb`, `ti-mxokx0k8ixai`, `ti-mxokzm54op2s`.
+Round 37 audit (live 1797458470-f1af): lint clean; fixed the right-click sheet menu going dead after a click on its title, and folder rename now saves on blur. Retest list `sh-r37-1` … `sh-r37-11` in the app checklist.
 
 ## Transform (move / rotate / scale)
 Files: `js/move/*`, `js/model/transform.js` (and `nudgeSel` in `js/core/keys.js`)
