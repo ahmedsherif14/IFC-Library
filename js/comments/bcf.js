@@ -9,9 +9,12 @@ function hashGuid(s) { // stable UUID-shaped id from a string
   return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-' + ((parseInt(h[16], 16) & 3) | 8).toString(16) + h.slice(17, 20) + '-' + h.slice(20, 32);
 }
 
-const W2I = p => anchor ? toIfc(p) : new THREE.Vector3(p.x, -p.z, p.y), I2W = p => anchor ? p.clone().applyMatrix4(anchor) : new THREE.Vector3(p.x, p.z, -p.y);
+/* the 3D view is Y-up and shifted by the first model's coordination matrix (anchor); BCF uses the IFC file's own Z-up coordinates */
+const ifcUp = v => new THREE.Vector3(v.x, -v.z, v.y), ifcDown = v => new THREE.Vector3(v.x, v.z, -v.y);
 
-const D2I = d => anchor ? dirToIfc(d) : new THREE.Vector3(d.x, -d.z, d.y), I2Wd = d => anchor ? d.clone().transformDirection(anchor) : new THREE.Vector3(d.x, d.z, -d.y);
+const W2I = p => ifcUp(anchor ? toIfc(p) : p), I2W = p => { const q = ifcDown(p); return anchor ? q.applyMatrix4(anchor) : q; };
+
+const D2I = d => ifcUp(anchor ? dirToIfc(d) : d), I2Wd = d => { const q = ifcDown(d); return anchor ? q.transformDirection(anchor) : q.normalize(); };
 
 const xyz = (tag, v) => '<' + tag + '><X>' + v.x.toFixed(6) + '</X><Y>' + v.y.toFixed(6) + '</Y><Z>' + v.z.toFixed(6) + '</Z></' + tag + '>';
 
@@ -28,16 +31,21 @@ async function exportBcf(list) {
   if (!list.length) return toast('No comments in this list');
   const files = {'bcf.version':strU8('<?xml version="1.0" encoding="UTF-8"?>\n<Version VersionId="2.1"><DetailedVersion>2.1</DetailedVersion></Version>')}; let n = 0;
   const msg = $('bcfmsg'); if (msg) msg.textContent = 'Preparing ' + list.length + ' topics…';
+  const cam0 = {p:camera.position.clone(), t:controls.target.clone()}, sel0 = [...sel]; let moved = false;
+  try {
   for (const c of list) {
     const tg = hashGuid(c.id), vg = hashGuid(c.id + ':vp'), s = statusOf(c), th = threadOf(c), who = 'IFC Library';
     let snap = ''; const img = (c.images || []).find(i => safeId(i.assetId));
     if (img) { try { files[tg + '/snapshot.png'] = (await imgToBytes('/_blob/' + img.assetId)).bytes; snap = '<Snapshot>snapshot.png</Snapshot>'; } catch {} }
+    if (!snap && active?.doc.id === c.modelId && c.camera?.pos) {   /* no picture attached: a snapshot of its saved view, with its markup */
+      try { moved = true; const b = await cmtShot(c, 'image/png'); if (b) { const u = URL.createObjectURL(b); files[tg + '/snapshot.png'] = (await imgToBytes(u)).bytes; URL.revokeObjectURL(u); snap = '<Snapshot>snapshot.png</Snapshot>'; } } catch {}
+    }
     let cam = '';
     if (c.camera?.pos) {
       const P = new THREE.Vector3(...c.camera.pos), T = new THREE.Vector3(...c.camera.target), dir = D2I(T.clone().sub(P).normalize()), up = D2I(new THREE.Vector3(0, 1, 0)), ip = W2I(P);
       const upv = up.clone().sub(dir.clone().multiplyScalar(up.dot(dir))).normalize();
       cam = c.camera.ortho ? '<OrthogonalCamera>' + xyz('CameraViewPoint', ip) + xyz('CameraDirection', dir) + xyz('CameraUpVector', upv) + '<ViewToWorldScale>' + (P.distanceTo(T) * 0.8).toFixed(4) + '</ViewToWorldScale></OrthogonalCamera>'
-        : '<PerspectiveCamera>' + xyz('CameraViewPoint', ip) + xyz('CameraDirection', dir) + xyz('CameraUpVector', upv) + '<FieldOfView>45</FieldOfView></PerspectiveCamera>';
+        : '<PerspectiveCamera>' + xyz('CameraViewPoint', ip) + xyz('CameraDirection', dir) + xyz('CameraUpVector', upv) + '<FieldOfView>' + (+camera.fov || 45).toFixed(1) + '</FieldOfView></PerspectiveCamera>';
     }
     files[tg + '/viewpoint.bcfv'] = strU8('<?xml version="1.0" encoding="UTF-8"?>\n<VisualizationInfo Guid="' + vg + '"><Components>' + ((c.elements || []).length ? '<Selection>' + c.elements.filter(e => e.guid).slice(0, 2000).map(e => '<Component IfcGuid="' + xmlEsc(e.guid) + '"/>').join('') + '</Selection>' : '') + '<Visibility DefaultVisibility="true"/></Components>' + cam + '</VisualizationInfo>');
     const title = '#' + (c.n || '?') + ' ' + (c.text || '').split('\n')[0].slice(0, 120);
@@ -48,6 +56,7 @@ async function exportBcf(list) {
       '<Viewpoints Guid="' + vg + '"><Viewpoint>viewpoint.bcfv</Viewpoint>' + snap + '</Viewpoints></Markup>');
     n++;
   }
+  } finally { if (moved) { setSel(sel0); flyTo(cam0.p, cam0.t, 0); } }
   const zip = window.fflate.zipSync(files, {level:6}), name = fnSafe((dash.project || 'Issues') + (dash.model ? '_' + (docs.find(d => d.id === dash.model)?.name || '') : '')) + '_' + today() + '.bcf';
   if (await saveFile(name, zip, 'application/octet-stream')) { toast(n + ' topics exported to BCF'); if (msg) msg.textContent = n + ' topics saved as ' + name; } else if (msg) msg.textContent = '';
 }
@@ -61,7 +70,7 @@ async function importBcf(file) {
   let z; try { z = window.fflate.unzipSync(new Uint8Array(await file.arrayBuffer())); } catch (err) { return toast('Not a BCF file: ' + err.message); }
   const dec = new TextDecoder(), P = new DOMParser(), G = guidMap(active), topics = Object.keys(z).filter(p => /(^|\/)markup\.bcf$/i.test(p));
   if (!topics.length) return toast('No topics found in that BCF file');
-  let made = 0, skipped = 0, found = 0, total = 0, n = Math.max(nextN(active.doc.id), comments.reduce((m, c) => Math.max(m, c.n || 0), 0) + 1);
+  let made = 0, skipped = 0, found = 0, total = 0, n = cmtNextN(active.doc.id);
   for (const path of topics) {
     const dir = path.replace(/markup\.bcf$/i, ''), x = P.parseFromString(dec.decode(z[path]), 'application/xml'), tp = xq(x, 'Topic'); if (!tp) continue;
     const tg = tp.getAttribute('Guid') || dir; if (allCmts.some(c => c.bcf === tg)) { skipped++; continue; }
@@ -73,8 +82,10 @@ async function importBcf(file) {
     let camera0 = null; const pc = vpx && (xq(vpx, 'PerspectiveCamera') || xq(vpx, 'OrthogonalCamera'));
     if (pc) { const p = xv(xq(pc, 'CameraViewPoint')), d = xv(xq(pc, 'CameraDirection')); if (p && d && d.lengthSq() > 0) { const wp = I2W(p), wd = I2Wd(d.normalize()), dist = sceneBox ? Math.max(sceneBox.getSize(new THREE.Vector3()).length() * 0.25, 2) : 10; camera0 = {pos:wp.toArray(), target:wp.clone().addScaledVector(wd, dist).toArray(), ortho:pc.tagName === 'OrthogonalCamera'}; } }
     const images = []; if (snapFile && z[dir + snapFile] && assets) { try { const a = await assets.upload(new Blob([z[dir + snapFile]], {type:/\.jpe?g$/i.test(snapFile) ? 'image/jpeg' : 'image/png'})); images.push({assetId:a.id, name:snapFile}); } catch {} }
-    const thread = [...x.getElementsByTagName('Comment')].filter(c => c.parentNode === x.documentElement).map(c => ({by:'you', text:(xt(c, 'Author') ? xt(c, 'Author') + ': ' : '') + (xq(c, 'Comment')?.textContent || '').trim(), at:xt(c, 'Date') || nowISO()})).filter(m => m.text.length > 2).slice(0, 50);
-    const text = (xt(tp, 'Title') + (xt(tp, 'Description') ? '\n' + xt(tp, 'Description') : '')).trim() || '(BCF topic)';
+    const thread = [...x.getElementsByTagName('Comment')].filter(c => c.parentNode === x.documentElement || c.parentNode?.tagName === 'Comments').map(c => ({by:'you', text:(xt(c, 'Author') ? xt(c, 'Author') + ': ' : '') + (xq(c, 'Comment')?.textContent || '').trim(), at:xt(c, 'Date') || nowISO()})).filter(m => m.text.length > 2).slice(0, 50);
+    /* our own exports put "#n " before the title and "Model: …" after the description: drop both so a re-import reads like the original */
+    const ti = xt(tp, 'Title').replace(/^#\d+\s+/, ''), de = xt(tp, 'Description').replace(/\n\nModel: [^\n]*$/, '').trim();
+    const text = (de && de.startsWith(ti) ? de : ti + (de ? '\n' + de : '')).trim() || '(BCF topic)';
     try {
       await db.doc('comments/' + uid('c-')).set({modelId:active.doc.id, modelName:active.doc.name || '', project:active.doc.project || UNSORTED, version:active.n, fileName:active.ver?.fileName || '', n:n++, text, status, images, elements:els, elementCount:els.length,
         ...(camera0 ? {camera:camera0} : {}), ...(thread.length ? {thread} : {}), ...(xt(tp, 'AssignedTo') ? {assignee:xt(tp, 'AssignedTo')} : {}), bcf:tg, bcfFile:file.name, createdAt:xt(tp, 'CreationDate') || nowISO(), importedAt:nowISO()});

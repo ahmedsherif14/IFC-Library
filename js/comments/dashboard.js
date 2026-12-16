@@ -18,7 +18,7 @@ function wire_comments_dashboard() {
     const t = e.target, m = {dproj:'project', dmodel:'model', dstat:'status', dwho:'who'}[t.id];
     if (m) { dash[m] = t.value; if (m === 'project') dash.model = ''; store.set('dash', dash); renderMore(); }
     if (t.id === 'phonechk') setPhone(t.checked);
-    if (t.id === 'bcff' && t.files[0]) importBcf(t.files[0]);
+    if (t.id === 'bcff' && t.files[0]) { importBcf(t.files[0]); t.value = ''; }
   });
   $('p-more').addEventListener('input', e => { if (e.target.id === 'dq') { dash.q = e.target.value; store.set('dash', dash); const l = $('dashlist'); if (l) l.innerHTML = dashListHtml(); } });
   $('p-more').addEventListener('click', e => {
@@ -27,6 +27,7 @@ function wire_comments_dashboard() {
     else if (t.dataset.dlink) copyText(APP_URL + '#' + t.dataset.dlink, 'Link copied');
     else if (t.id === 'teamok') { team = $('teamin').value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 30); store.set('team', team); toast('Team names saved on this device'); renderMore(); renderComments(); }
     else if (t.id === 'bcfx') exportBcf(dashFilter());
+    else if (t.id === 'bcfi') $('bcff')?.click();
     else if (t.id === 'rptx') issueReport(dashFilter());
   });
   $('p-cmts').addEventListener('change', async e => {
@@ -93,7 +94,7 @@ function dashHtml() {
     '<div class="row" style="margin-top:4px"><select id="dstat" aria-label="Status">' + Object.entries(STS).map(([k, l]) => o(k, l, dash.status)).join('') + '</select><select id="dwho" aria-label="Assigned to">' + o('', 'Anyone', dash.who) + o('-', 'Unassigned', dash.who) + people.map(p => o(p, p, dash.who)).join('') + '</select></div>' +
     '<div class="row" style="margin-top:4px"><input id="dq" type="search" placeholder="Search comment text" value="' + esc(dash.q || '') + '"></div>' +
     '<div id="dashlist">' + dashListHtml() + '</div>' +
-    '<h3>Share and hand over</h3><div class="row"><button id="bcfx">Export BCF</button><label class="f" for="bcff" style="text-decoration:underline;cursor:pointer;font-size:13px">Import BCF…</label><input id="bcff" type="file" accept=".bcf,.bcfzip,.zip" hidden><button id="rptx">Issue report PDF</button></div>' +
+    '<h3>Share and hand over</h3><div class="row"><button id="bcfx">Export BCF</button><button id="bcfi" title="Add the topics of a BCF file as comments on the open model">Import BCF…</button><input id="bcff" type="file" accept=".bcf,.bcfzip,.zip" hidden><button id="rptx">Issue report PDF</button></div>' +
     '<p class="mute">Export and the report use the comments listed above. BCF opens in Revizto, ACC, Navisworks and BIMcollab; imported topics become comments on the active model, matched by GlobalId.</p><div id="bcfmsg" class="mute"></div>' +
     '<h3>Team for assigning</h3><div class="row"><input id="teamin" value="' + esc(team.join(', ')) + '" aria-label="Team names, separated by commas"><button id="teamok">Save names</button></div>';
 }

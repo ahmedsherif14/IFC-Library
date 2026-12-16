@@ -77,6 +77,10 @@ Fixed in Round 33, live 1797339663-3996 (to retest):
 Open:
 - `u30` One icon style everywhere (to test).
 
+## Comments
+Files: `js/comments/*` (comments, BCF, dashboard, issue report, markup bar, sketch)
+Audit 16 Dec (to retest, items `cm-*` in the checklist): Sketch panel uses the Markup bar's controls; BCF cameras in IFC Z-up coordinates; BCF and report snapshots of the saved view with its markup; BCF 3.0 replies import; comment numbers per model; edit can replace or remove a comment's markup.
+
 ## Smaller categories (no open fixes, only items to test)
 - Selection & search: `js/core/visibility.js`, `js/core/undo.js`, `js/search/*`, `js/ui/menus.js`
 - Navigation (view cube, walk, arrow keys): `js/camera/cube.js`, `js/camera/walk.js`, `js/camera/navmodes.js`, `js/camera/projection.js`. 15 Dec: t28 (collision, eye height, small guide), cube beside docked panels (ti-mxoqzv8wm6lg), more modes (ti-mxor6sxnmtqj) fixed, live 1797351067-4ddc. 16 Dec: one Navigate group on Home, Walk toolbar group, new guide, W A S D focus fix, live 1797417338-12b4, to retest

@@ -30,7 +30,8 @@ function wire_comments_comments() {
       try {
         const images = await uploadDraftImgs(k), upd = {text, images, editedAt:nowISO()};
         if ($('edsel-' + c.id)?.checked) { const cL = cmtModel(c) || active; const ids = [...sel].map(parseKey).filter(x => x.L === cL).map(x => x.id); upd.elements = ids.slice(0, 500).map(id => { const l = lineOf(cL, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(cL, id)}; }); upd.elementCount = ids.length; upd.version = cL.n; }
-        if ($('edmk-' + c.id)?.checked) { upd.markups = markupData(); upd.camera = {pos:camera.position.toArray(), target:controls.target.toArray()}; }
+        if ($('edmk-' + c.id)?.checked) { upd.markups = markupData(); upd.camera = {pos:camera.position.toArray(), target:controls.target.toArray(), ortho}; }
+        if ($('edsk-' + c.id)?.checked) upd.sketch = skData(); else if ($('edskx-' + c.id)?.checked) upd.sketch = null;
         const removed = (c.images || []).filter(i => !images.some(x => x.assetId === i.assetId));
         await db.doc('comments/' + c.id).update(upd);
         if (assets) for (const i of removed) await assets.delete(i.assetId).catch(() => {});
@@ -51,8 +52,9 @@ function wire_comments_comments() {
     }
     if (t.id === 'ccopy') {
       const open = comments.filter(c => statusOf(c) === 'open');
-      const txt = 'IFC Library review — "' + active.doc.name + '" V' + active.n + ' (project: ' + (active.doc.project || UNSORTED) + ', library id: ' + active.doc.id + ')\nPlease apply these open comments, save the result as a new version of this model, and mark each comment as resolved (pending my review):\n' +
-        open.map(c => { const th = threadOf(c); return '\n#' + c.n + ': ' + c.text + ((c.images || []).length ? '\n   (' + c.images.length + ' image(s) attached in the library)' : '') + (th.length ? '\n   Thread: ' + th.map(m => (m.by === 'claude' ? 'Claude' : 'Me') + ': ' + m.text).join(' | ') : '') + '\n   Elements: ' + (c.elements || []).slice(0, 40).map(x => (x.name || x.cls) + ' [' + x.cls + '] GUID ' + x.guid).join('; ') + ((c.elementCount || 0) > 40 ? ' … (' + c.elementCount + ' total in the library)' : ''); }).join('\n');
+      const multi = new Set(open.map(c => c.modelId)).size > 1;
+      const txt = 'IFC Library review — ' + (multi ? 'models: ' + [...new Set(open.map(c => '"' + (c.modelName || '') + '" (library id: ' + c.modelId + ')'))].join(', ') : '"' + active.doc.name + '" V' + active.n + ' (project: ' + (active.doc.project || UNSORTED) + ', library id: ' + active.doc.id + ')') + '\nPlease apply these open comments, save the result as a new version of ' + (multi ? 'each model' : 'this model') + ', and mark each comment as resolved (pending my review):\n' +
+        open.map(c => { const th = threadOf(c); return '\n#' + c.n + (multi ? ' on "' + (c.modelName || '') + '"' : '') + ': ' + c.text + (c.sketch?.strokes?.length ? '\n   (has a markup drawing on its saved view)' : '') + ((c.images || []).length ? '\n   (' + c.images.length + ' image(s) attached in the library)' : '') + (th.length ? '\n   Thread: ' + th.map(m => (m.by === 'claude' ? 'Claude' : 'Me') + ': ' + m.text).join(' | ') : '') + '\n   Elements: ' + (c.elements || []).slice(0, 40).map(x => (x.name || x.cls) + ' [' + x.cls + '] GUID ' + x.guid).join('; ') + ((c.elementCount || 0) > 40 ? ' … (' + c.elementCount + ' total in the library)' : ''); }).join('\n');
       try { await navigator.clipboard.writeText(txt); toast('Copied — paste it into any chat'); } catch { const o = $('cout'); o.hidden = false; o.value = txt; o.select(); toast('Select and copy the text below'); }
     } else if (t.dataset.go && c) showComment(c);
     else if (t.dataset.ver) { const vL = (c && cmtModel(c)) || active; if (vL) switchVersion(vL, +t.dataset.ver); }
@@ -116,7 +118,7 @@ function compose() {
       const images = [];
       for (const p of pendingImgs) { const a = await assets.upload(p.blob); images.push({assetId:a.id, name:p.name}); }
       const els = ids.slice(0, 500).map(id => { const l = lineOf(L, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(L, id)}; });
-      const n = comments.reduce((m,c) => Math.max(m, c.n||0), 0) + 1;
+      const n = cmtNextN(L.doc.id);
       await db.doc('comments/' + uid('c-')).set({modelId:L.doc.id, modelName:L.doc.name || '', project:L.doc.project || UNSORTED, version:L.n, fileName:L.ver.fileName || '', n, text, status:'open', images, elements:els, elementCount:ids.length,
         camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...($('csk')?.checked ? {sketch:skData()} : {}), ...($('casg')?.value ? {assignee:$('casg').value} : {}), createdAt:nowISO()});
       composing = false; pendingImgs.forEach(p => URL.revokeObjectURL(p.url)); pendingImgs = []; renderProps(); tab('cmts'); toast('Comment #' + n + ' saved');
@@ -146,6 +148,9 @@ async function uploadDraftImgs(key) { const out = []; for (const p of draftImgs[
 function clearDraft(key) { (draftImgs[key] || []).forEach(p => p.blob && URL.revokeObjectURL(p.url)); delete draftImgs[key]; delete drafts[key]; }
 
 function lightbox(src) { $('lbimg').src = src; $('lb').showModal(); }
+
+/* the next comment number on one model (numbers count per model, also when several models are open) */
+const cmtNextN = mid => Math.max(nextN(mid), comments.filter(c => c.modelId === mid).reduce((m, c) => Math.max(m, c.n || 0), 0) + 1);
 
 const cmtModel = c => views.find(v => v.role === 'view' && v.doc.id === c.modelId) || null;
 
@@ -184,6 +189,8 @@ function renderComments() {
           h += '<textarea id="ed-' + id + '" data-draft="' + k + '" rows="4">' + esc(drafts[k] ?? c.text) + '</textarea>' + imgPickerHtml(k) +
             '<label class="cls"><input type="checkbox" id="edsel-' + id + '"' + (selN ? '' : ' disabled') + '><span>Replace elements with current selection' + (selN ? ' (' + selN + ')' : ' — select elements first') + '</span></label>' +
             '<label class="cls"><input type="checkbox" id="edmk-' + id + '"><span>Replace measurements and camera with the current ones (' + markups.length + ' meas.)</span></label>' +
+            (R3.sk.strokes.length && !R3.sk.hiddenByMove ? '<label class="cls"><input type="checkbox" id="edsk-' + id + '"><span>Replace the markup with the one drawn on the view (' + R3.sk.strokes.length + ' mark' + (R3.sk.strokes.length === 1 ? '' : 's') + ')</span></label>' : '') +
+            (c.sketch?.strokes?.length ? '<label class="cls"><input type="checkbox" id="edskx-' + id + '"><span>Remove the markup from this comment</span></label>' : '') +
             '<div class="row"><button class="on" data-esave="' + id + '">Save changes</button><button data-ecancel="' + id + '">Cancel</button></div>';
         } else {
           h += '<p>' + esc(c.text) + '</p>' + thumbHtml(imgs);
@@ -196,7 +203,7 @@ function renderComments() {
         }
         if (cEdit !== c.id) h += '<div class="row"><button data-go="' + id + '">Show</button>' +
           (s === 'open' ? '<button data-edit="' + id + '">Edit</button><button data-reply="' + id + '">Reply</button><button data-to="closed" data-c="' + id + '">Close</button>'
-            : s === 'review' ? '<button class="on" data-to="closed" data-c="' + id + '">Accept &amp; close</button><button data-reply="' + id + '">Reply</button>' + (c.resolvedIn && c.resolvedIn !== active.n ? '<button data-ver="' + c.resolvedIn + '">View V' + c.resolvedIn + '</button>' : '') + '<button data-to="open" data-c="' + id + '">Reopen</button>'
+            : s === 'review' ? '<button class="on" data-to="closed" data-c="' + id + '">Accept &amp; close</button><button data-reply="' + id + '">Reply</button>' + (c.resolvedIn && c.resolvedIn !== active.n ? '<button data-ver="' + c.resolvedIn + '" data-c="' + id + '">View V' + c.resolvedIn + '</button>' : '') + '<button data-to="open" data-c="' + id + '">Reopen</button>'
             : '<button data-to="open" data-c="' + id + '">Reopen</button>') +
           asgSelect(c) + '<button data-clink="' + id + '" title="Copy a link that opens this comment">Link</button><button class="danger" data-del="' + id + '">Delete</button></div>';
         return h + '</div>'; }).join('')
