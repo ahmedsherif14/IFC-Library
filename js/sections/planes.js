@@ -21,27 +21,17 @@ function wire_sections_planes() {
 
 const allMats = () => [matOpaque, matGlass, matSel, matX, matGhost, matMono, matHL, matHLGlass, matAdd, matMod, matDel, lmDark, lmMono, lmGhost, lmBlue, ...lookMatCache.values()];
 
-function addSection_0(kind, n, d, name) {
-  n = new THREE.Vector3(...n).normalize(); const [lo, hi] = secRange(n);
-  const s = {id:++secSeq, kind, name: name || (SEC_KINDS[kind]?.name || 'From face') + ' ' + (sections.filter(x => x.kind === kind).length + 1), n, d: d ?? (lo + (hi-lo)*0.5), on:true, plane:new THREE.Plane(), helper:null};
-  sections.push(s); applyPlanes(); $('secpanel').classList.add('open');
-}
-
-function applyPlanes_0() {
-  for (const s of sections) { s.plane.normal.copy(s.n); s.plane.constant = -s.d; }
-  activePlanes = sections.filter(s => s.on).map(s => s.plane);
-  for (const m of allMats()) { m.clippingPlanes = activePlanes; m.needsUpdate = true; }
-  const size = sceneBox && !sceneBox.isEmpty() ? sceneBox.getSize(new THREE.Vector3()).length() : 10;
-  for (const s of sections) {
-    if (s.helper) { scene.remove(s.helper); s.helper.traverse(o => o.geometry?.dispose()); s.helper = null; }
-    if (showPlanes && s.on) s.helper = planeGizmo(s);
-  }
-  computeAnchors(); renderSections(); redraw();
-}
-
 const gizLine = new THREE.LineBasicMaterial({color:0xff2e7e, transparent:true, opacity:0.8}), gizFill = new THREE.MeshBasicMaterial({color:0xff2e7e, transparent:true, opacity:0.06, side:THREE.DoubleSide, depthWrite:false});
 
-function planeGizmo_0(s) {
+function section() { applyPlanes(); }
+
+function wire_sections_planes_5() {
+  $('secpanel').addEventListener('change', e => { const row = e.target.closest('[data-box]'); if (row && e.target.dataset.bx === 'on') { boxFaces(row.dataset.box).forEach(s => s.on = e.target.checked); applyPlanes(); } });
+}
+
+/* the outline and light fill of a plane (a box's faces draw nothing here: the box has its own handles) */
+function planeGizmo(s) {
+  if (s.box) { const g = new THREE.Group(); scene.add(g); return g; }
   const b = sceneBox && !sceneBox.isEmpty() ? sceneBox : new THREE.Box3(new THREE.Vector3(-1,-1,-1), new THREE.Vector3(1,1,1));
   const n = s.n.clone().normalize(), c = b.getCenter(new THREE.Vector3()); c.addScaledVector(n, s.d - n.dot(c));
   const u = new THREE.Vector3(Math.abs(n.y) > 0.9 ? 1 : 0, Math.abs(n.y) > 0.9 ? 0 : 1, 0).cross(n).normalize(), v = n.clone().cross(u).normalize(), sz = b.getSize(new THREE.Vector3());
@@ -51,51 +41,9 @@ function planeGizmo_0(s) {
   const g = new THREE.Group();
   g.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), gizLine));
   const fg = new THREE.BufferGeometry().setFromPoints([pts[0],pts[1],pts[2],pts[0],pts[2],pts[3]]); g.add(new THREE.Mesh(fg, gizFill));
+  if (s.color) g.traverse(o => { if (o.isLine) o.material = secMat(s.color, 'line'); else if (o.isMesh) o.material = secMat(s.color, 'fill'); });
   scene.add(g); return g;
 }
-
-function renderSections_0() {
-  const on = sections.filter(s => s.on).length;
-  $('secbtn').textContent = 'Sections' + (sections.length ? ' (' + on + '/' + sections.length + ')' : '');
-  $('seclist').innerHTML = sections.map(s => { const [lo, hi] = secRange(s.n), v = hi > lo ? Math.round((s.d - lo)/(hi - lo)*1000) : 0;
-    return '<div class="secrow" data-s="' + s.id + '"><input type="checkbox" data-sa="on"' + (s.on ? ' checked' : '') + ' aria-label="Section on"><input class="sn" data-sa="name" value="' + esc(s.name) + '" aria-label="Section name"><input type="range" min="0" max="1000" value="' + v + '" data-sa="pos" aria-label="Section position"><button data-sa="flip" title="Flip which side is kept">⇄</button><button data-sa="rm" title="Delete section" class="danger">✕</button></div>'; }).join('') || '<p class="mute" style="margin:4px 0">No section planes yet.</p>';
-  $('secshow').checked = showPlanes;
-}
-
-function section() { applyPlanes(); }
-
-function addSection_1(kind, n, d, name, extra) {
-  if (!extra?.box) return addSection_0(kind, n, d, name);
-  makeSec(kind, n, d, name, {box:extra.box, axis:extra.axis}); applyPlanes(); $('secpanel').classList.add('open');
-}
-
-function planeGizmo_1(s) { if (!s.box) return planeGizmo_0(s); const g = new THREE.Group(); scene.add(g); return g; }
-
-function applyPlanes_1() { applyPlanes_0(); drawSecHandles(); }
-
-function renderSections_1() {
-  const on = sections.filter(s => s.on).length, seen = new Set(), rows = [];
-  $('secbtn').textContent = 'Sections' + (sections.length ? ' (' + on + '/' + sections.length + ')' : '');
-  for (const s of sections) {
-    if (s.box) {
-      if (seen.has(s.box)) continue; seen.add(s.box); const fs = boxFaces(s.box);
-      rows.push('<div class="secrow secboxrow" data-box="' + esc(s.box) + '"><input type="checkbox" data-bx="on"' + (fs.every(f => f.on) ? ' checked' : '') + ' aria-label="Section box on"><input class="sn" data-bx="name" value="' + esc(s.name || 'Section box') + '" aria-label="Box name"><span class="mute" style="font-size:12px">Box · drag the dots on its faces</span><button data-bx="fit" title="Fit the box around the selection, or everything">Fit</button><button data-bx="rm" title="Delete the box" class="danger">✕</button></div>');
-      continue;
-    }
-    const [lo, hi] = secRange(s.n), v = hi > lo ? Math.round((s.d - lo)/(hi - lo)*1000) : 0;
-    rows.push('<div class="secrow" data-s="' + s.id + '"><input type="checkbox" data-sa="on"' + (s.on ? ' checked' : '') + ' aria-label="Section on"><input class="sn" data-sa="name" value="' + esc(s.name) + '" aria-label="Section name"><input type="range" min="0" max="1000" value="' + v + '" data-sa="pos" aria-label="Section position"><button data-sa="flip" title="Flip which side is kept">⇄</button><button data-sa="rm" title="Delete section" class="danger">✕</button></div>');
-  }
-  $('seclist').innerHTML = rows.join('') || '<p class="mute" style="margin:4px 0">No sections yet. Use Plane or Box in the toolbar, then drag the handles in the model.</p>';
-  $('secshow').checked = showPlanes;
-}
-
-function wire_sections_planes_5() {
-  $('secpanel').addEventListener('change', e => { const row = e.target.closest('[data-box]'); if (row && e.target.dataset.bx === 'on') { boxFaces(row.dataset.box).forEach(s => s.on = e.target.checked); applyPlanes(); } });
-}
-
-function applyPlanes_2() { const ap = applyPlanes_1; secColors(); ap(); }
-
-function planeGizmo(s) { const pg = planeGizmo_1; const g = pg(s); if (s.color && !s.box) g.traverse(o => { if (o.isLine) o.material = secMat(s.color, 'line'); else if (o.isMesh) o.material = secMat(s.color, 'fill'); }); return g; }
 
 /* one set of icons per row: colour, flip, look, delete (the on/off tick sits first) */
 const SX_RI_P = {
@@ -114,9 +62,44 @@ function wire_sections_planes_7() {
   });
 }
 
-function addSection_2(...a) { const f = addSection_1; const r = f(...a); if (!viewExtrasPending) secPanel(true); return r; }
+/* add a section plane, or a face of a section box (extra.box) */
+function addSection(kind, n, d, name, extra) {
+  /* a face picked from a plane's right-click menu re-aligns that plane instead of adding one */
+  const g = sxRealign; sxRealign = null;
+  if (g && kind === 'face' && sections.includes(g)) { let nn = new THREE.Vector3(...n).normalize(), dd = d; if (nn.dot(g.n) < 0) { nn.negate(); dd = -dd; } g.n.copy(nn); g.d = dd; g.rot = {x:0, y:0, z:0}; sxBox = null; sxAct = g.id; sxApply(g); setTimeout(() => toast(g.name + ' now lies on that face'), 0); return; }
+  if (extra?.box) makeSec(kind, n, d, name, {box:extra.box, axis:extra.axis});
+  else {
+    n = new THREE.Vector3(...n).normalize(); const [lo, hi] = secRange(n);
+    sections.push({id:++secSeq, kind, name: name || (SEC_KINDS[kind]?.name || 'From face') + ' ' + (sections.filter(x => x.kind === kind).length + 1), n, d: d ?? (lo + (hi-lo)*0.5), on:true, plane:new THREE.Plane(), helper:null});
+  }
+  applyPlanes(); $('secpanel').classList.add('open');
+  if (!viewExtrasPending) secPanel(true);
+  const t = sections[sections.length - 1]; if (t?.box) { sxBox = t.box; } else { sxBox = null; sxAct = t?.id ?? null; } try { renderSections(); drawSecHandles(); } catch {}
+}
 
-function renderSections_3() {
+/* turn the sections into clipping planes on every material, and redraw their gizmos, handles and list */
+function applyPlanes() {
+  secColors();
+  for (const s of sections) { s.plane.normal.copy(s.n); s.plane.constant = -s.d; }
+  activePlanes = sections.filter(s => s.on).map(s => s.plane);
+  for (const m of allMats()) { m.clippingPlanes = activePlanes; m.needsUpdate = true; }
+  const size = sceneBox && !sceneBox.isEmpty() ? sceneBox.getSize(new THREE.Vector3()).length() : 10;
+  for (const s of sections) {
+    if (s.helper) { scene.remove(s.helper); s.helper.traverse(o => o.geometry?.dispose()); s.helper = null; }
+    if (showPlanes && s.on) s.helper = planeGizmo(s);
+  }
+  computeAnchors(); renderSections(); redraw();
+  drawSecHandles();
+  for (const m of r3Mats) { m.clippingPlanes = activePlanes; m.needsUpdate = true; } redraw();
+  if (sxSolo) sxSoloApply();
+}
+
+function wire_sections_planes_13() {
+  renderSections();
+}
+
+/* the Sections list: boxes and planes, each with colour, flip, look and delete; click a row to select it, double-click the name to rename */
+function renderSections() {
   secColors();
   const on = sections.filter(s => s.on).length, seen = new Set(), rows = [];
   $('secbtn').textContent = 'Sections' + (sections.length ? ' (' + on + '/' + sections.length + ' on)' : '');
@@ -134,37 +117,12 @@ function renderSections_3() {
   $('secshow').checked = showPlanes;
   if (typeof renderRib === 'function') renderRib();
   try { sxUI(); } catch {}
-}
-
-function addSection(...a) {
-  /* a face picked from a plane's right-click menu re-aligns that plane instead of adding one */
-  const g = sxRealign; sxRealign = null;
-  if (g && a[0] === 'face' && sections.includes(g)) { let n = new THREE.Vector3(...a[1]).normalize(), d = a[2]; if (n.dot(g.n) < 0) { n.negate(); d = -d; } g.n.copy(n); g.d = d; g.rot = {x:0, y:0, z:0}; sxBox = null; sxAct = g.id; sxApply(g); setTimeout(() => toast(g.name + ' now lies on that face'), 0); return; }
-  const f = addSection_2; const r = f(...a); const t = sections[sections.length - 1]; if (t?.box) { sxBox = t.box; } else { sxBox = null; sxAct = t?.id ?? null; } try { renderSections(); drawSecHandles(); } catch {} return r; }
-
-function applyPlanes() { const f = applyPlanes_2; f(); for (const m of r3Mats) { m.clippingPlanes = activePlanes; m.needsUpdate = true; } redraw();
-  if (sxSolo) sxSoloApply();
-}
-
-function renderSections_4(...a) { const f = renderSections_3;
-  const r = f(...a), cur = sxCur();
+  const cur = sxCur();
   for (const row of $('seclist').querySelectorAll('.secrow')) { const on = row.dataset.box ? row.dataset.box === sxBox : !sxBox && cur && +row.dataset.s === cur.id; row.classList.toggle('cur', !!on); row.title = on ? 'Selected: the tools above work on this one' : 'Click to select it'; }
-  return r;
-}
-
-/* list rows: click anywhere to select; double-click the name to rename */
-function renderSections_5(...a) { const f = renderSections_4;
-  const r = f(...a);
   const keep = sxEdit && document.activeElement?.closest?.(sxEdit) ? null : sxEdit;
   for (const i of $('seclist').querySelectorAll('.secrow .sn')) { i.readOnly = true; i.tabIndex = -1; i.title = 'Double-click to rename'; }
   if (keep) sxEditOn();
   const e = $('seclist').querySelector('p.mute'); if (e) e.textContent = 'No sections yet. Use ＋ Add section.';
-  return r;
+  sxTbSync();
 }
-
-function wire_sections_planes_13() {
-  renderSections();
-}
-
-function renderSections(...a) { const f = renderSections_5; const r = f(...a); sxTbSync(); return r; }
 

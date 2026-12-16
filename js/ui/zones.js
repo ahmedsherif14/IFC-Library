@@ -21,7 +21,8 @@ function wire_ui_zones() {
 
 const zSave = () => store.set('zones2', Z);
 
-function zoneOf_0(k) { return Z.A.includes(k) ? 'A' : Z.B.includes(k) ? 'B' : null; }
+/* which strip (A top, B bottom) of the older two-strip side panel holds a panel */
+function zoneInZ(k) { return Z.A.includes(k) ? 'A' : Z.B.includes(k) ? 'B' : null; }
 
 let zWrap;
 
@@ -40,47 +41,9 @@ function zLabel(k) {
 
 let zBusy = false;
 
-function zApply_0(zoneOf_ = zoneOf) {
-  if (zBusy) return; zBusy = true;
-  try {
-    for (const z of ['A', 'B']) {
-      const list = zList(z), body = zBody(z), strip = zWrap.querySelector('.zstrip[data-z="' + z + '"]');
-      let act = zPhone() && z === 'A' ? (list.includes(Z.actA) ? Z.actA : list.includes(Z.actB) ? Z.actB : null) : Z['act' + z]; if (!list.includes(act)) act = list[0] || null;
-      $('z' + z).hidden = !list.length;
-      for (const k of list) for (const id of pOf(k).els) { const el = $(id); if (!el) continue; if (el.parentElement !== body) body.appendChild(el); el.hidden = k !== act; }
-      if (act === 'tree') { $('treesw').hidden = false; $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; }
-      const html = list.map(k => '<button data-zk="' + k + '" draggable="true" role="tab" aria-selected="' + (k === act) + '"' + (k === act ? ' class="on"' : '') + ' title="Drag along the strip, to the other strip, or onto the 3D view. Right-click for options.">' + zLabel(k) + '</button>').join('');
-      if (strip.innerHTML !== html) strip.innerHTML = html;
-      const b = strip.querySelector('.on'); if (b) { if (b.offsetLeft < strip.scrollLeft) strip.scrollLeft = b.offsetLeft - 8; else if (b.offsetLeft + b.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = b.offsetLeft + b.offsetWidth - strip.clientWidth + 8; }
-      zWrap.dataset['cur' + z] = act || '';
-    }
-    for (const p of PANELS) { if (!ZK.includes(p.k)) continue; const z = zPhone() ? 'A' : zoneOf_(p.k) || 'A';
-      for (const id of p.els) { const h = pHome.get(id); if (h) { h.parent = zBody(z); h.next = null; } const el = $(id); if (el && pMode(p.k) === 'dock' && !zAvail(p.k) && el.closest('#zones')) el.hidden = true; } }
-    const both = !$('zA').hidden && !$('zB').hidden; $('zsplit').hidden = !both;
-    $('zA').style.flex = both ? Z.split + ' 1 0' : '1 1 0'; $('zB').style.flex = both ? (1 - Z.split) + ' 1 0' : '1 1 0';
-  } finally { zBusy = false; }
-}
-
-function zBadges_0() { for (const k of ['comments', 'selection']) { const b = zWrap.querySelector('[data-zk="' + k + '"]'); if (b) { const h = zLabel(k); if (b.innerHTML !== h) b.innerHTML = h; } } }
+function zStripBadges() { for (const k of ['comments', 'selection']) { const b = zWrap.querySelector('[data-zk="' + k + '"]'); if (b) { const h = zLabel(k); if (b.innerHTML !== h) b.innerHTML = h; } } }
 
 function zRefresh(k) { const p = pOf(k); if (p) pRefresh(p); }
-
-function zShow_0(k) {
-  const p = pOf(k); if (!p) return;
-  if (k === 'models' || k === 'viewpoints') { viewPart = k === 'viewpoints' ? 'vp' : 'models'; store.set('viewPart', viewPart); }
-  const m = pMode(k);
-  if (m === 'hide') return pSet(k, 'dock');
-  if (m === 'float') { pFront(k); return pRefresh(p); }
-  let z = zoneOf(k); if (!z) { Z.A.push(k); z = 'A'; }
-  Z['act' + z] = k; if (zPhone()) Z.actA = k; zSave(); zApply(); zRefresh(k);
-}
-
-function zMove_0(k, z, before) {
-  Z.A = Z.A.filter(x => x !== k); Z.B = Z.B.filter(x => x !== k);
-  const L = Z[z], i = before ? L.indexOf(before) : -1; if (i < 0) L.push(k); else L.splice(i, 0, k);
-  Z['act' + z] = k; zSave();
-  if (pMode(k) !== 'dock') pSet(k, 'dock'); else { zApply(); zRefresh(k); }
-}
 
 /* every way of opening a panel goes through the strips */
 const T2K = {models:'library', view:'models', viewpoints:'viewpoints', tree:'tree', sheets:'sheets', find:'search', cmts:'comments', look:'colours', more:'analyse', props:'props', sel:'selection', sets:'sets'};
@@ -89,11 +52,11 @@ function wire_ui_zones_2() {
   pTabs = false;
   store.set('ptabs', false);
   propsTabOn = false;
-  ptApply(true); zApply_0(zoneOf_0);
+  ptApply(true); zLegacyApply(zoneInZ, true);
 }
 
 function wire_ui_zones_3() {
-  try { new MutationObserver(zBadges_0).observe($('cmtn'), {childList:true, characterData:true, subtree:true}); } catch {}
+  try { new MutationObserver(zStripBadges).observe($('cmtn'), {childList:true, characterData:true, subtree:true}); } catch {}
   /* strip: click, right-click, wheel, drag */
   zWrap.addEventListener('click', e => {
     const b = e.target.closest('[data-zk]'); if (b) { if (document.body.classList.contains('side-min')) window.__sideSize?.('normal'); return zShow(b.dataset.zk); }
@@ -120,7 +83,7 @@ function wire_ui_zones_3() {
     else if (a === 'reset') zReset();
   });
   setDlg.addEventListener('click', e => { if (e.target.closest('button[data-sset="preset"]')) zReset(); });
-  zApply_0(zoneOf_0);
+  zLegacyApply(zoneInZ, true);
   zRefresh(zWrap.dataset.curA);
   zRefresh(zWrap.dataset.curB);
   { const f = renderer.render.bind(renderer);
@@ -146,50 +109,79 @@ let zPop;
 
 function zReset() { Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments', 'colours', 'analyse'], B:['props', 'selection'], actA:'library', actB:'props', split:0.58}; zSave(); pLay = {}; pSave(); document.querySelectorAll('.fwin').forEach(w => w.hidden = true); pApply(); zApply(); renderPnl?.(); toast('Layout reset'); }
 
-function zApply_1(...a) { const f = zApply_0; const r = f(...a); railRender(); return r; }
-
-function zApply_2(...a) { const f = zApply_1; const r = f(...a); try { zDirApply(); } catch {} return r; }
-
-function zApply_3(...a) { const f = zApply_2; const r = f(...a); for (const T of TOOLW) if (pMode(T.k) === 'hide') { const h = $('tw-' + T.k); if (h) h.hidden = true; } return r; }
-
-/* opening a tool's tab or window from a strip or menu shows its window even after ✕ */
-function zShow_1(k) { const f = zShow_0; if (twOf(k) && pMode(k) === 'float') { twShut.delete(k); const w = fwEl(pOf(k)); w.hidden = false; pFront(k); return; } return f(k); }
-
 function wire_ui_zones_7() {
-  zApply_3(zoneOf_0);
+  zLegacyApply(zoneInZ);
 }
 
-/* ================= the side code's entry points now go through the tree ================= */
-
-function zApply(...a) { if (dkMode()) return zApply_3(...a); try { dkRender(); } catch (err) { console.error('dock', err); } }
-
-function zShow_2(k) { const f = zShow_1;
-  if (dkLegacy() || !pOf(k) || pMode(k) !== 'dock') return f(k);
-  if (k === 'models' || k === 'viewpoints') { viewPart = k === 'viewpoints' ? 'vp' : 'models'; store.set('viewPart', viewPart); }
-  let x = dkFind(k); if (!x) { dkAddL(k); x = dkFind(k); }
-  x.g.act = k; dkRender(); zRefresh(k);
+/* lay out the older two-strip side panel. base: only the strips (start-up, before the rail and directions exist) */
+function zLegacyApply(zoneOf_ = zoneOf, base = false) {
+  if (!zBusy) { zBusy = true;
+  try {
+    for (const z of ['A', 'B']) {
+      const list = zList(z), body = zBody(z), strip = zWrap.querySelector('.zstrip[data-z="' + z + '"]');
+      let act = zPhone() && z === 'A' ? (list.includes(Z.actA) ? Z.actA : list.includes(Z.actB) ? Z.actB : null) : Z['act' + z]; if (!list.includes(act)) act = list[0] || null;
+      $('z' + z).hidden = !list.length;
+      for (const k of list) for (const id of pOf(k).els) { const el = $(id); if (!el) continue; if (el.parentElement !== body) body.appendChild(el); el.hidden = k !== act; }
+      if (act === 'tree') { $('treesw').hidden = false; $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; }
+      const html = list.map(k => '<button data-zk="' + k + '" draggable="true" role="tab" aria-selected="' + (k === act) + '"' + (k === act ? ' class="on"' : '') + ' title="Drag along the strip, to the other strip, or onto the 3D view. Right-click for options.">' + zLabel(k) + '</button>').join('');
+      if (strip.innerHTML !== html) strip.innerHTML = html;
+      const b = strip.querySelector('.on'); if (b) { if (b.offsetLeft < strip.scrollLeft) strip.scrollLeft = b.offsetLeft - 8; else if (b.offsetLeft + b.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = b.offsetLeft + b.offsetWidth - strip.clientWidth + 8; }
+      zWrap.dataset['cur' + z] = act || '';
+    }
+    for (const p of PANELS) { if (!ZK.includes(p.k)) continue; const z = zPhone() ? 'A' : zoneOf_(p.k) || 'A';
+      for (const id of p.els) { const h = pHome.get(id); if (h) { h.parent = zBody(z); h.next = null; } const el = $(id); if (el && pMode(p.k) === 'dock' && !zAvail(p.k) && el.closest('#zones')) el.hidden = true; } }
+    const both = !$('zA').hidden && !$('zB').hidden; $('zsplit').hidden = !both;
+    $('zA').style.flex = both ? Z.split + ' 1 0' : '1 1 0'; $('zB').style.flex = both ? (1 - Z.split) + ' 1 0' : '1 1 0';
+  } finally { zBusy = false; } }
+  if (base) return;
+  railRender(); try { zDirApply(); } catch {}
+  for (const T of TOOLW) if (pMode(T.k) === 'hide') { const h = $('tw-' + T.k); if (h) h.hidden = true; }
 }
+
+/* the side code's entry points go through the dock tree */
+function zApply() { if (dkMode()) return zLegacyApply(); try { dkRender(); } catch (err) { console.error('dock', err); } }
 
 function zoneOf(k) { return dkFind(k) ? 'A' : null; }
 
-function zMove(k, z, before) { const f = zMove_0;
-  if (dkLegacy()) return f(k, z, before);
+function zMove(k, z, before) {
+  if (dkLegacy()) {
+    Z.A = Z.A.filter(x => x !== k); Z.B = Z.B.filter(x => x !== k);
+    const L = Z[z], i = before ? L.indexOf(before) : -1; if (i < 0) L.push(k); else L.splice(i, 0, k);
+    Z['act' + z] = k; zSave();
+    if (pMode(k) !== 'dock') pSet(k, 'dock'); else { zApply(); zRefresh(k); }
+    return;
+  }
   dkRemove(k);
   if (z === 'R' || z === 'B') { const g = dkFirst(z); if (g) { g.tabs.push(k); g.act = k; } else D[z] = dkG([k]); }
   else { const gs = dkGroups().filter(x => x.s === 'L'), g = (z === 'B' ? gs[gs.length - 1] : gs[0])?.g; if (g) { const i = before ? g.tabs.indexOf(before) : -1; if (i < 0) g.tabs.push(k); else g.tabs.splice(i, 0, k); g.act = k; } else D.L = dkG([k]); }
   dkDone(k);
 }
 
-function zBadges() { const f = zBadges_0; f(); for (const k of ['comments', 'selection']) document.querySelectorAll('.dkstrip [data-dkt="' + k + '"]').forEach(b => { const h = zLabel(k); if (b.innerHTML !== h) b.innerHTML = h; }); }
+function zBadges() { zStripBadges(); for (const k of ['comments', 'selection']) document.querySelectorAll('.dkstrip [data-dkt="' + k + '"]').forEach(b => { const h = zLabel(k); if (b.innerHTML !== h) b.innerHTML = h; }); }
 
-/* opening a panel from a button or the toolbar while folded slides it out (only when you asked for it, not on its own) */
-function zShow(k) { const f = zShow_2;
+/* show a panel wherever it lives */
+function zShow(k) {
+  /* opening a panel from a button or the toolbar while folded slides it out (only when you asked for it, not on its own) */
   if (dkMin() && pOf(k) && pMode(k) === 'dock' && dkFind(k)?.s === 'L') {
     const x = dkFind(k); x.g.act = k;
     if (!dkPins.has(k) && performance.now() - dkUserT < 600) dkFly = k;
     dkSig = {}; dkRender(); zRefresh(k); return;
   }
-  return f(k);
+  if (!dkLegacy() && pOf(k) && pMode(k) === 'dock') {
+  if (k === 'models' || k === 'viewpoints') { viewPart = k === 'viewpoints' ? 'vp' : 'models'; store.set('viewPart', viewPart); }
+  let x = dkFind(k); if (!x) { dkAddL(k); x = dkFind(k); }
+  x.g.act = k; dkRender(); zRefresh(k);
+    return;
+  }
+  /* a tool's window shows even after ✕ */
+  if (twOf(k) && pMode(k) === 'float') { twShut.delete(k); const w = fwEl(pOf(k)); w.hidden = false; pFront(k); return; }
+  const p = pOf(k); if (!p) return;
+  if (k === 'models' || k === 'viewpoints') { viewPart = k === 'viewpoints' ? 'vp' : 'models'; store.set('viewPart', viewPart); }
+  const m = pMode(k);
+  if (m === 'hide') return pSet(k, 'dock');
+  if (m === 'float') { pFront(k); return pRefresh(p); }
+  let z = zoneOf(k); if (!z) { Z.A.push(k); z = 'A'; }
+  Z['act' + z] = k; if (zPhone()) Z.actA = k; zSave(); zApply(); zRefresh(k);
 }
 
 /* ================= round 22: scrolling tabs, the fold button, the tab list, tools that always come back ================= */
