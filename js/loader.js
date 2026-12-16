@@ -63,6 +63,7 @@ const PARTS = [
   'measure/options.js',
   'measure/refface-volume.js',
   'measure/snapping.js',
+  'measure/snap-engine.js',
   'measure/tools.js',
   'measure/autosave.js',
   'model/batching.js',

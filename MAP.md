@@ -120,6 +120,7 @@ How the files are built:
 | `measure/options.js` | 7.4 | measurement options: snap list, grid lock, XYZ legs | mkOptsTidy, mkOpts17, mkLegUI, gridsOnForMeasure, mkSnapFold |
 | `measure/refface-volume.js` | 5.4 | reference face and volume tools | refMarker, volOf, volLive, volCard |
 | `measure/snapping.js` | 12.3 | snapping to corners, real edges, centres, grid lines | gridSnapOn, gScreen, gridSnapPt, rayToGrid, edgeSnap, snapTagAt, realEdges, scrOf, edgeSnapReal, snapAt, snapGlyphAt |
+| `measure/snap-engine.js` | 6 | THE snapping engine: snapAt(x, y) wraps snapAt_0 (model snaps) and adds section cut corners/edges and point-cloud points; SNAP = {at, show, hide, screen} for other tools (Move base/target point, Sheets, axes) | snapAt, SNAP, snapSection, snapCloud, secSegs |
 | `measure/tools.js` | 12 | measuring tools: shortest, point, elevation, polyline, area, radius, volume | polyArea, upLabel, triWorld, uniqPts, segSeg, shortestBetween, faceArea, cylFit, circle3, mxFinish |
 | `measure/autosave.js` | 1 | measurements and folders kept per set of open models in db `measures` (2 s poll, restores on open unless a view is open) | mkAutoId, mkAutoOpen, mkAutoTick |
 
