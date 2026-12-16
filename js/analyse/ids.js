@@ -58,6 +58,13 @@ function idsParseDoc(doc) {
 /* acc: {cls:'IFCWALL', attr(name) → value, props:{'Pset.Prop':v}, material:'a / b', classes:[texts]} */
 function idsNameOk(rv, actual) { return !rv || idsValueOk(rv.simple != null ? {simple:String(rv.simple).toUpperCase()} : rv.enum ? {...rv, enum:rv.enum.map(x => String(x).toUpperCase())} : rv, String(actual || '').toUpperCase()); }
 
+/* IDS writes measure values in SI units (m, m², m³, kg); the model may use mm and so on. Factor from model units to SI for a facet's dataType. */
+function idsSiK(f, acc) {
+  const dt = String(f.dataType || '').toUpperCase(), U = acc.U; if (!U || !/MEASURE$/.test(dt)) return 1;
+  if (/^IFC(POSITIVE|NONNEGATIVE)?LENGTHMEASURE$/.test(dt)) return U.LENGTHUNIT; if (dt === 'IFCAREAMEASURE') return U.AREAUNIT; if (dt === 'IFCVOLUMEMEASURE') return U.VOLUMEUNIT; if (dt === 'IFCMASSMEASURE') return U.MASSUNIT;
+  return 1;
+}
+
 function idsFacetHits(f, acc) { // [matched?, reason when it fails]
   switch (f.kind) {
     case 'entity': { if (!idsNameOk(f.name, acc.cls)) return [false, 'class is ' + acc.cls]; if (f.ptype) { const p = acc.attr('PredefinedType'); if (!idsNameOk(f.ptype, p)) return [false, 'predefined type is ' + (p || 'empty')]; } return [true]; }
@@ -65,7 +72,7 @@ function idsFacetHits(f, acc) { // [matched?, reason when it fails]
       if (!vals.length) return [false, (f.name ? idsShow(f.name).replace(/“|”/g, '') : 'attribute') + ' is empty']; if (f.value && !vals.some(v => idsValueOk(f.value, v))) return [false, idsShow(f.name).replace(/“|”/g, '') + ' is “' + vals[0] + '”, needs ' + idsShow(f.value)]; return [true]; }
     case 'property': { const hits = []; for (const k in acc.props) { const i = k.indexOf('.'), ps = k.slice(0, i), pn = k.slice(i + 1); if ((!f.pset || idsValueOk(f.pset, ps)) && (!f.name || idsValueOk(f.name, pn))) hits.push([k, acc.props[k]]); }
       const lbl = (f.pset ? idsShow(f.pset).replace(/“|”/g, '') + '.' : '') + (f.name ? idsShow(f.name).replace(/“|”/g, '') : 'property');
-      const filled = hits.filter(h => h[1] !== '' && h[1] != null); if (!filled.length) return [false, lbl + ' is missing'];
+      const k = idsSiK(f, acc), filled = hits.filter(h => h[1] !== '' && h[1] != null).map(h => k !== 1 && num(h[1]) != null ? [h[0], +(num(h[1]) * k).toPrecision(12)] : h); if (!filled.length) return [false, lbl + ' is missing'];
       if (f.value && !filled.some(h => idsValueOk(f.value, h[1], false) || idsValueOk(f.value, h[1]))) return [false, lbl + ' is “' + filled[0][1] + '”, needs ' + idsShow(f.value)]; return [true]; }
     case 'material': { const ms = String(acc.material || '').split(' / ').map(x => x.trim()).filter(Boolean); if (!ms.length) return [false, 'no material']; if (f.value && !ms.some(m => idsValueOk(f.value, m, false))) return [false, 'material is “' + ms.join(' / ') + '”, needs ' + idsShow(f.value)]; return [true]; }
     case 'classification': { const cs = acc.classes || []; if (!cs.length) return [false, 'no classification']; if (f.value && !cs.some(c => f.value.simple != null ? String(c).toLowerCase().includes(String(f.value.simple).toLowerCase()) : idsValueOk(f.value, String(c).split(' ')[0]))) return [false, 'classification is “' + cs[0] + '”, needs ' + idsShow(f.value)]; if (f.system && !cs.some(c => String(c).toLowerCase().includes(String(f.system.simple ?? '').toLowerCase()))) return [false, 'classification system is not ' + idsShow(f.system)]; return [true]; }
@@ -147,7 +154,7 @@ const r3IdsSave = c => r3DbSave('checks', 'ids', c);
 
 function r3IdsAcc(L, id, e) {
   const line = lineOf(L, id); let cls = ''; try { cls = String(ifc.GetNameFromTypeCode(ifc.GetLineType(L.modelID, id))).toUpperCase(); } catch {}
-  return {cls, attr:n => { const v = val(line[n]); return v === '' ? null : v; }, attrNames:() => Object.keys(line).filter(k => k !== 'expressID' && k !== 'type'), props:e.props, material:e.Material, classes:[...(L.clsRef?.get(id) || []), ...(e.typeId != null ? L.clsRef?.get(e.typeId) || [] : [])]};
+  return {cls, U:r3UnitSet(L), attr:n => { const v = val(line[n]); return v === '' ? null : v; }, attrNames:() => Object.keys(line).filter(k => k !== 'expressID' && k !== 'type'), props:e.props, material:e.Material, classes:[...(L.clsRef?.get(id) || []), ...(e.typeId != null ? L.clsRef?.get(e.typeId) || [] : [])]};
 }
 
 function r3IdsRun() {
@@ -155,11 +162,15 @@ function r3IdsRun() {
   const vs = r3VL().filter(L => L.visible); vs.forEach(buildIndex); const selOnly = R3.ids.scope === 'sel' ? new Set(sel) : null;
   const res = specs.map(s => ({name:s.name, desc:s.desc, app:0, pass:[], fail:[], why:new Map(), skipped:new Set()}));
   let n = 0;
-  for (const L of vs) for (const [id, e] of L.idx) { const k = keyOf(L, id); if (selOnly ? !selOnly.has(k) : !L.meshes.get(id)?.visible) continue; if (++n > 200000) break;
+  items: for (const L of vs) for (const [id, e] of L.idx) { const k = keyOf(L, id); if (selOnly ? !selOnly.has(k) : !L.meshes.get(id)?.visible) continue; if (++n > 200000) { n--; break items; }
     const acc = r3IdsAcc(L, id, e);
     specs.forEach((s, i) => { if (!idsApplies(s, acc)) return; const r = res[i], c = idsCheck(s, acc); r.app++; c.skipped.forEach(x => r.skipped.add(x)); if (c.ok) r.pass.push(k); else { r.fail.push(k); r.why.set(k, c.reasons.join('; ')); } }); }
+  /* the specification's own cardinality: required = at least one such element must exist, prohibited = none may exist */
+  specs.forEach((s, i) => { const r = res[i];
+    if (s.occurs === 'required' && !r.app) r.specFail = 'No matching elements found; this rule needs at least one';
+    else if (s.occurs === 'prohibited' && r.app) { r.specFail = 'These elements must not exist'; for (const k of r.pass) r.why.set(k, r.specFail); r.fail.push(...r.pass); r.pass = []; } });
   R3.ids.res = {at:Date.now(), rows:res, n}; r3Rerender('ids');
-  toast(res.reduce((a, r) => a + r.fail.length, 0) + ' failing item(s) across ' + res.length + ' rule(s)');
+  toast(res.reduce((a, r) => a + r.fail.length, 0) + ' failing item(s)' + (res.some(r => r.specFail && !r.app) ? ', ' + res.filter(r => r.specFail && !r.app).length + ' rule(s) found nothing to check' : '') + ' across ' + res.length + ' rule(s)');
 }
 
 function r3IdsColour(i) {
@@ -170,6 +181,7 @@ function r3IdsColour(i) {
 
 function r3IdsCsv() {
   const R = R3.ids.res; if (!R) return; const rows = [['Rule', 'Model', 'GlobalId', 'Name', 'Class', 'Problem']];
+  for (const r of R.rows) if (r.specFail && !r.app) rows.push([r.name, '', '', '', '', r.specFail]);
   for (const r of R.rows) for (const k of r.fail) { const {L, id} = parseKey(k); if (!L) continue; const e = L.idx.get(id) || {}; rows.push([r.name, L.doc.name || '', e.GlobalId || '', e.Name || '', e.Class || '', r.why.get(k) || '']); }
   const csv = '﻿' + rows.map(r => r.map(x => { const s = String(x ?? ''); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
   saveFile(fnSafe((r3IdsCur().title || 'model-check') + '_failures') + '_' + today() + '.csv', new Blob([csv], {type:'text/csv'}), 'text/csv').then(ok => ok && toast('CSV saved'));
@@ -190,8 +202,8 @@ function idsHtml() {
   h += '<div class="r3row"><button data-r3ids="add">＋ Rule</button><select id="r3idsscope" style="width:auto;flex:none"><option value="vis"' + (R3.ids.scope === 'vis' ? ' selected' : '') + '>Visible items</option><option value="sel"' + (R3.ids.scope === 'sel' ? ' selected' : '') + '>Selection</option></select><button data-r3ids="run" class="on">Run check</button><button data-r3ids="ids" title="Download the quick rules as an IDS file">Save as IDS</button></div>';
   if (R) {
     h += '<h3>Results</h3><p class="mute" style="margin:0 0 4px">' + R.n + ' item(s) checked · ' + new Date(R.at).toLocaleTimeString() + '</p><table class="kv r3t2"><tr><th>Rule</th><th>Applies</th><th>Pass</th><th>Fail</th><th></th></tr>' +
-      R.rows.map((r, i) => '<tr><td title="' + esc(r.desc || '') + '">' + esc(r.name) + (r.skipped.size ? ' <span class="mute" title="Parts of this rule are not checked here">(partly: ' + esc([...r.skipped].join(', ')) + ' not checked)</span>' : '') + '</td><td>' + r.app + '</td><td class="r3good">' + r.pass.length + '</td><td class="' + (r.fail.length ? 'r3bad' : '') + '">' + r.fail.length + '</td><td style="white-space:nowrap"><button class="ic" data-r3ids="selfail" data-i="' + i + '"' + (r.fail.length ? '' : ' disabled') + '>Select failing</button><button class="ic" data-r3ids="colour" data-i="' + i + '">Colour</button></td></tr>' +
-        (r.fail.length ? '<tr><td colspan="5" class="mute">' + esc([...new Set([...r.why.values()])].slice(0, 3).join(' · ')) + '</td></tr>' : '')).join('') + '</table>' +
+      R.rows.map((r, i) => '<tr><td title="' + esc(r.desc || '') + '">' + esc(r.name) + (r.skipped.size ? ' <span class="mute" title="Parts of this rule are not checked here">(partly: ' + esc([...r.skipped].join(', ')) + ' not checked)</span>' : '') + '</td><td>' + r.app + '</td><td class="r3good">' + r.pass.length + '</td><td class="' + (r.fail.length || r.specFail ? 'r3bad' : '') + '">' + (r.specFail && !r.app ? '✕' : r.fail.length) + '</td><td style="white-space:nowrap"><button class="ic" data-r3ids="selfail" data-i="' + i + '"' + (r.fail.length ? '' : ' disabled') + '>Select failing</button><button class="ic" data-r3ids="colour" data-i="' + i + '">Colour</button></td></tr>' +
+        (r.specFail && !r.app ? '<tr><td colspan="5" class="r3bad">' + esc(r.specFail) + '</td></tr>' : r.fail.length ? '<tr><td colspan="5" class="mute">' + esc([...new Set([...r.why.values()])].slice(0, 3).join(' · ')) + '</td></tr>' : '')).join('') + '</table>' +
       '<div class="r3row"><button data-r3ids="colour">Colour all (green pass, red fail)</button><button data-r3ids="csv">Failures CSV</button></div>';
   }
   return h;

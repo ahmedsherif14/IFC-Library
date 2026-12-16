@@ -77,6 +77,15 @@ Fixed in Round 33, live 1797339663-3996 (to retest):
 Open:
 - `u30` One icon style everywhere (to test).
 
+## Analyse (clash, model check, quantities, cost, COBie, schedule, sequence, explode, health, site overlay)
+Files: `js/analyse/*` except `point-clouds.js` (own thread) and the Takeoff card (Measurements)
+Round 38 audit (16 Dec, PR "Analyse audit"), to retest once merged: `an38-1` … `an38-12` in the checklist.
+- Quantities: IFC length/area/volume now converted from the model's units (a mm model showed lengths 1000× too big); Pieces per ft² now right.
+- Clearance clashes: gap now includes edge to edge distance (faces touching along an edge reported 1 m instead of 0).
+- Clash Stop: a stopped run no longer marks untested clashes as resolved or replaces the last full run.
+- Model check (IDS): specification cardinality (required: at least one must exist; prohibited: none may exist); measure values compared in SI units as IDS requires.
+- Schedule: MS Project tasks also link by ID / UID / WBS / outline number.
+
 ## Smaller categories (no open fixes, only items to test)
 - Selection & search: `js/core/visibility.js`, `js/core/undo.js`, `js/search/*`, `js/ui/menus.js`
 - Navigation (view cube, walk, arrow keys): `js/camera/cube.js`, `js/camera/walk.js`, `js/camera/navmodes.js`, `js/camera/projection.js`. 15 Dec: t28 (collision, eye height, small guide), cube beside docked panels (ti-mxoqzv8wm6lg), more modes (ti-mxor6sxnmtqj) fixed, live 1797351067-4ddc. 16 Dec: one Navigate group on Home, Walk toolbar group, new guide, W A S D focus fix, live 1797417338-12b4, to retest
