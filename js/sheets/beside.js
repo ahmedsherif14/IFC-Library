@@ -5,7 +5,7 @@
 let sb, SB, sbTok, sbPinAt, sbCam;
 
 function wire_sheets_beside() {
-  sb = {id:store.get('sbsId', ''), v:null, cmp:'', pin:false};
+  sb = {id:store.get('sbsId', ''), v:null, cmp:'', pin:false, pins:store.get('sbPins', true)};
   SB = null;
   sbTok = 0;
   sbPinAt = null;
@@ -27,7 +27,7 @@ function wire_sheets_beside() {
       if (t.id === 'sbsel') { sb.id = t.value; sb.v = null; sb.cmp = ''; store.set('sbsId', sb.id); sbHead(); sbLoad(); }
       else if (t.id === 'sbver') { sb.v = +t.value; sb.cmp = ''; sbHead(); sbLoad(); } else if (t.id === 'sbcmp') { sb.cmp = t.value; sbHead(); sbLoad(); } });
     $('sbshd').addEventListener('click', e => { const id = (e.target.closest('button') || e.target).id;
-      if (id === 'sbx') sbOpen(false); else if (id === 'sbfit') sbFit(); else if (id === 'sbpin') { sb.pin = !sb.pin; sbPinAt = null; $('sbform').hidden = true; sbHead(); sbDraw(); } });
+      if (id === 'sbx') sbOpen(false); else if (id === 'sbfit') sbFit(); else if (id === 'sbpins') { sb.pins = !sb.pins; store.set('sbPins', sb.pins); sbHead(); sbDraw(); } else if (id === 'sbpin') { sb.pin = !sb.pin; sbPinAt = null; $('sbform').hidden = true; sbHead(); sbDraw(); } });
     $('sbform').addEventListener('click', e => { const id = (e.target.closest('button') || e.target).id; if (id === 'sbsave') sbSave(); else if (id === 'sbcancel') { sbPinAt = null; sb.pin = false; $('sbform').hidden = true; sbHead(); sbDraw(); } });
     setInterval(() => { if ($('sbs').hidden || !SB) return; const k = camera.position.toArray().map(v => v.toFixed(2)).join() + controls.target.toArray().map(v => v.toFixed(2)).join(); if (k !== sbCam) { sbCam = k; sbDraw(); } }, 250);
   }
@@ -108,6 +108,22 @@ function sbSnapAt(px, py, free, touch) {
   return sheetSnap(PM.geom, p[0], p[1], (touch ? SNAP_PX_TOUCH : SNAP_PX) / (SB.scale * SB.z)) || {p, kind:null};
 }
 
+/* issue and clash pins from the 3D view, placed on the sheet through its alignment. Plans show what sits within about one
+   storey of the sheet height (1 m below to 4 m above); sections and elevations show everything in front of or behind them. */
+function sbPins(s) {
+  if (!sb.pins || !s?.align || !anchor) return [];
+  const W = sheetWorldL(s), inv = W.clone().invert(), O = new THREE.Vector3().applyMatrix4(W), N = new THREE.Vector3(0, 0, 1).transformDirection(W).normalize(), plan = s.align.kind === 'plan';
+  const near = p => { const d = p.clone().sub(O).dot(N); return plan ? d > -1 && d < 4 : Math.abs(d) < 200; }, out = [];
+  for (const a of (typeof anchors !== 'undefined' && anchors) || []) { if (a.c.sheet?.id === s.id || !near(a.p)) continue; const [X, Y] = sbW2S(a.p, inv); out.push({kind:'cmt', X, Y, c:a.c, st:a.s}); }
+  const cur = typeof R3 !== 'undefined' ? R3.ck?.cur : null;
+  for (const x of (typeof clashRes !== 'undefined' && clashRes?.rows) || []) {
+    if (!ckOpen(x.st || 'new')) continue; const A = meshByKey.get(x.a), B = meshByKey.get(x.b); if (!A || !B) continue;
+    const bx = A.userData.wb.clone().intersect(B.userData.wb), c = (bx.isEmpty() ? A.userData.wb.clone().union(B.userData.wb) : bx).getCenter(new THREE.Vector3());
+    if (!near(c)) continue; const [X, Y] = sbW2S(c, inv); out.push({kind:'clash', X, Y, x, cur:x.id === cur});
+  }
+  return out;
+}
+
 function sbDraw() {
   const c = sbCv(); if (!c || $('sbs').hidden) return; const r = $('sbswrap').getBoundingClientRect(), d = devicePixelRatio || 1;
   if (c.width !== Math.round(r.width*d) || c.height !== Math.round(r.height*d)) { c.width = Math.max(1, Math.round(r.width*d)); c.height = Math.max(1, Math.round(r.height*d)); c.style.width = r.width + 'px'; c.style.height = r.height + 'px'; }
@@ -126,6 +142,11 @@ function sbDraw() {
     }
     for (const cm of allCmts) { if (cm.sheet?.id !== s.id || statusOf(cm) === 'closed') continue; const [px, py] = sbToPx(cm.sheet.x, cm.sheet.y);
       x.fillStyle = statusOf(cm) === 'review' ? '#f5a524' : '#e11d48'; x.beginPath(); x.arc(px, py, 11, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '600 11px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(cm.n || '?'), px, py); }
+    let pins = []; try { pins = sbPins(s); } catch (err) { console.warn('sheet pins', err); }
+    for (const q of pins) { const [px, py] = sbToPx(q.X, q.Y);
+      if (q.kind === 'cmt') { x.fillStyle = q.st === 'review' ? '#f5a524' : '#e11d48'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(px, py, 10, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.font = '600 11px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(q.c.n || '?'), px, py); }
+      else { const r = q.cur ? 9 : 7; x.fillStyle = q.cur ? '#7c3aed' : '#f97316'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py - r); x.lineTo(px + r, py); x.lineTo(px, py + r); x.lineTo(px - r, py); x.closePath(); x.fill(); x.stroke(); }
+    }
     if (sbPinAt) { const [px, py] = sbToPx(...sbPinAt); x.fillStyle = '#7c3aed'; x.beginPath(); x.arc(px, py, 11, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '600 12px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('+', px, py); }
   }
   if (PM.pane === 'sb') pmDraw(x, ([X, Y]) => sbToPx(X, Y), PM.hover); /* sheet measurements */
@@ -145,7 +166,7 @@ function sbHead() {
   const vs = s ? versionsOf(s) : [], vn = sb.v ?? (s ? sheetVer(s)?.n : null);
   $('sbshd').innerHTML = (list.length ? '<select id="sbsel" aria-label="Sheet">' + list.map(x => o(x.id, (x.number ? x.number + ' ' : '') + (x.name || '') + (x.align ? '' : ' (not aligned)'), sb.id)).join('') + '</select>' : '<span class="mute">No sheets in ' + esc(projOf()) + ' yet. Add PDFs in the Sheets tab.</span>') +
     (vs.length > 1 ? '<select id="sbver" aria-label="Sheet version">' + vs.slice().reverse().map(v => o(v.n, 'Rev ' + (v.rev || 'V' + v.n), vn)).join('') + '</select><select id="sbcmp" aria-label="Compare with">' + o('', 'No compare', sb.cmp) + vs.filter(v => v.n !== vn).reverse().map(v => o(v.n, 'Compare with ' + (v.rev || 'V' + v.n), sb.cmp)).join('') + '</select>' : '') +
-    (s ? '<button id="sbpin"' + (sb.pin ? ' class="on"' : '') + ' title="Click on the sheet to pin a comment there">Pin comment</button><button id="sbfit">Fit</button>' : '') + '<button id="sbx" aria-label="Close the sheet panel">✕</button>' +
+    (s && s.align ? '<button id="sbpins"' + (sb.pins ? ' class="on"' : '') + ' title="Show the 3D view\'s issues (round pins) and open clashes (diamonds) on the sheet; click one to go to it">Issues &amp; clashes</button>' : '') + (s ? '<button id="sbpin"' + (sb.pin ? ' class="on"' : '') + ' title="Click on the sheet to pin a comment there">Pin comment</button><button id="sbfit">Fit</button>' : '') + '<button id="sbx" aria-label="Close the sheet panel">✕</button>' +
     (sb.cmp ? '<div class="sblegend"><i style="background:#e11d48"></i>only in the older rev <i style="background:#22b45a"></i>new in this rev <i style="background:#111"></i>unchanged</div>' : '') +
     (s && !s.align ? '<div class="mute" style="width:100%">Align this sheet in the Sheets tab to link clicks with the 3D view.</div>' : '') +
     (sb.pin ? '<div class="mute" style="width:100%">Click a spot on the sheet for the comment.</div>' : '');
@@ -175,6 +196,8 @@ function sbClick(px, py) {
   if (!s || !SB) return; const [X, Y] = sbFromPx(px, py);
   const hit = allCmts.find(cm => cm.sheet?.id === s.id && statusOf(cm) !== 'closed' && Math.hypot(...sbToPx(cm.sheet.x, cm.sheet.y).map((v, i) => v - [px, py][i])) < 13);
   if (hit && !sb.pin) return openComment(hit);
+  if (!sb.pin) { let best = null, bd = 14; for (const q of (() => { try { return sbPins(s); } catch { return []; } })()) { const [qx, qy] = sbToPx(q.X, q.Y), d = Math.hypot(qx - px, qy - py); if (d < bd) { bd = d; best = q; } }
+    if (best) { if (best.kind === 'cmt') return openComment(best.c); showClash(best.x); return sbDraw(); } }
   if (sb.pin) { sbPinAt = [X, Y]; sbDraw(); return sbForm(); }
   if (!s.align || !anchor) return toast('Align this sheet first to link it with the 3D view');
   const W = sheetWorldL(s), P = new THREE.Vector3(X, -Y, 0).applyMatrix4(W), N = new THREE.Vector3(0, 0, 1).transformDirection(W).normalize();
