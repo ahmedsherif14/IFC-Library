@@ -200,7 +200,7 @@ function resetMoves(keys) {
 function wire_move_moves_7() {
   mvp.addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
-    if (t.id === 'mvra') { e.stopPropagation(); if (!moves.size) return toast('Nothing was transformed'); resetMoves([...moves.keys()]); afterMoves(); toast('Every on-screen change reset. Ctrl+Z brings it back.'); return; }
+    if (t.id === 'mvra') { e.stopPropagation(); if (!moves.size) return toast('Nothing was transformed'); resetMoves([...moves.keys()]); toast('Every on-screen change reset. Ctrl+Z brings it back.'); return; }
     if (t.dataset.mvq) { e.stopPropagation(); const d = +t.dataset.d * nudgeLen(), a = t.dataset.mvq; moveSel2(a === 'x' ? d : 0, a === 'y' ? d : 0, a === 'z' ? d : 0, 0); }
   }, true);
 }

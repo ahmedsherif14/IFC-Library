@@ -35,6 +35,7 @@ Open: none. Fixed, live 1797417256-f504, waiting for your retest:
 - `ti-mxpzk8fdwnot` folders use the Measurements folder rows: New folder icon, right-click menus, drag onto a folder.
 - `ti-mxpzn1y5mmsp` Compare colours toggles off (Stop comparing; also ends when the sheet is turned off).
 Earlier round (live 1797339333-e8e2): `ti-mxnucsl5kgah`, `ti-mxnsq479szo8`, `ti-mxnrv9nlzmgb`, `ti-mxokx0k8ixai`, `ti-mxokzm54op2s`.
+Round 37 audit (live 1797458470-f1af): lint clean; fixed the right-click sheet menu going dead after a click on its title, and folder rename now saves on blur. Retest list `sh-r37-1` … `sh-r37-11` in the app checklist.
 
 ## Transform (move / rotate / scale)
 Files: `js/move/*`, `js/model/transform.js` (and `nudgeSel` in `js/core/keys.js`)
@@ -50,6 +51,7 @@ Open:
 - `ti-mxnkfnd8rtlm-axes` Window oversized; Done at the end: replace with Reset inside the tab (Round 33 fix, live 1797339268-7b2c, to retest; copy).
 - `p13` Clearer working-axes window (to test).
 - `ti-mxpy6dsfxojt` Project origin X, Y, Z boxes synced with Pick a point (Round 34 fix, live 1797417104-2843, to retest).
+- Round 36 audit (live 1797458432-dbb0): retest items `r36-ax1`..`r36-ax7`.
 
 ## Colours
 Files: `js/colours/*`
@@ -62,6 +64,7 @@ Open:
 - `ti-mxnnez8dq0kv` Display settings still show Grids and Keys sections; the Display block feels isolated and odd when collapsed (fail). **Fixed 15 Dec, live 1797339238-112e, to retest.**
 - `ti-mxnni30f2pa9-display` Display section inside Settings has a different background, no liquid glass (partly; copy). **Fixed 15 Dec, live 1797339238-112e, to retest.**
 - `ti-mxpy7y55p2n7` Grid Options overlapping, `ti-mxpy8gvham1m` grid source picker, `ti-mxpx0cvy21l2` graphics performance options: **fixed 16 Dec, live 1797417201-8bfc, to retest.**
+- Audit 16 Dec (live 1797458420-bb6b): Resolution change kept when made while moving; Radial/Horizon backgrounds set dark/light text. Retest list `aud-dsp-01..06`, `aud-grd-01..04`.
 
 ## General (tabs, docking, windows, settings, toolbar, formatting)
 Files: `js/ui/*` (except `loading.js`, `menus.js`), `js/core/hooks.js`, `js/core/util.js`, `js/core/keys.js`, `css/base.css`, `css/side.css`, `css/panels.css`, `index.html`
