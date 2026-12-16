@@ -27,7 +27,6 @@ function makeSec(kind, n, d, name, extra) {
   sections.push(s); return s;
 }
 
-
 function wire_sections_handles_3() {
 }
 
@@ -51,16 +50,6 @@ function boxBounds(keys) { // world box around the selection (visible) or everyt
   return out;
 }
 
-function addSectionBox_0() {
-  if (!sceneBox || sceneBox.isEmpty()) return toast('Open a model first');
-  for (const s of sections.filter(x => x.box)) if (s.helper) scene.remove(s.helper);
-  sections = sections.filter(x => !x.box);
-  const B = boxBounds(['x','y','z']), id = uid('b-'), name = sel.size ? 'Box around selection' : 'Section box';
-  for (const k of ['x','y','z']) { makeSec('box', B[k].e.toArray(), B[k].lo, name, {box:id, axis:k + '+'}); makeSec('box', B[k].e.clone().negate().toArray(), -B[k].hi, name, {box:id, axis:k + '-'}); }
-  applyPlanes(); $('secpanel').classList.add('open');
-  toast('Section box placed — drag the dots on its faces to resize it');
-}
-
 function fitSecBox(id) {
   const fs = boxFaces(id), B = boxBounds(['x','y','z']); if (!fs.length || !B) return;
   for (const s of fs) { const k = s.axis[0]; s.n.copy(s.axis[1] === '+' ? B[k].e : B[k].e.clone().negate()); s.d = s.axis[1] === '+' ? B[k].lo : -B[k].hi; }
@@ -68,35 +57,6 @@ function fitSecBox(id) {
 }
 
 const hLine = new THREE.LineBasicMaterial({color:0xff2e7e, transparent:true, opacity:0.9, depthTest:false});
-
-function drawSecHandles_0() {
-  clearGroup(secHG); secHandles = [];
-  const any = sections.some(s => s.box); $('sx-box')?.classList.toggle('on', any);
-  if (!showPlanes || !sceneBox || sceneBox.isEmpty()) return redraw();
-  const L = secSize() * 0.06, seen = new Set();
-  for (const s of sections) {
-    if (!s.on) continue;
-    if (s.box) {
-      if (seen.has(s.box)) continue; seen.add(s.box);
-      const G = boxGeom(s.box); if (!G) continue;
-      const {ax, keys, C} = G, cs = [];
-      for (let i = 0; i < 8; i++) { const p = new THREE.Vector3(); keys.forEach((k, j) => p.addScaledVector(ax[k].e, (i >> j) & 1 ? ax[k].hi : ax[k].lo)); cs.push(p); }
-      const E = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]], pts = []; E.forEach(([a, b]) => pts.push(cs[a], cs[b]));
-      const box = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), hLine); box.renderOrder = 1001; secHG.add(box);
-      for (const k of keys) for (const f of [ax[k].pf, ax[k].mf]) {
-        if (!f.on) continue;
-        const p = C.clone().addScaledVector(ax[k].e, (f === ax[k].pf ? ax[k].lo : ax[k].hi) - (ax[k].lo + ax[k].hi)/2);
-        secHG.add(dot(p, dotTex, 9)); secHandles.push({s:f, kind:'move', p});
-      }
-      continue;
-    }
-    const c = secCenter(s), tip = c.clone().addScaledVector(s.n, L);
-    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([c, tip]), hLine); ln.renderOrder = 1001; secHG.add(ln);
-    secHG.add(dot(c, dotTex, 7), dot(tip, dotTex, 10)); secHandles.push({s, kind:'move', p:tip}, {s, kind:'move', p:c});
-    if (Math.abs(s.n.y) < 0.9) { const u = UP.clone().cross(s.n).normalize(), r = c.clone().addScaledVector(u, secSize() * 0.12); const l2 = new THREE.Line(new THREE.BufferGeometry().setFromPoints([c, r]), hLine); l2.renderOrder = 1001; secHG.add(l2, dot(r, ringTex, 13)); secHandles.push({s, kind:'rot', p:r, c}); }
-  }
-  redraw();
-}
 
 function toScreen(p) { const r = cv.getBoundingClientRect(), v = p.clone().project(camera); return v.z > 1 ? null : [(v.x+1)/2*r.width + r.left, (1-v.y)/2*r.height + r.top]; }
 
@@ -199,14 +159,6 @@ async function openAlign(s) {
   catch (err) { algMsg('Could not open the PDF: ' + err.message); }
 }
 
-function closeAlign_0(keep) {
-  const s = ALG.s; if (!s) return;
-  if (!keep && ALG.orig) { s.align = ALG.orig.align; if (!ALG.orig.on) sheetsOn.delete(s.id); sheets3D(); }
-  Object.assign(ALG, {s:null, base:null, patch:null, orig:null, res:null, geom:null, hover:null, mxy:null}); ALG.job++;
-  if (sheetPick?.alg) { sheetPick.cancel = null; stopSheetPick(); }
-  $('alg').hidden = true; $('app').classList.remove('alg-on'); resize(); renderSheets();
-}
-
 function wire_sections_handles_9() {
   algc.addEventListener('contextmenu', e => e.preventDefault());
   algc.addEventListener('pointerdown', e => { if (!ALG.base) return; try { algc.setPointerCapture(e.pointerId); } catch {} ALG.drag = {x:e.clientX, y:e.clientY, ox:ALG.ox, oy:ALG.oy, moved:false, btn:e.button}; });
@@ -260,38 +212,6 @@ function secArrow(p, dir, len, col) {
   const m = new THREE.Mesh(g, secMat(col, 'cone')); m.position.copy(p); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()); m.renderOrder = 1002; return m;
 }
 
-function drawSecHandles_1() {
-  clearGroup(secHG); secHandles = [];
-  $('sx-box')?.classList.toggle('on', sections.some(s => s.box));
-  if (showPlanes && sceneBox && !sceneBox.isEmpty()) {
-    let L = secSize() * 0.06; const L0 = L, seen = new Set(); secPxRef = secWpp(controls.target);
-    for (const s of sections) {
-      if (!s.on) continue; const col = s.color || SEC_COLS[0], hl = secMat(col, 'h');
-      if (s.box) {
-        if (seen.has(s.box)) continue; seen.add(s.box);
-        const G = boxGeom(s.box); if (!G) continue;
-        const {ax, keys, C} = G, cs = []; L = secPx(C, L0);
-        for (let i = 0; i < 8; i++) { const p = new THREE.Vector3(); keys.forEach((k, j) => p.addScaledVector(ax[k].e, (i >> j) & 1 ? ax[k].hi : ax[k].lo)); cs.push(p); }
-        const E = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]], pts = []; E.forEach(([a, b]) => pts.push(cs[a], cs[b]));
-        const box = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), hl); box.renderOrder = 1001; secHG.add(box);
-        for (const k of keys) for (const f of [ax[k].pf, ax[k].mf]) {
-          if (!f.on) continue;
-          const p = C.clone().addScaledVector(ax[k].e, (f === ax[k].pf ? ax[k].lo : ax[k].hi) - (ax[k].lo + ax[k].hi)/2), out = f === ax[k].pf ? ax[k].e.clone().negate() : ax[k].e.clone();
-          secHG.add(secArrow(p, out, L*0.4, col)); secHandles.push({s:f, kind:'move', p:p.clone().addScaledVector(out, L*0.2)});
-        }
-        continue;
-      }
-      const c = secHandleC(s); L = secPx(c, L0);
-      if (secRotOn) { if (s === sxCur()) secRings(s, c, L * 1.6); secHG.add(dot(c, dotTex, 7)); continue; }   // rings on the selected plane only: that is the one they turn
-      const tip = c.clone().addScaledVector(s.n, L), back = c.clone().addScaledVector(s.n, -L), al = L*0.42;
-      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([back, tip]), hl); ln.renderOrder = 1001; secHG.add(ln);
-      secHG.add(secArrow(tip, s.n, al, col), secArrow(back, s.n.clone().negate(), al, col), dot(c, dotTex, 7));
-      secHandles.push({s, kind:'move', p:tip.clone().addScaledVector(s.n, al/2)}, {s, kind:'move', p:back.clone().addScaledVector(s.n, -al/2)}, {s, kind:'move', p:c});
-    }
-  }
-  secLinkMoved();
-}
-
 function secPanel(on) { on = on ?? !$('secbox').classList.contains('show'); $('secbox').classList.toggle('show', on); $('secpanel').classList.add('open'); $('sx-list').classList.toggle('on', on); }
 
 function wire_sections_handles_15() {
@@ -321,7 +241,14 @@ function secPreview(x, y) {
   redraw();
 }
 
-function closeAlign(keep) { const f = closeAlign_0; if (PM.pane === 'alg') pmStop(); f(keep); }
+function closeAlign(keep) {
+  if (PM.pane === 'alg') pmStop();
+  const s = ALG.s; if (!s) return;
+  if (!keep && ALG.orig) { s.align = ALG.orig.align; if (!ALG.orig.on) sheetsOn.delete(s.id); sheets3D(); }
+  Object.assign(ALG, {s:null, base:null, patch:null, orig:null, res:null, geom:null, hover:null, mxy:null}); ALG.job++;
+  if (sheetPick?.alg) { sheetPick.cancel = null; stopSheetPick(); }
+  $('alg').hidden = true; $('app').classList.remove('alg-on'); resize(); renderSheets();
+}
 
 function wire_sections_handles_17() {
   setInterval(() => {
@@ -384,13 +311,55 @@ function secHandleC(s) {
 
 let secTgtRef = null;
 
-function drawSecHandles(...a) { const f = drawSecHandles_1;
-  const act = sxSolo || sxHSel ? new Set(sxActive()) : null; if (!act?.size) return f(...a);
-  const off = sections.filter(s => s.on && !act.has(s)); off.forEach(s => s.on = false);
-  try { return f(...a); } finally { off.forEach(s => s.on = true); }
+/* the arrows and dots that move planes and box faces. "Only this" and a picked handle show just the active ones */
+function drawSecHandles() {
+  const act = sxSolo || sxHSel ? new Set(sxActive()) : null;
+  const off = act?.size ? sections.filter(s => s.on && !act.has(s)) : []; off.forEach(s => s.on = false);
+  try {
+    clearGroup(secHG); secHandles = [];
+    $('sx-box')?.classList.toggle('on', sections.some(s => s.box));
+    if (showPlanes && sceneBox && !sceneBox.isEmpty()) {
+      let L = secSize() * 0.06; const L0 = L, seen = new Set(); secPxRef = secWpp(controls.target);
+      for (const s of sections) {
+        if (!s.on) continue; const col = s.color || SEC_COLS[0], hl = secMat(col, 'h');
+        if (s.box) {
+          if (seen.has(s.box)) continue; seen.add(s.box);
+          const G = boxGeom(s.box); if (!G) continue;
+          const {ax, keys, C} = G, cs = []; L = secPx(C, L0);
+          for (let i = 0; i < 8; i++) { const p = new THREE.Vector3(); keys.forEach((k, j) => p.addScaledVector(ax[k].e, (i >> j) & 1 ? ax[k].hi : ax[k].lo)); cs.push(p); }
+          const E = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]], pts = []; E.forEach(([a, b]) => pts.push(cs[a], cs[b]));
+          const box = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), hl); box.renderOrder = 1001; secHG.add(box);
+          for (const k of keys) for (const f of [ax[k].pf, ax[k].mf]) {
+            if (!f.on) continue;
+            const p = C.clone().addScaledVector(ax[k].e, (f === ax[k].pf ? ax[k].lo : ax[k].hi) - (ax[k].lo + ax[k].hi)/2), out = f === ax[k].pf ? ax[k].e.clone().negate() : ax[k].e.clone();
+            secHG.add(secArrow(p, out, L*0.4, col)); secHandles.push({s:f, kind:'move', p:p.clone().addScaledVector(out, L*0.2)});
+          }
+          continue;
+        }
+        const c = secHandleC(s); L = secPx(c, L0);
+        if (secRotOn) { if (s === sxCur()) secRings(s, c, L * 1.6); secHG.add(dot(c, dotTex, 7)); continue; }   // rings on the selected plane only: that is the one they turn
+        const tip = c.clone().addScaledVector(s.n, L), back = c.clone().addScaledVector(s.n, -L), al = L*0.42;
+        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([back, tip]), hl); ln.renderOrder = 1001; secHG.add(ln);
+        secHG.add(secArrow(tip, s.n, al, col), secArrow(back, s.n.clone().negate(), al, col), dot(c, dotTex, 7));
+        secHandles.push({s, kind:'move', p:tip.clone().addScaledVector(s.n, al/2)}, {s, kind:'move', p:back.clone().addScaledVector(s.n, -al/2)}, {s, kind:'move', p:c});
+      }
+    }
+    secLinkMoved();
+  } finally { off.forEach(s => s.on = true); }
 }
 
-function addSectionBox(...a) { const f = addSectionBox_0; const r = f(...a); const b = sections.find(s => s.box)?.box; if (b) { sxBox = b; try { sxApply(); } catch {} } return r; }
+function addSectionBox() {
+  if (!sceneBox || sceneBox.isEmpty()) toast('Open a model first');
+  else {
+    for (const s of sections.filter(x => x.box)) if (s.helper) scene.remove(s.helper);
+    sections = sections.filter(x => !x.box);
+    const B = boxBounds(['x','y','z']), id = uid('b-'), name = sel.size ? 'Box around selection' : 'Section box';
+    for (const k of ['x','y','z']) { makeSec('box', B[k].e.toArray(), B[k].lo, name, {box:id, axis:k + '+'}); makeSec('box', B[k].e.clone().negate().toArray(), -B[k].hi, name, {box:id, axis:k + '-'}); }
+    applyPlanes(); $('secpanel').classList.add('open');
+    toast('Section box placed — drag the dots on its faces to resize it');
+  }
+  const b = sections.find(s => s.box)?.box; if (b) { sxBox = b; try { sxApply(); } catch {} }
+}
 
 /* ================= Rotate mode: three rings per plane, like the Move tool (T or Transform › Rotate switches) ================= */
 const SEC_AXC = {x:'#e5484d', y:'#2f9e44', z:'#2563eb'};
