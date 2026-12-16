@@ -169,17 +169,6 @@ function rdApply(buttons = rdButtons) {
   rdUI(); buttons();
 }
 
-function rdUI_0() {
-  const any = !zPhone() && [...rdock.children].some(c => c.classList.contains('rpinned') && !c.hidden && getComputedStyle(c).display !== 'none');
-  rdock.hidden = !any; document.body.classList.toggle('rdock', any);
-}
-
-function rdPin_0(id, on = true) {
-  const el = rdEl(id); RD = RD.filter(x => x !== id); if (on) RD.push(id); store.set('rdock', RD);
-  if (!on && el && el.parentElement === rdock) { el.classList.remove('rpinned'); stage.appendChild(el); }
-  rdApply(); if (on && el) toast('Pinned to the right edge. Press the pin again, or drag its title out, to unpin.');
-}
-
 function wire_ui_dock_guides_3() {
   setTimeout(rdApply, 0);
 }

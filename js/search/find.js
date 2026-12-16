@@ -116,12 +116,6 @@ function renderFind_0() {
     '<div class="row"><input id="setname" placeholder="Set name" style="flex:1 1 140px"><button id="savesearch" title="Re-runs the conditions each time — picks up new versions">Save search set</button><button id="savesel"' + (sel.size ? '' : ' disabled') + ' title="Stores the selected items by GUID">Save selection set</button></div>' + setsHtml();
 }
 
-function setsHtml_0() {
-  if (!sets.length) return '<h3>Sets</h3><p class="mute">No sets yet. Search sets re-run their conditions; selection sets keep the exact items.</p>';
-  const by = {}; sets.forEach(s => (by[s.project || UNSORTED] ||= []).push(s));
-  return '<h3>Sets</h3>' + Object.keys(by).sort().map(p => '<div class="mute" style="font-weight:600;margin:6px 0 2px">' + esc(p) + '</div>' + by[p].map(s => '<div class="setrow" data-set="' + esc(s.id) + '"><button class="op" data-srun title="Select these items"><b>' + (s.kind === 'search' ? '⌕ ' : '▣ ') + esc(s.name) + '</b><span class="mute">' + (s.kind === 'search' ? (s.conds || []).map(c => c.f + ' ' + c.op + ' ' + (c.v ?? '')).join(s.match === 'any' ? ' OR ' : ' AND ') : Object.values(s.items || {}).reduce((a,b) => a + b.length, 0) + ' items') + '</span></button>' + (s.kind === 'search' ? '<button class="ic" data-sload title="Load into the editor">Edit</button>' : '') + '<button class="ic" data-sdel title="Delete set">✕</button></div>').join('')).join('');
-}
-
 /* "find similar" from the properties panel */
 function findSimilar(f, v, add) {
   const c = {f, op:'=', v:String(v)};

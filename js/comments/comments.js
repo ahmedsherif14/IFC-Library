@@ -145,46 +145,6 @@ async function uploadDraftImgs(key) { const out = []; for (const p of draftImgs[
 
 function clearDraft(key) { (draftImgs[key] || []).forEach(p => p.blob && URL.revokeObjectURL(p.url)); delete draftImgs[key]; delete drafts[key]; }
 
-function renderComments_0() {
-  const act = comments.filter(c => statusOf(c) !== 'closed'), rv = comments.filter(c => statusOf(c) === 'review');
-  $('cmtn').textContent = act.length ? ' ' + act.length : '';
-  const p = $('p-cmts');
-  if (!active?.doc.id) { p.innerHTML = '<p class="mute">Open a library model to review it with comments.</p>'; return; }
-  const focusId = document.activeElement?.id, caret = document.activeElement?.selectionStart;
-  const f = {active:c => statusOf(c) !== 'closed', open:c => statusOf(c) === 'open', review:c => statusOf(c) === 'review', closed:c => statusOf(c) === 'closed', all:() => true}[cFilter] || (() => true);
-  const list = comments.filter(f), opt = (v,l) => '<option value="' + v + '"' + (cFilter === v ? ' selected' : '') + '>' + l + '</option>';
-  p.innerHTML = '<p class="mute" style="margin:0 0 6px">' + esc(cmtMulti() ? (curCoord()?.name || 'All models in the view') : labelOf(active)) + (rv.length ? ' · <b style="color:var(--ink)">' + rv.length + ' awaiting your review</b>' : '') + '</p>' +
-    '<div class="row"><select id="cfil" aria-label="Filter comments" style="flex:1 1 120px">' + opt('active','Open + to review') + opt('open','Open') + opt('review','To review') + opt('closed','Closed') + opt('all','All') + '</select><button id="ccopy"' + (comments.some(c => statusOf(c) === 'open') ? '' : ' disabled') + '>Copy for Claude</button></div>' +
-    (list.length ? list.map(c => {
-      const s = statusOf(c), id = esc(c.id), imgs = (c.images || []).filter(i => safeId(i.assetId)), th = threadOf(c);
-      let h = '<div class="cm ' + s + '" id="cm-' + id + '"><div class="hd"><span class="no">' + (c.n||'?') + '</span><span>' + (cmtMulti() ? '<b>' + esc(c.modelName || '') + '</b> · ' : '') + esc(fmtDate(c.createdAt)) + (c.version ? ' · on V' + c.version : '') + ' · ' + (c.elementCount || c.elements?.length || 0) + ' el.' + ((c.markups || []).length ? ' · ' + c.markups.length + ' meas.' : '') + (c.sketch?.strokes?.length ? ' · markup' : '') + (c.editedAt ? ' · edited' : '') + (c.assignee ? ' · → ' + esc(c.assignee) : '') + (c.sheet ? ' · on sheet ' + esc(c.sheet.number || c.sheet.name || '') : '') + '</span><span class="st ' + s + '" style="margin-left:auto">' + (s === 'review' ? 'To review' : ST[s]) + '</span></div>';
-      if (cEdit === c.id) {
-        const k = 'e' + c.id; if (!draftImgs[k]) draftImgs[k] = imgs.map(i => ({assetId:i.assetId, name:i.name}));
-        const selN = [...sel].filter(x => parseKey(x).L === (cmtModel(c) || active)).length;
-        h += '<textarea id="ed-' + id + '" data-draft="' + k + '" rows="4">' + esc(drafts[k] ?? c.text) + '</textarea>' + imgPickerHtml(k) +
-          '<label class="cls"><input type="checkbox" id="edsel-' + id + '"' + (selN ? '' : ' disabled') + '><span>Replace elements with current selection' + (selN ? ' (' + selN + ')' : ' — select elements first') + '</span></label>' +
-          '<label class="cls"><input type="checkbox" id="edmk-' + id + '"><span>Replace measurements and camera with the current ones (' + markups.length + ' meas.)</span></label>' +
-          '<div class="row"><button class="on" data-esave="' + id + '">Save changes</button><button data-ecancel="' + id + '">Cancel</button></div>';
-      } else {
-        h += '<p>' + esc(c.text) + '</p>' + thumbHtml(imgs);
-      }
-      if (th.length) h += '<div class="thread">' + th.map(m => '<div class="msg ' + (m.by === 'claude' ? 'cl' : 'me') + '"><div class="who">' + (m.by === 'claude' ? 'Claude' + (m.v ? ' · V' + m.v : '') : 'You') + (m.at ? ' · ' + esc(fmtDate(m.at)) : '') + '</div><div>' + esc(m.text) + '</div>' + thumbHtml((m.images || []).filter(i => safeId(i.assetId))) + '</div>').join('') + '</div>';
-      if (cReply === c.id) {
-        const k = 'r' + c.id;
-        h += '<textarea id="rp-' + id + '" data-draft="' + k + '" rows="3" placeholder="' + (s === 'review' ? 'What still needs to change? Sending reopens it for Claude.' : 'Add a note for Claude') + '">' + esc(drafts[k] || '') + '</textarea>' + imgPickerHtml(k) +
-          '<div class="row">' + (s === 'review' ? '<button class="on" data-rsend="' + id + '" data-reopen="1">Send &amp; reopen</button><button data-rsend="' + id + '">Add note only</button>' : '<button class="on" data-rsend="' + id + '">Send</button>') + '<button data-rcancel="' + id + '">Cancel</button></div>';
-      }
-      if (cEdit !== c.id) h += '<div class="row"><button data-go="' + id + '">Show</button>' +
-        (s === 'open' ? '<button data-edit="' + id + '">Edit</button><button data-reply="' + id + '">Reply</button><button data-to="closed" data-c="' + id + '">Close</button>'
-          : s === 'review' ? '<button class="on" data-to="closed" data-c="' + id + '">Accept &amp; close</button><button data-reply="' + id + '">Reply</button>' + (c.resolvedIn && c.resolvedIn !== active.n ? '<button data-ver="' + c.resolvedIn + '">View V' + c.resolvedIn + '</button>' : '') + '<button data-to="open" data-c="' + id + '">Reopen</button>'
-          : '<button data-to="open" data-c="' + id + '">Reopen</button>') +
-        asgSelect(c) + '<button data-clink="' + id + '" title="Copy a link that opens this comment">Link</button><button class="danger" data-del="' + id + '">Delete</button></div>';
-      return h + '</div>'; }).join('')
-      : '<p class="mute">' + (comments.length ? 'Nothing in this filter.' : 'No comments yet. Select elements and press Comment (C).') + '</p>') +
-    '<textarea id="cout" rows="6" hidden readonly aria-label="Text for Claude"></textarea>';
-  if (focusId && $(focusId)) { const el = $(focusId); el.focus(); try { if (caret != null) el.setSelectionRange(caret, caret); } catch {} }
-}
-
 function lightbox(src) { $('lbimg').src = src; $('lb').showModal(); }
 
 const cmtModel = c => views.find(v => v.role === 'view' && v.doc.id === c.modelId) || null;
@@ -196,24 +156,6 @@ function keysForComment(c) {
   return (c.elements || []).map(x => G.get(x.guid)?.key).filter(Boolean);
 }
 
-function showComment_0(c) {
-  if (c.markups?.length) { setMarkups(c.markups); toast('Showing the measurements saved with comment #' + c.n); }
-  setSel(keysForComment(c));
-  if (c.camera?.pos && c.camera.ortho != null) { if (projMode === 'auto') setOrtho(c.camera.ortho); else setProj(c.camera.ortho ? 'ortho' : 'persp', true); }
-  if (c.camera?.pos) flyTo(new THREE.Vector3(...c.camera.pos), new THREE.Vector3(...c.camera.target)); else fitSel();
-  tab('cmts'); $('cm-' + c.id)?.scrollIntoView({block:'nearest'});
-}
-
-function computeAnchors_0() {
-  anchors = [];
-  for (const c of comments) {
-    const s = statusOf(c); if (s === 'closed') continue;
-    const b = new THREE.Box3(); for (const k of keysForComment(c)) { const m = meshByKey.get(k); if (m?.visible) b.union(m.userData.wb); }
-    if (!b.isEmpty()) anchors.push({c, s, p:new THREE.Vector3((b.min.x+b.max.x)/2, b.max.y, (b.min.z+b.max.z)/2)});
-  }
-  $('pins').innerHTML = anchors.map((a,i) => '<button class="pin' + (a.s === 'review' ? ' rv' : '') + '" data-i="' + i + '" title="' + esc((a.s === 'review' ? '[To review] ' : '') + (a.c.text || '').slice(0,120)) + '">' + (a.c.n||'?') + '</button>').join('');
-}
-
 const pv = new THREE.Vector3();
 
 function drawPins() {
@@ -222,19 +164,76 @@ function drawPins() {
 }
 
 /* recolour when comments change, if the profile depends on them */
-function renderComments_1(...a) { const rc = renderComments_0; const r = rc.apply(this, a); if (lookUses('Comment status')) scheduleLooks(); return r; }
-
-function renderComments() { const _rc = renderComments_1; _rc(); tryPendingCmt(); if (!$('p-more').hidden && moreSec === 'dash') renderMore(); }
-
-function showComment_1(c) { const _sc = showComment_0; if (c.sheet) sbShowComment(c); if (!(c.elements || []).length && c.sheet && !c.camera?.pos) { tab('cmts'); $('cm-' + c.id)?.scrollIntoView({block:'nearest'}); return; } _sc(c); }
-
-function computeAnchors() { const _ca = computeAnchors_0;
-    _ca(); if (!active || !anchor) return; const have = new Set(anchors.map(a => a.c.id)); let add = 0;
-    for (const c of comments) { if (have.has(c.id) || !c.sheet || statusOf(c) === 'closed') continue; const s = sheetDocs.find(x => x.id === c.sheet.id); if (!s?.align) continue;
-      anchors.push({c, s:statusOf(c), p:new THREE.Vector3(c.sheet.x, -c.sheet.y, 0).applyMatrix4(sheetWorld(s.align, 0.05))}); add++; }
-    if (add) $('pins').innerHTML = anchors.map((a,i) => '<button class="pin' + (a.s === 'review' ? ' rv' : '') + '" data-i="' + i + '" title="' + esc((a.s === 'review' ? '[To review] ' : '') + (a.c.text || '').slice(0,120)) + '">' + (a.c.n||'?') + '</button>').join('');
+function renderComments() {
+  const act = comments.filter(c => statusOf(c) !== 'closed'), rv = comments.filter(c => statusOf(c) === 'review');
+  $('cmtn').textContent = act.length ? ' ' + act.length : '';
+  const p = $('p-cmts');
+  if (!active?.doc.id) p.innerHTML = '<p class="mute">Open a library model to review it with comments.</p>';
+  else {
+    const focusId = document.activeElement?.id, caret = document.activeElement?.selectionStart;
+    const f = {active:c => statusOf(c) !== 'closed', open:c => statusOf(c) === 'open', review:c => statusOf(c) === 'review', closed:c => statusOf(c) === 'closed', all:() => true}[cFilter] || (() => true);
+    const list = comments.filter(f), opt = (v,l) => '<option value="' + v + '"' + (cFilter === v ? ' selected' : '') + '>' + l + '</option>';
+    p.innerHTML = '<p class="mute" style="margin:0 0 6px">' + esc(cmtMulti() ? (curCoord()?.name || 'All models in the view') : labelOf(active)) + (rv.length ? ' · <b style="color:var(--ink)">' + rv.length + ' awaiting your review</b>' : '') + '</p>' +
+      '<div class="row"><select id="cfil" aria-label="Filter comments" style="flex:1 1 120px">' + opt('active','Open + to review') + opt('open','Open') + opt('review','To review') + opt('closed','Closed') + opt('all','All') + '</select><button id="ccopy"' + (comments.some(c => statusOf(c) === 'open') ? '' : ' disabled') + '>Copy for Claude</button></div>' +
+      (list.length ? list.map(c => {
+        const s = statusOf(c), id = esc(c.id), imgs = (c.images || []).filter(i => safeId(i.assetId)), th = threadOf(c);
+        let h = '<div class="cm ' + s + '" id="cm-' + id + '"><div class="hd"><span class="no">' + (c.n||'?') + '</span><span>' + (cmtMulti() ? '<b>' + esc(c.modelName || '') + '</b> · ' : '') + esc(fmtDate(c.createdAt)) + (c.version ? ' · on V' + c.version : '') + ' · ' + (c.elementCount || c.elements?.length || 0) + ' el.' + ((c.markups || []).length ? ' · ' + c.markups.length + ' meas.' : '') + (c.sketch?.strokes?.length ? ' · markup' : '') + (c.editedAt ? ' · edited' : '') + (c.assignee ? ' · → ' + esc(c.assignee) : '') + (c.sheet ? ' · on sheet ' + esc(c.sheet.number || c.sheet.name || '') : '') + '</span><span class="st ' + s + '" style="margin-left:auto">' + (s === 'review' ? 'To review' : ST[s]) + '</span></div>';
+        if (cEdit === c.id) {
+          const k = 'e' + c.id; if (!draftImgs[k]) draftImgs[k] = imgs.map(i => ({assetId:i.assetId, name:i.name}));
+          const selN = [...sel].filter(x => parseKey(x).L === (cmtModel(c) || active)).length;
+          h += '<textarea id="ed-' + id + '" data-draft="' + k + '" rows="4">' + esc(drafts[k] ?? c.text) + '</textarea>' + imgPickerHtml(k) +
+            '<label class="cls"><input type="checkbox" id="edsel-' + id + '"' + (selN ? '' : ' disabled') + '><span>Replace elements with current selection' + (selN ? ' (' + selN + ')' : ' — select elements first') + '</span></label>' +
+            '<label class="cls"><input type="checkbox" id="edmk-' + id + '"><span>Replace measurements and camera with the current ones (' + markups.length + ' meas.)</span></label>' +
+            '<div class="row"><button class="on" data-esave="' + id + '">Save changes</button><button data-ecancel="' + id + '">Cancel</button></div>';
+        } else {
+          h += '<p>' + esc(c.text) + '</p>' + thumbHtml(imgs);
+        }
+        if (th.length) h += '<div class="thread">' + th.map(m => '<div class="msg ' + (m.by === 'claude' ? 'cl' : 'me') + '"><div class="who">' + (m.by === 'claude' ? 'Claude' + (m.v ? ' · V' + m.v : '') : 'You') + (m.at ? ' · ' + esc(fmtDate(m.at)) : '') + '</div><div>' + esc(m.text) + '</div>' + thumbHtml((m.images || []).filter(i => safeId(i.assetId))) + '</div>').join('') + '</div>';
+        if (cReply === c.id) {
+          const k = 'r' + c.id;
+          h += '<textarea id="rp-' + id + '" data-draft="' + k + '" rows="3" placeholder="' + (s === 'review' ? 'What still needs to change? Sending reopens it for Claude.' : 'Add a note for Claude') + '">' + esc(drafts[k] || '') + '</textarea>' + imgPickerHtml(k) +
+            '<div class="row">' + (s === 'review' ? '<button class="on" data-rsend="' + id + '" data-reopen="1">Send &amp; reopen</button><button data-rsend="' + id + '">Add note only</button>' : '<button class="on" data-rsend="' + id + '">Send</button>') + '<button data-rcancel="' + id + '">Cancel</button></div>';
+        }
+        if (cEdit !== c.id) h += '<div class="row"><button data-go="' + id + '">Show</button>' +
+          (s === 'open' ? '<button data-edit="' + id + '">Edit</button><button data-reply="' + id + '">Reply</button><button data-to="closed" data-c="' + id + '">Close</button>'
+            : s === 'review' ? '<button class="on" data-to="closed" data-c="' + id + '">Accept &amp; close</button><button data-reply="' + id + '">Reply</button>' + (c.resolvedIn && c.resolvedIn !== active.n ? '<button data-ver="' + c.resolvedIn + '">View V' + c.resolvedIn + '</button>' : '') + '<button data-to="open" data-c="' + id + '">Reopen</button>'
+            : '<button data-to="open" data-c="' + id + '">Reopen</button>') +
+          asgSelect(c) + '<button data-clink="' + id + '" title="Copy a link that opens this comment">Link</button><button class="danger" data-del="' + id + '">Delete</button></div>';
+        return h + '</div>'; }).join('')
+        : '<p class="mute">' + (comments.length ? 'Nothing in this filter.' : 'No comments yet. Select elements and press Comment (C).') + '</p>') +
+      '<textarea id="cout" rows="6" hidden readonly aria-label="Text for Claude"></textarea>';
+    if (focusId && $(focusId)) { const el = $(focusId); el.focus(); try { if (caret != null) el.setSelectionRange(caret, caret); } catch {} }
   }
+  if (lookUses('Comment status')) scheduleLooks();
+  tryPendingCmt();
+  if (!$('p-more').hidden && moreSec === 'dash') renderMore();
+}
+
+function computeAnchors() {
+  anchors = [];
+  for (const c of comments) {
+    const s = statusOf(c); if (s === 'closed') continue;
+    const b = new THREE.Box3(); for (const k of keysForComment(c)) { const m = meshByKey.get(k); if (m?.visible) b.union(m.userData.wb); }
+    if (!b.isEmpty()) anchors.push({c, s, p:new THREE.Vector3((b.min.x+b.max.x)/2, b.max.y, (b.min.z+b.max.z)/2)});
+  }
+  $('pins').innerHTML = anchors.map((a,i) => '<button class="pin' + (a.s === 'review' ? ' rv' : '') + '" data-i="' + i + '" title="' + esc((a.s === 'review' ? '[To review] ' : '') + (a.c.text || '').slice(0,120)) + '">' + (a.c.n||'?') + '</button>').join('');
+  if (!active || !anchor) return; const have = new Set(anchors.map(a => a.c.id)); let add = 0;
+  for (const c of comments) { if (have.has(c.id) || !c.sheet || statusOf(c) === 'closed') continue; const s = sheetDocs.find(x => x.id === c.sheet.id); if (!s?.align) continue;
+    anchors.push({c, s:statusOf(c), p:new THREE.Vector3(c.sheet.x, -c.sheet.y, 0).applyMatrix4(sheetWorld(s.align, 0.05))}); add++; }
+  if (add) $('pins').innerHTML = anchors.map((a,i) => '<button class="pin' + (a.s === 'review' ? ' rv' : '') + '" data-i="' + i + '" title="' + esc((a.s === 'review' ? '[To review] ' : '') + (a.c.text || '').slice(0,120)) + '">' + (a.c.n||'?') + '</button>').join('');
+}
 
 /* a comment that carries a markup shows it on the view once the camera is there */
-function showComment(c) { const _sc = showComment_1; _sc(c); if (!skShow(c.sketch, 'comment #' + (c.n || '?')) && /^comment #/.test(R3.sk.fromView || '')) { R3.sk.strokes = []; R3.sk.fromView = null; R3.sk.hiddenByMove = false; r3SkDraw(); r3Rerender('sketch'); } }
+function showComment(c) {
+  if (c.sheet) sbShowComment(c);
+  if (!(c.elements || []).length && c.sheet && !c.camera?.pos) { tab('cmts'); $('cm-' + c.id)?.scrollIntoView({block:'nearest'}); }
+  else {
+    if (c.markups?.length) { setMarkups(c.markups); toast('Showing the measurements saved with comment #' + c.n); }
+    setSel(keysForComment(c));
+    if (c.camera?.pos && c.camera.ortho != null) { if (projMode === 'auto') setOrtho(c.camera.ortho); else setProj(c.camera.ortho ? 'ortho' : 'persp', true); }
+    if (c.camera?.pos) flyTo(new THREE.Vector3(...c.camera.pos), new THREE.Vector3(...c.camera.target)); else fitSel();
+    tab('cmts'); $('cm-' + c.id)?.scrollIntoView({block:'nearest'});
+  }
+  if (!skShow(c.sketch, 'comment #' + (c.n || '?')) && /^comment #/.test(R3.sk.fromView || '')) { R3.sk.strokes = []; R3.sk.fromView = null; R3.sk.hiddenByMove = false; r3SkDraw(); r3Rerender('sketch'); }
+}
 

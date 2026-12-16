@@ -1,7 +1,6 @@
 'use strict';
 /* analyse/quantities.js: quantities and takeoff of the selection (Takeoff card, units, CSV) */
 
-
 /* ---------- quantities ---------- */
 const QK = {vol:['NetVolume', 'GrossVolume'], area:['NetSideArea', 'GrossSideArea', 'NetArea', 'GrossArea', 'NetSurfaceArea', 'GrossSurfaceArea', 'NetFootprintArea', 'GrossFootprintArea'], len:['Length']};
 
@@ -128,16 +127,6 @@ function r3TakeoffLine(g, isTot) {
   return t.join(', ');
 }
 
-function r3TakeoffBox_0() {
-  const b = r3Float('r3to'); if (!R3.to.on || R3.to.closed || !sel.size || !views.length) { b.hidden = true; return; }
-  const r = R3.to.rows = r3TakeoffCalc([...sel]); if (!r.tot.n) { b.hidden = true; return; }
-  b.hidden = false;
-  b.innerHTML = '<div class="hd"><span>Takeoff · ' + r.tot.n + ' selected' + (r.capped ? ' (first 5000)' : '') + '</span><span><button class="ic" data-r3to="csv" title="Export this takeoff as CSV">CSV</button><button class="ic" data-r3to="x" title="Hide until the selection changes">✕</button></span></div>' +
-    r.groups.slice(0, 12).map(g => '<div class="ln"><b>' + esc(g.type) + '</b>: ' + esc(r3TakeoffLine(g)) + '</div>').join('') + (r.groups.length > 12 ? '<div class="ln mute">+' + (r.groups.length - 12) + ' more types in the CSV</div>' : '') +
-    (r.groups.length > 1 ? '<div class="tot">Total: ' + esc(r3TakeoffLine(r.tot, true)) + '</div>' : '') +
-    (Object.keys(r.tot.est).length ? '<div class="mute" style="margin-top:3px">≈ measured from the 3D shape where the model has no quantity.</div>' : '');
-}
-
 function r3TakeoffCsv() {
   const r = R3.to.rows || r3TakeoffCalc([...sel]); if (!r.tot.n) return toast('Select items first');
   const imp = r3Imp(), cL = x => +(imp ? x / 0.3048 : x).toFixed(3), cA = x => +(imp ? x * 10.7639104 : x).toFixed(3), cV = x => +(imp ? x * 35.3146667 : x).toFixed(4), cW = x => +(imp ? x / 0.45359237 : x).toFixed(2);
@@ -169,11 +158,16 @@ function wire_analyse_quantities_3() {
   $('p-more').addEventListener('click', e => { if (e.target.closest('#r3tocsv')) r3TakeoffCsv(); });
 }
 
-function r3TakeoffBox(...a) { const f = r3TakeoffBox_0;
-  const r = f(...a), b = $('r3to');
-  const hd = b && !b.hidden ? b.querySelector('.hd span:last-child') : null;
+function r3TakeoffBox() {
+  const b = r3Float('r3to'); if (!R3.to.on || R3.to.closed || !sel.size || !views.length) { b.hidden = true; return; }
+  const r = R3.to.rows = r3TakeoffCalc([...sel]); if (!r.tot.n) { b.hidden = true; return; }
+  b.hidden = false;
+  b.innerHTML = '<div class="hd"><span>Takeoff · ' + r.tot.n + ' selected' + (r.capped ? ' (first 5000)' : '') + '</span><span><button class="ic" data-r3to="csv" title="Export this takeoff as CSV">CSV</button><button class="ic" data-r3to="x" title="Hide until the selection changes">✕</button></span></div>' +
+    r.groups.slice(0, 12).map(g => '<div class="ln"><b>' + esc(g.type) + '</b>: ' + esc(r3TakeoffLine(g)) + '</div>').join('') + (r.groups.length > 12 ? '<div class="ln mute">+' + (r.groups.length - 12) + ' more types in the CSV</div>' : '') +
+    (r.groups.length > 1 ? '<div class="tot">Total: ' + esc(r3TakeoffLine(r.tot, true)) + '</div>' : '') +
+    (Object.keys(r.tot.est).length ? '<div class="mute" style="margin-top:3px">≈ measured from the 3D shape where the model has no quantity.</div>' : '');
+  const hd = b.querySelector('.hd span:last-child');
   if (hd && !hd.querySelector('[data-r3to2]')) hd.insertAdjacentHTML('afterbegin', '<button class="ic" data-r3to2="add" title="Keep the volume of the selection as a measurement">＋ Measurement</button><button class="ic" data-r3to2="off" title="Turn the takeoff box off. Turn it on again in Measurements ⚙ › Takeoff box">Off</button>');
-  return r;
 }
 
 function wire_analyse_quantities_4() {

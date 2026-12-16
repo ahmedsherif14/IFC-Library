@@ -45,16 +45,6 @@ function walkMove(pos, mv, near) {
   }
 }
 
-function startWalk_0(fly) {
-  if (walk || !views.length) return; if (ortho) setOrtho(false); tween = null;
-  if (fly != null) { walkOpt.grav = !fly; walkSave(); }
-  const d = controls.target.clone().sub(camera.position).normalize();
-  walk = {yaw:Math.atan2(-d.x, -d.z), pitch:Math.asin(Math.max(-0.99, Math.min(0.99, d.y))), keys:new Set(), vy:0, t:performance.now(), look:null, pad:new Set()};
-  camera.near = 0.05; camera.updateProjectionMatrix();
-  $('walk').classList.add('on'); $('walkhud').innerHTML = walkHud(); walkHudShow(); stage.classList.add('walking'); document.body.classList.add('walkon'); walkRib(); walkUnfocus();
-  walk.raf = requestAnimationFrame(walkTick);
-}
-
 function stopWalk() {
   if (!walk) return; cancelAnimationFrame(walk.raf); walk = null; $('walk').classList.remove('on'); $('walkhud').hidden = true; stage.classList.remove('walking'); document.body.classList.remove('walkon');
   const d = new THREE.Vector3(); camera.getWorldDirection(d); controls.target.copy(camera.position).addScaledVector(d, 3); controls.update(); redraw();
@@ -184,4 +174,16 @@ function walkTick(now) {
 
 const walkSave = () => store.set('walk', walkOpt);
 
-function startWalk(...a) { const r = startWalk_0(...a); if (walk) if (!walkOpt.guide) toast((walkOpt.grav ? 'Walk' : 'Fly') + ': W A S D to move, drag to look, H shows the guide, Esc to stop'); if (typeof navSync === 'function') navSync(); return r; }
+function startWalk(fly) {
+  if (!walk && views.length) {
+    if (ortho) setOrtho(false); tween = null;
+    if (fly != null) { walkOpt.grav = !fly; walkSave(); }
+    const d = controls.target.clone().sub(camera.position).normalize();
+    walk = {yaw:Math.atan2(-d.x, -d.z), pitch:Math.asin(Math.max(-0.99, Math.min(0.99, d.y))), keys:new Set(), vy:0, t:performance.now(), look:null, pad:new Set()};
+    camera.near = 0.05; camera.updateProjectionMatrix();
+    $('walk').classList.add('on'); $('walkhud').innerHTML = walkHud(); walkHudShow(); stage.classList.add('walking'); document.body.classList.add('walkon'); walkRib(); walkUnfocus();
+    walk.raf = requestAnimationFrame(walkTick);
+  }
+  if (walk && !walkOpt.guide) toast((walkOpt.grav ? 'Walk' : 'Fly') + ': W A S D to move, drag to look, H shows the guide, Esc to stop');
+  if (typeof navSync === 'function') navSync();
+}

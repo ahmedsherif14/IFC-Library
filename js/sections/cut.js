@@ -32,18 +32,6 @@ let cutScene, cutCap;
 
 let cutCam = null, cutBusy = false;
 
-function cutLook_0() {
-  cutCapMat.map?.dispose(); cutCapMat.map = null;
-  if (CUT.mode === 'hatch' || CUT.mode === 'cross') {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-    x.fillStyle = CUT.fill; x.fillRect(0, 0, 64, 64); x.strokeStyle = CUT.line; x.lineWidth = 3;
-    const ln = (a, b, cc, d) => { x.beginPath(); x.moveTo(a, b); x.lineTo(cc, d); x.stroke(); };
-    for (const o of [-64, 0, 64]) { ln(o, 64, o + 64, 0); if (CUT.mode === 'cross') ln(o, 0, o + 64, 64); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; cutCapMat.map = t; cutCapMat.color.set('#ffffff');
-  } else cutCapMat.color.set(CUT.fill);
-  cutCapMat.needsUpdate = true; redraw();
-}
-
 function cutSet(k, v) { CUT[k] = v; store.set('secCut', CUT); cutLook(); }
 
 function drawCuts(draw) {

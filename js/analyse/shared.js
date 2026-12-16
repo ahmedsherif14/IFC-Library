@@ -58,12 +58,6 @@ const r3Over = new Map();
 
 let r3Ghost = false, r3OverWhy = '';
 
-function r3ClearColours_0(quiet) {
-  const had = r3Over.size || r3Ghost; r3Over.clear(); r3Ghost = false;
-  if (R3.isoMine) { isoSet = null; R3.isoMine = false; applyVis(); }
-  r3OverWhy = ''; paint(); if (had && !quiet) toast('Colours cleared');
-}
-
 function r3ChipUi() {
   const c = r3Float('r3chip'), on = r3Over.size > 0 || r3Ghost || R3.isoMine; c.hidden = !on; if (!on) return;
   const sw = (c, t, ml) => '<i style="background:' + c + (ml ? ';margin-left:6px' : '') + '"></i>' + t + ' ', LG = {clash:[['#e11d48', 'A'], ['#16a34a', 'B']], ids:[['#22c55e', 'passes'], ['#ef4444', 'fails']], sched:[['#f59e0b', 'in progress'], ['#cbd5e1', 'not started']], dev:[['#22c55e', 'within'], ['#f59e0b', 'near'], ['#ef4444', 'outside']]}[r3OverWhy];
@@ -88,4 +82,9 @@ function wire_analyse_shared_4() {
   R3.to = {on:r3Get('takeoff', true), closed:false, rows:null};
 }
 
-function r3ClearColours(q) { const f = r3ClearColours_0; if (r3OverWhy === 'sched') { r3SchStop(); R3.sch.on = false; } return f(q); }
+function r3ClearColours(quiet) {
+  if (r3OverWhy === 'sched') { r3SchStop(); R3.sch.on = false; }
+  const had = r3Over.size || r3Ghost; r3Over.clear(); r3Ghost = false;
+  if (R3.isoMine) { isoSet = null; R3.isoMine = false; applyVis(); }
+  r3OverWhy = ''; paint(); if (had && !quiet) toast('Colours cleared');
+}

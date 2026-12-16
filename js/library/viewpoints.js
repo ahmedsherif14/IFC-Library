@@ -80,14 +80,6 @@ async function vpMove(id, folder) {
   try { await db.doc('views/' + id).update({folder: folder || ''}); toast('Moved “' + v.name + '”' + (folder ? ' to ' + folder : ' out of its folder')); } catch (err) { toast(err.message); }
 }
 
-function vpRow_0(v, c, fs) {
-  let h = '<div class="item sv' + (currentView?.id === v.id ? ' cur' : '') + (v.folder ? ' infold' : '') + '" data-v="' + esc(v.id) + '" draggable="true"><button class="op" data-vopen><b><span class="svi">' + VIEWICON + '</span>' + esc(v.name) + '</b><span>' + esc([(v.sections || []).length ? plural(v.sections.length, 'section') : '', (v.markups || []).length ? plural(v.markups.length, 'measurement') : '', coKey(v.models) !== coKey(c.models) ? plural((v.models || []).length, 'model') : ''].filter(Boolean).join(' · ') || 'Camera and visibility') + '</span></button><button class="ic" data-vedit title="Rename, move or delete viewpoint">⋯</button></div>';
-  if (editing === 'v:' + v.id) h += '<div class="edit" data-forv="' + esc(v.id) + '"><label for="vn">Viewpoint name</label><input id="vn" value="' + esc(v.name) + '">' +
-    (fs.length ? '<label for="vfold">Folder</label><select id="vfold"><option value="">No folder</option>' + fs.map(f => '<option' + (f === (v.folder || '') ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select>' : '') +
-    '<div class="row"><button data-vsave>Save</button><button class="danger" data-vdel>Delete viewpoint</button><button data-cancel>Cancel</button></div><span class="mute">To change what it shows: open it, adjust, then Update.</span></div>';
-  return h;
-}
-
 function wire_library_viewpoints_2() {
   pvOn('click', e => {
     if (e.currentTarget.id !== 'p-vp') return;
@@ -154,12 +146,6 @@ function vpIcons(v) {
 
 /* viewpoint rows: name, then the five icons; folder rows: name only */
 /* viewpoint rows: the same compact row as a measurement (icon, name, then the five restore switches, then ⋯) */
-function vpRow_1(v) {
-  return '<div class="mkrow vprow' + (currentView?.id === v.id ? ' sel' : '') + '" data-v="' + esc(v.id) + '" draggable="true">' +
-    '<button class="vpop" data-vopen title="Open viewpoint"><span class="mkico">' + VIEWICON + '</span><span class="mktx"><b>' + esc(v.name) + '</b></span></button>' +
-    vpIcons(v) + '<button class="ic" data-vedit title="Rename, move or delete viewpoint" aria-label="More">⋯</button></div>';
-}
-
 /* ⋯ on a viewpoint or a folder: a small menu, like the one on a measurement */
 let vpPop = null, vpPopV = null, vpPopF = null;
 
@@ -221,7 +207,11 @@ function vpFolderMenu(f, at) {
 }
 
 /* the Markup button sits before ⋯ (comments/markup-bar.js) */
-function vpRow(v, c, fs) { return vpRow_1(v, c, fs).replace('<button class="ic" data-vedit', vpMkBtn(v) + '<button class="ic" data-vedit'); }
+function vpRow(v) {
+  return '<div class="mkrow vprow' + (currentView?.id === v.id ? ' sel' : '') + '" data-v="' + esc(v.id) + '" draggable="true">' +
+    '<button class="vpop" data-vopen title="Open viewpoint"><span class="mkico">' + VIEWICON + '</span><span class="mktx"><b>' + esc(v.name) + '</b></span></button>' +
+    vpIcons(v) + vpMkBtn(v) + '<button class="ic" data-vedit title="Rename, move or delete viewpoint" aria-label="More">⋯</button></div>';
+}
 
 function wire_library_viewpoints_5() {
   pvOn('click', async e => {

@@ -136,22 +136,6 @@ function asgSelect(c) { return '<select data-asg="' + esc(c.id) + '" aria-label=
 /* ---------- export properties to CSV (opens in Excel) ---------- */
 let exp;
 
-function exportHtml_0() {
-  return '<h3>Export properties to Excel (CSV)</h3><div class="row"><select id="xsc" aria-label="Items">' + scopeOptions(exp.scope) + '</select></div>' +
-    '<label class="chk"><input type="checkbox" id="xprops"' + (exp.props ? ' checked' : '') + '> All property sets and quantities</label>' +
-    '<label class="chk"><input type="checkbox" id="xqty"' + (exp.qty ? ' checked' : '') + '> Measured volume, surface area and size from the geometry</label>' +
-    '<div class="row"><button id="xgo" class="on">Export CSV</button><button id="xlink">Copy link to selection</button></div><p class="mute">One row per element with its model, version, class, name, type, storey, GlobalId and the chosen columns.</p>';
-}
-
-function exportCsv_0() {
-  const keys = scopeKeys(exp.scope); if (!keys.length) return toast('No items in ' + scopeName(exp.scope).toLowerCase());
-  const pk = new Set(); const rows = keys.map(k => { const {L, id} = parseKey(k), e = entryOf(k); if (exp.props) for (const p in e.props) pk.add(p); return {L, id, e, k}; });
-  const pcols = [...pk].sort(), U = qUnits();
-  const head = ['Model', 'Version', 'ExpressID', ...ATTRS.filter(a => a !== 'Model'), ...(exp.qty ? ['Volume (' + U.v + ')', 'Surface area (' + U.a + ')', 'Size X (' + U.l + ')', 'Size Y (' + U.l + ')', 'Size Z (' + U.l + ')'] : []), ...pcols];
-  const out = [head, ...rows.map(({L, id, e, k}) => { const q = exp.qty ? meshQty(meshByKey.get(k)) : null; return [L.doc.name || '', 'V' + L.n, id, ...ATTRS.filter(a => a !== 'Model').map(a => e[a] ?? ''), ...(q ? [U.fv(q.vol), U.fa(q.area), U.fl(q.sx), U.fl(q.sy), U.fl(q.sz)] : []), ...pcols.map(p => e.props[p] ?? '')]; })];
-  saveFile(fnSafe((active?.doc.name || 'model') + '_' + scopeName(exp.scope)) + '_' + today() + '.csv', toCsv(out), 'text/csv').then(ok => ok && toast(keys.length + ' rows exported'));
-}
-
 function wire_comments_dashboard_2() {
   $('p-more').addEventListener('change', e => { const t = e.target; if (t.id === 'qsc') qto.scope = t.value; else if (t.id === 'qby') qto.by = t.value; else if (t.id === 'qrate') qto.rate = t.value; else return; store.set('qto', qto); });
   $('p-more').addEventListener('click', e => {
@@ -193,16 +177,28 @@ function wire_comments_dashboard_4() {
   });
 }
 
-function exportHtml() { const f = exportHtml_0;
-  return f() + '<h3>COBie spreadsheet</h3><p class="mute" style="margin:0 0 6px">COBie 2.4 (Excel) from the visible models: facility, floors, spaces, zones, systems, types, components and their attributes. Fields the model does not hold are written as n/a.</p>' +
+function exportHtml() {
+  return '<h3>Export properties to Excel (CSV)</h3><div class="row"><select id="xsc" aria-label="Items">' + scopeOptions(exp.scope) + '</select></div>' +
+    '<label class="chk"><input type="checkbox" id="xprops"' + (exp.props ? ' checked' : '') + '> All property sets and quantities</label>' +
+    '<label class="chk"><input type="checkbox" id="xqty"' + (exp.qty ? ' checked' : '') + '> Measured volume, surface area and size from the geometry</label>' +
+    '<div class="row"><button id="xgo" class="on">Export CSV</button><button id="xlink">Copy link to selection</button></div><p class="mute">One row per element with its model, version, class, name, type, storey, GlobalId and the chosen columns.</p>' +
+    '<h3>COBie spreadsheet</h3><p class="mute" style="margin:0 0 6px">COBie 2.4 (Excel) from the visible models: facility, floors, spaces, zones, systems, types, components and their attributes. Fields the model does not hold are written as n/a.</p>' +
     '<div class="r3row"><input id="r3cbe" type="email" placeholder="Your email (for CreatedBy)" value="' + esc(R3.cobie.email) + '" style="flex:1 1 160px"><input id="r3cbc" placeholder="Company" value="' + esc(R3.cobie.company) + '" style="flex:1 1 120px"></div>' +
     '<label class="chk"><input type="checkbox" id="r3cba"' + (R3.cobie.all ? ' checked' : '') + '> Every element as a component (not just doors, windows, furniture and equipment)</label><div class="row"><button id="r3cbgo" class="on">Export COBie</button></div>';
 }
 
-function exportCsv() { const f = exportCsv_0;
-  const c = r3IfsCur(); if (!c.useCols || !(c.cols || []).length) return f();
+function exportCsv() {
   const keys = scopeKeys(exp.scope); if (!keys.length) return toast('No items in ' + scopeName(exp.scope).toLowerCase());
-  const head = ['Model', 'Version', 'GlobalId', 'Name', 'Class', ...c.cols.map(x => r3Friendly(x.includes('.') ? x.slice(x.indexOf('.') + 1) : x) + (x.includes('.') ? ' (' + x.slice(0, x.indexOf('.')) + ')' : ''))];
-  const out = [head, ...keys.map(k => { const {L} = parseKey(k), e = entryOf(k); return [L?.doc.name || '', 'V' + (L?.n ?? ''), e.GlobalId || '', e.Name || '', e.Class || '', ...c.cols.map(x => fieldVal(e, x) ?? '')]; })];
-  saveFile(fnSafe((active?.doc.name || 'model') + '_' + scopeName(exp.scope)) + '_' + today() + '.csv', toCsv(out), 'text/csv').then(ok => ok && toast(keys.length + ' rows exported with ' + c.cols.length + ' chosen columns'));
+  const c = r3IfsCur();
+  if (c.useCols && (c.cols || []).length) { /* only the columns picked in the property chooser */
+    const head = ['Model', 'Version', 'GlobalId', 'Name', 'Class', ...c.cols.map(x => r3Friendly(x.includes('.') ? x.slice(x.indexOf('.') + 1) : x) + (x.includes('.') ? ' (' + x.slice(0, x.indexOf('.')) + ')' : ''))];
+    const out = [head, ...keys.map(k => { const {L} = parseKey(k), e = entryOf(k); return [L?.doc.name || '', 'V' + (L?.n ?? ''), e.GlobalId || '', e.Name || '', e.Class || '', ...c.cols.map(x => fieldVal(e, x) ?? '')]; })];
+    saveFile(fnSafe((active?.doc.name || 'model') + '_' + scopeName(exp.scope)) + '_' + today() + '.csv', toCsv(out), 'text/csv').then(ok => ok && toast(keys.length + ' rows exported with ' + c.cols.length + ' chosen columns'));
+    return;
+  }
+  const pk = new Set(); const rows = keys.map(k => { const {L, id} = parseKey(k), e = entryOf(k); if (exp.props) for (const p in e.props) pk.add(p); return {L, id, e, k}; });
+  const pcols = [...pk].sort(), U = qUnits();
+  const head = ['Model', 'Version', 'ExpressID', ...ATTRS.filter(a => a !== 'Model'), ...(exp.qty ? ['Volume (' + U.v + ')', 'Surface area (' + U.a + ')', 'Size X (' + U.l + ')', 'Size Y (' + U.l + ')', 'Size Z (' + U.l + ')'] : []), ...pcols];
+  const out = [head, ...rows.map(({L, id, e, k}) => { const q = exp.qty ? meshQty(meshByKey.get(k)) : null; return [L.doc.name || '', 'V' + L.n, id, ...ATTRS.filter(a => a !== 'Model').map(a => e[a] ?? ''), ...(q ? [U.fv(q.vol), U.fa(q.area), U.fl(q.sx), U.fl(q.sy), U.fl(q.sz)] : []), ...pcols.map(p => e.props[p] ?? '')]; })];
+  saveFile(fnSafe((active?.doc.name || 'model') + '_' + scopeName(exp.scope)) + '_' + today() + '.csv', toCsv(out), 'text/csv').then(ok => ok && toast(keys.length + ' rows exported'));
 }

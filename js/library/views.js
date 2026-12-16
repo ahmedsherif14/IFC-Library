@@ -4,38 +4,6 @@
 /* ================= saved views (like NWF: models follow their latest version unless pinned) ================= */
 let savedViews = [];
 
-function savedViewsHtml_0() {
-  let h = '<h3>Saved views <button class="ic" id="svsave" style="float:right;font-size:12px;color:var(--acc)">＋ Save current view</button></h3>';
-  if (!savedViews.length) return h + '<p class="mute">None yet. Arrange models, camera, sections and style, then use Save view (toolbar or the button above). Views always load each model’s latest version.</p>';
-  const by = {}; savedViews.forEach(v => (by[v.project || UNSORTED] ||= []).push(v));
-  for (const p of Object.keys(by).sort()) {
-    h += '<div class="mute" style="font-weight:600;margin:6px 0 2px">' + esc(p) + '</div>';
-    for (const v of by[p]) {
-      h += '<div class="item sv' + (currentView?.id === v.id ? ' cur' : '') + '" data-v="' + esc(v.id) + '"><button class="op" data-vopen><b><span class="svi">' + VIEWICON + '</span>' + esc(v.name) + '</b><span>' + (v.models || []).length + ' model' + ((v.models || []).length === 1 ? '' : 's') + ((v.models || []).some(m => m.pin != null) ? ' · some pinned' : ' · always latest') + ((v.sections || []).length ? ' · ' + v.sections.length + ' section' + (v.sections.length > 1 ? 's' : '') : '') + '</span></button><button class="ic" data-vedit title="Rename or delete view">⋯</button></div>';
-      if (editing === 'v:' + v.id) h += '<div class="edit" data-forv="' + esc(v.id) + '"><label for="vn">View name</label><input id="vn" value="' + esc(v.name) + '"><div class="row"><button data-vsave>Save</button><button class="danger" data-vdel>Delete view</button><button data-cancel>Cancel</button></div><span class="mute">To change what it shows: open it, adjust, then Save view → Update.</span></div>';
-    }
-  }
-  return h;
-}
-
-async function viewEditClick_0(e, t) {
-  const ed = t.closest('[data-forv]'), v = savedViews.find(x => x.id === ed.dataset.forv); if (!v || !ensureDb()) return;
-  try {
-    if (t.closest('[data-vsave]')) { await db.doc('views/' + v.id).update({name:$('vn').value.trim() || v.name}); editing = null; toast('Renamed'); }
-    else if (t.closest('[data-vdel]')) { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Click again'; return; } await db.doc('views/' + v.id).delete(); editing = null; if (currentView?.id === v.id) currentView = null; toast('View deleted'); }
-    else if (t.closest('[data-cancel]')) { editing = null; renderView(); }
-  } catch (err) { toast(err.message); }
-}
-
-function captureView_0() {
-  const vs = views.filter(v => v.role === 'view' && v.doc.id);
-  const guidsOf = set => { const out = {}; for (const k of set) { const {L, id} = parseKey(k); if (!L?.doc.id || L.role !== 'view') continue; const g = val(lineOf(L, id).GlobalId); if (g) (out[L.doc.id] ||= []).push(g); } for (const k in out) out[k] = out[k].slice(0, 3000); return out; };
-  return {models: vs.filter(L => !(L.vpOff && !L.visible)).map(L => ({modelId:L.doc.id, pin: L.n === tipOf(L.doc)?.n ? null : L.n, visible:L.visible, ghost:L.ghost})),
-    activeId: active?.doc.id || null, camera:{pos:camera.position.toArray(), target:controls.target.toArray()}, appear, xray, sections:sections.map(x => ({name:x.name, kind:x.kind, n:x.n.toArray(), d:x.d, on:x.on, ...(x.box ? {box:x.box, axis:x.axis} : {})})),
-    markups:markupData(), showMarkups, sheetsOn:[...sheetsOn],
-    classesOff:[...classes].filter(([,c]) => !c.on).map(([n]) => n), hidden:guidsOf(hidden), iso: isoSet ? guidsOf(isoSet) : null, project: active?.doc.project || UNSORTED};
-}
-
 /* a viewpoint of the models already on screen only moves the camera and restores its settings */
 function sameModelsAs(ms) {
   const ls = views.filter(L => L.role === 'view' && L.doc.id); if (!ms?.length || ls.length !== ms.length) return false;
@@ -125,45 +93,23 @@ async function addFile(f) {
   }
 }
 
-function captureView_1() { const cvw = captureView_0;
-  return {...cvw(), ...viewExtras()};
-}
-
-function savedViewsHtml_1() {
-  const cp = curProj(), all = savedViews, mine = cp ? all.filter(inProj(cp)) : all, filt = cp && !svAll && mine.length < all.length;
-  if (filt) savedViews = mine;
-  let h; try { h = savedViewsHtml_0(); } finally { savedViews = all; }
-  if (cp && mine.length < all.length) h = h.replace('</h3>', '</h3><div class="scopebar">' + (svAll ? 'Views from all projects' : 'Views in <b>' + esc(cp) + '</b>') + '<button class="ic" data-scope="sv">' + (svAll ? 'Only this project' : 'Show all projects') + '</button></div>');
-  return h;
-}
-
 /* ---------- saved views keep plane colours, names and sheet links ---------- */
-function captureView_2() { const f = captureView_1;
-  const v = f(), links = [];
-  if (Array.isArray(v.sections)) v.sections = v.sections.map((x, i) => sections[i] ? {...x, color:sections[i].color || null} : x);
-  for (const [id, L] of shLink) { const i = sections.indexOf(L.sec); if (i >= 0) links.push({sheet:id, sec:i, n0:L.n0.toArray(), d0:L.d0, piv:L.piv.toArray(), B:L.B.elements.slice()}); }
-  return {...v, sheetLinks:links};
-}
-
 /* Viewpoints tab: only the open coordination model's viewpoints */
-function savedViewsHtml_2() {
-  const c = curCoord(), ls = coLoaded();
-  let h = '<h3>Viewpoints' + (c ? ' <span class="mute" style="font-weight:400">· ' + esc(c.name) + '</span>' : '') + (ls.length ? ' <button class="ic" id="svsave" style="float:right;font-size:12px;color:var(--acc)">＋ Save viewpoint</button>' : '') + '</h3>';
-  if (!ls.length) return h + '<p class="mute">Open a coordination model or a model from the Library to see its viewpoints.</p>';
-  if (!c) return h + '<p class="mute">' + (ls.length > 1 ? 'No viewpoints yet. Saving one also saves these models as a coordination model.' : 'No viewpoints for this model yet. Set the camera, sections, colours and visibility, then Save viewpoint.') + '</p>';
-  const list = coViews(c);
-  if (!list.length) return h + '<p class="mute">No viewpoints yet. Set the camera, sections, colours and visibility, then Save viewpoint.</p>';
-  for (const v of list) {
-    h += '<div class="item sv' + (currentView?.id === v.id ? ' cur' : '') + '" data-v="' + esc(v.id) + '"><button class="op" data-vopen><b><span class="svi">' + VIEWICON + '</span>' + esc(v.name) + '</b><span>' + esc([(v.sections || []).length ? plural(v.sections.length, 'section') : '', (v.markups || []).length ? plural(v.markups.length, 'measurement') : '', coKey(v.models) !== coKey(c.models) ? plural((v.models || []).length, 'model') : ''].filter(Boolean).join(' · ') || 'Camera and visibility') + '</span></button><button class="ic" data-vedit title="Rename or delete viewpoint">⋯</button></div>';
-    if (editing === 'v:' + v.id) h += '<div class="edit" data-forv="' + esc(v.id) + '"><label for="vn">Viewpoint name</label><input id="vn" value="' + esc(v.name) + '"><div class="row"><button data-vsave>Save</button><button class="danger" data-vdel>Delete viewpoint</button><button data-cancel>Cancel</button></div><span class="mute">To change what it shows: open it, adjust, then Save viewpoint → Update.</span></div>';
-  }
-  return h;
-}
-
 /* the toolbar Viewpoint button and every other "save viewpoint" entry save at once */
 function openSavePanel() { cmpOpen(false); $('svpanel').hidden = true; vpQuickSave(vpTarget()); }
 
-function savedViewsHtml_3() {
+/* rename / move / delete a viewpoint (adds the folder choice) */
+async function viewEditClick(e, t) {
+  const ed = t.closest('[data-forv]'), v = savedViews.find(x => x.id === ed.dataset.forv); if (!v || !ensureDb()) return;
+  try {
+    if (t.closest('[data-vsave]') && $('vfold')) { await db.doc('views/' + v.id).update({name: $('vn').value.trim() || v.name, folder: $('vfold').value}); editing = null; toast('Saved'); renderView(); }
+    else if (t.closest('[data-vsave]')) { await db.doc('views/' + v.id).update({name:$('vn').value.trim() || v.name}); editing = null; toast('Renamed'); }
+    else if (t.closest('[data-vdel]')) { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Click again'; return; } await db.doc('views/' + v.id).delete(); editing = null; if (currentView?.id === v.id) currentView = null; toast('View deleted'); }
+    else if (t.closest('[data-cancel]')) { editing = null; renderView(); }
+  } catch (err) { toast(err.message); }
+}
+
+function savedViewsHtml() {
   const c = curCoord(), ls = coLoaded();
   let h = '<h3>Viewpoints' + (c ? ' <span class="mute" style="font-weight:400">· ' + esc(c.name) + '</span>' : '') + '</h3>';
   if (!ls.length) return h + '<p class="mute">Open a coordination model or a model from the Library to see its viewpoints.</p>';
@@ -191,13 +137,16 @@ function savedViewsHtml_3() {
   return h;
 }
 
-/* rename / move / delete a viewpoint (adds the folder choice) */
-async function viewEditClick(e, t) { const f = viewEditClick_0;
-  if (!t.closest('[data-vsave]') || !$('vfold')) return f(e, t);
-  const ed = t.closest('[data-forv]'), v = savedViews.find(x => x.id === ed.dataset.forv); if (!v || !ensureDb()) return;
-  try { await db.doc('views/' + v.id).update({name: $('vn').value.trim() || v.name, folder: $('vfold').value}); editing = null; toast('Saved'); renderView(); } catch (err) { toast(err.message); }
+function captureView() {
+  const vs = views.filter(v => v.role === 'view' && v.doc.id);
+  const guidsOf = set => { const out = {}; for (const k of set) { const {L, id} = parseKey(k); if (!L?.doc.id || L.role !== 'view') continue; const g = val(lineOf(L, id).GlobalId); if (g) (out[L.doc.id] ||= []).push(g); } for (const k in out) out[k] = out[k].slice(0, 3000); return out; };
+  const v = {models: vs.filter(L => !(L.vpOff && !L.visible)).map(L => ({modelId:L.doc.id, pin: L.n === tipOf(L.doc)?.n ? null : L.n, visible:L.visible, ghost:L.ghost})),
+    activeId: active?.doc.id || null, camera:{pos:camera.position.toArray(), target:controls.target.toArray()}, appear, xray, sections:sections.map(x => ({name:x.name, kind:x.kind, n:x.n.toArray(), d:x.d, on:x.on, ...(x.box ? {box:x.box, axis:x.axis} : {})})),
+    markups:markupData(), showMarkups, sheetsOn:[...sheetsOn],
+    classesOff:[...classes].filter(([,c]) => !c.on).map(([n]) => n), hidden:guidsOf(hidden), iso: isoSet ? guidsOf(isoSet) : null, project: active?.doc.project || UNSORTED, ...viewExtras()};
+  v.sections = v.sections.map((x, i) => sections[i] ? {...x, color:sections[i].color || null} : x);
+  v.sheetLinks = [];
+  for (const [id, L] of shLink) { const i = sections.indexOf(L.sec); if (i >= 0) v.sheetLinks.push({sheet:id, sec:i, n0:L.n0.toArray(), d0:L.d0, piv:L.piv.toArray(), B:L.B.elements.slice()}); }
+  if (R3.sk.strokes.length && !R3.sk.hiddenByMove) v.sketch = {strokes:R3.sk.strokes.slice(0, 400).map(s => ({...s, pts:s.pts.slice(0, 2000).map(p => [+p[0].toFixed(4), +p[1].toFixed(4)])})), cam:R3.sk.cam || r3SkCam(), aspect:+(stage.clientWidth / Math.max(1, stage.clientHeight)).toFixed(4)}; else v.sketch = null;
+  return v;
 }
-
-function savedViewsHtml() { const f = savedViewsHtml_3; return f().replace(/(<div class="vpf[^"]*" data-vf="[^"]*"><button class="op" data-vftog><b>[^<]*<\/b>)<span>[^<]*<\/span>/g, '$1'); }
-
-function captureView() { const f = captureView_2; const v = f(); if (R3.sk.strokes.length && !R3.sk.hiddenByMove) v.sketch = {strokes:R3.sk.strokes.slice(0, 400).map(s => ({...s, pts:s.pts.slice(0, 2000).map(p => [+p[0].toFixed(4), +p[1].toFixed(4)])})), cam:R3.sk.cam || r3SkCam(), aspect:+(stage.clientWidth / Math.max(1, stage.clientHeight)).toFixed(4)}; else v.sketch = null; return v; }

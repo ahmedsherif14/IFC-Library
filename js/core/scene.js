@@ -191,12 +191,13 @@ const VIEWICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" st
 
 const VIEWS = {front:[0,0,1], back:[0,0,-1], right:[1,0,0], left:[-1,0,0], top:[0,1,1e-4], bottom:[0,-1,1e-4], home:[1,0.8,1]};
 
-function setView_0(v) { const dir = new THREE.Vector3(...VIEWS[v]).applyQuaternion(FQ).normalize(), dist = camera.position.distanceTo(controls.target); autoProj(v); if (v === 'home') return fitAll(dir); flyTo(controls.target.clone().add(dir.multiplyScalar(dist)), controls.target.clone()); }
-
 const FACES = {front:[[0,0,1],[1,0,0],[0,1,0]], back:[[0,0,-1],[1,0,0],[0,1,0]], right:[[1,0,0],[0,0,1],[0,1,0]], left:[[-1,0,0],[0,0,1],[0,1,0]], top:[[0,1,0],[1,0,0],[0,0,1]], bottom:[[0,-1,0],[1,0,0],[0,0,1]]};
 
 let flipY, cubeM;
 
 function drawCube() { if ($('cube').hidden) return; cubeM.extractRotation(camera.matrixWorldInverse).multiply(frameM).premultiply(flipY).multiply(flipY); $('cubec').style.transform = 'translateZ(-60px) matrix3d(' + cubeM.elements.map(v => v.toFixed(5)).join(',') + ')'; }
 
-function setView(v) { const f = setView_0; if (v === 'home') { const h = store.get(homeKey(), null); if (h) { autoProj(v); return flyTo(new THREE.Vector3(...h.pos), new THREE.Vector3(...h.target)); } } return f(v); }
+function setView(v) {
+  if (v === 'home') { const h = store.get(homeKey(), null); if (h) { autoProj(v); return flyTo(new THREE.Vector3(...h.pos), new THREE.Vector3(...h.target)); } }
+  const dir = new THREE.Vector3(...VIEWS[v]).applyQuaternion(FQ).normalize(), dist = camera.position.distanceTo(controls.target); autoProj(v); if (v === 'home') return fitAll(dir); flyTo(controls.target.clone().add(dir.multiplyScalar(dist)), controls.target.clone());
+}

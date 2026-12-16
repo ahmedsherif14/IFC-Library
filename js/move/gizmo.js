@@ -78,20 +78,6 @@ const gzBasis = d => { const a = Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0
 
 const GZ_R = 0.62, GZ_A0 = 0.16, GZ_A1 = 1;
 
-function gzBuild_0() {
-  clearGroup(gzG); if (!gz) { gzG.visible = false; return; }
-  for (const ax of ['x', 'y', 'z']) {
-    const d = gz.A[ax], hm = gzHov?.ax === ax, c = hm ? GZH : GZC[ax];
-    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([d.clone().multiplyScalar(GZ_A0), d.clone().multiplyScalar(GZ_A1)]), gzM(hm && gzHov.kind === 'move' ? GZH : GZC[ax], 'l')); ln.renderOrder = 1006;
-    const cg = new THREE.ConeGeometry(0.06, 0.2, 16); cg.translate(0, 0.1, 0); const cone = new THREE.Mesh(cg, gzM(hm && gzHov.kind === 'move' ? GZH : GZC[ax], 'm'));
-    cone.position.copy(d).multiplyScalar(GZ_A1); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); cone.renderOrder = 1006;
-    const [u, w] = gzBasis(d), pts = []; for (let i = 0; i <= 64; i++) { const t = i / 64 * Math.PI * 2; pts.push(u.clone().multiplyScalar(GZ_R * Math.cos(t)).addScaledVector(w, GZ_R * Math.sin(t))); }
-    const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gzM(hm && gzHov.kind === 'rot' ? GZH : c === GZH ? GZC[ax] : c, 'l')); ring.renderOrder = 1006;
-    gzG.add(ln, cone, ring);
-  }
-  gzG.position.copy(gz.C); gzG.visible = true;
-}
-
 function gzRefresh() {
   gzRaf = 0;
   const keys = $('mvpanel').hidden || walk ? [] : gzKeys();

@@ -20,7 +20,10 @@ function wire_core_util() {
   reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function toast_0(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2800); }
+function toast(t) {
+  if (typeof t === 'string' && /^Showing only the folder /.test(t)) t = t.replace('Showing only the folder ', 'Isolated the folder ');
+  document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2800);
+}
 
 const use = n => Promise.resolve(window.claude?.use?.(n)).catch(() => null);
 
@@ -89,8 +92,6 @@ function wire_core_util_8() {
     try { const r = r3Cobie(); saveFile(fnSafe(projOf() + '_COBie') + '_' + today() + '.xlsx', new Blob([r.bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').then(ok => ok && toast('COBie saved: ' + r.counts.Component + ' components, ' + r.counts.Type + ' types, ' + r.counts.Space + ' spaces')); }
     catch (err) { toast('Could not build COBie: ' + err.message); } });
 }
-
-function toast(t, ...a) { const f = toast_0; if (typeof t === 'string' && /^Showing only the folder /.test(t)) t = t.replace('Showing only the folder ', 'Isolated the folder '); return f(t, ...a); }
 
 function wire_core_util_10() {
   gzBox.addEventListener('keydown', e => {

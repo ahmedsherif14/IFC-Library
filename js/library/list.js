@@ -12,7 +12,7 @@ function wire_library_list() {
   projDocs = [];
   editing = null;
   folded = new Set(store.get('folded', []));
-  $('q').oninput = renderList_0;
+  $('q').oninput = () => renderList();
   $('uptarget').onchange = () => store.set('uptarget', $('uptarget').value);
   $('list').addEventListener('click', async e => {
     const t = e.target, grp = t.closest('.grp'), it = t.closest('.item'), ed = t.closest('.edit'), vr = t.closest('.vrow');
@@ -79,34 +79,6 @@ const projectNames = () => [...new Set([...projDocs.map(p => p.name), ...docs.ma
 
 const inView = id => views.some(v => v.doc.id === id && v.role === 'view');
 
-function renderList_0() {
-  const q = $('q').value.trim().toLowerCase(), names = projectNames(), tgt = $('uptarget').value || store.get('uptarget', '');
-  $('uptarget').innerHTML = (names.length ? names : [UNSORTED]).map(n => '<option' + (n === tgt ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
-  $('count').textContent = docs.length + (docs.length === 1 ? ' model · ' : ' models · ') + names.length + (names.length === 1 ? ' project' : ' projects');
-  const match = d => !q || [d.name,d.project,d.description,...versionsOf(d).map(v => v.fileName + ' ' + (v.source||''))].join(' ').toLowerCase().includes(q);
-  let h = '';
-  for (const p of names) {
-    const ms = docs.filter(d => (d.project || UNSORTED) === p && match(d)); if (q && !ms.length) continue;
-    const total = docs.filter(d => (d.project || UNSORTED) === p).length, fold = folded.has(p) && !q;
-    h += '<div class="grp" data-p="' + esc(p) + '"><button class="ic" data-fold aria-label="Collapse">' + (fold ? '▸' : '▾') + '</button><span class="nm" data-fold>' + esc(p) + '</span><em>' + total + '</em><button class="ic" data-pedit title="Rename or delete project">⋯</button></div>';
-    if (editing === 'p:' + p) h += '<div class="edit"><label for="pn">Project name</label><input id="pn" value="' + esc(p) + '"><div class="row"><button data-psave>Save</button>' + (total ? '' : '<button class="danger" data-pdel>Delete project</button>') + '<button data-cancel>Cancel</button></div>' + (total ? '<span class="mute">Move or delete its models to be able to delete it.</span>' : '') + '</div>';
-    if (fold) continue;
-    if (!ms.length) h += '<div class="mute" style="padding:2px 10px 6px">Empty — drag models here.</div>';
-    for (const d of ms) {
-      const vs = versionsOf(d), tip = vs[vs.length-1];
-      h += '<div class="item' + (active?.doc.id === d.id ? ' cur' : '') + '" draggable="true" data-id="' + esc(d.id) + '"><button class="op" data-open><b>' + esc(d.name || tip?.fileName) + '<span class="ver">V' + (tip?.n || 1) + '</span></b><span>' + esc([fmtDate(tip?.addedAt), fmtSize(tip?.sizeBytes), vs.length > 1 ? vs.length + ' versions' : ''].filter(Boolean).join(' · ')) + '</span></button>' +
-        '<button class="ic" data-add title="Add to the current view">' + (inView(d.id) ? '✓' : '＋') + '</button><button class="ic" data-medit title="Versions, edit, move or delete">⋯</button></div>';
-      if (editing === 'm:' + d.id) h += editForm(d, names);
-    }
-    const pv = [];
-    for (const v of pv) {
-      h += '<div class="item sv' + (currentView?.id === v.id ? ' cur' : '') + '" data-v="' + esc(v.id) + '"><button class="op" data-vopen><b><span class="svi">' + VIEWICON + '</span>' + esc(v.name) + '</b><span>Saved view · ' + (v.models || []).length + ' model' + ((v.models || []).length === 1 ? '' : 's') + ((v.models || []).some(m => m.pin != null) ? ' · some pinned' : ' · always latest') + '</span></button><button class="ic" data-vedit title="Rename or delete view">⋯</button></div>';
-      if (editing === 'v:' + v.id) h += '<div class="edit" data-forv="' + esc(v.id) + '"><label for="vn">View name</label><input id="vn" value="' + esc(v.name) + '"><div class="row"><button data-vsave>Save</button><button class="danger" data-vdel>Delete view</button><button data-cancel>Cancel</button></div><span class="mute">To change what it shows: open it, adjust, then Save view → Update.</span></div>';
-    }
-  }
-  $('list').innerHTML = h || '<p class="mute">' + (docs.length ? 'No models match.' : 'No models yet. Ask Claude in any chat to “add this IFC to my IFC Library”, or drop a file above.') + '</p>';
-}
-
 function editForm(d, names) {
   const vs = versionsOf(d), tipN = vs[vs.length-1]?.n;
   return '<div class="edit" data-for="' + esc(d.id) + '"><label for="en">Name (no version — versions are tracked below)</label><input id="en" value="' + esc(d.name || '') + '"><label for="ep">Project</label><select id="ep">' + names.map(n => '<option' + (n === (d.project || UNSORTED) ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select><label for="ed">Notes</label><textarea id="ed" rows="2">' + esc(d.description || '') + '</textarea>' +
@@ -116,16 +88,6 @@ function editForm(d, names) {
 }
 
 const ensureDb = () => { if (!db) { toast('Library storage is not available here.'); return false; } return true; };
-
-async function renameProject_0(old, nn) {
-  if (!ensureDb()) return;
-  const clash = projDocs.find(p => p.name.toLowerCase() === nn.toLowerCase() && p.name !== old), pds = projDocs.filter(p => p.name === old);
-  if (pds.length && !clash) { await db.doc('projects/' + pds[0].id).update({name:nn}); for (const x of pds.slice(1)) await db.doc('projects/' + x.id).delete(); }
-  else if (pds.length && clash) for (const x of pds) await db.doc('projects/' + x.id).delete();
-  else if (!clash) await db.doc('projects/' + uid('p-')).set({name:nn, createdAt:nowISO()});
-  for (const d of docs.filter(d => (d.project || UNSORTED) === old)) await db.doc('models/' + d.id).update({project: clash ? clash.name : nn});
-  toast('Project renamed');
-}
 
 async function moveModel(id, project) { const d = docs.find(x => x.id === id); if (!d || (d.project || UNSORTED) === project || !ensureDb()) return; try { await db.doc('models/' + id).update({project}); toast('Moved to ' + project); } catch (err) { toast('Could not move: ' + err.message); } }
 
@@ -146,14 +108,6 @@ async function download(d, n) {
 }
 
 let lastRouted = null;
-
-function route_0(force) {
-  const id = location.hash.slice(1); if (!id || (!force && id === lastRouted)) return;
-  if (id.startsWith('v-')) { const v = savedViews.find(x => x.id === id); if (v) { lastRouted = id; openSavedView(v); } return; }
-  if (id.startsWith('c-')) { const c = allCmts.find(x => x.id === id); if (c && docs.some(d => d.id === c.modelId)) { lastRouted = id; openComment(c); } return; }
-  if (id.startsWith('sel-')) { const [mid, gs] = id.slice(4).split('~'), d = docs.find(x => x.id === mid); if (d && gs) { lastRouted = id; openSelection(d, decodeURIComponent(gs).split(',').filter(Boolean)); } return; }
-  const d = docs.find(x => x.id === id); if (d) { lastRouted = id; currentView = null; openDoc(d); }
-}
 
 /* ---------- the library as project folders: models, sheets, views and comments per project ---------- */
 let libProj, shAll, svAll;
@@ -205,58 +159,70 @@ function projEdit(p, total) {
   return '<div class="edit"><label for="pn">Project name</label><input id="pn" value="' + esc(p) + '"><div class="row"><button data-psave>Save</button>' + (total ? '' : '<button class="danger" data-pdel>Delete project</button>') + '<button data-cancel>Cancel</button></div>' + (total ? '<span class="mute">Move or delete its models to be able to delete it.</span>' : '') + '</div>';
 }
 
-function renderList_1() {
-  const list = $('list'); if (!list) return;
-  if (list.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.type !== 'file') return;
-  const q = $('q').value.trim().toLowerCase(), names = libNames(), mnames = projectNames();
-  if (libProj && !names.includes(libProj)) { libProj = null; store.set('libProj', null); }
-  const tgt = libProj || $('uptarget').value || store.get('uptarget', ''), upNames = mnames.includes(libProj) || !libProj ? mnames : [...mnames, libProj];
-  $('uptarget').innerHTML = (upNames.length ? upNames : [UNSORTED]).map(n => '<option' + (n === tgt ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
-  $('count').textContent = plural(names.length, 'project') + ' · ' + plural(docs.length, 'model') + ' · ' + plural(sheetDocs.length, 'sheet');
-  $('newproj').hidden = !!libProj;
-  const match = d => !q || [d.name, d.project, d.description, ...versionsOf(d).map(v => v.fileName + ' ' + (v.source || ''))].join(' ').toLowerCase().includes(q);
-  let h = '';
-  if (!libProj) {
-    if (q) {
-      const ps = names.filter(p => p.toLowerCase().includes(q)), ms = docs.filter(match);
-      const cs = coordDocs.filter(c => (c.name || '').toLowerCase().includes(q));
-      h += ps.map(p => '<div class="grp fold" data-p="' + esc(p) + '"><button class="fop" data-enter>' + FOLDERI + '<span class="fn"><b>' + esc(p) + '</b><span>Project</span></span></button></div>').join('');
-      h += libFiltHtml(cs.length, ms.length);
-      if (libFilt.co && cs.length) h += '<h3 class="fh">Coordination models <em>' + cs.length + '</em></h3>' + cs.map(coRow).join('');
-      if (libFilt.m && ms.length) h += (cs.length && libFilt.co ? '<h3 class="fh">Models <em>' + ms.length + '</em></h3>' : '') + ms.map(d => modelRow(d, mnames)).join('');
-      if (!ps.length && !ms.length && !cs.length) h = '<p class="mute">Nothing matches.</p>';
-    } else {
-      for (const p of names) {
-        const st = projStats(p), total = st.ms.length, bits = [plural(st.ms.length, 'model'), st.ss.length ? plural(st.ss.length, 'sheet') : '', coordDocs.filter(inProj(p)).length ? plural(coordDocs.filter(inProj(p)).length, 'coordination model') : '', st.open ? st.open + ' open' : ''].filter(Boolean).join(' · ');
-        h += '<div class="grp fold' + (active?.doc.project === p ? ' cur' : '') + '" data-p="' + esc(p) + '"><button class="fop" data-enter title="Open the project">' + FOLDERI + '<span class="fn"><b>' + esc(p) + '</b><span>' + esc(bits) + '</span></span></button><button class="ic" data-pedit title="Rename or delete project">⋯</button></div>';
-        if (editing === 'p:' + p) h += projEdit(p, total);
-      }
-      if (!names.length) h = '<p class="mute">No projects yet. Make one with + Project, or ask Claude in any chat to “add this IFC to my IFC Library”.</p>';
-      else h = '<p class="mute" style="margin:2px 0 6px">Each project holds its models and coordination models (sets of models you open together). Drag a model onto a project to move it.</p>' + h;
-    }
-  } else {
-    const p = libProj, st = projStats(p), ms = st.ms.filter(match);
-    h += '<div class="crumb grp" data-p="' + esc(p) + '"><button class="ic" data-up title="Back to all projects">‹ Projects</button><span class="mute">/</span><b class="nm">' + esc(p) + '</b><button class="ic" data-pedit title="Rename or delete project">⋯</button></div>';
-    if (editing === 'p:' + p) h += projEdit(p, st.ms.length);
-    const cosAll = coordDocs.filter(inProj(p)), cos = cosAll.filter(c => !q || (c.name || '').toLowerCase().includes(q));
-    h += libFiltHtml(cosAll.length, st.ms.length);
-    if (libFilt.co) h += '<h3 class="fh">Coordination models <em>' + cosAll.length + '</em></h3>' + (cos.map(coRow).join('') || '<p class="mute">' + (q && cosAll.length ? 'No coordination models match.' : 'None yet. Open a model, add others in the Models tab, then save them as a coordination model.') + '</p>');
-    if (!libFilt.co && !libFilt.m) h += '<p class="mute">Both lists are turned off. Click a chip above to show it.</p>';
-    if (libFilt.m) h += '<h3 class="fh">Models <em>' + st.ms.length + '</em></h3>' + (ms.map(d => modelRow(d, mnames)).join('') || '<p class="mute">' + (q ? 'No models match.' : 'No models yet. Drop an .ifc above to add one to this project.') + '</p>');
-  }
-  list.innerHTML = h;
+async function renameProject(old, nn) {
+  if (!ensureDb()) return;
+  const clash = projDocs.find(p => p.name.toLowerCase() === nn.toLowerCase() && p.name !== old), pds = projDocs.filter(p => p.name === old);
+  if (pds.length && !clash) { await db.doc('projects/' + pds[0].id).update({name:nn}); for (const x of pds.slice(1)) await db.doc('projects/' + x.id).delete(); }
+  else if (pds.length && clash) for (const x of pds) await db.doc('projects/' + x.id).delete();
+  else if (!clash) await db.doc('projects/' + uid('p-')).set({name:nn, createdAt:nowISO()});
+  for (const d of docs.filter(d => (d.project || UNSORTED) === old)) await db.doc('models/' + d.id).update({project: clash ? clash.name : nn});
+  toast('Project renamed');
+  if (libProj === old) { libProj = projectNames().find(p => p.toLowerCase() === nn.toLowerCase()) || nn; store.set('libProj', libProj); renderList(); }
 }
 
-
-async function renameProject(old, nn) { await renameProject_0(old, nn); if (libProj === old) { libProj = projectNames().find(p => p.toLowerCase() === nn.toLowerCase()) || nn; store.set('libProj', libProj); renderList(); } }
-
 /* the add-IFC box shows only inside a project folder */
-function renderList() { const f = renderList_1; f(); document.body.classList.toggle('inproj', !!libProj); }
+function renderList() {
+  const list = $('list'), ae = document.activeElement;
+  const typing = list?.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && ae.type !== 'file';
+  if (list && !typing) {
+    const q = $('q').value.trim().toLowerCase(), names = libNames(), mnames = projectNames();
+    if (libProj && !names.includes(libProj)) { libProj = null; store.set('libProj', null); }
+    const tgt = libProj || $('uptarget').value || store.get('uptarget', ''), upNames = mnames.includes(libProj) || !libProj ? mnames : [...mnames, libProj];
+    $('uptarget').innerHTML = (upNames.length ? upNames : [UNSORTED]).map(n => '<option' + (n === tgt ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+    $('count').textContent = plural(names.length, 'project') + ' · ' + plural(docs.length, 'model') + ' · ' + plural(sheetDocs.length, 'sheet');
+    $('newproj').hidden = !!libProj;
+    const match = d => !q || [d.name, d.project, d.description, ...versionsOf(d).map(v => v.fileName + ' ' + (v.source || ''))].join(' ').toLowerCase().includes(q);
+    let h = '';
+    if (!libProj) {
+      if (q) {
+        const ps = names.filter(p => p.toLowerCase().includes(q)), ms = docs.filter(match);
+        const cs = coordDocs.filter(c => (c.name || '').toLowerCase().includes(q));
+        h += ps.map(p => '<div class="grp fold" data-p="' + esc(p) + '"><button class="fop" data-enter>' + FOLDERI + '<span class="fn"><b>' + esc(p) + '</b><span>Project</span></span></button></div>').join('');
+        h += libFiltHtml(cs.length, ms.length);
+        if (libFilt.co && cs.length) h += '<h3 class="fh">Coordination models <em>' + cs.length + '</em></h3>' + cs.map(coRow).join('');
+        if (libFilt.m && ms.length) h += (cs.length && libFilt.co ? '<h3 class="fh">Models <em>' + ms.length + '</em></h3>' : '') + ms.map(d => modelRow(d, mnames)).join('');
+        if (!ps.length && !ms.length && !cs.length) h = '<p class="mute">Nothing matches.</p>';
+      } else {
+        for (const p of names) {
+          const st = projStats(p), total = st.ms.length, bits = [plural(st.ms.length, 'model'), st.ss.length ? plural(st.ss.length, 'sheet') : '', coordDocs.filter(inProj(p)).length ? plural(coordDocs.filter(inProj(p)).length, 'coordination model') : '', st.open ? st.open + ' open' : ''].filter(Boolean).join(' · ');
+          h += '<div class="grp fold' + (active?.doc.project === p ? ' cur' : '') + '" data-p="' + esc(p) + '"><button class="fop" data-enter title="Open the project">' + FOLDERI + '<span class="fn"><b>' + esc(p) + '</b><span>' + esc(bits) + '</span></span></button><button class="ic" data-pedit title="Rename or delete project">⋯</button></div>';
+          if (editing === 'p:' + p) h += projEdit(p, total);
+        }
+        if (!names.length) h = '<p class="mute">No projects yet. Make one with + Project, or ask Claude in any chat to “add this IFC to my IFC Library”.</p>';
+        else h = '<p class="mute" style="margin:2px 0 6px">Each project holds its models and coordination models (sets of models you open together). Drag a model onto a project to move it.</p>' + h;
+      }
+    } else {
+      const p = libProj, st = projStats(p), ms = st.ms.filter(match);
+      h += '<div class="crumb grp" data-p="' + esc(p) + '"><button class="ic" data-up title="Back to all projects">‹ Projects</button><span class="mute">/</span><b class="nm">' + esc(p) + '</b><button class="ic" data-pedit title="Rename or delete project">⋯</button></div>';
+      if (editing === 'p:' + p) h += projEdit(p, st.ms.length);
+      const cosAll = coordDocs.filter(inProj(p)), cos = cosAll.filter(c => !q || (c.name || '').toLowerCase().includes(q));
+      h += libFiltHtml(cosAll.length, st.ms.length);
+      if (libFilt.co) h += '<h3 class="fh">Coordination models <em>' + cosAll.length + '</em></h3>' + (cos.map(coRow).join('') || '<p class="mute">' + (q && cosAll.length ? 'No coordination models match.' : 'None yet. Open a model, add others in the Models tab, then save them as a coordination model.') + '</p>');
+      if (!libFilt.co && !libFilt.m) h += '<p class="mute">Both lists are turned off. Click a chip above to show it.</p>';
+      if (libFilt.m) h += '<h3 class="fh">Models <em>' + st.ms.length + '</em></h3>' + (ms.map(d => modelRow(d, mnames)).join('') || '<p class="mute">' + (q ? 'No models match.' : 'No models yet. Drop an .ifc above to add one to this project.') + '</p>');
+    }
+    list.innerHTML = h;
+  }
+  document.body.classList.toggle('inproj', !!libProj);
+}
 
-function route(force) { const r = route_0;
-  const id = location.hash.slice(1);
-  if (id.startsWith('cm-')) { if (!force && id === lastRouted) return; const c = coordDocs.find(x => x.id === id); if (c) { lastRouted = id; openCoord(c); } return; }
-  return r(force);
+function route(force) {
+  const id = location.hash.slice(1); if (!id || (!force && id === lastRouted)) return;
+  if (id.startsWith('cm-')) { const c = coordDocs.find(x => x.id === id); if (c) { lastRouted = id; openCoord(c); } return; }
+  if (id.startsWith('v-')) { const v = savedViews.find(x => x.id === id); if (v) { lastRouted = id; openSavedView(v); } return; }
+  if (id.startsWith('c-')) { const c = allCmts.find(x => x.id === id); if (c && docs.some(d => d.id === c.modelId)) { lastRouted = id; openComment(c); } return; }
+  if (id.startsWith('sel-')) { const [mid, gs] = id.slice(4).split('~'), d = docs.find(x => x.id === mid); if (d && gs) { lastRouted = id; openSelection(d, decodeURIComponent(gs).split(',').filter(Boolean)); } return; }
+  const d = docs.find(x => x.id === id); if (d) { lastRouted = id; currentView = null; openDoc(d); }
 }
 
 function wire_library_list_5() {
