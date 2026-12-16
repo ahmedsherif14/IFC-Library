@@ -15,7 +15,13 @@ let ready;
 
 const val = x => { const v = x == null ? '' : typeof x === 'object' ? (x.value ?? (Array.isArray(x) ? x.map(val).join(', ') : '')) : x; return typeof v === 'string' && v.includes('\\') ? decStep(v) : v; };
 
-const prettyClass = t => { const s = String(t || ''); return s.toUpperCase().startsWith('IFC') ? 'Ifc' + s.slice(3).toLowerCase().replace(/^\w/, c => c.toUpperCase()) : s; };
+/* IFC class names in their schema spelling (IfcBuildingStorey), from web-ifc's schema classes. clsOld is the spelling used
+   before 17 Dec 2026 (IfcBuildingstorey): saved data that was keyed by class name falls back to it */
+const clsOld = t => { const s = String(t || ''); return s.toUpperCase().startsWith('IFC') ? 'Ifc' + s.slice(3).toLowerCase().replace(/^\w/, c => c.toUpperCase()) : s; };
+let clsCase = null;
+const prettyClass = t => { const s = String(t || ''); if (!s.toUpperCase().startsWith('IFC')) return s;
+  if (!clsCase && window.WebIFC) { clsCase = new Map(); for (const ns of ['IFC2X3', 'IFC4', 'IFC4X3']) for (const k of Object.keys(WebIFC[ns] || {})) if (/^Ifc/.test(k)) clsCase.set(k.toUpperCase(), k); }
+  return clsCase?.get(s.toUpperCase()) || clsOld(s); };
 
 const ifcClass = (L, id) => { try { return prettyClass(ifc.GetNameFromTypeCode(ifc.GetLineType(L.modelID, id))); } catch { return 'Unknown'; } };
 
