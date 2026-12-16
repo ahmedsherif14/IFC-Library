@@ -989,3 +989,6 @@ body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-f
 .rcleg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}.rcleg i{width:14px;height:4px;border-radius:2px;display:inline-block;margin-left:8px}
 .rcwrap{flex:1;min-height:0;position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}.rcwrap canvas{display:block;cursor:grab;touch-action:none}
 .shinfoin .rcbtn{align-self:flex-start}
+
+/* Shared filter box (ui/filterbox.js): Viewpoints and Sets */
+.fqbox{display:flex;margin:2px 0 6px}.fqbox input{flex:1;min-width:0}.fqnone{font-size:12px;margin:6px 2px}
