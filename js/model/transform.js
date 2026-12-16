@@ -95,7 +95,11 @@ function closeXf(revert) {
   XF.L = null; XF.pick = null; XF.pts = []; cv.classList.remove('picking'); xfDraw(); if ($('xfp')) $('xfp').hidden = true; renderView();
 }
 
-function setXf(m) { XF.m = m; applyXf(XF.L, m); renderXf(); }
+function setXf(m) {
+  const L = XF.L, prev = XF.m ? XF.m.clone() : new THREE.Matrix4(), next = m.clone(), put = M => { if (XF.L === L) { XF.m = M.clone(); applyXf(L, XF.m); try { renderXf(); } catch {} } else applyXf(L, M); };
+  XF.m = m; applyXf(L, m); renderXf();
+  if (L && !prev.equals(next)) try { pushUndo('Model transform: ' + (L.doc?.name || 'model'), () => put(prev), () => put(next)); } catch {}
+}
 
 function ensureXfUi() {
   if ($('xfp')) return;

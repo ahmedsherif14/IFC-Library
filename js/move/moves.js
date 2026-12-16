@@ -148,6 +148,7 @@ function moveSel2(dx, dy, dz, deg) {
     if (deg) { const up = axis.dot(upW); if (Math.abs(up) > 0.9999) mv.rot += deg * Math.sign(up); else (mv.rots ||= []).push({axis:[+axis.x.toFixed(6), +(-axis.z).toFixed(6), +axis.y.toFixed(6)], deg, about:mvOpt.piv === 'each' ? 'its own centre' : 'the centre of the selection'}); }
     setMeshMatrix(m, mv.W);
   }
+  trNote(deg ? 'Turned ' + plural(keys.length, 'item') + ' ' + (+deg.toFixed(3)) + '° about ' + mvOpt.rax.toUpperCase() : 'Moved ' + plural(keys.length, 'item') + ' ' + trAmt([['X', dx], ['Y', dy], ['Z', dz]]));
   afterMoves();
 }
 
@@ -160,7 +161,7 @@ function wire_move_moves_4() {
 }
 
 function afterMoves() { applyVis(); if (lookUses('Moved')) scheduleLooks(); updateSelUI(); if (!$('mvpanel').hidden) renderMovePanel();
-  gzSoon();
+  gzSoon(); trFlush();
 }
 
 function wire_move_moves_5() {
@@ -194,6 +195,7 @@ function moveText(list) {
 function resetMoves(keys) {
   for (const k of keys) { const mv = moves.get(k); if (mv) { mv.sc = []; mv.rots = []; } }
   for (const k of keys) { const m = meshByKey.get(k); if (m && moves.has(k)) { moves.delete(k); setMeshMatrix(m, new THREE.Matrix4()); } else moves.delete(k); }
+  trNote('Reset ' + plural(keys.length, 'item'));
   afterMoves();
 }
 

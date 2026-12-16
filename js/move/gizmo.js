@@ -14,8 +14,8 @@ function wire_move_gizmo() {
   gzBox.addEventListener('keydown', e => {
     e.stopPropagation(); if (e.key !== 'Enter' || e.target.dataset.gz !== 'v' || !gz) return;
     const ax = gzBox.querySelector('[data-gz="ax"]')?.value || 'x', tb = gzTab(), kind = tb === 'rot' ? 'rot' : tb === 'sc' ? 'sc' : 'move'; gzLast = {ax, kind};
-    if (kind === 'sc') { const f = trNum(e.target.value); if (!isFinite(f) || f <= 0) return toast('Type a factor above 0, e.g. 1.5 or 0.5'); if (Math.abs(f - 1) < 1e-9) return toast('A factor of 1 changes nothing'); scaleKeys(gz.keys, ax === 'u' ? [f, f, f] : ['x', 'y', 'z'].map(a => a === ax ? f : 1), gzPivots(gz.keys)); toast('Scaled ×' + f + (ax === 'u' ? ' on all axes' : ' along ' + ax.toUpperCase())); }
-    else if (kind === 'rot') { const a = +String(e.target.value).replace('°', '').replace('−', '-'); if (!isFinite(a) || !a) return toast('Type an angle, e.g. 15 or -90'); gzRotate(a, ax, gzPivots(gz.keys)); toast('Turned ' + a + '° about ' + ax.toUpperCase()); }
+    if (kind === 'sc') return;   /* the Scale tab's Enter is handled in core/util.js (trScale) */
+    if (kind === 'rot') { const a = +String(e.target.value).replace('°', '').replace('−', '-'); if (!isFinite(a) || !a) return toast('Type an angle, e.g. 15 or -90'); gzRotate(a, ax, gzPivots(gz.keys)); toast('Turned ' + a + '° about ' + ax.toUpperCase()); }
     else { const v = parseLen(e.target.value); if (!isFinite(v) || !v) return toast('Type a distance, e.g. 450 mm or 2\'-3"'); moveSel2(ax === 'x' ? v : 0, ax === 'y' ? v : 0, ax === 'z' ? v : 0, 0); toast('Moved ' + fmtLen(v, true) + ' along ' + ax.toUpperCase()); }
     e.target.value = '';
   });
@@ -30,7 +30,7 @@ function wire_move_gizmo() {
     if (e.button !== 0 || !gz || measureMode) return; const h = gzHit(e.clientX, e.clientY); if (!h) return;
     e.stopImmediatePropagation(); e.preventDefault(); controls.enabled = false;
     const d = gz.A[h.ax].clone(), C0 = gz.C.clone(), keys = [...gz.keys];
-    gzDrag = {ax:h.ax, kind:h.kind, d, C0, keys, applied:0, rl:new Map(keys.map(k => [k, moves.get(k)?.rots?.length || 0]))};
+    trHold(true); gzDrag = {ax:h.ax, kind:h.kind, d, C0, keys, applied:0, rl:new Map(keys.map(k => [k, moves.get(k)?.rots?.length || 0]))};
     if (h.kind === 'move') gzDrag.t0 = gzAlong(e.clientX, e.clientY, C0, d) ?? 0;
     else { const R = gzRay(e.clientX, e.clientY), den = d.dot(R.direction), t = Math.abs(den) > 1e-6 ? d.dot(C0.clone().sub(R.origin)) / den : 0, p = R.origin.clone().addScaledVector(R.direction, t).sub(C0); p.addScaledVector(d, -p.dot(d)); gzDrag.v0 = p.lengthSq() > 1e-12 ? p.normalize() : gzBasis(d)[0]; gzDrag.prev = 0; gzDrag.tot = 0; gzDrag.piv = gzPivots(keys); }
     gzLast = {ax:h.ax, kind:h.kind}; gzBoxUI(true);
@@ -52,7 +52,8 @@ function wire_move_gizmo() {
       /* one line in the change report per drag, not one per mouse step */
       for (const k of D.keys) { const r = moves.get(k)?.rots; const i0 = D.rl.get(k) || 0; if (r && r.length > i0 + 1) { const add = r.splice(i0); const sum = add.reduce((s, x) => s + x.deg, 0); if (Math.abs(sum) > 1e-9) r.push({...add[0], deg:+sum.toFixed(6)}); } else if (r && cancel) r.splice(i0); }
       if (!cancel && Math.abs(D.applied) > 1e-9) toast((D.kind === 'rot' ? 'Turned ' : 'Moved ') + gzFmt(D.kind, D.applied) + ' ' + (D.kind === 'rot' ? 'about ' : 'along ') + D.ax.toUpperCase());
-      gzDrag = null; controls.enabled = true; gzBoxUI(); gzSoon();
+      gzDrag = null; controls.enabled = true; gzBoxUI(); gzSoon(); trHold(false);
+      if (!cancel && Math.abs(D.applied) > 1e-9) trFlush((D.kind === 'rot' ? 'Turned ' : 'Moved ') + plural(D.keys.length, 'item') + ' ' + gzFmt(D.kind, D.applied) + ' ' + (D.kind === 'rot' ? 'about ' : '') + D.ax.toUpperCase());
       const eat = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); }; addEventListener('click', eat, {capture:true, once:true}); setTimeout(() => removeEventListener('click', eat, true), 400);
     };
     const up = ev => { ev.stopImmediatePropagation(); end(false); };
@@ -112,6 +113,7 @@ function gzRotate(deg, axKey, pivots) {
     const up = axis.dot(upW); if (Math.abs(up) > 0.9999) mv.rot += deg * Math.sign(up); else (mv.rots ||= []).push({axis:[+axis.x.toFixed(6), +(-axis.z).toFixed(6), +axis.y.toFixed(6)], deg, about:mvOpt.piv === 'each' ? 'its own centre' : 'the centre of the selection'});
     setMeshMatrix(m, mv.W);
   }
+  trNote('Turned ' + plural((gzDrag ? gzDrag.keys : gz.keys).length, 'item') + ' ' + (+deg.toFixed(2)) + '° about ' + axKey.toUpperCase());
   afterMoves();
 }
 
@@ -172,7 +174,7 @@ function wire_move_gizmo_3() {
     const h = gzHit(e.clientX, e.clientY); if (!h) return;
     e.stopImmediatePropagation(); e.preventDefault(); controls.enabled = false;
     const keys = [...gz.keys], C0 = gz.C.clone(), d = h.ax === 'u' ? null : gz.A[h.ax].clone(), S = gzScale(), c = gzScr(C0);
-    const D = sxDragSc = {ax:h.ax, keys, C0, d, P:gzPivots(keys), f:1, n0:new Map(keys.map(k => [k, moves.get(k)?.sc?.length || 0])), id:e.pointerId,
+    trHold(true); const D = sxDragSc = {ax:h.ax, keys, C0, d, P:gzPivots(keys), f:1, n0:new Map(keys.map(k => [k, moves.get(k)?.sc?.length || 0])), id:e.pointerId,
       t0:d ? (gzAlong(e.clientX, e.clientY, C0, d) ?? GZ_A1 * S) : null, r0:Math.max(8, Math.hypot(e.clientX - c[0], e.clientY - c[1])), cs:c};
     if (d && Math.abs(D.t0) < 1e-6) D.t0 = GZ_A1 * S;
     let raf = 0, last = null;
@@ -189,10 +191,11 @@ function wire_move_gizmo_3() {
     const mv = ev => { last = {x:ev.clientX, y:ev.clientY, shift:ev.shiftKey}; if (!raf) raf = requestAnimationFrame(step); };
     const end = cancel => {
       removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); removeEventListener('keydown', key, true); cancelAnimationFrame(raf);
-      if (sxDragSc !== D) return; sxDragSc = null; controls.enabled = true;
+      if (sxDragSc !== D) return; sxDragSc = null; controls.enabled = true; trHold(false);
       if (cancel && Math.abs(D.f - 1) > 1e-9) { const r = 1 / D.f; scaleKeys(D.keys, D.ax === 'u' ? [r, r, r] : ['x', 'y', 'z'].map(a => a === D.ax ? r : 1), D.P); }
       /* one line in the change report per drag */
       for (const k of D.keys) { const s = moves.get(k)?.sc, i0 = D.n0.get(k) || 0; if (!s || s.length <= i0) continue; const add = s.splice(i0); if (cancel) continue; const f3 = [0, 1, 2].map(i => add.reduce((p, x) => p * x.f[i], 1)); if (f3.some(v => Math.abs(v - 1) > 1e-9)) s.push({...add[0], f:f3.map(v => +v.toFixed(6))}); }
+      if (!cancel && Math.abs(D.f - 1) > 1e-9) trFlush('Scaled ' + plural(D.keys.length, 'item') + ' ×' + (+D.f.toFixed(3)) + (D.ax === 'u' ? '' : ' along ' + D.ax.toUpperCase()));
       if (!cancel && Math.abs(D.f - 1) > 1e-9) toast('Scaled ×' + (+D.f.toFixed(3)) + (D.ax === 'u' ? ' on all axes' : ' along ' + D.ax.toUpperCase())); else if (cancel) toast('Scale undone');
       gzBoxUI(); gzSoon();
       const eat = ev => { ev.stopImmediatePropagation(); ev.preventDefault(); }; addEventListener('click', eat, {capture:true, once:true}); setTimeout(() => removeEventListener('click', eat, true), 400);
@@ -226,6 +229,7 @@ function scaleKeys(keys, fv, P) {
     (mv.sc ||= []).push({f:fv.map(v => +v.toFixed(6)), axes:ax.map(v => [+v.x.toFixed(6), +(-v.z).toFixed(6), +v.y.toFixed(6)]), about:mvOpt.piv === 'each' ? 'its own centre' : 'the centre of the selection'});
     setMeshMatrix(m, mv.W);
   }
+  trNote('Scaled ' + plural(keys.length, 'item') + ' ×' + fv.map(v => +v.toFixed(3)).join(' / ×'));
   afterMoves();
 }
 
