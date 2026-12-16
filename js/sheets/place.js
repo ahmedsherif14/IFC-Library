@@ -19,6 +19,7 @@ function wire_sheets_place() {
     if (a === 'open') { sheetOpen = sheetOpen === s.id ? null : s.id; if (sheetOpen && s.align && !sheetsOn.has(s.id) && views.length) { sheetsOn.add(s.id); saveSheetsOn(); sheets3D(); } return renderSheets(); }
     if (a === 'align') return openSheetDlg(s, 'align');
     if (a === 'crop') return openSheetDlg(s, 'crop');
+    if (a === 'revcmp') return openRevCompare(s);
     if (a === 'edit') { sheetEdit = sheetEdit === s.id ? null : s.id; return renderSheets(); }
     if (a === 'eclose') { sheetEdit = null; return renderSheets(); }
     if (a === 'esave') { const d = {name:$('shn').value.trim() || s.name, number:$('shno').value.trim(), project:$('shp').value}; sheetEdit = null; saveSheet(s, d).then(() => toast('Saved')); return; }

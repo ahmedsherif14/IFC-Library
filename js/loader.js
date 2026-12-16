@@ -95,6 +95,7 @@ const PARTS = [
   'sheets/pdf-measure.js',
   'sheets/pick.js',
   'sheets/place.js',
+  'sheets/revcompare.js',
   'sheets/snap.js',
   'tests/checklist.js',
   'tests/issues.js',

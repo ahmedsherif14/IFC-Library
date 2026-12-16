@@ -143,7 +143,7 @@ const GLYPH = {
 
 let snapLastMesh = null, snapLastT = 0;
 
-function snapAt_0(x, y) {
+function modelSnapAt(x, y) {
   let s = null;
   /* the vertex, edge or face of the triangle under the cursor */
   const h0 = pick(x, y);

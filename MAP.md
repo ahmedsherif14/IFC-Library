@@ -120,7 +120,7 @@ How the files are built:
 | `measure/options.js` | 7.4 | measurement options: snap list, grid lock, XYZ legs | mkOptsTidy, mkOpts17, mkLegUI, gridsOnForMeasure, mkSnapFold |
 | `measure/refface-volume.js` | 5.4 | reference face and volume tools | refMarker, volOf, volLive, volCard |
 | `measure/snapping.js` | 12.3 | snapping to corners, real edges, centres, grid lines | gridSnapOn, gScreen, gridSnapPt, rayToGrid, edgeSnap, snapTagAt, realEdges, scrOf, edgeSnapReal, snapAt, snapGlyphAt |
-| `measure/snap-engine.js` | 6 | THE snapping engine: snapAt(x, y) wraps snapAt_0 (model snaps) and adds section cut corners/edges and point-cloud points; SNAP = {at, show, hide, screen} for other tools (Move base/target point, Sheets, axes) | snapAt, SNAP, snapSection, snapCloud, secSegs |
+| `measure/snap-engine.js` | 6 | THE snapping engine: snapAt(x, y) wraps modelSnapAt (model snaps) and adds section cut corners/edges and point-cloud points; SNAP = {at, show, hide, screen} for other tools (Move base/target point, Sheets, axes) | snapAt, SNAP, snapSection, snapCloud, secSegs |
 | `measure/tools.js` | 12 | measuring tools: shortest, point, elevation, polyline, area, radius, volume | polyArea, upLabel, triWorld, uniqPts, segSeg, shortestBetween, faceArea, cylFit, circle3, mxFinish |
 | `measure/autosave.js` | 1 | measurements and folders kept per set of open models in db `measures` (2 s poll, restores on open unless a view is open) | mkAutoId, mkAutoOpen, mkAutoTick |
 
@@ -178,6 +178,7 @@ How the files are built:
 | `sheets/pdf-measure.js` | 10 | measuring on a PDF, calibration | pmReal, pmGeom, pmStart, pmStop, pmButtons, pmClick, pmBar, pmSetCal, pmDraw |
 | `sheets/pick.js` | 3.3 | pick a point on a sheet | startSheetPick, stopSheetPick, sheetPickClick, sheetPickBanner, sheetPickPreview |
 | `sheets/place.js` | 12.2 | sheets placed in 3D: build, save, go to | saveSheetsOn, dropSheetObj, placeSheet, buildSheetObj, sheets3D, sheetBoxWorld, goToSheet, saveSheetLater, saveSheet |
+| `sheets/revcompare.js` | 8 | compare two revisions of a sheet in 2D: red old only, blue new only, grey both; Overlay or Swipe; nudge saved as `revOff` | openRevCompare, rcLoad, rcMask, rcCompose, rcFit, rcDraw |
 | `sheets/snap.js` | 13.3 | snapping to sheet lines | sheetGeomFrom, sheetGeomIndex, sheetSnap, segX, nearestPt, segsAt, sheetGeom, setSnap, segNearest |
 
 ## tests/

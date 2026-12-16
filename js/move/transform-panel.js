@@ -79,7 +79,7 @@ function trScale(fv) {
     (mv.sc ||= []).push({f:fv.map(v => +v.toFixed(6)), axes:ax.map(v => [+v.x.toFixed(6), +(-v.z).toFixed(6), +v.y.toFixed(6)]), about});
     setMeshMatrix(m, mv.W);
   }
-  afterMoves(); toast('Scaled ' + plural(keys.length, 'item') + ' ×' + (fv[0] === fv[1] && fv[1] === fv[2] ? fv[0] : fv.join(' × ')));
+  trNote('Scaled ' + plural(keys.length, 'item') + ' ×' + fv.map(v => +v.toFixed(3)).join(' / ×')); afterMoves(); toast('Scaled ' + plural(keys.length, 'item') + ' ×' + (fv[0] === fv[1] && fv[1] === fv[2] ? fv[0] : fv.join(' × ')));
 }
 
 const trNum = v => { v = String(v || '').replace(',', '.').replace('−', '-').replace(/[°×x]/g, '').trim(); return v === '' ? NaN : +v; };
@@ -246,5 +246,16 @@ function trApply(tab) {
       (mv.sc ||= []).push({f:f.map(v => +v.toFixed(6)), axes:ax, about});
     }
   }
-  afterMoves(); toast({move:'Moved', rot:'Turned', sc:'Scaled'}[tab] + ' ' + plural(keys.length, 'item') + ' to the typed totals');
+  trNote('Set ' + {move:'move', rot:'turn', sc:'scale'}[tab] + ' totals on ' + plural(keys.length, 'item')); afterMoves(); toast({move:'Moved', rot:'Turned', sc:'Scaled'}[tab] + ' ' + plural(keys.length, 'item') + ' to the typed totals');
 }
+
+/* ================= named undo steps for transforms ("Moved 3 items 500 mm X"). The moves themselves are in the undo
+   snapshot; pushUndo only names the step. A drag is held as one step: the timed snapshot waits until the drag ends. ================= */
+let trUL = null, trHeld = false;
+const trNote = l => { trUL = l; };
+function trHold(on) { if (on) { if (!UND.busy) { UND.busy = true; trHeld = true; } } else if (trHeld) { UND.busy = false; trHeld = false; } }
+function trFlush(label) {
+  const l = label || trUL; trUL = null; if (!l || gzDrag || (typeof sxDragSc !== 'undefined' && sxDragSc)) return;
+  try { if (!UND.busy && undoTake()[1] !== UND.lastS) pushUndo(l, () => {}, () => {}); } catch (e) { console.warn('transform undo', e); }
+}
+const trAmt = (vals) => vals.filter(([, v]) => Math.abs(v) > 1e-9).map(([a, v]) => fmtLen(v, true) + ' ' + a).join(', ');
