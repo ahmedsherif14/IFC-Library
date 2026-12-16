@@ -99,6 +99,15 @@ await page.setViewportSize({width: 1024, height: 640}); await wait(500);
 await step('small window: nothing off screen', async () => { const out = []; for (const e of document.querySelectorAll('.bar, .side, .stb, .fwin:not([hidden]), .cube')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1)) out.push((e.id || e.className).toString().slice(0, 20)); } if (out.length) throw new Error('off screen: ' + out.join(', ')); });
 if (KEEP) await page.screenshot({path: '/tmp/smoke-small.png'});
 await page.setViewportSize({width: 1600, height: 900}); await wait(300);
+/* close a model while it is still being indexed in the background: nothing may keep reading its (closed) IFC */
+if (IFC) {
+  await page.setInputFiles('#file', IFC); await wait(1100);
+  await step('close a model right after it opens', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); document.querySelector('.side button[data-dkt="models"]')?.click(); await w(200);
+    const rows = [...document.querySelectorAll('#p-view .acc')]; if (!rows.length) throw new Error('no model in Models');
+    rows[rows.length - 1].querySelector('button[data-act="exp"]')?.click(); await w(150);
+    const rm = [...document.querySelectorAll('#p-view .acc [data-act="rm"]')].pop(); if (!rm) throw new Error('no remove button'); rm.click(); await w(2500);
+    return document.querySelectorAll('#p-view .acc').length + ' model(s) left'; });
+}
 const appErrors = await page.evaluate(() => window.__ifcErrors?.() || '');
 if (appErrors) problems.push('app error log:\n' + appErrors);
 if (KEEP) await page.screenshot({path: '/tmp/smoke-end.png'});
