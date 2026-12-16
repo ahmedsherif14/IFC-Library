@@ -45,7 +45,7 @@ function smRun(conds, match) {
   if (!conds.length) return toast('Tick at least one line');
   find = {conds, match, scope: find.scope === 'sel' ? 'view' : find.scope}; store.set('find', find);
   views.filter(L => L.role === 'view' && !L.idx).forEach(buildIndex); runFind(find);
-  ctx3.hidden = true; ctx3.classList.remove('smmenu');
+  popClose(ctx3);
 }
 
 function wire_measure_list_4() {
@@ -213,10 +213,7 @@ function wire_measure_list_8() {
     else if (a === 'fiso' && fd != null) { mkIso = new Set(markups.filter(x => x.folder === fd).map(x => x.id)); renderMarkups(); toast('Showing only the folder ' + fd); }
     else if (a === 'feye' && fd != null) { const list = markups.filter(x => x.folder === fd), hide = !list.every(x => x.hid); list.forEach(x => { if (hide) x.hid = true; else delete x.hid; }); renderMarkups(); }
   }, true);
-  mkPop = document.createElement('div');
-  mkPop.className = 'mkpop zpop';
-  mkPop.hidden = true;
-  document.body.appendChild(mkPop);
+  mkPop = popNew('mkpop', {onClose: () => { const i = mkPop.querySelector('[data-mm="name"]'); if (i && mkPopM) mkSetName(i.value); mkPopM = null; }});
   mkPop.addEventListener('keydown', e => {
     e.stopPropagation(); const t = e.target;
     if (e.key === 'Escape') return mkPopClose();
@@ -234,7 +231,6 @@ function wire_measure_list_8() {
     else if (a === 'del') { markups = markups.filter(x => x !== m); if (mkSel === m.id) mkSel = null; renderMarkups(); toast('Deleted (Ctrl+Z brings it back)'); }
     mkPopClose();
   });
-  addEventListener('pointerdown', e => { if (!mkPop.hidden && !mkPop.contains(e.target)) { const i = mkPop.querySelector('[data-mm="name"]'); if (i) mkSetName(i.value); mkPopClose(); } }, true);
 }
 
 /* the ⋯ menu of a measurement */
@@ -242,23 +238,7 @@ let mkPop;
 
 let mkPopM = null;
 
-function mkMenu_0(m, at) {
-  mkPopM = m; const folders = [...new Set(markups.filter(x => x.folder).map(x => x.folder))].sort((a, b) => a.localeCompare(b));
-  mkPop.innerHTML = '<h4>' + mkIcon(m) + ' #' + m.no + ' ' + esc(mkTypeName(m)) + ' · ' + fmtMk(m) + '</h4>' +
-    '<label class="mkpl">Name or label<input data-mm="name" value="' + esc(m.name || '') + '" placeholder="e.g. Slab edge to grid A" maxlength="80"></label>' +
-    '<button data-mm="iso">' + (mkIso && mkIso.size === 1 && mkIso.has(m.id) ? 'Show all again' : 'Show only this one') + '</button>' +
-    '<button data-mm="hide">' + (m.hid ? 'Show it in 3D' : 'Hide it in 3D') + '</button><hr>' +
-    '<h4>Folder</h4>' + folders.map(f => '<button data-mm="fold" data-f="' + esc(f) + '"' + (m.folder === f ? ' class="on"' : '') + '>' + esc(f) + '</button>').join('') +
-    (m.folder ? '<button data-mm="fold" data-f="">Take out of the folder</button>' : '') +
-    '<label class="mkpl"><input data-mm="newf" placeholder="New folder name, then Enter" maxlength="60"></label><hr>' +
-    '<button data-mm="del" class="danger">Delete this measurement</button>';
-  mkPop.hidden = false;
-  const r = at.getBoundingClientRect(), w = mkPop.offsetWidth, h = mkPop.offsetHeight;
-  mkPop.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.right - w)) + 'px'; mkPop.style.top = Math.max(6, Math.min(innerHeight - h - 6, r.bottom + 4)) + 'px';
-  mkPop.querySelector('[data-mm="name"]').focus();
-}
-
-const mkPopClose = () => { mkPop.hidden = true; mkPopM = null; };
+const mkPopClose = () => popClose(mkPop);
 
 function mkSetName(v) { const m = mkPopM; if (!m) return; v = String(v || '').trim().slice(0, 80); if ((m.name || '') === v) return; if (v) m.name = v; else delete m.name; renderMarkups(); }
 
@@ -286,9 +266,7 @@ function mkMenu(m, at) {
     '<h4>Appearance</h4><div class="mkpcol"><label>Colour <input type="color" data-mm2="col" value="' + esc(m.col || mkColOf(m) || '#ff2e7e') + '"></label>' + (m.col ? '<button data-mm2="nocol" title="Use the folder colour, or the default pink">Reset</button>' : '') + '</div>' +
     '<label class="chk mkplab" title="When off, the 3D label shows only the value"><input type="checkbox" data-mm2="lab"' + (m.nolab ? '' : ' checked') + '> Number and name on the 3D label</label><hr>' +
     '<button data-mm="del" class="danger">Delete</button>';
-  mkPop.hidden = false;
-  const r = at.getBoundingClientRect(), w = mkPop.offsetWidth, h = mkPop.offsetHeight;
-  mkPop.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.right - w)) + 'px'; mkPop.style.top = Math.max(6, Math.min(innerHeight - h - 6, r.bottom + 4)) + 'px';
+  popUnder(mkPop, at, {right: true});
   mkPop.querySelector('[data-mm="name"]').focus();
 }
 
@@ -339,13 +317,6 @@ function wire_measure_list_13() {
 const MK_PAL = ['#e5484d', '#f76b15', '#f5a524', '#ffd60a', '#30a46c', '#12a594', '#0090ff', '#3e63dd', '#8e4ec6', '#d6409f', '#ff2e7e', '#8d6e63', '#111827', '#6b7280', '#cbd5e1', '#ffffff'];
 
 function wire_measure_list_14() {
-  colPop.className = 'zpop colpop';
-  colPop.hidden = true;
-  document.body.appendChild(colPop);
-  colPop.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) colDone(b.dataset.c); });
-  colPop.addEventListener('change', e => { if (e.target.type === 'color') colDone(e.target.value); });
-  addEventListener('pointerdown', e => { if (!colPop.hidden && !colPop.contains(e.target) && !e.target.closest('.mkcolb,[data-mm2="col"]')) { colPop.hidden = true; colCb = null; } }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !colPop.hidden) { colPop.hidden = true; colCb = null; e.stopImmediatePropagation(); } }, true);
   mkRow = mkRow_2;
   $('mklist').addEventListener('click', e => {
     const b = e.target.closest('[data-mx3="colp"]'); if (!b) return; e.stopPropagation(); e.preventDefault();

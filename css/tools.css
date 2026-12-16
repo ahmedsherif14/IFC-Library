@@ -63,15 +63,27 @@ body.side-min:not(.phone):not(.sp-top):not(.sp-bottom) #zones .zhd{border:0;padd
 body.side-min:not(.phone):not(.sp-top):not(.sp-bottom) #zones .zstrip{flex-direction:column;overflow:visible}
 body.side-min:not(.phone):not(.sp-top):not(.sp-bottom) #zones .zstrip button{writing-mode:vertical-rl;transform:rotate(180deg);padding:10px 4px;border:0;border-radius:6px}
 body.side-min:not(.phone):not(.sp-top):not(.sp-bottom) #zones .zone+#zsplit+.zone{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
-.zpop{position:fixed;z-index:60;min-width:230px;max-width:320px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;font-size:13px}
-.zpop h4{margin:4px 6px 6px;font-size:12px;color:var(--mute);font-weight:600}
-.zpop .zr{display:flex;align-items:center;gap:4px}
+/* ---- pop-up menus: one look for every ⋯ menu, right-click menu and drop-down menu (js/ui/popmenu.js) ---- */
+.zpop{position:fixed;z-index:76;min-width:240px;max-width:320px;max-height:calc(100vh - 20px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px;font-size:12.5px}
+.zpop h4{display:flex;align-items:center;gap:6px;margin:4px 8px 6px;font-size:12px;color:var(--mute);font-weight:600}
+.zpop h4 svg,.zpop>button svg{width:15px;height:15px;flex:none}
+.zpop>button,.zpop .popl>button,.zpop details>button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:6px 8px;border-radius:6px;font-size:12.5px;min-height:30px}
+.zpop button:hover:not(:disabled){background:color-mix(in srgb,var(--line) 60%,transparent)}
+.zpop button:disabled{opacity:.45}
+.zpop>button.on{font-weight:600;box-shadow:inset 3px 0 0 var(--acc)}
+.zpop button.danger{color:#d64545}
+.zpop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.zpop .pophd{display:flex;flex-direction:column;gap:1px;padding:4px 8px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.zpop .pophd b{font-size:13px;overflow-wrap:anywhere}
+.zpop .pophd .mute{font-size:11.5px;overflow-wrap:anywhere}
+.zpop .popl{max-height:240px;overflow:auto}
+.zpop>input{margin:4px 6px;width:calc(100% - 12px);font-size:12.5px;padding:5px 8px}
+.zpop .row{padding:2px 6px 4px;gap:6px}
+.zpop .zr{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.zpop .zr>button{border:0;background:none;padding:5px 8px;min-height:28px;border-radius:6px;font-size:12.5px;color:var(--ink)}
 .zpop .zr>button:first-child{flex:1;text-align:left}
-.zpop button{border:0;background:none;padding:5px 8px;min-height:28px;border-radius:6px;font-size:13px;color:var(--ink)}
-.zpop button:hover{background:var(--line)}
 .zpop .zr .ic{flex:none;color:var(--mute);padding:4px 6px}
 .zpop .zst{font-size:11px;color:var(--mute);margin-left:4px}
-.zpop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 /* tree names are never squeezed away */
 .tree .nm{flex:1 1 auto;min-width:3.5em}.tree .ty{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
 /* selection + sets panels */
@@ -101,7 +113,7 @@ body.side-min:not(.phone) #zones .zstrip em{display:none}
 .btnl{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:3px 10px;cursor:pointer;font-size:13px}
 .axrow .ax-g{min-width:auto;font-weight:600;font-size:12px;padding:2px 6px;color:#2563eb}.axrow .ax-g.on{background:#2563eb;color:#fff}.axrow .gsnap{margin:0 0 0 4px;font-size:12px}
 /* glass-style ("liquid glass") panels: frosted and see-through over the model */
-body.glass .svpanel,body.glass .hdpop,body.glass .fwin,body.glass .pnlpop,body.glass .pctx,body.glass .mk,body.glass .sec,body.glass .help,body.glass .frtag,body.glass .walkhud,body.glass .seqtag,body.glass .zpop,body.glass .lypop,body.glass .cmpban,body.glass .stb,body.glass .tgp,body.glass .home,body.glass .dsppop,body.glass.sidefloat:not(.phone) .side{
+body.glass .svpanel,body.glass .hdpop,body.glass .fwin,body.glass .pnlpop,body.glass .mk,body.glass .sec,body.glass .help,body.glass .frtag,body.glass .walkhud,body.glass .seqtag,body.glass .zpop,body.glass .lypop,body.glass .cmpban,body.glass .stb,body.glass .tgp,body.glass .home,body.glass .dsppop,body.glass.sidefloat:not(.phone) .side{
   background:color-mix(in srgb,var(--panel) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
   border-color:color-mix(in srgb,var(--line) 70%,rgba(255,255,255,.35));box-shadow:0 10px 30px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.45)}
 @media (prefers-reduced-transparency:reduce){body.glass .dsppop,body.glass .svpanel,body.glass .fwin,body.glass .mk,body.glass .sec{background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none}}
@@ -177,7 +189,7 @@ body.rail.rail-open:not(.rail-pin):not(.phone) .side{position:fixed;top:0;bottom
 body.rail.rail-open.sp-right:not(.rail-pin):not(.phone) .side{left:auto;right:44px}
 /* liquid glass */
 body.lg{background:radial-gradient(1200px 700px at 20% 0%,#e9f1fb,transparent),radial-gradient(900px 600px at 100% 100%,#f3ecf9,transparent),var(--bg,#f4f6f8)}
-body.lg .side,body.lg .bar,body.lg .stb,body.lg .mk,body.lg .sec,body.lg .svpanel,body.lg .fwin,body.lg .zpop,body.lg .dsppop,body.lg .pnlpop,body.lg .pctx,body.lg .lypop,body.lg .cmpban,body.lg .r3box,body.lg .walkhud,body.lg .home,body.lg .help,body.lg .frtag,body.lg .seqtag,body.lg #rail,body.lg .tip,body.lg .setdlg>div,body.lg .cube .f{
+body.lg .side,body.lg .bar,body.lg .stb,body.lg .mk,body.lg .sec,body.lg .svpanel,body.lg .fwin,body.lg .zpop,body.lg .dsppop,body.lg .pnlpop,body.lg .lypop,body.lg .cmpban,body.lg .r3box,body.lg .walkhud,body.lg .home,body.lg .help,body.lg .frtag,body.lg .seqtag,body.lg #rail,body.lg .tip,body.lg .setdlg>div,body.lg .cube .f{
   background:linear-gradient(135deg,rgba(255,255,255,.42),rgba(255,255,255,.10) 55%,rgba(255,255,255,.22)),color-mix(in srgb,var(--panel) 46%,transparent)!important;
   -webkit-backdrop-filter:blur(24px) saturate(1.9) brightness(1.04)!important;backdrop-filter:blur(24px) saturate(1.9) brightness(1.04)!important;
   border-color:rgba(255,255,255,.55)!important;box-shadow:0 10px 34px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.18),inset 1px 0 0 rgba(255,255,255,.25)!important}
@@ -190,7 +202,7 @@ body.lg .zstrip button.on,body.lg .bar .tb.on{background:rgba(255,255,255,.55);b
 @media (prefers-color-scheme:dark){body.lg{background:radial-gradient(1200px 700px at 20% 0%,#1b2533,transparent),var(--bg,#0f1419)}
  body.lg .side,body.lg .bar,body.lg .stb,body.lg .mk,body.lg .sec,body.lg .svpanel,body.lg .fwin,body.lg .zpop,body.lg .dsppop,body.lg .pnlpop,body.lg .walkhud,body.lg .home,body.lg #rail{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03)),color-mix(in srgb,var(--panel) 50%,transparent)!important;border-color:rgba(255,255,255,.16)!important;box-shadow:0 10px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.18)!important}}
 @media (prefers-reduced-transparency:reduce){body.lg .side,body.lg .bar,body.lg .stb,body.lg .mk,body.lg .sec,body.lg .svpanel,body.lg .fwin{background:var(--panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
-.cubemenu>button{display:block;width:100%;text-align:left}
+
 
 
 /* liquid glass, round 14: the 3D view runs behind the top bar and the docked side panel (the camera keeps its frame, see lgFit in part 21),
@@ -201,8 +213,8 @@ body.lg:not(.phone):not(.sidefloat):not(.sp-top):not(.sp-bottom):not(.rail):has(
 body.lg:not(.phone):not(.sidefloat):not(.sp-top):not(.sp-bottom):not(.rail):has(>.app:not(.sbs-on):not(.alg-on)) .side{z-index:9}
 body.lg:not(.phone):not(.sidefloat):not(.sp-top):not(.sp-bottom):not(.rail):not(.sp-right):has(>.app:not(.sbs-on):not(.alg-on)) .stage :is(#cv,#pins){left:calc(-1 * var(--sw,360px));right:auto;width:calc(100% + var(--sw,360px))}
 body.lg.sp-right:not(.phone):not(.sidefloat):not(.rail):has(>.app:not(.sbs-on):not(.alg-on)) .stage :is(#cv,#pins){left:0;right:auto;width:calc(100% + var(--sw,360px))}
-body.lg :is(.side,.bar,.stb,.fwin,.svpanel,.mk,.sec,.zpop,.dsppop,.pnlpop,.pctx,.lypop,.walkhud,.cmpban,#rail,.setdlg>div) :is(button,.btnl):not(.on){background:var(--gl-fill);border-color:var(--gl-edge)}
-body.lg :is(.side,.bar,.stb,.fwin,.svpanel,.mk,.sec,.zpop,.dsppop,.pnlpop,.pctx,.lypop,.walkhud,.cmpban,#rail,.setdlg>div) :is(button,.btnl):not(.on):not(:disabled):hover{background:var(--gl-hover)}
+body.lg :is(.side,.bar,.stb,.fwin,.svpanel,.mk,.sec,.zpop,.dsppop,.pnlpop,.lypop,.walkhud,.cmpban,#rail,.setdlg>div) :is(button,.btnl):not(.on){background:var(--gl-fill);border-color:var(--gl-edge)}
+body.lg :is(.side,.bar,.stb,.fwin,.svpanel,.mk,.sec,.zpop,.dsppop,.pnlpop,.lypop,.walkhud,.cmpban,#rail,.setdlg>div) :is(button,.btnl):not(.on):not(:disabled):hover{background:var(--gl-hover)}
 body.lg :is(.side,.bar,.stb,.fwin,.svpanel,.mk,.sec,.zpop,.dsppop,.pnlpop,.lypop,.walkhud,.setdlg>div) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){background:var(--gl-fill);border-color:var(--gl-edge)}
 body.lg :is(.bar .tb,.ribtabs button,#rail button,.zstrip button):not(.on){background:none;border-color:transparent}
 body.lg :is(.gtabs,.subtabs,.seg,.seg2) button.on,body.lg .ribtabs button.on,body.lg #rail button.on{background:var(--gl-on);color:var(--ink);border-color:var(--gl-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 0 var(--acc),0 2px 8px rgba(15,23,42,.08)}
@@ -237,7 +249,7 @@ body.lg .bar .title,body.lg .stb .title{background:none;border-color:transparent
 body.phone .tstwin{left:6px!important;right:6px;width:auto!important;top:auto!important;bottom:6px;height:60vh!important}
 /* round 14: glass follows the theme, not the system setting, so light text always sits on dark glass and dark text on light glass, whatever the 3D background */
 body.lg{--gl-a:light-dark(rgba(255,255,255,.42),rgba(9,32,44,.62));--gl-b:light-dark(rgba(255,255,255,.10),rgba(9,32,44,.46));--gl-c:light-dark(rgba(255,255,255,.22),rgba(9,32,44,.54));--gl-line:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.14))}
-body.lg .side,body.lg .bar,body.lg .stb,body.lg .mk,body.lg .sec,body.lg .svpanel,body.lg .fwin,body.lg .zpop,body.lg .dsppop,body.lg .pnlpop,body.lg .pctx,body.lg .lypop,body.lg .cmpban,body.lg .r3box,body.lg .walkhud,body.lg .home,body.lg .help,body.lg .frtag,body.lg .seqtag,body.lg #rail,body.lg .tip,body.lg .setdlg>div,body.lg .ldbar{
+body.lg .side,body.lg .bar,body.lg .stb,body.lg .mk,body.lg .sec,body.lg .svpanel,body.lg .fwin,body.lg .zpop,body.lg .dsppop,body.lg .pnlpop,body.lg .lypop,body.lg .cmpban,body.lg .r3box,body.lg .walkhud,body.lg .home,body.lg .help,body.lg .frtag,body.lg .seqtag,body.lg #rail,body.lg .tip,body.lg .setdlg>div,body.lg .ldbar{
   background:linear-gradient(135deg,var(--gl-a),var(--gl-b) 55%,var(--gl-c))!important;border-color:var(--gl-line)!important}
 body.lg .tip{color:var(--ink)}
 /* the same see-through amount in the side panel as in the top bar and windows: its tab strips and lists add no fill of their own */
@@ -314,10 +326,10 @@ body.tstpin:not(.phone) .app{width:calc(100vw - var(--tstw,380px))}
 .mkft:hover{background:color-mix(in srgb,var(--line) 45%,transparent)}.mkft svg{width:15px;height:15px;color:var(--mute)}
 .mkft{padding-left:7px}.mkft>svg{flex:none;width:20px!important}.mkft .car{order:9;margin-left:auto}.mkfold.mkempty .mkfhd{padding-left:7px!important}.mkft .car{display:inline-block;transition:transform .15s;color:var(--mute)}.mkfold.shut .car{transform:rotate(-90deg)}
 .mkfin{padding-left:14px;border-left:2px solid var(--line);margin-left:9px}
-.mkpop{min-width:250px}.mkpop h4{display:flex;align-items:center;gap:6px}.mkpop h4 .mkico{width:15px;height:15px}
-.mkpop button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:6px 8px;border-radius:6px;font-size:12.5px;min-height:30px}
-.mkpop button:hover{background:color-mix(in srgb,var(--line) 50%,transparent)}.mkpop button.on{font-weight:600;box-shadow:inset 3px 0 0 var(--acc)}
-.mkpop button.danger{color:#d64545}.mkpop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.mkpop h4 .mkico{width:15px;height:15px}
+
+
+
 .mkpl{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--mute);padding:2px 6px 6px}.mkpl input{font-size:12.5px;min-height:28px}
 /* measurement options in labelled rows */
 .mko{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 0;font-size:12px}
@@ -609,8 +621,8 @@ body.dkminon:not(.phone) .side>header{display:none!important}
 .mkcolb input::-webkit-color-swatch-wrapper{padding:0}.mkcolb input::-webkit-color-swatch{border:0;border-radius:50%}
 /* ---- 36-round25 ---- */
 /* glass costs a full-screen blur every frame while the 3D view moves: drop it while moving, and use a lighter blur at rest */
-body.lg :is(.side,.bar,.stb,.mk,.sec,.svpanel,.fwin,.zpop,.dsppop,.pnlpop,.pctx,#dkR,#dkB,.dkfly,.frtag,.cube,.home){-webkit-backdrop-filter:blur(14px) saturate(1.6)!important;backdrop-filter:blur(14px) saturate(1.6)!important}
-body.navmoving:not(.navglasskeep) :is(.side,.bar,.stb,.mk,.sec,.svpanel,.fwin,.zpop,.dsppop,.pnlpop,.pctx,#dkR,#dkB,.dkfly,.frtag,.cube,.home,.dkpins){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.lg :is(.side,.bar,.stb,.mk,.sec,.svpanel,.fwin,.zpop,.dsppop,.pnlpop,#dkR,#dkB,.dkfly,.frtag,.cube,.home){-webkit-backdrop-filter:blur(14px) saturate(1.6)!important;backdrop-filter:blur(14px) saturate(1.6)!important}
+body.navmoving:not(.navglasskeep) :is(.side,.bar,.stb,.mk,.sec,.svpanel,.fwin,.zpop,.dsppop,.pnlpop,#dkR,#dkB,.dkfly,.frtag,.cube,.home,.dkpins){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 body.navmoving.lg:not(.navglasskeep) :is(.side,.bar,.stb,.fwin,#dkR,#dkB,.dkfly){background:color-mix(in srgb,var(--panel) 92%,transparent)!important}
 /* loading: one card */
 .veil.ldcard{inset:auto;left:50%;bottom:44px;transform:translateX(-50%);display:block;padding:0;pointer-events:none;z-index:70}
@@ -783,7 +795,7 @@ button.uiclose:hover svg.uix{opacity:1}
 .tsthd .tstsum{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fwhd>.uiclose,.fwhd>[data-tclose],.aphd>.uiclose{order:99}
 /* pop-up menus always sit above docked, pinned and fly-out panels */
-.zpop,.dsppop,.lypop,.mkpop,.colpop,.pnlpop,.pctx,.sxpop,.shddm,.sxaddm{z-index:76!important}
+.zpop,.dsppop,.lypop,.mkpop,.colpop,.pnlpop,.sxpop,.shddm,.sxaddm{z-index:76!important}
 /* 43: Transform rows */
 .frgrid.trrows{display:flex!important;flex-direction:column;gap:6px}
 .trrows .trrow button[data-mvq]{min-width:32px}
@@ -833,7 +845,7 @@ button.uiclose:hover svg.uix{opacity:1}
 /* sheet folders reuse the Measurements folder rows (.mkfold / .mkft / .mkfin) */
 .shlib>.shgrp{border:0;padding:0}.shlib .mkfin{display:grid;gap:2px}.shlib .mkfold .mkft b{font-weight:600}
 .shlib.mkdrop,.shlib .shgrp.mkdrop{outline:2px dashed var(--acc);outline-offset:-2px;border-radius:6px}.shrow.mkdragging{opacity:.4}
-.shpop h4{display:flex;align-items:center;gap:6px}.shpop h4 svg,.shpop button svg{width:15px;height:15px}.shpop button{display:flex;align-items:center;gap:6px;width:100%;text-align:left}
+
 .shlib .mkfhd svg{width:15px;height:15px;vertical-align:-3px}
 #p-sheets .mknewf{padding:2px 0 6px}#p-sheets .mknewf input{width:100%}
 .shctl [data-sa=tintc].on{border-color:var(--acc);color:var(--acc)}
@@ -862,7 +874,7 @@ body.phone .twhost>.tstbox{height:auto}
 .tstbox .tstit.r-pass .tsttx>*,.tstbox .tstit.st-split .tsttx>*,.tstbox .tstit.st-pass .tsttx>*{opacity:.62}
 .tstbox .tstit.st-archived .tsttx>*{opacity:.55}
 /* navigation modes (camera/navmodes.js) */
-.navmenu>button{width:100%;text-align:left}.navmenu>button.on{background:var(--acc);color:#fff}
+.navmenu>button.on{background:var(--acc);color:#fff}
 #cv[data-nav=look]{cursor:move}#cv[data-nav=zoom]{cursor:ns-resize}#cv[data-nav=zwin]{cursor:crosshair}#cv[data-nav=lookat],#cv[data-nav=focus]{cursor:cell}
 
 /* ================= Viewpoints list: the same rows and folders as the Measurements list ================= */
@@ -878,7 +890,7 @@ body.phone .twhost>.tstbox{height:auto}
 #p-vp .mkfold .mkb,#p-vp .mkrow>.mkb{color:var(--mute)}
 .mkfempty{margin:2px 0 4px 4px!important;font-size:11.5px}
 #p-vp .vphint{font-size:11px;margin-top:8px}
-.vppop h4 svg{width:15px;height:15px;flex:none}
+
 .vppop select[data-vm]{width:100%;margin-top:3px;font-size:12.5px;padding:3px 6px;height:auto}
 .vppop .mkpbtns{display:flex;gap:6px;margin:4px 0}.vppop .mkpbtns button{flex:1;border:1px solid var(--line);border-radius:7px;text-align:center;padding:4px 6px}
 #p-vp .mkrow .vpu,#p-vp .mkrow .vpu .ic,#p-vp .mkrow .vpu svg{flex:none}#p-vp .mkrow .vpu svg{min-width:14px}

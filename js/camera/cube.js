@@ -6,14 +6,11 @@ function wire_camera_cube() {
   $('home').innerHTML = SVG('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>');
   $('home').setAttribute('aria-label', 'Home view');
   $('home').title = 'Home view (right-click the cube to set your own)';
-  cubeMenu = document.createElement('div');
-  cubeMenu.className = 'zpop cubemenu';
-  cubeMenu.hidden = true;
-  document.body.appendChild(cubeMenu);
+  cubeMenu = popNew('cubemenu');
   $('cube').addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); cubeMenuOpen(e.clientX, e.clientY); });
   $('home').addEventListener('contextmenu', e => { e.preventDefault(); cubeMenuOpen(e.clientX, e.clientY); });
   cubeMenu.addEventListener('click', e => {
-    const b = e.target.closest('[data-cv]'); if (!b) return; const a = b.dataset.cv; cubeMenu.hidden = true;
+    const b = e.target.closest('[data-cv]'); if (!b) return; const a = b.dataset.cv; popClose(cubeMenu);
     if (a === 'home') setView('home');
     else if (a === 'sethome') { store.set(homeKey(), {pos:camera.position.toArray(), target:controls.target.toArray()}); toast('Home view set'); }
     else if (a === 'rsthome') { store.set(homeKey(), null); toast('Home is back to the default'); }
@@ -26,14 +23,13 @@ function wire_camera_cube() {
     else if (a.startsWith('sec:')) { const s = sections.find(x => x.id === +a.slice(4)); if (s) sxLook(s); }
     else if (a === 'proj') toggleOrtho(); else if (a === 'fit') fitAll(); else if (a === 'hidecube') { uiSet('cube', false); uiSet('home', false); toast('View cube hidden: View ▸ Panels brings it back'); }
   });
-  addEventListener('pointerdown', e => { if (!cubeMenu.hidden && !cubeMenu.contains(e.target)) cubeMenu.hidden = true; }, true);
   addEventListener('pointerdown', e => {
     if (!orientPick || e.target !== cv || e.button !== 0) return; e.stopImmediatePropagation(); e.preventDefault();
     orientPick = false; cv.classList.remove('picking'); const h = pick(e.clientX, e.clientY); if (!h?.face) return toast('No face there');
     const n = h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize(); if (n.dot(camera.position.clone().sub(h.point)) < 0) n.negate();
     const dist = Math.max(camera.position.distanceTo(h.point), 2); flyTo(h.point.clone().addScaledVector(n, dist), h.point.clone());
   }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && orientPick) { orientPick = false; cv.classList.remove('picking'); } if (e.key === 'Escape' && !cubeMenu.hidden) cubeMenu.hidden = true; }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && orientPick) { orientPick = false; cv.classList.remove('picking'); } }, true);
 }
 
 const homeKey = () => 'homeView.' + (currentCoord || active?.doc.id || 'any');
@@ -48,8 +44,7 @@ function cubeMenuOpen(x, y) {
     '<div class="zr cubegrid">' + [['ne', 'NE iso'], ['nw', 'NW iso'], ['se', 'SE iso'], ['sw', 'SW iso']].map(([v, l]) => '<button data-cv="iso:' + v + '">' + l + '</button>').join('') + '</div>' +
     b('face', 'Orient to a face…', 'Click a face: the view looks straight at it') + sxPlanes().map(s => b('sec:' + s.id, 'Orient to section “' + esc(s.name) + '”')).join('') + '<hr>' +
     b('proj', ortho ? 'Switch to perspective' : 'Switch to orthographic') + b('fit', 'Fit all') + b('hidecube', 'Hide the view cube');
-  cubeMenu.hidden = false; const w = cubeMenu.offsetWidth, h = cubeMenu.offsetHeight;
-  cubeMenu.style.left = Math.max(6, Math.min(innerWidth - w - 6, x - w)) + 'px'; cubeMenu.style.top = Math.max(6, Math.min(innerHeight - h - 6, y)) + 'px';
+  popAt(cubeMenu, x, y, {right: true});
 }
 
 /* ================= keep the view cube (and Home, project axes tag) at the top-right of the 3D area you can see:

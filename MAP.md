@@ -195,6 +195,7 @@ How the files are built:
 | `ui/onscreen.js` | 2.7 | show / hide on-screen tools | uiApply, uiSet, pinsAlign |
 | `ui/panels.js` | 31.3 | floating panels, side panel position, status bar · layered: `pRefresh`, `fwEl`, `pPlace`, `pStrip`, `pApply`, `pSet`, `pFront`, `renderPnl`, `sfApply`, `ptApply` | pSave, sfSet, spApply, spSet, ptShow, ptSet, fwOnScreen, fwFit |
 | `ui/phone.js` | 2.3 | phone mode · layered: `setPhone` | touchDev |
+| `ui/popmenu.js` | 2.6 | the one pop-up menu: every ⋯, right-click and drop-down menu is made with `popNew` and shown with `popAt` / `popUnder` / `popToggle`; click outside or Esc closes it, menus stack (palette over a ⋯ menu) | popNew, popAt, popUnder, popToggle, popClose |
 | `ui/rail.js` | 2.3 | side tabs as a rail | railRender, railSet |
 | `ui/settings.js` | 13.8 | Settings window · layered: `renderSet` | openSet, renderSet |
 | `ui/tabs.js` | 10.5 | side tabs and resizers · layered: `tab`, `sideTabsUI` | setTreeMode, dragger |

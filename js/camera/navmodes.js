@@ -32,11 +32,9 @@ function navSet(k) {
 }
 
 function navMenuOpen() {
-  const r = $('m-nav').getBoundingClientRect();
   navMenu.innerHTML = '<h4>More navigation</h4>' + NAVX.slice(1).map(([k, l, t]) =>
     '<button data-nv="' + k + '" class="' + (navMode === k && !walk ? 'on' : '') + '" title="' + esc(t) + '"><b>' + esc(l) + '</b><span>' + esc(t) + '</span></button>').join('');
-  navMenu.hidden = false; const w = navMenu.offsetWidth, h = navMenu.offsetHeight;
-  navMenu.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left)) + 'px'; navMenu.style.top = Math.max(6, Math.min(innerHeight - h - 6, r.bottom + 4)) + 'px';
+  popUnder(navMenu, $('m-nav'));
 }
 
 /* the point a press lands on: what is under the cursor, else the point on that ray as deep as the orbit target */
@@ -79,10 +77,9 @@ function wire_camera_navmodes() {
   pan.insertAdjacentHTML('afterend', tbBtn('m-look', NAVX[0][3], 'Look', 'Look around: drag to turn the camera where it stands') + tbBtn('m-nav', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>', 'More ▾', 'More ways to navigate: zoom, zoom window, look at, focus'));
   const wb = $('walk'); if (wb) { $('m-look').after(wb); const sp = wb.querySelector('span'); if (sp) sp.textContent = 'Walk'; else wb.insertAdjacentHTML('beforeend', '<span>Walk</span>'); wb.title = 'Walk or fly through the model: Space switches between walking on the floor and flying where you look (Esc stops)'; wb.onclick = () => navSet(walk ? 'sel' : 'walk'); }
   $('m-look').onclick = () => navSet('look');
-  navMenu = document.createElement('div'); navMenu.className = 'zpop navmenu'; navMenu.hidden = true; document.body.appendChild(navMenu);
-  $('m-nav').onclick = e => { e.stopPropagation(); if (navMenu.hidden) navMenuOpen(); else navMenu.hidden = true; };
-  navMenu.addEventListener('click', e => { const b = e.target.closest('[data-nv]'); if (!b) return; navMenu.hidden = true; navSet(b.dataset.nv); });
-  addEventListener('pointerdown', e => { if (!navMenu.hidden && !navMenu.contains(e.target) && !e.target.closest('#m-nav')) navMenu.hidden = true; }, true);
+  navMenu = popNew('navmenu', {keep: '#m-nav'});
+  $('m-nav').onclick = e => { e.stopPropagation(); if (navMenu.hidden) navMenuOpen(); else popClose(navMenu); };
+  navMenu.addEventListener('click', e => { const b = e.target.closest('[data-nv]'); if (!b) return; popClose(navMenu); navSet(b.dataset.nv); });
   for (const k of ['sel', 'orb', 'pan']) $('m-' + k).addEventListener('click', () => { if (walk) stopWalk(); setTimeout(navSync); });
 
   /* left button in the extra modes: handled here before select / orbit see it */
@@ -106,6 +103,6 @@ function wire_camera_navmodes() {
   }, true);
   const end = e => { if (!navDrag || e.pointerId !== navDrag.id) return; const d = navDrag; navDrag = null; if (navMode === 'zwin') { $('rubber').hidden = true; if (e.type === 'pointerup') navZoomWindow(d.x0, d.y0, e.clientX, e.clientY); } };
   addEventListener('pointerup', end, true); addEventListener('pointercancel', end, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !navMenu.hidden) { navMenu.hidden = true; return; } if (e.key === 'Escape' && navIsX() && !walk && !typing() && !measureMode) { if (navDrag) { navDrag = null; $('rubber').hidden = true; } setMode('sel'); navSync(); } }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && navIsX() && !walk && !typing() && !measureMode) { if (navDrag) { navDrag = null; $('rubber').hidden = true; } setMode('sel'); navSync(); } }, true);
   navSync();
 }

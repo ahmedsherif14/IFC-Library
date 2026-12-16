@@ -102,6 +102,7 @@ const PARTS = [
   'ui/onscreen.js',
   'ui/panels.js',
   'ui/phone.js',
+  'ui/popmenu.js',
   'ui/rail.js',
   'ui/settings.js',
   'ui/tabs.js',

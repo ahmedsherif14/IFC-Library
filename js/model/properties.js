@@ -77,18 +77,18 @@ function wire_model_properties_3() {
   $('propq').addEventListener('input', propFilter);
   $('propq').addEventListener('keydown', e => { if (e.key === 'Escape' && $('propq').value) { $('propq').value = ''; propFilter(); e.stopPropagation(); } });
   new MutationObserver(() => propFilter()).observe($('p-props'), {childList: true});
-  pctx = document.createElement('div');
+  pctx = popNew('propctx');
 }
 
 let pctx;
 
 let pctxC = null;
 
-function pctxShow(x, y) { pctx.hidden = false; const r = pctx.getBoundingClientRect(); pctx.style.left = Math.min(x, innerWidth - r.width - 6) + 'px'; pctx.style.top = Math.min(y, innerHeight - r.height - 6) + 'px'; }
+function pctxShow(x, y) { popAt(pctx, x, y); }
 
 function pctxMain() {
   const c = pctxC, ss = sets.filter(s => s.kind === 'search');
-  pctx.innerHTML = '<div class="pctxhd"><b>' + esc(c.f) + '</b><span class="mute">= ' + esc(c.v) + '</span></div>' +
+  pctx.innerHTML = '<div class="pophd"><b>' + esc(c.f) + '</b><span class="mute">= ' + esc(c.v) + '</span></div>' +
     '<button data-pc="sel">Select same value</button><button data-pc="seladd">Add same value to selection</button><button data-pc="selin"' + (sel.size > 1 ? '' : ' disabled') + '>Keep only same value in selection</button>' +
     '<button data-pc="iso">Isolate same value</button><button data-pc="hide">Hide same value</button><hr>' +
     '<button data-pc="newset">Create search set…</button><button data-pc="addset"' + (ss.length ? '' : ' disabled title="No search sets yet"') + '>Add to existing search set ›</button><button data-pc="cond">Add as condition to Search</button><hr>' +
@@ -109,12 +109,12 @@ function wire_model_properties_4() {
     else if (a === 'cpv') copyText(String(pctxC.v), 'Value copied');
     else if (a === 'cpn') copyText(pctxC.f, 'Property name copied');
     else if (a === 'cpb') copyText(pctxC.f + ' = ' + pctxC.v, 'Copied');
-    else if (a === 'newset') { pctx.innerHTML = '<div class="pctxhd"><b>New search set</b><span class="mute">' + esc(pctxC.f) + ' = ' + esc(pctxC.v) + '</span></div><input id="pcname" placeholder="Set name" value="' + esc(String(pctxC.v).slice(0, 60)) + '"><div class="row"><button data-pc="newok" class="on">Save</button><button data-pc="back">Back</button></div>'; $('pcname').select(); return; }
+    else if (a === 'newset') { pctx.innerHTML = '<div class="pophd"><b>New search set</b><span class="mute">' + esc(pctxC.f) + ' = ' + esc(pctxC.v) + '</span></div><input id="pcname" placeholder="Set name" value="' + esc(String(pctxC.v).slice(0, 60)) + '"><div class="row"><button data-pc="newok" class="on">Save</button><button data-pc="back">Back</button></div>'; $('pcname').select(); return; }
     else if (a === 'newok') { const n = $('pcname').value.trim(); if (!n) return $('pcname').focus(); await pcSaveSet(null, n); }
-    else if (a === 'addset') { pctx.innerHTML = '<div class="pctxhd"><b>Add to search set</b><span class="mute">' + esc(pctxC.f) + ' = ' + esc(pctxC.v) + '</span></div><div class="pctxl">' + sets.filter(s => s.kind === 'search').map(s => '<button data-pc="toset" data-sid="' + esc(s.id) + '">⌕ ' + esc(s.name) + '<span class="mute"> · ' + esc(s.project || '') + '</span></button>').join('') + '</div><button data-pc="back">‹ Back</button>'; return; }
+    else if (a === 'addset') { pctx.innerHTML = '<div class="pophd"><b>Add to search set</b><span class="mute">' + esc(pctxC.f) + ' = ' + esc(pctxC.v) + '</span></div><div class="popl">' + sets.filter(s => s.kind === 'search').map(s => '<button data-pc="toset" data-sid="' + esc(s.id) + '">⌕ ' + esc(s.name) + '<span class="mute"> · ' + esc(s.project || '') + '</span></button>').join('') + '</div><button data-pc="back">‹ Back</button>'; return; }
     else if (a === 'toset') await pcSaveSet(b.dataset.sid);
     else if (a === 'back') { pctxMain(); return; }
-    pctx.hidden = true;
+    popClose(pctx);
   });
 }
 

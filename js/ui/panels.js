@@ -173,19 +173,15 @@ function wire_ui_panels_9() {
 let pnlPop;
 
 function wire_ui_panels_10() {
-  pnlPop = document.createElement('div');
-  pnlPop.className = 'pnlpop';
-  pnlPop.hidden = true;
-  document.body.appendChild(pnlPop);
-  $('pnlbtn').addEventListener('click', e => { e.stopPropagation(); pnlPop.hidden = !pnlPop.hidden; if (!pnlPop.hidden) { const r = $('pnlbtn').getBoundingClientRect(); pnlPop.style.left = Math.min(r.left, innerWidth - 290) + 'px'; pnlPop.style.top = (r.bottom + 6) + 'px'; renderPnl(); } });
+  pnlPop = popNew('pnlpop', {keep: '#pnlbtn', bare: true});
+  $('pnlbtn').addEventListener('click', e => { e.stopPropagation(); popToggle(pnlPop, $('pnlbtn'), renderPnl); });
   pnlPop.addEventListener('click', e => {
     const t = e.target, row = t.closest('[data-pk]');
-    if (t.closest('[data-px]')) { pnlPop.hidden = true; return; }
+    if (t.closest('[data-px]')) { popClose(pnlPop); return; }
     if (t.closest('[data-preset]')) { pLay = {}; pSave(); document.querySelectorAll('.fwin').forEach(w => w.hidden = true); pApply(); tab('models'); renderPnl(); return; }
     if (row && t.closest('[data-pm]')) pSet(row.dataset.pk, t.closest('[data-pm]').dataset.pm);
   });
   pnlPop.addEventListener('change', e => { const row = e.target.closest('[data-pk]'); if (row && e.target.dataset.pshow != null) pSet(row.dataset.pk, e.target.checked ? (pLay[row.dataset.pk]?.was || 'dock') : 'hide'); });
-  document.addEventListener('click', e => { if (!pnlPop.hidden && !pnlPop.contains(e.target) && !e.target.closest('#pnlbtn')) pnlPop.hidden = true; });
   pSet = pSet_1;
 }
 
@@ -377,17 +373,8 @@ function wire_ui_panels_19() {
     $('p-props').before(bx); }
 }
 
-function wire_ui_panels_20() {
-  pctx.className = 'pctx';
-  pctx.hidden = true;
-  pctx.setAttribute('role', 'menu');
-  document.body.appendChild(pctx);
-}
-
 function wire_ui_panels_21() {
   pctx.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pcname') pctx.querySelector('[data-pc="newok"]').click(); });
-  addEventListener('pointerdown', e => { if (!pctx.hidden && !pctx.contains(e.target)) pctx.hidden = true; }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !pctx.hidden) { pctx.hidden = true; e.stopPropagation(); } }, true);
 }
 
 function pRefresh_1(p) { const f = pRefresh_0; if (p.k === 'selection') return renderSelPanel(); if (p.k === 'sets') return renderSetsPanel(); if (p.k === 'props') return renderProps(); return f(p); }

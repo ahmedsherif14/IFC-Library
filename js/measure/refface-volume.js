@@ -62,7 +62,7 @@ function volCard(on) { mkVol.hidden = !on; $('ms-vol')?.classList.toggle('on', o
 
 function wire_measure_refface_volume_2() {
   /* the right-click menu's Volume adds it at once, as before */
-  document.addEventListener('click', e => { const b = e.target.closest?.('[data-cx="vol"]'); if (!b || !mkVolGo) return; e.stopImmediatePropagation(); e.preventDefault(); b.closest('.pctx,[class*="ctx"]')?.setAttribute('hidden', ''); try { ctx3.hidden = true; } catch {} mkVolGo(); }, true);
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-cx="vol"]'); if (!b || !mkVolGo) return; e.stopImmediatePropagation(); e.preventDefault(); popClose(b.closest('.zpop')); mkVolGo(); }, true);
 }
 
 /* ================= reference face: pairs of points ================= */

@@ -6,15 +6,14 @@ function dkMenu(k, gid, x, y) {
   let h = '';
   if (k) { const nm = esc(pOf(k)?.t || k), cur = pMode(k) === 'float' ? 'float' : dkFind(k)?.s, it = (a, ic, l) => '<button class="dkmi' + (cur === a ? ' cur' : '') + '" data-dkm="' + a + '" data-k="' + k + '"' + (cur === a ? ' disabled' : '') + '><span class="dkmic">' + ic + '</span>' + l + (cur === a ? '<span class="zst">here now</span>' : '') + '</button>';
     h += '<h4>' + nm + '</h4>' + (dkMin() ? (dkPins.has(k) ? '<button class="dkmi" data-dkm="unpin" data-k="' + k + '"><span class="dkmic">📌</span>Unpin (fold it away)</button>' : '<button class="dkmi" data-dkm="pin" data-k="' + k + '"><span class="dkmic">📌</span>Pin open in the side panel</button>') + '<hr>' : '') + it('L', '◧', 'Side panel') + it('R', '◨', 'Right of the 3D view') + it('B', '⬓', 'Bottom of the 3D view') + it('float', '❐', 'Float over the 3D view') + '<hr>' + it('hide', '✕', 'Hide') + '<p class="mute dkmnote">Show hidden panels from View › Panels.</p>'; }
-  zPop.innerHTML = h; zPop.hidden = false; zPop.classList.add('dkmenu');
-  const w = zPop.offsetWidth, hh = zPop.offsetHeight; zPop.style.left = Math.max(6, Math.min(innerWidth - w - 6, x - (k ? 0 : w))) + 'px'; zPop.style.top = Math.max(6, Math.min(innerHeight - hh - 6, y + 4)) + 'px';
+  zPop.innerHTML = h; zPop.classList.add('dkmenu'); popAt(zPop, x, y + 4, {right: !k});
 }
 
 function wire_ui_dock_menus() {
   document.addEventListener('contextmenu', e => { const b = e.target.closest('.dkstrip [data-dkt]'); if (!b) return; e.preventDefault(); dkMenu(b.dataset.dkt, b.closest('.dkg').dataset.g, e.clientX, e.clientY); });
   document.addEventListener('click', e => { const b = e.target.closest('[data-dkmore]'); if (!b) return; e.stopPropagation(); const x = dkGid(b.closest('.dkg').dataset.g), k = x?.g.act; if (!k) return; const r = b.getBoundingClientRect(); dkMenu(k, null, r.right - 220, r.bottom); });
   zPop.addEventListener('click', e => {
-    const b = e.target.closest('[data-dkm]'); if (!b || b.disabled) return; e.stopImmediatePropagation(); zPop.hidden = true;
+    const b = e.target.closest('[data-dkm]'); if (!b || b.disabled) return; e.stopImmediatePropagation(); popClose(zPop);
     const a = b.dataset.dkm, k = b.dataset.k;
     if (a === 'float') pSet(k, 'float'); else if (a === 'hide') pSet(k, 'hide');
     else if (a === 'L' || a === 'R' || a === 'B') { dkRemove(k); if (a === 'L') dkAddL(k); else if (D[a]) { const g = dkFirst(a); g.tabs.push(k); g.act = k; } else D[a] = dkG([k]); dkDone(k); }
@@ -134,10 +133,9 @@ function wire_ui_dock_menus_4() {
   document.addEventListener('click', e => {
     const sc = e.target.closest('[data-dksc]'); if (sc) { e.stopPropagation(); sc.closest('.dkhd').querySelector('.dkstrip').scrollBy({left:+sc.dataset.dksc * 160, behavior:'smooth'}); return; }
     const ls = e.target.closest('[data-dklist]'); if (!ls) return; e.stopPropagation();
-    const x = dkGid(ls.closest('.dkg').dataset.g); if (!x) return; const r = ls.getBoundingClientRect();
+    const x = dkGid(ls.closest('.dkg').dataset.g); if (!x) return;
     zPop.innerHTML = '<h4>Tabs in this group</h4>' + x.g.tabs.filter(dkVis).map(k => '<button class="dkmi' + (k === x.g.act ? ' cur' : '') + '" data-dkm="here" data-k="' + k + '" data-g="' + x.g.id + '"><span class="dkmic">' + (k === x.g.act ? '●' : '') + '</span>' + esc(pOf(k).t) + '</button>').join('');
-    zPop.classList.add('dkmenu'); zPop.hidden = false;
-    const w = zPop.offsetWidth, hh = zPop.offsetHeight; zPop.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.right - w)) + 'px'; zPop.style.top = Math.max(6, Math.min(innerHeight - hh - 6, r.bottom + 4)) + 'px';
+    zPop.classList.add('dkmenu'); popUnder(zPop, ls, {right: true});
   });
   document.addEventListener('wheel', e => { const st = e.target.closest?.('.dkstrip'); if (st && Math.abs(e.deltaY) > Math.abs(e.deltaX) && st.scrollWidth > st.clientWidth) { st.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive:false});
   document.addEventListener('contextmenu', e => { const b = e.target.closest('.dkrail [data-dkt], [data-dkdrag]'); if (!b) return; e.preventDefault(); dkMenu(b.dataset.dkt || b.dataset.dkdrag, null, e.clientX, e.clientY); });

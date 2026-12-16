@@ -167,10 +167,8 @@ let vpPop = null, vpPopV = null, vpPopF = null;
 
 function vpPopEl() {
   if (vpPop) return vpPop;
-  vpPop = document.createElement('div'); vpPop.className = 'mkpop zpop vppop'; vpPop.hidden = true; document.body.appendChild(vpPop);
-  const close = () => { vpPop.hidden = true; vpPopV = vpPopF = null; };
-  addEventListener('pointerdown', e => { if (!vpPop.hidden && !vpPop.contains(e.target) && !e.target.closest('[data-vedit],[data-vfedit]')) close(); }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !vpPop.hidden) { close(); e.stopPropagation(); } }, true);
+  vpPop = popNew('mkpop vppop', {keep: '[data-vedit],[data-vfedit]', onClose: () => { vpPopV = vpPopF = null; }});
+  const close = () => popClose(vpPop);
   const rename = async inp => {
     const nm = inp.value.trim(); if (!nm || !ensureDb()) return;
     if (vpPopV && nm !== vpPopV.name) { try { await db.doc('views/' + vpPopV.id).update({name: nm}); vpPopV.name = nm; toast('Renamed'); renderView(); } catch (err) { toast(err.message); } }
@@ -201,9 +199,7 @@ function vpPopEl() {
 let vpNewFor = null;
 
 function vpPopAt(at) {
-  const P = vpPop; P.hidden = false;
-  const r = at.getBoundingClientRect(), w = P.offsetWidth, h = P.offsetHeight;
-  P.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.right - w)) + 'px'; P.style.top = Math.max(6, Math.min(innerHeight - h - 6, r.bottom + 4)) + 'px';
+  const P = vpPop; popUnder(P, at, {right: true});
   P.querySelector('[data-vm="name"]')?.focus();
 }
 
