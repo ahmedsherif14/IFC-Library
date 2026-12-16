@@ -48,6 +48,7 @@ Open:
 - `ti-mxnkbn2gp3t2` Make clear these are project axes, not global; one option with a method picker; small Revit-style illustration; origin separate (Round 33 fix, live 1797339268-7b2c, to retest).
 - `ti-mxnkfnd8rtlm-axes` Window oversized; Done at the end: replace with Reset inside the tab (Round 33 fix, live 1797339268-7b2c, to retest; copy).
 - `p13` Clearer working-axes window (to test).
+- `ti-mxpy6dsfxojt` Project origin X, Y, Z boxes synced with Pick a point (Round 34 fix, live 1797417104-2843, to retest).
 
 ## Colours
 Files: `js/colours/*`
