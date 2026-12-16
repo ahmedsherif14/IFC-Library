@@ -15,3 +15,7 @@
 
 Rebuilt on 15 Dec 2026 from the 44 "round" parts into feature files, with no change in behaviour, look, data or link.
 The last version in the old layout is 1797288998-e7d3, if it ever needs to be put back.
+
+## Exporters
+`exporter/` holds the IFC Library Export add-ins for Revit and AutoCAD (standard export settings, rooms, header stamp).
+They are separate from the app and not published to the artifact. See `exporter/README.md`.

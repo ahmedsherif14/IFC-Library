@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- netstandard2.0 loads in both .NET Framework 4.8 (Revit 2023-2024, AutoCAD 2023-2024)
+         and .NET 8 (Revit 2025+, AutoCAD 2025+), so one core serves every version. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>IfcLibraryExport</RootNamespace>
+    <AssemblyName>IfcLibraryExport.Core</AssemblyName>
+  </PropertyGroup>
+</Project>

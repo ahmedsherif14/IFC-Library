@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy this file to %AppData%\Autodesk\Revit\Addins\<version>\ and the add-in folder next to it
+     (see exporter/README.md, or run exporter/install/install-revit.ps1). -->
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>IFC Library Export</Name>
+    <Assembly>IfcLibraryExport\IfcLibraryExport.Revit.dll</Assembly>
+    <AddInId>5B3E5F0A-6C1D-4E8B-9F2A-1D7C3A9E4B21</AddInId>
+    <FullClassName>IfcLibraryExport.Revit.App</FullClassName>
+    <VendorId>IFCLIB</VendorId>
+    <VendorDescription>IFC Library</VendorDescription>
+  </AddIn>
+</RevitAddIns>

@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    One project for every AutoCAD version (plain AutoCAD and the toolsets: Architecture, MEP, Civil 3D, Plant 3D).
+    Build for a version with:
+      dotnet build -c Release -p:AcadVersion=2026
+    AutoCAD 2023-2024 run on .NET Framework 4.8, 2025-2026 on .NET 8, 2027 on .NET 10 (needs the .NET 10 SDK).
+    Output: bin/Release/<AcadVersion>/
+  -->
+  <PropertyGroup>
+    <AcadVersion Condition="'$(AcadVersion)' == ''">2026</AcadVersion>
+    <AcadApi Condition="'$(AcadVersion)' == '2023'">24.2.0</AcadApi>
+    <AcadApi Condition="'$(AcadVersion)' == '2024'">24.3.0</AcadApi>
+    <AcadApi Condition="'$(AcadVersion)' == '2025'">25.0.1</AcadApi>
+    <AcadApi Condition="'$(AcadVersion)' == '2026'">25.1.0</AcadApi>
+    <AcadApi Condition="'$(AcadVersion)' == '2027'">26.0.0</AcadApi>
+    <TargetFramework Condition="'$(AcadVersion)' &lt; '2025'">net48</TargetFramework>
+    <TargetFramework Condition="'$(AcadVersion)' &gt;= '2025' And '$(AcadVersion)' &lt; '2027'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(AcadVersion)' &gt;= '2027'">net10.0-windows</TargetFramework>
+    <RootNamespace>IfcLibraryExport.AutoCAD</RootNamespace>
+    <AssemblyName>IfcLibraryExport.AutoCAD</AssemblyName>
+    <OutputPath>bin\$(Configuration)\$(AcadVersion)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DefineConstants>$(DefineConstants);ACAD$(AcadVersion)</DefineConstants>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <!-- AutoCAD's packages carry reference assemblies only; AutoCAD provides the real ones at run time. -->
+    <NoWarn>$(NoWarn);MSB3277;NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AutoCAD.NET" Version="[$(AcadApi)]" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\core\IfcLibraryExport.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="PackageContents.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
