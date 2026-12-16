@@ -26,6 +26,7 @@ Open:
 - `ti-mxoknr2h44kk` Section options are confusing (partly): split general settings from plane/box settings; one set of icon buttons (flip, on/off, delete); Turn and offset under a collapsed Transform group; fix the pink checkbox style. **Fixed 15 Dec, live 1797339708-de96, to retest.**
 - `ti-mxokqrxtfm40` Right-click a plane (fail): re-align to a default direction or pick a face to align to. **Fixed 15 Dec, live 1797339708-de96, to retest.**
 
+- Round 34 (16 Dec, live 1797417401-6301, to retest): `ti-mxnnw3i5j8yi` per-axis turns + Move/Rotate in the header + tick back; `ti-mxnnz4jt6ez7` cube with split faces; `ti-mxpz4rcvv7iy` cut lines outline (colour, weight), Lines only fill.
 ## Sheets (PDF)
 Files: `js/sheets/*` (not `on-section.js`)
 Open: none. Fixed, live 1797417256-f504, waiting for your retest:
