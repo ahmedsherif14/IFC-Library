@@ -43,7 +43,7 @@ function wire_measure_folders_2() {
     if (fd) { m.folder = fd; mkFold.delete(fd); mkSaveFold?.(); } else delete m.folder; mkDragId = null; renderMarkups(); toast(fd ? 'Moved to “' + fd + '”' : 'Taken out of the folder'); });
 }
 
-function mkNewFolder(forM) {
+function mkNewFolder_0(forM) {
   const box = document.createElement('div'); box.className = 'mknewf'; box.innerHTML = '<input placeholder="Folder name, then Enter" maxlength="60">';
   mkTools.after(box); const i = box.querySelector('input'); i.focus();
   let fin = false; const done = ok => { if (fin) return; fin = true; const v = i.value.trim().slice(0, 60); box.remove(); if (!ok || !v) return; if (!mkFolders.includes(v)) { mkFolders.push(v); mkSaveFolders(); } for (const m of forM || []) m.folder = v; mkFold.delete(v); mkSaveFold?.(); renderMarkups(); toast('Folder “' + v + '” ' + (forM?.length ? 'made with ' + forM.length + ' measurement' + (forM.length > 1 ? 's' : '') : 'made: drag measurements onto it')); };
@@ -55,3 +55,29 @@ let mkColT = 0;
 
 /* drag rows onto a folder (or onto the loose part of the list to take them out) */
 let mkDragId = null;
+
+/* ================= undo and redo for folder state outside the tracked measurement list: empty folders and folder colours ================= */
+const mkFState = () => ({f:[...mkFolders], c:{...mkFolderCol}});
+
+function mkFApply(st) { mkFolders = [...st.f]; for (const k of Object.keys(mkFolderCol)) delete mkFolderCol[k]; Object.assign(mkFolderCol, st.c); mkSaveFolders(); mkSaveCol(); renderMarkups(); }
+
+let mkFBefore = null, mkFUT = 0;
+
+/* call with a label after a folder change; `before` is mkFState() taken just before it */
+function mkFUndo(label, before) {
+  if (typeof pushUndo !== 'function') return;
+  const after = mkFState(); if (JSON.stringify(before) === JSON.stringify(after)) return;
+  pushUndo(label, () => mkFApply(before), () => mkFApply(after));
+}
+
+function wire_measure_folders_3() {
+  /* folder colour: one step per pick, however many input events the picker sends */
+  $('mklist').addEventListener('input', e => { if (e.target.dataset.mx2 !== 'fcol') return; if (!mkFBefore) mkFBefore = mkFState(); clearTimeout(mkFUT); mkFUT = setTimeout(() => { const b = mkFBefore; mkFBefore = null; mkFUndo('Folder colour', b); }, 700); }, true);
+  /* removing an empty folder */
+  document.addEventListener('click', e => { if (!e.target.closest?.('#mklist [data-mx2="rmf"]')) return; const b = mkFState(); setTimeout(() => mkFUndo('Remove folder', b), 0); }, true);
+}
+
+/* a new folder (empty or with measurements: the measurements' part is tracked by undo.js and joins this step) */
+function mkNewFolder(...a) { const f = mkNewFolder_0; const b = mkFState(), n = mkFolders.length; const r = f(...a);
+  const box = document.querySelector('.mknewf input'); if (box) { const fin = () => setTimeout(() => { if (mkFolders.length !== n) mkFUndo('New folder', b); }, 0); box.addEventListener('keydown', e => { if (e.key === 'Enter') fin(); }); box.addEventListener('blur', fin); }
+  return r; }

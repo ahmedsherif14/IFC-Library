@@ -271,6 +271,7 @@ wire_measure_options_2();
 wire_measure_folders();
 wire_measure_list_9();
 wire_measure_folders_2();
+wire_measure_folders_3();
 wire_move_moves_5();
 wire_ui_toolbar_19();
 wire_ui_settings_5();
