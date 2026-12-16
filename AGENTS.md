@@ -91,5 +91,8 @@ Clashes (`js/analyse/clash.js`, read its header comment for the full shape):
   on its container, as `.bar`, `.gzbox` and `.stb` do.
 - A list of rows someone may want to sort or take to Excel opens in the one Table window (`js/ui/table.js`): call
   `tableOpen({...})` or `tableAoa(id, title, [header, ...rows], file)` instead of writing another CSV-only export.
+- A side list that needs a search box uses the shared filter box (`js/ui/filterbox.js`): put `fqHtml(k, 'Search …')` above the
+  list, keep rows where `fqHit(k, ...texts)`, open folders that hold a match while `fqOn(k)`, and register the redraw with
+  `fqWatch(k, render)` in the tool's wire function. Typing keeps the caret and Esc empties the box.
 - Tool panels that open over the 3D view are tool windows (`TOOLW` in `js/ui/tool-windows.js`), never bare `.svpanel` popups,
   so every one moves, pins to the right edge, docks and floats the same way.

@@ -50,6 +50,7 @@ const openSavedView = v => guarded(async () => {
 });
 
 function wire_library_views() {
+  fqWatch('vp', () => { const vp = $('p-vp'); if (!vp) return; const st = vp.scrollTop; vp.innerHTML = savedViewsHtml(); vp.scrollTop = st; });
   addEventListener('hashchange', () => route());
   $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) addFile(f); };   // cleared so picking the same file again (a new version) still fires
   addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); $('drop').classList.add('hot'); } });
@@ -146,16 +147,24 @@ function savedViewsHtml() {
   const list = coViews(c), fs = vpFolders(c);
   if (!list.length && !fs.length) return h + '<p class="mute">No viewpoints yet. Set the camera, sections, colours and visibility, then ＋ Viewpoint. Each click saves the next number.</p>';
   /* same folder header as every list (fdHead in ui/folders.js), rows indented under them, loose rows after */
+  /* shared filter box (ui/filterbox.js): folders with a match open, the rest hide; a folder whose name matches shows all its rows */
+  const fq = fqOn('vp'), hitV = v => fqHit('vp', v.name, v.folder);
+  if (list.length > 1 || fs.length) h += fqHtml('vp', 'Search viewpoints');
   h += '<div class="vplist" data-vtop>';
+  let shown = 0;
   for (const f of fs) {
-    const inF = list.filter(v => v.folder === f).sort((a, b) => vpNat(a.name || '', b.name || '')), shut = vpClosed.has(f);
+    let inF = list.filter(v => v.folder === f).sort((a, b) => vpNat(a.name || '', b.name || '')), shut = vpClosed.has(f);
+    if (fq) { if (!fqHit('vp', f)) inF = inF.filter(hitV); if (!inF.length && !fqHit('vp', f)) continue; shut = false; }
+    shown += inF.length + 1;
     h += fdHead({name: f, count: inF.length, shut, cls: 'vpfold' + (tgt === f ? ' tgt' : ''), attrs: ' data-vf="' + esc(f) + '"', fold: ' data-vftog',
       tools: '<button class="ic mkb" data-vfadd title="Save a viewpoint in this folder" aria-label="Save a viewpoint in this folder">' + SVG('<path d="M12 5v14M5 12h14"/>') + '</button><button class="ic mkb" data-vfedit title="Rename or delete folder" aria-label="More">⋯</button>'});
     if (!shut) h += fdBody(inF.map(v => vpRow(v, c, fs)).join(''));
   }
-  const loose = list.filter(v => !v.folder || !fs.includes(v.folder)).sort((a, b) => vpNat(a.name || '', b.name || ''));
+  const loose = list.filter(v => (!v.folder || !fs.includes(v.folder)) && (!fq || hitV(v))).sort((a, b) => vpNat(a.name || '', b.name || ''));
   for (const v of loose) h += vpRow(v, c, fs);
+  shown += loose.length;
   h += '</div>';
+  if (fq && !shown) h += '<p class="mute fqnone">No viewpoints match. Esc clears the search.</p>';
   if (fs.length && list.length) h += '<p class="mute vphint">Drag a viewpoint onto a folder to move it, or use ⋯.</p>';
   return h;
 }

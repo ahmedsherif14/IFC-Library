@@ -2,6 +2,7 @@
 /* search/sets-panel.js: Selection and Sets panels */
 
 function wire_search_sets_panel() {
+  fqWatch('sets', renderSetsPanel);
   /* ================= Selection and Sets panels ================= */
   for (const [id, t] of [['p-sel', 'Selection'], ['p-zsets', 'Sets']]) { const d = document.createElement('div'); d.className = 'pane'; d.id = id; d.hidden = true; $('browser').appendChild(d); }
   PANELS.push({k:'selection', t:'Selection', tab:'sel', els:['p-sel']}, {k:'sets', t:'Sets', tab:'sets', els:['p-zsets']});
@@ -89,17 +90,20 @@ function wire_search_sets_panel_3() {
 
 function renderSetsPanel() {
   const p = $('p-zsets'); if (!p || p.hidden) return;
-  if (p.contains(document.activeElement) && /^(text|search|)$/.test(document.activeElement.type || '') && document.activeElement.tagName === 'INPUT') return;
-  const cp = projOf(), list = setsAll ? sets : sets.filter(s => (s.project || UNSORTED) === cp), open = views.some(v => v.role === 'view');
+  const ae = document.activeElement; if (p.contains(ae) && /^(text|search|)$/.test(ae.type || '') && ae.tagName === 'INPUT' && ae.dataset.fq !== 'sets') return;
+  const cp = projOf(), all = setsAll ? sets : sets.filter(s => (s.project || UNSORTED) === cp), open = views.some(v => v.role === 'view');
+  const list = fqOn('sets') ? all.filter(s => fqHit('sets', s.name, s.kind === 'search' ? 'search set' : 'selection set', setsAll ? s.project || UNSORTED : '')) : all;
   let h = '<h3>Sets</h3><div class="row"><input id="zsn" placeholder="Name for a new set" style="flex:1 1 140px"><button id="zsfromsel"' + (sel.size ? '' : ' disabled') + ' title="Keeps exactly the selected items (by GUID)">＋ From selection</button><button id="zsfromq" title="Keeps the conditions now in the Search tab and re-runs them, so it follows new versions">＋ From search</button></div>' +
     '<div class="scopebar">' + (setsAll ? 'Sets from all projects' : 'Sets in <b>' + esc(cp) + '</b>') + '<button class="ic" data-zsall>' + (setsAll ? 'Only this project' : 'All projects') + '</button></div>';
-  if (!list.length) h += '<p class="mute">No sets yet. A selection set keeps the exact items; a search set keeps conditions and re-runs them.</p>';
+  if (all.length > 1 || fqOn('sets')) h += fqHtml('sets', 'Search sets');
+  if (!all.length) h += '<p class="mute">No sets yet. A selection set keeps the exact items; a search set keeps conditions and re-runs them.</p>';
+  else if (!list.length) h += '<p class="mute fqnone">No sets match. Esc clears the search.</p>';
   else h += list.map(st => { const n = open ? setKeys(st).size : null, srch = st.kind === 'search';
     return '<div class="zset" data-zs="' + esc(st.id) + '"><button class="zsop" data-zsa="sel" title="Select these items (Ctrl+click adds to the selection)"><b>' + (srch ? '⌕ ' : '▣ ') + esc(st.name || 'Untitled') + '</b><span class="mute">' + (srch ? 'Search set' : 'Selection set') + (n != null ? ' · ' + n + ' in view' : '') + (setsAll ? ' · ' + esc(st.project || UNSORTED) : '') + '</span></button>' +
       '<button class="ic" data-zsa="upd" title="' + (srch ? 'Update: use the conditions now in the Search tab' : 'Update: replace its items with the current selection') + '">⟳</button>' +
       (srch ? '<button class="ic" data-zsa="load" title="Open its conditions in the Search tab">⌕</button>' : '<button class="ic" data-zsa="add" title="Add the selected items to this set">＋</button><button class="ic" data-zsa="rem" title="Take the selected items out of this set">−</button>') +
       '<button class="ic" data-zsa="iso" title="Isolate these items">◎</button><button class="ic" data-zsa="ren" title="Rename">✎</button><button class="ic" data-zsa="del" title="Delete this set">✕</button></div>'; }).join('');
-  if (list.length) h += '<div class="row" style="margin-top:8px"><button data-zsa="colour" title="Colour the model by these sets, everything else faded (Colours tab)">Colour by sets</button></div>';
+  if (all.length) h += '<div class="row" style="margin-top:8px"><button data-zsa="colour" title="Colour the model by these sets, everything else faded (Colours tab)">Colour by sets</button></div>';
   p.innerHTML = h;
 }
 
