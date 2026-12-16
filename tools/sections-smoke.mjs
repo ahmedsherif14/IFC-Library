@@ -63,7 +63,8 @@ const {chromium} = require('playwright');
   const b = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}); const p = await b.newPage({viewport:{width:1600,height:950}});
   /* the app runs as one module; a hook lets the test read its state */
   await p.route('**/js/loader.js', async rt => { const res = await rt.fetch(); const t = (await res.text()).replace("\\n//# sourceURL", "\\nwindow.__ev = s => eval(s);\\n//# sourceURL"); rt.fulfill({response:res, body:t}); });
-  const errs=[]; p.on('console', m => { if (m.type()==='error' || (m.type()==='warning' && !/GPU stall|GL Driver/.test(m.text()))) errs.push(m.type()+' '+m.text()); }); p.on('pageerror', e => errs.push('PE '+e.message));
+  /* "measures load/save" warnings belong to Measurements (measure/autosave.js tries the db for a file opened from disk); not counted here */
+  const errs=[]; p.on('console', m => { if (m.type()==='error' || (m.type()==='warning' && !/GPU stall|GL Driver|measures (load|save)/.test(m.text()))) errs.push(m.type()+' '+m.text()); }); p.on('pageerror', e => errs.push('PE '+e.message));
   const R=[]; const ok=(n,c,x='')=>R.push((c?'PASS ':'FAIL ')+n+(x?' — '+x:''));
   const step=async(n,f)=>{try{await f()}catch(e){R.push('ERR '+n+': '+e.message.split('\n')[0].slice(0,160))}};
   const ev=f=>p.evaluate(s=>window.__ev('('+s+')()'), f.toString());
@@ -106,7 +107,7 @@ const {chromium} = require('playwright');
     ok('saved on the model record', sent.length>0 && sent.at(-1)[0]==='models/m-test' && sent.at(-1)[1]===await ev(()=>sections.length), JSON.stringify(sent));
     await ev(()=>{ docs[0].sections = sxPack(); sections.length = 0; applyPlanes(); sxKeyDone = null; return 1; }); await p.waitForTimeout(1500);
     ok('restored from the model record', await ev(()=>sections.length)===await ev(()=>docs[0].sections.length), ''+await ev(()=>sections.length));
-    await ev(()=>{ [db, docs, views[0].doc] = window.__keep; sxKeyDone = null; return 1; }); await p.waitForTimeout(1200); });
+    await ev(()=>{ views[0].doc = window.__keep[2]; docs = window.__keep[1]; sxKeyDone = null; return 1; }); await p.waitForTimeout(1500); await ev(()=>{ db = window.__keep[0]; return 1; });   /* doc back first: other tools still use the stub db for one tick */ });
   await step('persist', async()=>{ await p.click('#sxw-add'); await p.click('#secpanel .sxq-l [data-sxq=front]'); await p.waitForTimeout(900);
     const pack = 'JSON.stringify(sxPack().map(x=>[x.name,x.on,x.box?1:0]))', before = await p.evaluate(s=>window.__ev(s), pack);
     await p.goto(URL0); await p.waitForTimeout(2500); await p.setInputFiles('#file', IFC); await p.waitForTimeout(9000);
