@@ -16,7 +16,7 @@ function cutAtSheet(s) { const f = cutAtSheet_0; const n0 = sections.length; f(s
 let CUT;
 
 function wire_sections_cut() {
-  CUT = Object.assign({mode:'off', fill:'#cfd5dc', line:'#3f4b5b'}, store.get('secCut', {}));
+  CUT = Object.assign({mode:'off', fill:'#cfd5dc', line:'#3f4b5b', ol:false, olc:'#1f2937', olw:2}, store.get('secCut', {}));
   cutBack = stOp(THREE.BackSide, THREE.IncrementWrapStencilOp);
   cutFront = stOp(THREE.FrontSide, THREE.DecrementWrapStencilOp);
   cutScene = new THREE.Scene();
@@ -65,9 +65,55 @@ function drawCuts(draw) {
       cutCapMat.clippingPlanes = planes.filter(p => p !== s.plane);
       cutCap.position.copy(secCenter(s)); cutCap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), s.n.clone().normalize()); cutCap.scale.set(size, size, 1); cutCap.updateMatrixWorld();
       if (cutCapMat.map) cutCapMat.map.repeat.set(size / step / 8, size / step / 8);
+      if (CUT.mode !== 'lines') draw(cutScene, camera);
+    }
+    if (CUT.mode === 'lines' || CUT.ol) cutOutline(draw, secs, planes);
+  } finally { scene.overrideMaterial = ov; renderer.autoClear = ac; for (const o of hid) o.visible = true; }
+}
+
+/* ================= cut outline (round 34): the edge of every cut, in its own colour and weight =================
+   The cut shapes are drawn white into an off-screen mask (with the model's depth, so nearer parts still hide them),
+   then one full-screen pass draws the mask's inner edge, CUT.olw pixels wide, over the view. */
+let cutRT = null, cutEdge = null, cutEdgeScene = null, cutEdgeCam = null;
+const cutDepthMat = new THREE.MeshBasicMaterial({colorWrite:false});
+const cutMaskMat = new THREE.MeshBasicMaterial({color:0xffffff, side:THREE.DoubleSide, stencilWrite:true, stencilRef:0, stencilFunc:THREE.NotEqualStencilFunc, stencilFail:THREE.ReplaceStencilOp, stencilZFail:THREE.ReplaceStencilOp, stencilZPass:THREE.ReplaceStencilOp});
+
+function cutOutline(draw, secs, planes) {
+  const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
+  if (!cutRT) cutRT = new THREE.WebGLRenderTarget(sz.x, sz.y, {depthBuffer:true, stencilBuffer:true});
+  else if (cutRT.width !== sz.x || cutRT.height !== sz.y) cutRT.setSize(sz.x, sz.y);
+  if (!cutEdge) {
+    cutEdgeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); cutEdgeScene = new THREE.Scene();
+    cutEdge = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms:{tMask:{value:null}, uPx:{value:new THREE.Vector2()}, uW:{value:2}, uCol:{value:new THREE.Color()}},
+      vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader:'uniform sampler2D tMask; uniform vec2 uPx; uniform float uW; uniform vec3 uCol; varying vec2 vUv;\n' +
+        'void main(){ if (texture2D(tMask, vUv).r < 0.5) discard; float e = 0.0;\n' +
+        ' for (int i = 0; i < 16; i++) { float a = float(i) * 0.3927; vec2 d = vec2(cos(a), sin(a)) * uPx;\n' +
+        '  for (int r = 1; r <= 8; r++) { if (float(r) > uW) break; if (texture2D(tMask, vUv + d * float(r)).r < 0.5) e = 1.0; } }\n' +
+        ' if (e < 0.5) discard; gl_FragColor = vec4(uCol, 1.0); }',
+      depthTest:false, depthWrite:false, transparent:false}));
+    cutEdge.frustumCulled = false; cutEdgeScene.add(cutEdge);
+  }
+  const prev = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), ov = scene.overrideMaterial, capMat = cutCap.material;
+  try {
+    renderer.setRenderTarget(cutRT); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, true);
+    cutDepthMat.clippingPlanes = planes; scene.overrideMaterial = cutDepthMat; draw(scene, cutCam);
+    cutCap.material = cutMaskMat;
+    for (const s of secs) {
+      renderer.clearStencil();
+      cutBack.clippingPlanes = cutFront.clippingPlanes = [s.plane];
+      scene.overrideMaterial = cutBack; draw(scene, cutCam);
+      scene.overrideMaterial = cutFront; draw(scene, cutCam);
+      scene.overrideMaterial = ov;
+      cutMaskMat.clippingPlanes = planes.filter(p => p !== s.plane);
+      const size = Math.max(secSize(), 1) * 3;
+      cutCap.position.copy(secCenter(s)); cutCap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), s.n.clone().normalize()); cutCap.scale.set(size, size, 1); cutCap.updateMatrixWorld();
       draw(cutScene, camera);
     }
-  } finally { scene.overrideMaterial = ov; renderer.autoClear = ac; for (const o of hid) o.visible = true; }
+  } finally { scene.overrideMaterial = ov; cutCap.material = capMat; renderer.setRenderTarget(prev); renderer.setClearColor(cc, ca); }
+  const U = cutEdge.material.uniforms; U.tMask.value = cutRT.texture; U.uPx.value.set(1 / sz.x, 1 / sz.y); U.uW.value = Math.max(1, Math.min(8, (+CUT.olw || 2) * renderer.getPixelRatio())); U.uCol.value.set(CUT.olc || '#1f2937');
+  draw(cutEdgeScene, cutEdgeCam);
 }
 
 /* ================= every frame: section cut faces, and the move handles kept the same size on screen ================= */

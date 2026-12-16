@@ -678,25 +678,28 @@ body .setdsp .dsppop.dspin .mute{font-size:12px!important}
 #secpanel .sxw-tr summary{cursor:pointer;font-size:12.5px;padding:4px 0}
 #secpanel .sxw-tr>.sxw-r{margin:3px 0}
 #secpanel .sxw-tr.sxdim summary{opacity:.55}
-#secpanel .sxmode{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-#secpanel .sxmode button{border:0;border-radius:0;background:none;min-height:26px;padding:0 12px;font-size:12px}
-#secpanel .sxmode button.on{background:var(--ink);color:var(--panel)}
 #secpanel .sxw-o input[type=checkbox]{accent-color:var(--mute)}
 #seclist .secrow{grid-template-columns:auto minmax(0,1fr) minmax(0,auto) auto}
 #seclist .secrow input[type=color]{width:14px;min-width:14px;height:14px;padding:0;border:1px solid var(--line);border-radius:50%;overflow:hidden;cursor:pointer}
 #seclist .secrow input[type=color]::-webkit-color-swatch-wrapper{padding:0}#seclist .secrow input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}#seclist .secrow input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
 #seclist .sxri{display:inline-flex;align-items:center;gap:1px}
-#seclist .sxri .ic,#seclist .sxeye{display:inline-flex;align-items:center;justify-content:center;width:26px;min-width:26px;min-height:26px!important;height:26px;padding:0!important;border:0;background:none;border-radius:6px;color:var(--mute);cursor:pointer}
-#seclist .sxri .ic:hover,#seclist .sxeye:hover{background:var(--line);color:var(--ink)}
+#seclist .sxri .ic{display:inline-flex;align-items:center;justify-content:center;width:26px;min-width:26px;min-height:26px!important;height:26px;padding:0!important;border:0;background:none;border-radius:6px;color:var(--mute);cursor:pointer}
+#seclist .sxri .ic:hover{background:var(--line);color:var(--ink)}
 #seclist .sxri .ic.danger:hover{color:#dc2626}
 #seclist .sxri svg{width:16px;height:16px;pointer-events:none}
-#seclist .sxeye input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-#seclist .sxeye .sxeye-off{display:none}#seclist .sxeye:has(input:not(:checked)) .sxeye-on{display:none}#seclist .sxeye:has(input:not(:checked)) .sxeye-off{display:inline}
-#seclist .secrow:has(.sxeye input:not(:checked)) .sn{opacity:.5}
-.sxcube{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,auto);gap:3px;padding:2px}
-.sxcube button{min-height:34px!important;padding:0 4px!important;font-size:12px;text-align:center!important;border:1px solid var(--line);border-radius:4px;background:color-mix(in srgb,var(--panel) 85%,var(--ink))}
-.sxcube button:hover{border-color:var(--acc)}
-.sxcube .sxc-top{grid-column:2;grid-row:1}.sxcube .sxc-left{grid-column:1;grid-row:2}.sxcube .sxc-front{grid-column:2;grid-row:2;font-weight:600}.sxcube .sxc-side{grid-column:3;grid-row:2}.sxcube .sxc-back{grid-column:4;grid-row:2}.sxcube .sxc-bottom{grid-column:2;grid-row:3}
+#seclist .secrow input[type=checkbox]{accent-color:var(--ink);width:15px;height:15px;margin:0;cursor:pointer}
+#seclist .sxri input[type=color]{margin:0 5px 0 2px}
+.sxcube{display:block;width:190px;height:auto;margin:2px auto;user-select:none}
+.sxcube polygon{stroke:var(--panel);stroke-width:2;stroke-linejoin:round;cursor:pointer;transition:fill .1s}
+.sxcube text{font-size:12px;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.sxcube .sxf-t polygon{fill:color-mix(in srgb,var(--ink) 10%,var(--panel))}.sxcube .sxf-f polygon{fill:color-mix(in srgb,var(--ink) 18%,var(--panel))}.sxcube .sxf-r polygon{fill:color-mix(in srgb,var(--ink) 26%,var(--panel))}
+.sxcube .sxf-o text{fill:var(--mute);font-size:11px}
+.sxcube .sxf:hover polygon{fill:color-mix(in srgb,var(--acc) 35%,var(--panel))}
+#secpanel .sxsel .sxmode{margin-left:auto;flex:none;display:inline-flex}#secpanel .sxsel .sxmode button{min-height:24px;padding:0 9px;font-size:11.5px;text-transform:none;letter-spacing:0}
+#secpanel .sxtp .trrow{margin:4px 0}#secpanel .sxtp .frin input{width:104px;min-height:26px}#secpanel .sxtp .trrow button{min-height:26px}#secpanel .sxtp .trrow>b{flex-basis:72px}#secpanel .sxnote{font-size:11.5px;margin:4px 0 0}
+#secpanel .sxw-cut .trrow{margin:4px 0;flex-wrap:wrap}#secpanel .sxw-cut .trrow>b{flex:0 0 64px;font-weight:500;font-size:12px}#secpanel .sxw-cut select{width:auto;min-height:26px;font-size:12px;padding:1px 4px}
+#secpanel .sxw-cut input[type=color]{width:30px;min-width:30px;height:24px;padding:0 2px}#secpanel .sxolon{display:inline-flex;align-items:center;gap:4px;font-size:12px}#secpanel .sxolon input{accent-color:var(--ink);margin:0}
+#secpanel [hidden]{display:none!important}
 #secpanel .sxaddm{min-width:250px}
 .sxctx{min-width:250px}.sxctx .sxcube{margin:2px 4px}
 /* ---- 39-sheets ---- */

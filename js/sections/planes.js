@@ -128,26 +128,24 @@ function renderSections_2() {
   for (const s of sections) {
     if (s.box) {
       if (seen.has(s.box)) continue; seen.add(s.box); const fs = boxFaces(s.box);
-      rows.push('<div class="secrow secboxrow" data-box="' + esc(s.box) + '"><input type="color" data-bx="col" value="' + esc(s.color || SEC_COLS[0]) + '" title="Box colour" aria-label="Box colour"><input class="sn" data-bx="name" value="' + esc(s.name || 'Section box') + '" aria-label="Box name"><span class="mute sl">Box</span><span class="sxri"><button class="ic" data-bx="fit" title="Fit the box around the selection, or everything">' + sxRi('fit') + '</button><button class="ic" data-bx="look" title="Look at the box">' + sxRi('look') + '</button><label class="sxeye" title="Turn the box on or off"><input type="checkbox" data-bx="on"' + (fs.every(f => f.on) ? ' checked' : '') + ' aria-label="Section box on">' + sxRi('eye') + '</label><button class="ic danger" data-bx="rm" title="Delete the box">' + sxRi('del') + '</button></span></div>');
+      rows.push('<div class="secrow secboxrow" data-box="' + esc(s.box) + '"><input type="checkbox" data-bx="on"' + (fs.every(f => f.on) ? ' checked' : '') + ' aria-label="Section box on" title="Cut on or off"><input class="sn" data-bx="name" value="' + esc(s.name || 'Section box') + '" aria-label="Box name"><span class="mute sl">Box</span><span class="sxri"><input type="color" data-bx="col" value="' + esc(s.color || SEC_COLS[0]) + '" title="Box colour" aria-label="Box colour"><button class="ic" data-bx="fit" title="Fit the box around the selection, or everything">' + sxRi('fit') + '</button><button class="ic" data-bx="look" title="Look at the box">' + sxRi('look') + '</button><button class="ic danger" data-bx="rm" title="Delete the box">' + sxRi('del') + '</button></span></div>');
       continue;
     }
     const lk = linked(s);
-    rows.push('<div class="secrow" data-s="' + s.id + '"><input type="color" data-sa="col" value="' + esc(s.color || SEC_COLS[0]) + '" title="Plane colour" aria-label="Plane colour"><input class="sn" data-sa="name" value="' + esc(s.name) + '" aria-label="Section name" title="Rename"><span class="mute sl" title="' + esc(lk ? 'Moves sheet ' + lk : '') + '">' + (lk ? '📄 ' + esc(lk) : '') + '</span><span class="sxri"><button class="ic" data-sa="flip" title="Flip: keep the other side">' + sxRi('flip') + '</button><button class="ic" data-sa="look" title="Look straight at it">' + sxRi('look') + '</button><label class="sxeye" title="Turn it on or off"><input type="checkbox" data-sa="on"' + (s.on ? ' checked' : '') + ' aria-label="Section on">' + sxRi('eye') + '</label><button class="ic danger" data-sa="rm" title="Delete it (Ctrl+Z brings it back)">' + sxRi('del') + '</button></span></div>');
+    rows.push('<div class="secrow" data-s="' + s.id + '"><input type="checkbox" data-sa="on"' + (s.on ? ' checked' : '') + ' aria-label="Section on" title="Cut on or off"><input class="sn" data-sa="name" value="' + esc(s.name) + '" aria-label="Section name" title="Rename"><span class="mute sl" title="' + esc(lk ? 'Moves sheet ' + lk : '') + '">' + (lk ? '📄 ' + esc(lk) : '') + '</span><span class="sxri"><input type="color" data-sa="col" value="' + esc(s.color || SEC_COLS[0]) + '" title="Plane colour" aria-label="Plane colour"><button class="ic" data-sa="flip" title="Flip: keep the other side">' + sxRi('flip') + '</button><button class="ic" data-sa="look" title="Look at it (same as Look at in the toolbar)">' + sxRi('look') + '</button><button class="ic danger" data-sa="rm" title="Delete it (Ctrl+Z brings it back)">' + sxRi('del') + '</button></span></div>');
   }
   $('seclist').innerHTML = rows.join('') || '<p class="mute" style="margin:4px 0">No sections yet. Use Plane or Box in the Section tab of the toolbar.</p>';
   $('secshow').checked = showPlanes;
   if (typeof renderRib === 'function') renderRib();
 }
 
-/* one set of icons per row: flip, look, on/off, delete (the window has no second copy) */
+/* one set of icons per row: colour, flip, look, delete (the on/off tick sits first) */
 const SX_RI_P = {
   flip:'<path d="M7 7h13l-4-4M17 17H4l4 4"/>',
-  look:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
-  eye:'<path class="sxeye-on" d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle class="sxeye-on" cx="12" cy="12" r="2.5"/><path class="sxeye-off" d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.6C3.8 8.4 2 12 2 12s3.5 6 10 6c1.6 0 3-.4 4.3-1"/>',
   fit:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
   del:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
 };
-const sxRi = k => SVG(SX_RI_P[k]);   // built on use: SVG comes from ui/toolbar.js, which loads later
+const sxRi = k => SVG(k === 'look' ? ICN.look : SX_RI_P[k]);   // look: the toolbar's own Look at icon   // built on use: SVG comes from ui/toolbar.js, which loads later
 
 function wire_sections_planes_7() {
   renderSections = renderSections_2;
@@ -175,7 +173,7 @@ function wire_sections_planes_9() {
 function addSection(...a) {
   /* a face picked from a plane's right-click menu re-aligns that plane instead of adding one */
   const g = sxRealign; sxRealign = null;
-  if (g && a[0] === 'face' && sections.includes(g)) { let n = new THREE.Vector3(...a[1]).normalize(), d = a[2]; if (n.dot(g.n) < 0) { n.negate(); d = -d; } g.n.copy(n); g.d = d; sxBox = null; sxAct = g.id; sxApply(g); setTimeout(() => toast(g.name + ' now lies on that face'), 0); return; }
+  if (g && a[0] === 'face' && sections.includes(g)) { let n = new THREE.Vector3(...a[1]).normalize(), d = a[2]; if (n.dot(g.n) < 0) { n.negate(); d = -d; } g.n.copy(n); g.d = d; g.rot = {x:0, y:0, z:0}; sxBox = null; sxAct = g.id; sxApply(g); setTimeout(() => toast(g.name + ' now lies on that face'), 0); return; }
   const f = addSection_2; const r = f(...a); const t = sections[sections.length - 1]; if (t?.box) { sxBox = t.box; } else { sxBox = null; sxAct = t?.id ?? null; } try { renderSections(); drawSecHandles(); } catch {} return r; }
 
 function applyPlanes_4(...a) { const f = applyPlanes_3; const r = f(...a); if (sxSolo) sxSoloApply(); return r; }

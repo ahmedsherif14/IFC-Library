@@ -87,7 +87,7 @@ function wire_sections_panel_2() {
   $('sxr').addEventListener('keydown', e => {
     if (e.key !== 'Enter') return; const s = sxCur(), a = +String($('sxr').value).replace('°', '').replace('−', '-'); if (!s || !isFinite(a) || !a) return;
     const c = secHandleC(s), ax = sxTurnAxis(s); if (!ax) return toast('That axis is square to this plane, so turning about it changes nothing. Pick another axis.');
-    s.n.applyAxisAngle(ax, a*Math.PI/180).normalize(); s.d = s.n.dot(c); sxApply(s); toast('Turned ' + a + '° about ' + (sxRotAx === 'auto' ? (Math.abs(s.n.y) > 0.99 ? 'X' : 'Z') : sxRotAx.toUpperCase()));
+    s.n.applyAxisAngle(ax, a*Math.PI/180).normalize(); s.d = s.n.dot(c); if (sxRotAx !== 'auto') sxAddRot(s, sxRotAx, a); sxApply(s); toast('Turned ' + a + '° about ' + (sxRotAx === 'auto' ? (Math.abs(s.n.y) > 0.99 ? 'X' : 'Z') : sxRotAx.toUpperCase()));
   });
   $('sxfl').onclick = () => { const s = sxCur(); if (!s) return; s.n.negate(); s.d = -s.d; sxApply(s); };
   $('sxon').onclick = () => { if (sxBox) { const fs = boxFaces(sxBox), on = !fs.every(x => x.on); fs.forEach(x => x.on = on); return sxApply(); } const s = sxCur(); if (!s) return; s.on = !s.on; sxApply(s); };
@@ -141,28 +141,37 @@ function wire_sections_panel_4() {
   { const pan = $('secpanel'), hd = pan.querySelector('.sechd'), body = pan.querySelector('.secbody');
     const w = document.createElement('div'); w.className = 'sxwin';
     w.innerHTML = '<div class="sxw-r sxw-hide"><select id="sxw-s" aria-label="Selected plane or box"></select></div>' +
-      '<div class="sxh sxsel"><span>Selected</span><b id="sxw-nm">Nothing</b></div>' +
+      '<div class="sxh sxsel"><span>Selected</span><b id="sxw-nm">Nothing</b><span class="seg2 sxmode" role="group" aria-label="Tool in the model"><button data-sxm="move" title="Move tool: arrows in the model slide the plane (T switches)">Move</button><button data-sxm="rot" title="Rotate tool: rings in the model turn the plane about X, Y or Z (T switches)">Rotate</button></span></div>' +
       '<details class="sxw-tr"><summary>Transform</summary>' +
-      '<div class="sxw-r"><span class="sxmode" role="group" aria-label="Handles in the model"><button data-sxm="move" title="Arrows in the model slide the plane">Move</button><button data-sxm="rot" title="Rings in the model turn the plane about X, Y or Z">Rotate</button></span><span class="mute">handles (T)</span></div>' +
-      '<div class="sxw-r"><span class="mute" id="sxw-pl">Position</span><button class="ic" id="sxw-dn" title="Move back by the step">◀</button><input id="sxw-p" aria-label="Position" title="Type a position and press Enter"><button class="ic" id="sxw-up" title="Move forward by the step">▶</button><span class="mute">Step</span><input id="sxw-st" class="sxw-n" aria-label="Step"></div>' +
-      '<div class="sxw-r"><span class="mute">Turn</span><input id="sxw-r" class="sxw-n" placeholder="0°" aria-label="Turn by degrees" title="Type an angle and press Enter"><span class="mute">about</span><select id="sxw-ax" aria-label="Turn about"><option value="auto">Auto</option><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></div>' +
+      '<div class="sxtp" data-sxp="move">' +
+        '<div class="trrow"><b id="sxw-pl">Elevation</b><span class="frin"><input id="sxw-p" aria-label="Position of the plane centre" title="Where the plane centre is: elevation for flat planes, offset along X or Y for upright ones. Type a value and press Enter."></span><button id="sxw-dn" title="Move back by the step">−</button><button id="sxw-up" title="Move forward by the step">+</button></div>' +
+        '<div class="trrow"><b>Step</b><span class="frin"><input id="sxw-st" aria-label="Step" title="Step for − and + (Revit style: 1\' 6&quot;, 450 mm…)"></span></div>' +
+      '</div>' +
+      '<div class="sxtp" data-sxp="rot" hidden>' + ['x', 'y', 'z'].map(k => '<div class="trrow"><b style="color:' + SEC_AXC[k] + '">About ' + k.toUpperCase() + '</b><span class="frin"><input data-sxrot="' + k + '" placeholder="0" inputmode="decimal" title="Total turn about project ' + k.toUpperCase() + ' since the plane was placed or aligned. Type a new value and press Enter."><i>°</i></span><button data-sxrq="' + k + '" data-d="-90" title="Turn −90° more">−90</button><button data-sxrq="' + k + '" data-d="90" title="Turn +90° more">+90</button></div>').join('') +
+        '<p class="mute sxnote">Totals since the plane was placed or aligned. Drag the rings in the model, or type here.</p>' +
+      '</div>' +
       '</details>' +
       '<div class="sxh">General settings</div>' +
       '<div class="sxw-o"><label><input type="checkbox" id="sxw-solo"> Only the selected one cuts</label><label><input type="checkbox" id="sxw-hsel"> Handles on the selected one only</label></div>' +
-      '<details class="sxw-cut"><summary>Cut faces</summary><div class="sxw-r"><span class="mute">Fill</span><select id="sxw-cut" aria-label="Cut fill"><option value="off">Off</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option></select>' +
-      '<span class="mute">Colour</span><input type="color" id="sxw-cc" aria-label="Fill colour"><span class="mute">Lines</span><input type="color" id="sxw-cl" aria-label="Hatch line colour"></div><p class="mute">Fills where the planes cut through solid elements. If the model has gaps or open shapes the fill can spill; set Fill to Off then.</p></details>' +
+      '<details class="sxw-cut"><summary>Cut faces</summary>' +
+        '<div class="trrow"><b>Fill</b><select id="sxw-cut" aria-label="Cut fill"><option value="off">Off</option><option value="lines">Lines only</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option></select><input type="color" id="sxw-cc" aria-label="Fill colour" title="Fill colour"></div>' +
+        '<div class="trrow sxhrow"><b>Hatch</b><input type="color" id="sxw-cl" aria-label="Hatch line colour" title="Hatch line colour"><select id="sxw-sp" aria-label="Hatch spacing"><option value="5">Fine</option><option value="8">Medium</option><option value="13">Coarse</option></select></div>' +
+        '<div class="trrow"><b>Cut lines</b><label class="sxolon" title="Outline every cut"><input type="checkbox" id="sxw-ol"> Show</label><input type="color" id="sxw-olc" aria-label="Cut line colour" title="Cut line colour"><select id="sxw-olw" aria-label="Cut line weight" title="Cut line weight"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option></select></div>' +
+      '</details>' +
       '<div class="sxadd"><button id="sxw-add" aria-expanded="false">＋ Add section ▾</button><div class="sxaddm" hidden></div></div>';
     hd.after(w);
     const sh = $('secshow')?.closest('label'); if (sh) { sh.lastChild.textContent = ' Show planes'; w.querySelector('.sxw-o').prepend(sh); }
     const proxy = (id, to) => $(id).onclick = () => $(to).click();
     proxy('sxw-dn', 'sxdn'); proxy('sxw-up', 'sxup');
-    w.querySelector('.sxmode').addEventListener('click', e => { const b = e.target.closest('[data-sxm]'); if (b) secRotSet(b.dataset.sxm === 'rot'); });
+    w.addEventListener('click', e => { const b = e.target.closest('[data-sxm]'); if (!b) return; secRotSet(b.dataset.sxm === 'rot'); if (b.closest('.sxsel')) w.querySelector('.sxw-tr').open = true; });
+    /* per-axis turns, like the Move tool's Rotate tab */
+    w.addEventListener('keydown', e => { const i = e.target.closest?.('[data-sxrot]'); if (!i || e.key !== 'Enter') return; const s = sxCur(); if (!s) return; const v = +String(i.value).replace('°', '').replace('−', '-').replace(',', '.'); if (!isFinite(v)) return toast('Type an angle, e.g. 15 or -90'); sxTurn(s, i.dataset.sxrot, v - (s.rot?.[i.dataset.sxrot] || 0)); i.blur(); });
+    w.addEventListener('click', e => { const b = e.target.closest('[data-sxrq]'); if (!b) return; const s = sxCur(); if (s) sxTurn(s, b.dataset.sxrq, +b.dataset.d); });
     const enter = (id, to) => $(id).addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.stopPropagation(); $(to).value = $(id).value; $(to).dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true})); if (id === 'sxw-r') $(id).value = ''; });
-    enter('sxw-p', 'sxp'); enter('sxw-r', 'sxr');
+    enter('sxw-p', 'sxp');
     $('sxw-st').addEventListener('change', e => { $('sxst').value = e.target.value; store.set('sxStep', e.target.value); });
     $('sxst').addEventListener('change', e => { $('sxw-st').value = e.target.value; });
     $('sxw-s').onchange = e => { $('sxs').value = e.target.value; $('sxs').onchange({target:$('sxs')}); };
-    $('sxw-ax').onchange = e => { $('sxax').value = e.target.value; $('sxax').onchange({target:$('sxax')}); };
     $('sxw-solo').onchange = e => sxSet('solo', e.target.checked);
     $('sxw-hsel').onchange = e => sxSet('hsel', e.target.checked);
     $('sxw-add').onclick = e => { e.stopPropagation(); const m = w.querySelector('.sxaddm'); m.hidden = !m.hidden; $('sxw-add').setAttribute('aria-expanded', String(!m.hidden)); };
@@ -182,14 +191,16 @@ function sxUI_1(...a) { const f = sxUI_0;
   const r = f(...a), s = sxCur(), has = !!s || !!sxBox;
   const W = $('sxw-s'); if (W) {
     if (W.innerHTML !== $('sxs').innerHTML) W.innerHTML = $('sxs').innerHTML; W.value = $('sxs').value; W.disabled = $('sxs').disabled;
-    for (const [a1, b1] of [['sxw-dn', 'sxdn'], ['sxw-up', 'sxup'], ['sxw-p', 'sxp'], ['sxw-r', 'sxr'], ['sxw-ax', 'sxr']]) $(a1).disabled = $(b1).disabled;
+    for (const [a1, b1] of [['sxw-dn', 'sxdn'], ['sxw-up', 'sxup'], ['sxw-p', 'sxp']]) $(a1).disabled = $(b1).disabled;
+    document.querySelectorAll('#secpanel .sxtp').forEach(p => p.hidden = (p.dataset.sxp === 'rot') !== !!secRotOn);
+    document.querySelectorAll('#secpanel [data-sxrot]').forEach(i => { const k = i.dataset.sxrot, sq = !s || Math.abs(fAxis(k).normalize().dot(s.n)) > 0.999; i.disabled = sq; i.closest('.trrow').querySelectorAll('button').forEach(b => b.disabled = sq); i.closest('.trrow').title = s && sq ? 'This axis is square to the plane, so turning about it changes nothing' : ''; if (document.activeElement !== i) i.value = s ? String(Math.round((s.rot?.[k] || 0) * 10) / 10) : ''; });
     $('sxw-nm').textContent = s ? s.name : sxBox ? (boxFaces(sxBox)[0]?.name || 'Section box') + ' (box: drag the arrows on its faces)' : 'Nothing: click a row in the list';
     W.closest('.sxwin')?.querySelector('.sxw-tr')?.classList.toggle('sxdim', !s);
     document.querySelectorAll('#secpanel [data-sxm]').forEach(b => b.classList.toggle('on', (b.dataset.sxm === 'rot') === !!secRotOn));
     if (document.activeElement !== $('sxw-p')) $('sxw-p').value = $('sxp').value;
     $('sxw-pl').textContent = s ? $('sxpl').textContent : sxBox ? 'Box' : 'Position';
     if (document.activeElement !== $('sxw-st')) $('sxw-st').value = $('sxst').value;
-    $('sxw-ax').value = sxRotAx; $('sxw-solo').checked = sxSolo; $('sxw-hsel').checked = sxHSel;
+    $('sxw-solo').checked = sxSolo; $('sxw-hsel').checked = sxHSel;
   }
   $('sxax').value = sxRotAx; $('sxax').disabled = !s;
   $('sxsolo').classList.toggle('on', sxSolo); $('sxsolo').disabled = !has && !sxSolo; $('sxshw').classList.toggle('on', showPlanes);
@@ -210,6 +221,10 @@ function wire_sections_panel_6() {
     $('sxw-cut').value = CUT.mode; $('sxw-cc').value = CUT.fill; $('sxw-cl').value = CUT.line;
     $('sxw-cut').onchange = e => { cutSet('mode', e.target.value); if (e.target.value !== 'off' && !renderer.getContext().getContextAttributes?.()?.stencil) toast('This browser gave the 3D view no stencil buffer, so the fill cannot show'); };
     $('sxw-cc').oninput = e => cutSet('fill', e.target.value); $('sxw-cl').oninput = e => cutSet('line', e.target.value);
+    $('sxw-ol').checked = !!CUT.ol; $('sxw-olc').value = CUT.olc; $('sxw-olw').value = String(CUT.olw);
+    $('sxw-ol').onchange = e => { cutSet('ol', e.target.checked); if (e.target.checked && CUT.mode === 'off') { $('sxw-cut').value = 'lines'; cutSet('mode', 'lines'); } sxCutUI(); };
+    $('sxw-olc').oninput = e => cutSet('olc', e.target.value); $('sxw-olw').onchange = e => cutSet('olw', +e.target.value);
+    $('sxw-cut').addEventListener('change', () => sxCutUI()); sxCutUI();
   } }
   cutLook();
 }
@@ -223,7 +238,7 @@ function wire_sections_panel_7() {
     P.querySelector('.secadd')?.remove();
     const add = W.querySelector('.sxadd'); let m = add?.querySelector('.sxaddm');
     if (m) { const mc = m.cloneNode(false); m.replaceWith(mc); m = mc; m.addEventListener('click', () => { m.hidden = true; add.querySelector('#sxw-add')?.setAttribute('aria-expanded', 'false'); }); }
-    if (m) m.innerHTML = '<div class="sxcube" aria-label="Pick a side of the model">' + SX_ADD.map(([k, l, t]) => '<button data-add="' + k + '" class="sxc-' + k + '" title="' + esc(t) + '">' + l + '</button>').join('') + '</div><hr><button data-add="face">From a face…</button><button data-addbox="">Box around the selection or everything</button>';
+    if (m) m.innerHTML = sxCube('add') + '<hr><button data-add="face">From a face…</button><button data-addbox="">Box around the selection or everything</button>';
     const top = document.createElement('div'); top.className = 'sxtop';
     if (add) { top.append(add); const ab = add.querySelector('#sxw-add'); if (ab && m) ab.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; ab.setAttribute('aria-expanded', String(!m.hidden)); }; }
     const off = $('secoff'), clr = $('secclear');
@@ -242,6 +257,32 @@ function wire_sections_panel_7() {
     body?.remove();
   } catch (err) { console.error('sections layout', err); } })();
 }
+
+/* the add menu: a simple cube; each visible face is split in two, its own side and the opposite one
+   (top face: Top | Bottom, front face: Front | Back, right face: Right | Left) */
+function sxCube(attr) {
+  const P = {A:[100,12], B:[176,50], C:[100,88], D:[24,50], Cb:[100,174], Db:[24,136], Bb:[176,136]}, mid = (a, b) => [(a[0]+b[0])/2, (a[1]+b[1])/2];
+  const mAD = mid(P.A, P.D), mBC = mid(P.B, P.C), mDC = mid(P.D, P.C), mDbCb = mid(P.Db, P.Cb), mCB = mid(P.C, P.B), mCbBb = mid(P.Cb, P.Bb);
+  const F = [['top', 'Top', [mAD, mBC, P.C, P.D], 'sxf-t'], ['bottom', 'Bottom', [P.A, P.B, mBC, mAD], 'sxf-t sxf-o'],
+    ['front', 'Front', [mDC, P.C, P.Cb, mDbCb], 'sxf-f'], ['back', 'Back', [P.D, mDC, mDbCb, P.Db], 'sxf-f sxf-o'],
+    ['side', 'Right', [P.C, mCB, mCbBb, P.Cb], 'sxf-r'], ['left', 'Left', [mCB, P.B, P.Bb, mCbBb], 'sxf-r sxf-o']];
+  const tip = Object.fromEntries(SX_ADD.map(([k, , t]) => [k, t]));
+  return '<svg class="sxcube" viewBox="0 0 200 186" role="group" aria-label="Pick a side of the model">' + F.map(([k, l, pts, cl]) => {
+    const cx = pts.reduce((a, p) => a + p[0], 0) / 4, cy = pts.reduce((a, p) => a + p[1], 0) / 4;
+    return '<g class="sxf ' + cl + '"><title>' + esc(tip[k]) + '</title><polygon data-' + attr + '="' + k + '" points="' + pts.map(p => p.join(',')).join(' ') + '"/><text x="' + cx + '" y="' + (cy + 4) + '">' + l + '</text></g>';
+  }).join('') + '</svg>';
+}
+
+/* turn a plane about project X, Y or Z through its handle point, and keep the per-axis total */
+function sxAddRot(s, k, deg) { s.rot ||= {x:0, y:0, z:0}; s.rot[k] = Math.round((s.rot[k] + deg) * 1000) / 1000; }
+
+function sxTurn(s, k, deg) {
+  if (!deg) return; const A = fAxis(k).normalize(); if (Math.abs(A.dot(s.n)) > 0.999) return toast('That axis is square to this plane, so turning about it changes nothing');
+  const c = secHandleC(s); s.n.applyAxisAngle(A, deg * Math.PI / 180).normalize(); s.d = s.n.dot(c); sxAddRot(s, k, deg); sxApply(s);
+}
+
+/* Cut faces: colour boxes show only where they do something */
+function sxCutUI() { const m = CUT.mode, w = document.querySelector('#secpanel .sxw-cut'); if (!w) return; $('sxw-cc').hidden = m === 'off' || m === 'lines'; w.querySelector('.sxhrow').hidden = m !== 'hatch' && m !== 'cross'; const ol = m === 'lines' || !!CUT.ol; $('sxw-ol').checked = ol; $('sxw-ol').disabled = m === 'lines'; $('sxw-olc').disabled = $('sxw-olw').disabled = !ol; }
 
 /* the six sides laid out as an unfolded cube: Top above Front, Left · Front · Right · Back across, Bottom below */
 const SX_ADD = [['top', 'Top', 'Plan cut from above'], ['left', 'Left', 'Cut from the left side'], ['front', 'Front', 'Cut from the front'], ['side', 'Right', 'Cut from the right side'], ['back', 'Back', 'Cut from the back'], ['bottom', 'Bottom', 'Cut from below']];
@@ -286,14 +327,14 @@ function sxCtxClose() { sxCtxEl?.remove(); sxCtxEl = null; }
 
 function sxAlignTo(s, n) {
   const c = secHandleC(s); n = n.clone().normalize();
-  s.n.copy(n); s.d = n.dot(c); sxBox = null; sxAct = s.id; sxApply(s);
+  s.n.copy(n); s.d = n.dot(c); s.rot = {x:0, y:0, z:0}; sxBox = null; sxAct = s.id; sxApply(s);
 }
 
 function sxCtx(s, x, y) {
   sxCtxClose(); sxBox = null; sxAct = s.id; sxApply(s);
   const m = document.createElement('div'); m.className = 'pctx sxctx';
   m.innerHTML = '<div class="pctxhd"><b>' + esc(s.name) + '</b><span class="mute">Align the plane to a side (it stays through its handle point)</span></div>' +
-    '<div class="sxcube">' + SX_ADD.map(([k, l, t]) => '<button data-al="' + k + '" class="sxc-' + k + '" title="' + esc(t) + '">' + l + '</button>').join('') + '</div><hr>' +
+    sxCube('al') + '<hr>' +
     '<button data-al="face">Align to a face…</button><button data-al="flip">Flip</button><button data-al="look">Look at it</button><button data-al="on">' + (s.on ? 'Turn off' : 'Turn on') + '</button><button data-al="name">Rename</button><hr><button data-al="rm" class="danger">Delete</button>';
   document.body.appendChild(m); sxCtxEl = m;
   const r = m.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, x)) + 'px'; m.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, y)) + 'px';
@@ -329,7 +370,7 @@ function wire_sections_panel_9() {
     const g = sxRotDrag; if (!g || e.pointerId !== g.id) return; e.stopImmediatePropagation();
     const hit = planeHit(rayAt(e.clientX, e.clientY), g.c, g.A); if (!hit) return; const v = hit.sub(g.c);
     let a = Math.atan2(v.dot(g.e2), v.dot(g.e1)); if (e.shiftKey) a = Math.round(a / (Math.PI / 36)) * Math.PI / 36;
-    const s = g.s; s.n.copy(g.n0).applyAxisAngle(g.A, a).normalize(); s.d = s.n.dot(g.c);
+    const s = g.s; g.a = a; s.n.copy(g.n0).applyAxisAngle(g.A, a).normalize(); s.d = s.n.dot(g.c);
     s.plane.normal.copy(s.n); s.plane.constant = -s.d;
     if (s.helper && !s.box) { scene.remove(s.helper); s.helper.traverse(o => o.geometry?.dispose()); s.helper = showPlanes && s.on ? planeGizmo(s) : null; }
     drawSecHandles(); computeAnchors(); redraw();
@@ -337,6 +378,7 @@ function wire_sections_panel_9() {
   }, true);
   addEventListener('pointerup', e => {
     const g = sxRotDrag; if (!g || e.pointerId !== g.id) return; sxRotDrag = null;
+    if (g.k && g.a) sxAddRot(g.s, g.k, g.a * 180 / Math.PI);
     controls.enabled = true; cv.style.cursor = ''; cv.title = ''; try { cv.releasePointerCapture(e.pointerId); } catch {}
     applyPlanes(); sxUI();
   }, true);
@@ -345,7 +387,7 @@ function wire_sections_panel_9() {
     ribGroup('section', tbBtn('sx-optb', '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', 'Options', 'Planes, handles and cut fill') , 'More');
     const pop = document.createElement('div'); pop.className = 'zpop sxpop'; pop.hidden = true; document.body.appendChild(pop);
     pop.innerHTML = '<h4>Planes</h4>' + chk('secshow', 'Show planes and handles', 'Draw the plane outlines and handles') + chk('sxw-solo', 'Only the selected one cuts', 'Only the selected plane or box cuts the model') + chk('sxw-hsel', 'Handles on the selected one only', 'Handles show on the selected plane only') +
-      '<h4>Cut faces</h4><label class="sxtb">Fill <select data-sxt="sxw-cut"><option value="off">Off</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option></select></label><label class="sxtb">Spacing <select data-sxt="sxw-sp"><option value="5">Fine</option><option value="8">Medium</option><option value="13">Coarse</option></select></label>';
+      '<h4>Cut faces</h4><label class="sxtb">Fill <select data-sxt="sxw-cut"><option value="off">Off</option><option value="lines">Lines only</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option></select></label><label class="sxtb">Spacing <select data-sxt="sxw-sp"><option value="5">Fine</option><option value="8">Medium</option><option value="13">Coarse</option></select></label>';
     $('sx-optb').onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; if (!pop.hidden) { sxTbSync(); const r = $('sx-optb').getBoundingClientRect(); pop.style.left = Math.max(6, Math.min(innerWidth - 260, r.left)) + 'px'; pop.style.top = r.bottom + 6 + 'px'; } };
     addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('#sx-optb')) pop.hidden = true; }, true);
     setRib(ribTab); }
