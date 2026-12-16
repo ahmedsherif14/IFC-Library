@@ -128,7 +128,7 @@ How the files are built:
 | `model/load.js` | 16 | web-ifc loading, open / switch version; starts the geometry worker, Cancel/Retry | cachePut, fetchAsset, geoWorker, geoBuild, geoBuildHere, geoKill, loadModel, buildModel, unloadModel, rebuildClasses, renderHeader, guarded |
 | `model/geo-worker.js` | 6 | module file, not in PARTS: builds mesh buffers in a Web Worker (or on the page as fallback) | buildParts, merge |
 | `model/properties.js` | 19.3 | Properties panel, property filter, IFC property sets | pset, propFilter, pctxShow, pctxMain, pcMatch, pcSaveSet, decStep, propText, propRows, attrRows, matRows, treeLabel |
-| `model/rooms.js` | 9.5 | room (IfcSpace) and level of every element: containment, space boundaries, space volumes; worked out in idle time; `locOf(key)` for other tools; search fields Location.Room / Level / From room / To room | locSteps, locShapes, locInside, locBackground, locPatch, locOf, locRows |
+| `model/rooms.js` | 9.5 | room (IfcSpace) and level of every element: containment, space boundaries, space volumes; worked out in idle time; `locOf(key)` for other tools; search fields Location.Room / Level / From room / To room | locSteps, locShapes, locInside, locBackground, locPatch, locOf, locAtPoint, locRows |
 | `model/transform.js` | 15.6 | model transform (move / rotate saved on the model), length and angle input | parseNum, parseTerm, smartLen, parseAng, xfParts, xfFromParts, openXf, closeXf, setXf, ensureXfUi, xfUiChange, xfApplyNumbers, xfUiClick, xfClick, … |
 | `model/tree.js` | 5.7 | classes and the model tree | clsNice, renderClasses, treeNode, renderTree, treeTags, revealSoon, openTreeNode, revealInTree |
 
