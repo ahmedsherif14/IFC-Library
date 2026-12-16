@@ -747,21 +747,28 @@ body .setdsp .dsppop.dspin{display:block!important;gap:0!important}
 .mysets summary{cursor:pointer;font-size:13px}.mysets .mstag{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--acc);color:#fff;margin-left:4px}
 .msrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0}
 .mscol{width:18px;height:18px;min-height:18px;padding:0;border-radius:4px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:var(--c)}
-.lkrule2{border:1px solid var(--line);border-radius:9px;padding:4px 6px;display:grid;gap:4px;background:var(--panel,transparent)}
-.lkrule2.off{opacity:.55}.lkrule2.drop{outline:2px solid var(--acc);outline-offset:1px}
-.lkrh{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.lkrh select{flex:1 1 110px;min-width:0;width:auto}
-.lkgrip{cursor:grab;user-select:none;padding:0 2px;font-size:15px;opacity:.7}.lkgrip:active{cursor:grabbing}
-.lkrh input[type=color]{padding:0;height:26px;width:30px;flex:none}
-.lktr{display:flex;align-items:center;gap:3px;font-size:12px;flex:1 1 90px;min-width:80px;margin:0}.lktr input{flex:1;min-width:40px;padding:0}.lktr span{width:32px;text-align:right}
-.lkn{min-width:34px;padding:2px 6px;font-size:12px;border-radius:999px}
-.lkrb{display:grid;gap:4px;padding-left:20px}.lkrb>select{width:100%}
-.lkcond{display:grid;grid-template-columns:38px minmax(0,1.3fr) auto minmax(0,1fr) auto;gap:4px;align-items:center}.lkcond select,.lkcond input{min-width:0;max-width:100%}
-.lkj{font-size:11.5px;color:var(--mute,#888);text-align:right}
+.lked{display:grid;gap:4px;padding:6px;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:none}
+.lkhd{display:flex;align-items:center;gap:6px}.lkhd>input{flex:1;min-width:0}.lkfill{flex:1}
+.lklist{display:grid;gap:1px}.lkempty{margin:4px 0}
+.lkrow{display:flex;align-items:center;gap:5px;min-height:30px;padding:1px 2px 1px 0}.lkrow.off .lktx{opacity:.45}.lkrow.drop{box-shadow:inset 0 2px 0 var(--acc)}
+.lkgrip{cursor:grab;user-select:none;width:14px;text-align:center;opacity:.45;font-size:13px}.lkrow:hover .lkgrip{opacity:.9}
+.lksw{flex:none;width:18px;height:18px;min-height:18px!important;min-width:18px;padding:0!important;border-radius:4px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:var(--c)}
+.lktx{flex:1;min-width:0;text-align:left;border:0;background:none;padding:4px 2px;min-height:26px!important;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#p-look select.lktr{flex:none;width:58px;padding:2px 4px;font-size:12px;min-height:24px}
+.lkn{flex:none;min-width:30px;min-height:22px!important;padding:0 6px!important;font-size:11.5px;border-radius:999px}
+.lkrb{display:grid;gap:4px;padding:4px 4px 6px 20px;border-bottom:1px solid var(--line)}.lkrb>select{width:100%}
+.lkcond{display:grid;grid-template-columns:34px minmax(0,1.2fr) 84px minmax(0,1fr) 22px;gap:4px;align-items:center}.lkcond select,.lkcond input{min-width:0;max-width:100%}
+.lkj{font-size:11px;color:var(--mute);text-align:right}
 .lkcf{display:flex;gap:6px;align-items:center}.lkcf select{width:auto}
-#p-look{font-size:12.5px}#p-look h3{font-size:13px;margin:8px 0 4px}#p-look .mute{font-size:11.5px}
-#p-look .lked{gap:5px;padding:6px}#p-look .lked input,#p-look .lked select,#p-look .lked button{font-size:12px;padding:3px 6px;min-height:26px}
-#p-look .lktop select{font-size:12.5px}.lkrest{display:flex;gap:6px;align-items:center}.lkrest select{width:auto}
-.lkrh select[data-rk=type]{flex:0 0 auto;width:auto}.lktr{flex:0 1 110px}
+#p-look{font-size:12.5px}#p-look h3{font-size:12.5px;font-weight:600;margin:8px 0 4px}#p-look .mute{font-size:11.5px}
+#p-look :is(input:not([type=checkbox]):not([type=range]),select,button:not(.lksw)){font-size:12px;min-height:26px;padding:2px 6px}
+.lkrest{display:flex;gap:4px;align-items:center;margin:0}.lkrest select{width:auto}
+.lkft{border-top:1px solid var(--line);padding-top:5px}
+#p-look .lked input[type=checkbox]{flex:none;width:14px!important;height:14px;min-height:0!important;margin:0}
+#p-look select.lktr{width:62px!important;flex:none}#p-look .lkcond select,#p-look .lkcond input{width:100%!important}
+#p-look .lked label.chk,#p-look .lked .lkrest{display:flex!important;flex-direction:row;align-items:center;gap:4px;width:auto;margin:0;white-space:nowrap;font-size:12px}
+#p-look .lked .lkrest select{width:auto!important}#p-look .lked .lkhd>input{width:auto!important}
+#p-look .lked button:not(.lksw):not(.lktx):not(.lkn){border-radius:6px}
 
 /* ---- 42-unify: one icon style ---- */
 .tgp.uniempty{display:none!important}

@@ -145,35 +145,42 @@ function legendHtml() {
 
 const LK_OPS = ['=','≠','contains','not contains','starts with','>','<','≥','≤','exists','missing'];
 
+const lkSw = (attr, c, title) => '<button class="lksw" ' + attr + ' style="--c:' + esc(c || '#ff2e7e') + '" title="' + (title || 'Colour') + '" aria-label="' + (title || 'Colour') + '"></button>';
+
+const LK_TR = [0, 25, 50, 75, 90, 100];
+
+let lkOpen = -1;
+
 function condHtml(c, i, j, join) {
   return '<div class="lkcond" data-c="' + j + '"><span class="lkj">' + (j ? (join === 'or' ? 'or' : 'and') : 'where') + '</span>' + fieldSel('data-ck="f" aria-label="Property"', c.f) +
     '<select data-ck="op" aria-label="Condition">' + LK_OPS.map(o => '<option' + (o === c.op ? ' selected' : '') + '>' + o + '</option>').join('') + '</select>' +
-    valCtl(c, i + '_' + j).replace(/data-rk="v"/g, 'data-ck="v"') + '<button class="ic" data-crm title="Remove this condition" aria-label="Remove condition">✕</button></div>';
+    valCtl(c, i + '_' + j).replace(/data-rk="v"/g, 'data-ck="v"') + '<button class="ic mkb" data-crm title="Remove condition" aria-label="Remove condition">✕</button></div>';
 }
 
 function ruleHtml(r, i) {
-  const sets = projSets(), n = ruleCounts[i]?.length || 0, tr = Math.round((1 - (r.opacity ?? 1)) * 100);
-  const head = '<div class="lkrh"><span class="lkgrip" draggable="true" title="Drag to reorder (lower rows win)">⠿</span><input type="checkbox" data-rk="on"' + (r.on !== false ? ' checked' : '') + ' title="Rule on or off" aria-label="Rule on">' +
-    '<select data-rk="type" aria-label="Rule type"><option value="cond"' + (r.type !== 'set' ? ' selected' : '') + '>Items</option><option value="set"' + (r.type === 'set' ? ' selected' : '') + '>Set</option></select>' +
-    '<input type="color" data-rk="color" value="' + esc(r.color || '#ff2e7e') + '" title="Colour" aria-label="Colour">' +
-    '<label class="lktr" title="Transparency (100% hides). Lower rows win; drag ⠿ to reorder."><input type="range" min="0" max="100" step="5" data-rk="tr" value="' + tr + '" aria-label="Transparency"><span>' + tr + '%</span></label>' +
-    '<button class="lkn" data-rsel title="Items this rule matches: click to select them"' + (n ? '' : ' disabled') + '>' + n + '</button><button class="ic" data-rrm title="Remove this rule" aria-label="Remove rule">✕</button></div>';
-  const body = r.type === 'set'
-    ? (sets.length ? '<select data-rk="set" aria-label="Set"><option value="">— set —</option>' + sets.map(x => '<option value="' + esc(x.name) + '"' + (x.name === r.set ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + (r.set && !sets.some(x => x.name === r.set) ? '<option selected>' + esc(r.set) + '</option>' : '') + '</select>'
-      : '<span class="mute">No sets yet (Sets panel)</span>')
-    : r.conds.map((c, j) => condHtml(c, i, j, r.join)).join('') + '<div class="lkcf"><button data-cadd>＋ Condition</button>' + (r.conds.length > 1 ? '<select data-rk="join" aria-label="How conditions combine"><option value="and"' + (r.join !== 'or' ? ' selected' : '') + '>All (AND)</option><option value="or"' + (r.join === 'or' ? ' selected' : '') + '>Any (OR)</option></select>' : '') + '</div>';
-  return '<div class="lkrule2' + (r.on === false ? ' off' : '') + '" data-r="' + i + '">' + head + '<div class="lkrb">' + body + '</div></div>';
+  const sets = projSets(), n = ruleCounts[i]?.length || 0, tr = Math.round((1 - (r.opacity ?? 1)) * 100), open = lkOpen === i;
+  const lab = r.type === 'set' ? (r.set ? '▣ ' + esc(r.set) : '<span class="mute">▣ pick a set</span>') : (condsOf(r).some(c => c.f) ? esc(ruleLabel(r)) : '<span class="mute">Items where… (click to set)</span>');
+  const trs = LK_TR.includes(tr) ? LK_TR : [...LK_TR, tr].sort((a, b) => a - b);
+  let h = '<div class="mkrow lkrow' + (r.on === false ? ' off' : '') + (open ? ' sel' : '') + '" data-r="' + i + '"><span class="lkgrip" draggable="true" title="Drag to reorder; lower rows win">⠿</span>' +
+    '<input type="checkbox" data-rk="on"' + (r.on !== false ? ' checked' : '') + ' title="On / off" aria-label="Rule on">' + lkSw('data-rcol', r.color) +
+    '<button class="lktx" data-ropen title="' + (open ? 'Close' : 'Edit') + '">' + lab + '</button>' +
+    '<select class="lktr" data-rk="tr" title="Transparency" aria-label="Transparency">' + trs.map(v => '<option value="' + v + '"' + (v === tr ? ' selected' : '') + '>' + (v === 100 ? 'Hide' : v + '%') + '</option>').join('') + '</select>' +
+    '<button class="lkn" data-rsel title="Select the ' + n + ' matching items"' + (n ? '' : ' disabled') + '>' + n + '</button><button class="ic mkb" data-rrm title="Remove rule" aria-label="Remove rule">✕</button></div>';
+  if (open) h += '<div class="lkrb" data-r="' + i + '">' + (r.type === 'set'
+    ? (sets.length ? '<select data-rk="set" aria-label="Set"><option value="">— pick a set —</option>' + sets.map(x => '<option value="' + esc(x.name) + '"' + (x.name === r.set ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + (r.set && !sets.some(x => x.name === r.set) ? '<option selected>' + esc(r.set) + '</option>' : '') + '</select>' : '<span class="mute">No sets yet (Sets panel)</span>')
+    : r.conds.map((c, j) => condHtml(c, i, j, r.join)).join('') + '<div class="lkcf"><button data-cadd>＋ Condition</button>' + (r.conds.length > 1 ? '<select data-rk="join" aria-label="How conditions combine"><option value="and"' + (r.join !== 'or' ? ' selected' : '') + '>All (AND)</option><option value="or"' + (r.join === 'or' ? ' selected' : '') + '>Any (OR)</option></select>' : '') + '</div>') + '</div>';
+  return h;
 }
 
 function draftHtml() {
   const d = lkDraft;
-  return '<div class="lked"><div class="row"><input data-d="name" value="' + esc(d.name) + '" placeholder="Profile name" style="flex:1 1 120px">' +
+  return '<div class="lked"><div class="lkhd"><input data-d="name" value="' + esc(d.name) + '" placeholder="Profile name">' +
     '<label class="chk" title="Apply automatically when ' + esc(d.project) + ' models open"><input type="checkbox" data-d="auto"' + (d.auto ? ' checked' : '') + '> Auto</label></div>' +
-    (d.colorBy ? '<div class="row mute"><span>+ every value of <b>' + esc(d.colorBy) + '</b></span><button class="ic" data-dcb title="Remove">✕</button><input type="hidden" data-d="colorBy" value="' + esc(d.colorBy) + '"></div>' : '') +
-    d.rules.map(ruleHtml).join('') +
-    '<div class="row"><button id="lkradd" title="Items matching conditions">＋ Rule</button><button id="lksadd" title="A saved set">＋ Set</button></div>' +
-    '<label class="mute lkrest">Everything else <select data-d="rest" style="width:auto"><option value="keep"' + (d.rest === 'keep' ? ' selected' : '') + '>as is</option><option value="grey"' + (d.rest === 'grey' ? ' selected' : '') + '>faded grey</option><option value="hide"' + (d.rest === 'hide' ? ' selected' : '') + '>hidden</option></select></label>' +
-    '<div class="row"><button id="lksave" class="on">Save profile</button>' + (d.saved ? '<button id="lkdel" class="danger">Delete</button>' : '') + '<button id="lkcancel">Cancel</button></div></div>';
+    (d.colorBy ? '<div class="lkhd mute"><span>+ every value of <b>' + esc(d.colorBy) + '</b></span><button class="ic mkb" data-dcb title="Remove">✕</button><input type="hidden" data-d="colorBy" value="' + esc(d.colorBy) + '"></div>' : '') +
+    '<div class="lklist">' + (d.rules.length ? d.rules.map(ruleHtml).join('') : '<p class="mute lkempty">No rules yet</p>') + '</div>' +
+    '<div class="lkhd"><button id="lkradd" title="Items matching conditions">＋ Rule</button><button id="lksadd" title="A saved set">＋ Set</button><span class="lkfill"></span>' +
+    '<label class="mute lkrest">Others <select data-d="rest" title="Everything else"><option value="keep"' + (d.rest === 'keep' ? ' selected' : '') + '>as is</option><option value="grey"' + (d.rest === 'grey' ? ' selected' : '') + '>grey</option><option value="hide"' + (d.rest === 'hide' ? ' selected' : '') + '>hidden</option></select></label></div>' +
+    '<div class="lkhd lkft">' + (d.saved ? '<button id="lkdel" class="danger">Delete</button>' : '') + '<span class="lkfill"></span><button id="lkcancel">Cancel</button><button id="lksave" class="on">Save</button></div></div>';
 }
 
 function materialHtml() {
@@ -184,7 +191,7 @@ function materialHtml() {
   }
   const rows = [...groups].sort((a, b) => b[1].n - a[1].n).slice(0, 200);
   return '<details class="mtdet"' + (store.get('mtOpen', false) ? ' open' : '') + '><summary title="Starting colour per material, type or class, saved for the project; profiles paint on top"><b>Base colours</b></summary><div class="row"><label class="chk"><input type="checkbox" id="mton"' + (matOn ? ' checked' : '') + '> Use edited colours</label><div class="seg2">' + ['Material','Type','Class'].map(b => '<button data-mby="' + b + '"' + (b === by ? ' class="on"' : '') + '>' + (b === 'Class' ? 'Classes' : b + 's') + '</button>').join('') + '</div></div>' +
-    (rows.length ? rows.map(([v, g]) => { const ed = me[by + ':' + v]; return '<div class="mtrow' + (ed ? ' ed' : '') + '" data-mk="' + esc(by + ':' + v) + '"><input type="color" value="' + esc(ed?.color || fileColour(g.m)) + '" aria-label="Colour of ' + esc(v) + '"><span title="' + esc(v) + '">' + esc(v) + '</span><span class="mute">' + g.n + '</span><input type="range" min="0" max="100" value="' + Math.round((ed?.opacity ?? 1)*100) + '" title="Opacity: drag left to make them see-through (0 hides)" aria-label="Opacity"><button class="ic" data-mtrm title="Back to the file colour"' + (ed ? '' : ' disabled') + '>↺</button></div>'; }).join('')
+    (rows.length ? rows.map(([v, g]) => { const ed = me[by + ':' + v]; return '<div class="mtrow' + (ed ? ' ed' : '') + '" data-mk="' + esc(by + ':' + v) + '" data-mc="' + esc(ed?.color || fileColour(g.m)) + '">' + lkSw('data-mtc', ed?.color || fileColour(g.m), 'Colour of ' + esc(v)) + '<span title="' + esc(v) + '">' + esc(v) + '</span><span class="mute">' + g.n + '</span><input type="range" min="0" max="100" value="' + Math.round((ed?.opacity ?? 1)*100) + '" title="Opacity: drag left to make them see-through (0 hides)" aria-label="Opacity"><button class="ic" data-mtrm title="Back to the file colour"' + (ed ? '' : ' disabled') + '>↺</button></div>'; }).join('')
       : '<p class="mute">' + (by === 'Material' ? 'No IFC materials in these models — try Types or Classes.' : 'Nothing to list.') + '</p>') +
     '</details>';
 }
@@ -201,29 +208,33 @@ function wire_colours_profiles() {
     if (t.id === 'lksel') return setLook(t.value);
     if (t.id === 'mton') { matOn = t.checked; store.set('matOn', matOn); return scheduleLooks(); }
     if (row) return saveMatEdits();
-    if (lkDraft && (t.dataset.d || t.closest('.lkrule2'))) { readDraft(); if (t.dataset.ck === 'op' || t.dataset.ck === 'f' || ['type', 'join', 'on'].includes(t.dataset.rk)) renderLooks(); }
+    if (lkDraft && (t.dataset.d || t.closest('.lkrow,.lkrb'))) { readDraft(); if (t.dataset.ck === 'op' || t.dataset.ck === 'f' || ['set', 'join', 'on'].includes(t.dataset.rk)) renderLooks(); }
   });
   $('p-look').addEventListener('input', e => {
     const t = e.target, row = t.closest('.mtrow');
-    if (row) { if (!matOn) { matOn = true; store.set('matOn', true); const cb = $('mton'); if (cb) cb.checked = true; } const me = {...(matEdits() || {})}, [c, r] = [row.querySelector('input[type=color]').value, +row.querySelector('input[type=range]').value/100]; me[row.dataset.mk] = {color:c, opacity:r}; matLocal = {project:projOf(), by:me}; row.classList.add('ed'); return scheduleLooks(); }
-    if (lkDraft && (t.dataset.rk === 'color' || t.dataset.rk === 'tr' || t.dataset.d === 'name')) { if (t.dataset.rk === 'tr') t.nextElementSibling.textContent = t.value + '%'; readDraft(); }
+    if (row) { if (!matOn) { matOn = true; store.set('matOn', true); const cb = $('mton'); if (cb) cb.checked = true; } const me = {...(matEdits() || {})}, [c, r] = [row.dataset.mc, +row.querySelector('input[type=range]').value/100]; me[row.dataset.mk] = {color:c, opacity:r}; matLocal = {project:projOf(), by:me}; row.classList.add('ed'); return scheduleLooks(); }
+    if (lkDraft && t.dataset.d === 'name') readDraft();
   });
   $('p-look').addEventListener('click', async e => {
     const t = e.target, lg = t.closest('[data-lg]'), mrow = t.closest('.mtrow'), rr = t.closest('.lkrule');
     if (lg && legend) { const r = legend.rows[+lg.dataset.lg]; if (r) { setSel(r.keys, e.ctrlKey || e.metaKey ? 'add' : 'replace'); fitSel(); } return; }
     if (t.dataset.mby) { matBy = t.dataset.mby; store.set('matBy', matBy); return renderLooks(); }
     if (mrow && t.closest('[data-mtrm]')) { const me = {...(matEdits() || {})}; delete me[mrow.dataset.mk]; matLocal = {project:projOf(), by:me}; saveMatEdits(); scheduleLooks(); return renderLooks(); }
-    if (t.id === 'lknew') { lkDraft = {id:uid('lk-'), name:'', project:projOf(), auto:false, colorBy:'', rest:'keep', rules:[normRule({color:PAL(0)})], saved:false}; lookSel = lkDraft.id; scheduleLooks(); return renderLooks(); }
-    if (t.id === 'lkedit') { const c = currentProfile(); if (c) { lkDraft = JSON.parse(JSON.stringify({rest:'keep', ...c, rules:(c.rules || []).map(normRule), saved:true})); } return renderLooks(); }
+    if (t.id === 'lknew') { lkDraft = {id:uid('lk-'), name:'', project:projOf(), auto:false, colorBy:'', rest:'keep', rules:[normRule({color:MK_PAL[0]})], saved:false}; lkOpen = 0; lookSel = lkDraft.id; scheduleLooks(); return renderLooks(); }
+    if (t.id === 'lkedit') { const c = currentProfile(); if (c) { lkDraft = JSON.parse(JSON.stringify({rest:'keep', ...c, rules:(c.rules || []).map(normRule), saved:true})); lkOpen = -1; } return renderLooks(); }
     if (t.id === 'lkcopy') { const c = currentProfile(); if (!c) return; const sets = c.colorBy === 'Set', rules = sets ? projSets().map((x, i) => normRule({type:'set', set:x.name, color:PAL(i)})) : (c.rules || []).map(normRule);
       lkDraft = {id:uid('lk-'), name:(c.name || 'Profile') + ' (copy)', project:projOf(), auto:false, colorBy:sets ? '' : (c.colorBy || ''), rest:c.rest || 'keep', rules:JSON.parse(JSON.stringify(rules)), saved:false}; lookSel = lkDraft.id; scheduleLooks(); return renderLooks(); }
     if (t.id === 'lkreset') return setLook('');
+    if (mrow && t.closest('[data-mtc]')) { const b = t.closest('[data-mtc]'); return colPick(b, mrow.dataset.mc, c => { if (!c) return; mrow.dataset.mc = c; b.style.setProperty('--c', c); mrow.querySelector('input[type=range]').dispatchEvent(new Event('input', {bubbles:true})); saveMatEdits(); }); }
+    if (t.id === 'ovc') return colPick(t, ovCol, c => { if (!c) return; ovCol = c; store.set('ovCol', c); t.style.setProperty('--c', c); });
     if (!lkDraft) return;
-    const rr2 = t.closest('.lkrule2'), ri = rr2 ? +rr2.dataset.r : -1;
-    if (t.id === 'lkradd' || t.id === 'lksadd') { readDraft(); lkDraft.rules.push(normRule(t.id === 'lksadd' ? {type:'set', color:PAL(lkDraft.rules.length)} : {color:PAL(lkDraft.rules.length)})); scheduleLooks(); return renderLooks(); }
+    const rr2 = t.closest('.lkrow,.lkrb'), ri = rr2 ? +rr2.dataset.r : -1;
+    if (rr2 && t.closest('[data-ropen]')) { readDraft(); lkOpen = lkOpen === ri ? -1 : ri; return renderLooks(); }
+    if (rr2 && t.closest('[data-rcol]')) { const b = t.closest('[data-rcol]'); return colPick(b, lkDraft.rules[ri].color, c => { if (!c || !lkDraft?.rules[ri]) return; readDraft(); lkDraft.rules[ri].color = c; scheduleLooks(); renderLooks(); }); }
+    if (t.id === 'lkradd' || t.id === 'lksadd') { readDraft(); lkDraft.rules.push(normRule(t.id === 'lksadd' ? {type:'set', color:MK_PAL[lkDraft.rules.length % MK_PAL.length]} : {color:MK_PAL[lkDraft.rules.length % MK_PAL.length]})); lkOpen = lkDraft.rules.length - 1; scheduleLooks(); return renderLooks(); }
     if (t.closest('[data-dcb]')) { readDraft(); lkDraft.colorBy = ''; scheduleLooks(); return renderLooks(); }
     if (rr2 && t.closest('[data-rsel]')) { const ks = ruleCounts[ri] || []; if (ks.length) { setSel(ks, e.ctrlKey || e.metaKey ? 'add' : 'replace'); fitSel(); } return; }
-    if (rr2 && t.closest('[data-rrm]')) { readDraft(); lkDraft.rules.splice(ri, 1); scheduleLooks(); return renderLooks(); }
+    if (rr2 && t.closest('[data-rrm]')) { readDraft(); lkDraft.rules.splice(ri, 1); lkOpen = -1; scheduleLooks(); return renderLooks(); }
     if (rr2 && t.closest('[data-cadd]')) { readDraft(); lkDraft.rules[ri].conds.push({f:'', op:'=', v:''}); return renderLooks(); }
     if (rr2 && t.closest('[data-crm]')) { readDraft(); const r = lkDraft.rules[ri]; r.conds.splice(+t.closest('[data-c]').dataset.c, 1); if (!r.conds.length) r.conds.push({f:'', op:'=', v:''}); scheduleLooks(); return renderLooks(); }
     if (t.id === 'lkcancel') { const was = lkDraft; lkDraft = null; if (!was.saved) lookSel = store.get('look.' + projOf(), ''); scheduleLooks(); return renderLooks(); }
@@ -236,16 +247,16 @@ function wire_colours_profiles() {
     if (t.id === 'lkdel') { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Click again'; return; } try { await db.doc('looks/' + lkDraft.id).delete(); lkDraft = null; setLook(''); toast('Profile deleted'); } catch (err) { toast(err.message); } }
   });
   let dragR = -1;
-  $('p-look').addEventListener('dragstart', e => { const g = e.target.closest?.('.lkgrip'); if (!g) return; e.stopPropagation(); dragR = +g.closest('.lkrule2').dataset.r; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'lkrule'); });
-  $('p-look').addEventListener('dragover', e => { const r = dragR >= 0 && e.target.closest?.('.lkrule2'); if (!r) return; e.preventDefault(); e.stopPropagation(); $('p-look').querySelectorAll('.lkrule2.drop').forEach(x => x !== r && x.classList.remove('drop')); r.classList.add('drop'); });
-  $('p-look').addEventListener('drop', e => { const r = dragR >= 0 && e.target.closest?.('.lkrule2'); if (!r || !lkDraft) return; e.preventDefault(); e.stopPropagation(); readDraft(); const to = +r.dataset.r, [m] = lkDraft.rules.splice(dragR, 1); lkDraft.rules.splice(to, 0, m); dragR = -1; scheduleLooks(); renderLooks(); });
-  $('p-look').addEventListener('dragend', () => { dragR = -1; $('p-look').querySelectorAll('.lkrule2.drop').forEach(x => x.classList.remove('drop')); });
+  $('p-look').addEventListener('dragstart', e => { const g = e.target.closest?.('.lkgrip'); if (!g) return; e.stopPropagation(); dragR = +g.closest('.lkrow').dataset.r; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'lkrule'); });
+  $('p-look').addEventListener('dragover', e => { const r = dragR >= 0 && e.target.closest?.('.lkrow'); if (!r) return; e.preventDefault(); e.stopPropagation(); $('p-look').querySelectorAll('.lkrow.drop').forEach(x => x !== r && x.classList.remove('drop')); r.classList.add('drop'); });
+  $('p-look').addEventListener('drop', e => { const r = dragR >= 0 && e.target.closest?.('.lkrow'); if (!r || !lkDraft) return; e.preventDefault(); e.stopPropagation(); readDraft(); const to = +r.dataset.r, [m] = lkDraft.rules.splice(dragR, 1); lkDraft.rules.splice(to, 0, m); dragR = -1; lkOpen = -1; scheduleLooks(); renderLooks(); });
+  $('p-look').addEventListener('dragend', () => { dragR = -1; $('p-look').querySelectorAll('.lkrow.drop').forEach(x => x.classList.remove('drop')); });
 }
 
 function readDraft() {
   const p = $('p-look'), d = lkDraft; if (!d) return;
   p.querySelectorAll('[data-d]').forEach(el => { d[el.dataset.d] = el.type === 'checkbox' ? el.checked : el.value; });
-  p.querySelectorAll('.lkrule2').forEach(row => { const r = d.rules[+row.dataset.r]; if (!r) return;
+  p.querySelectorAll('.lkrow,.lkrb').forEach(row => { const r = d.rules[+row.dataset.r]; if (!r) return;
     row.querySelectorAll('[data-rk]').forEach(el => { const k = el.dataset.rk; if (k === 'on') r.on = el.checked; else if (k === 'tr') r.opacity = 1 - el.value/100; else r[k] = el.value; });
     if (r.type === 'cond' && !r.conds) Object.assign(r, normRule({...r, type:'cond'})); if (r.type === 'set' && r.set == null) r.set = '';
     row.querySelectorAll('.lkcond').forEach(cr => { const c = r.conds?.[+cr.dataset.c]; if (c) cr.querySelectorAll('[data-ck]').forEach(el => { c[el.dataset.ck] = el.value; }); }); });
@@ -290,7 +301,7 @@ function wire_colours_profiles_2() {
 function renderLooks_2(keep) { const f = renderLooks_1;
   f(keep); const p = $('p-look'); if (p.hidden || !views.length || $('lkov')) return;
   const n = ovCount(), d = document.createElement('div'); d.id = 'lkov'; d.className = 'lkov';
-  d.innerHTML = '<h3 title="Paints over the profile and base colours. Saved with the project; also on the right-click menu">Selected items</h3><div class="row"><input type="color" id="ovc" value="' + esc(ovCol) + '" aria-label="Override colour"><button id="ovcgo"' + (sel.size ? '' : ' disabled') + '>Colour ' + (sel.size || '') + ' selected</button></div>' +
+  d.innerHTML = '<h3 title="Paints over the profile and base colours. Saved with the project; also on the right-click menu">Selected items</h3><div class="row"><button class="lksw" id="ovc" style="--c:' + esc(ovCol) + '" title="Colour" aria-label="Override colour"></button><button id="ovcgo"' + (sel.size ? '' : ' disabled') + '>Colour ' + (sel.size || '') + ' selected</button></div>' +
     '<div class="row"><label class="chk" style="flex:1 1 150px;margin:0">Transparency <input type="range" id="ovt" min="0" max="90" step="5" value="' + ovTr + '" style="flex:1"> <span id="ovtv">' + ovTr + '%</span></label><button id="ovtgo"' + (sel.size ? '' : ' disabled') + '>Apply</button></div>' +
     '<div class="row"><button id="ovclr"' + (sel.size ? '' : ' disabled') + '>Clear selected</button><button id="ovall"' + (n ? '' : ' disabled') + '>Clear all (' + n + ')</button><button id="ovsel"' + (n ? '' : ' disabled') + '>Select overridden</button></div>' +
     '';
