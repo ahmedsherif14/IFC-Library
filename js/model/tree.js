@@ -45,7 +45,7 @@ function treeNode(L, n, depth) {
 async function renderTree() {
   const pane = $('p-tree'), ms = treeModels();
   if (!ms.length) { treeFor = null; pane.innerHTML = '<p class="mute">Open a model to browse its spatial structure.</p>'; return; }
-  const sig = ms.map(L => L.k).join(','); if (treeFor === sig) return treeTags(); treeFor = sig;
+  const sig = ms.map(L => L.k).join(','); locBackground(); if (treeFor === sig) return treeTags(); treeFor = sig;
   pane.innerHTML = '<p class="mute">Reading structure…</p>'; treeIdx = new Map(); treeParent = new Map();
   let h = '';
   for (const L of ms) {

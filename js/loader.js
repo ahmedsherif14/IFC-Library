@@ -65,6 +65,7 @@ const PARTS = [
   'model/in-view.js',
   'model/load.js',
   'model/properties.js',
+  'model/rooms.js',
   'model/transform.js',
   'model/tree.js',
   'move/gizmo.js',
