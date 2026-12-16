@@ -63,8 +63,7 @@ const {chromium} = require('playwright');
   const b = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}); const p = await b.newPage({viewport:{width:1600,height:950}});
   /* the app runs as one module; a hook lets the test read its state */
   await p.route('**/js/loader.js', async rt => { const res = await rt.fetch(); const t = (await res.text()).replace("\\n//# sourceURL", "\\nwindow.__ev = s => eval(s);\\n//# sourceURL"); rt.fulfill({response:res, body:t}); });
-  /* "measures load/save" warnings belong to Measurements (measure/autosave.js tries the db for a file opened from disk); not counted here */
-  const errs=[]; p.on('console', m => { if (m.type()==='error' || (m.type()==='warning' && !/GPU stall|GL Driver|measures (load|save)/.test(m.text()))) errs.push(m.type()+' '+m.text()); }); p.on('pageerror', e => errs.push('PE '+e.message));
+  const errs=[]; p.on('console', m => { if (m.type()==='error' || (m.type()==='warning' && !/GPU stall|GL Driver/.test(m.text()))) errs.push(m.type()+' '+m.text()); }); p.on('pageerror', e => errs.push('PE '+e.message));
   const R=[]; const ok=(n,c,x='')=>R.push((c?'PASS ':'FAIL ')+n+(x?' — '+x:''));
   const step=async(n,f)=>{try{await f()}catch(e){R.push('ERR '+n+': '+e.message.split('\n')[0].slice(0,160))}};
   const ev=f=>p.evaluate(s=>window.__ev('('+s+')()'), f.toString());
