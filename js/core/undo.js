@@ -9,7 +9,7 @@ const UND = {st:[], rd:[], last:null, lastS:'', busy:false, t:0, vsig:''};
 function undoSnap() {
   return {hid:[...hidden], iso:isoSet ? [...isoSet] : null, cls:[...classes].filter(([, c]) => c.on === false).map(([n]) => n),
     secs:sections.map(x => ({name:x.name, kind:x.kind, n:x.n.toArray().map(v => +v.toFixed(9)), d:+(+x.d).toFixed(9), on:x.on, color:x.color || null, ...(x.box ? {box:x.box, axis:x.axis} : {})})),
-    mk:markups.map(m => { const {id, ...r} = m; return r; }), mv:[...moves].map(([k, v]) => [k, v.W.toArray(), v.rot || 0, v.rots || [], v.c0?.toArray ? v.c0.toArray() : null]),
+    mk:markups.map(m => { const {id, ...r} = m; return r; }), mv:[...moves].map(([k, v]) => [k, v.W.toArray(), v.rot || 0, v.rots || [], v.c0?.toArray ? v.c0.toArray() : null, v.sc || []]),
     ov:JSON.stringify(typeof ovItems === 'function' ? ovItems() : {})};
 }
 
@@ -47,7 +47,7 @@ function undoRestore(s) {
     markups = s.mk.map(m => ({...m, id:++mSeq})); renderMarkups();
     if (JSON.stringify(undoSnap().mv) !== JSON.stringify(s.mv)) {
       resetMoves([...moves.keys()]);
-      for (const [k, W, rot, rots, c0] of s.mv) { const m = meshByKey.get(k); if (!m) continue; const mv = {W:new THREE.Matrix4().fromArray(W), rot, rots:[...rots], c0:c0 ? new THREE.Vector3(...c0) : m.userData.wb.getCenter(new THREE.Vector3())}; moves.set(k, mv); setMeshMatrix(m, mv.W); }
+      for (const [k, W, rot, rots, c0, sc] of s.mv) { const m = meshByKey.get(k); if (!m) continue; const mv = {W:new THREE.Matrix4().fromArray(W), rot, rots:[...rots], sc:[...(sc || [])], c0:c0 ? new THREE.Vector3(...c0) : m.userData.wb.getCenter(new THREE.Vector3())}; moves.set(k, mv); setMeshMatrix(m, mv.W); }
       afterMoves();
     }
     if (typeof ovItems === 'function' && s.ov !== JSON.stringify(ovItems())) {

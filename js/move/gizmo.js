@@ -13,12 +13,13 @@ function wire_move_gizmo() {
   stage.appendChild(gzBox);
   gzBox.addEventListener('keydown', e => {
     e.stopPropagation(); if (e.key !== 'Enter' || e.target.dataset.gz !== 'v' || !gz) return;
-    const ax = gzBox.querySelector('[data-gz="ax"]').value, kind = gzBox.querySelector('[data-gz="kind"]').value; gzLast = {ax, kind};
-    if (kind === 'rot') { const a = +String(e.target.value).replace('°', '').replace('−', '-'); if (!isFinite(a) || !a) return toast('Type an angle, e.g. 15 or -90'); gzRotate(a, ax, gzPivots(gz.keys)); toast('Turned ' + a + '° about ' + ax.toUpperCase()); }
+    const ax = gzBox.querySelector('[data-gz="ax"]')?.value || 'x', tb = gzTab(), kind = tb === 'rot' ? 'rot' : tb === 'sc' ? 'sc' : 'move'; gzLast = {ax, kind};
+    if (kind === 'sc') { const f = trNum(e.target.value); if (!isFinite(f) || f <= 0) return toast('Type a factor above 0, e.g. 1.5 or 0.5'); if (Math.abs(f - 1) < 1e-9) return toast('A factor of 1 changes nothing'); scaleKeys(gz.keys, ax === 'u' ? [f, f, f] : ['x', 'y', 'z'].map(a => a === ax ? f : 1), gzPivots(gz.keys)); toast('Scaled ×' + f + (ax === 'u' ? ' on all axes' : ' along ' + ax.toUpperCase())); }
+    else if (kind === 'rot') { const a = +String(e.target.value).replace('°', '').replace('−', '-'); if (!isFinite(a) || !a) return toast('Type an angle, e.g. 15 or -90'); gzRotate(a, ax, gzPivots(gz.keys)); toast('Turned ' + a + '° about ' + ax.toUpperCase()); }
     else { const v = parseLen(e.target.value); if (!isFinite(v) || !v) return toast('Type a distance, e.g. 450 mm or 2\'-3"'); moveSel2(ax === 'x' ? v : 0, ax === 'y' ? v : 0, ax === 'z' ? v : 0, 0); toast('Moved ' + fmtLen(v, true) + ' along ' + ax.toUpperCase()); }
     e.target.value = '';
   });
-  gzBox.addEventListener('change', e => { if (e.target.dataset.gz === 'ax' || e.target.dataset.gz === 'kind') gzLast = {ax:gzBox.querySelector('[data-gz="ax"]').value, kind:gzBox.querySelector('[data-gz="kind"]').value}; if (e.target.dataset.gz === 'kind') gzBoxUI(); });
+  gzBox.addEventListener('change', e => { if (e.target.dataset.gz === 'ax' || e.target.dataset.gz === 'kind') gzLast = {ax:gzBox.querySelector('[data-gz="ax"]')?.value || 'x', kind:gzBox.querySelector('[data-gz="kind"]')?.value || gzLast.kind}; if (e.target.dataset.gz === 'kind') gzBoxUI(); });
   gzBox.addEventListener('pointerdown', e => e.stopPropagation());
   cv.addEventListener('pointermove', e => {
     if (gzDrag || e.buttons || !gz) return;
