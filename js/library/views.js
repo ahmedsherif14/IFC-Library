@@ -195,20 +195,22 @@ function savedViewsHtml_3() {
     (cv ? '<button data-vpupd title="Save the current view into the open viewpoint">Update “' + esc(cv.name) + '”</button>' : '') +
     '<button data-vfnew title="New folder">＋ Folder</button></div>' +
     '<p class="mute vpnext">Next: “' + esc(vpNextName(c, tgt)) + '”' + (tgt ? ' in ' + esc(tgt) : '') + '</p>';
-  if (vpFolderEd === '§new') h += '<div class="edit vpfed"><label for="vfname">Folder name</label><input id="vfname" value="' + esc('Folder ' + String(vpFolders(c).length + 1).padStart(2, '0')) + '"><div class="row"><button class="on" data-vfok>Create</button><button data-vfcancel>Cancel</button></div></div>';
+  if (vpFolderEd === '§new') h += '<div class="mknewf vpnewf"><input id="vfname" placeholder="Folder name, then Enter" maxlength="60" value="' + esc('Folder ' + String(vpFolders(c).length + 1).padStart(2, '0')) + '"></div>';
   if (!c) return h + '<p class="mute">' + (ls.length > 1 ? 'No viewpoints yet. Saving one also saves these models as a coordination model.' : 'No viewpoints for this model yet. Set the camera, sections, colours and visibility, then ＋ Viewpoint.') + '</p>';
   const list = coViews(c), fs = vpFolders(c);
   if (!list.length && !fs.length) return h + '<p class="mute">No viewpoints yet. Set the camera, sections, colours and visibility, then ＋ Viewpoint. Each click saves the next number.</p>';
+  /* same structure as the Measurements list: folder rows (fold arrow on the right, count), rows indented under them, loose rows after */
+  h += '<div class="vplist" data-vtop>';
   for (const f of fs) {
     const inF = list.filter(v => v.folder === f).sort((a, b) => vpNat(a.name || '', b.name || '')), shut = vpClosed.has(f);
-    h += '<div class="vpf' + (tgt === f ? ' tgt' : '') + '" data-vf="' + esc(f) + '"><button class="op" data-vftog><b>' + (shut ? '▸' : '▾') + ' 📁 ' + esc(f) + '</b><span>' + plural(inF.length, 'viewpoint') + '</span></button><button class="ic" data-vfadd title="Save a viewpoint in this folder">＋</button><button class="ic" data-vfedit title="Rename or delete folder">⋯</button></div>';
-    if (vpFolderEd === f) h += '<div class="edit vpfed" data-forvf="' + esc(f) + '"><label for="vfname">Folder name</label><input id="vfname" value="' + esc(f) + '"><div class="row"><button class="on" data-vfok>Save</button><button class="danger" data-vfdel>Delete folder</button><button data-vfcancel>Cancel</button></div><span class="mute">Deleting a folder keeps its viewpoints; they move out of it.</span></div>';
-    if (!shut) for (const v of inF) h += vpRow(v, c, fs);
+    h += '<div class="mkfold vpfold' + (shut ? ' shut' : '') + (tgt === f ? ' tgt' : '') + '" data-vf="' + esc(f) + '"><button class="mkft" data-vftog title="Fold or unfold this folder"><span class="car">▾</span> ' + SVG('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>') + ' <b>' + esc(f) + '</b> <span class="mute">' + inF.length + '</span></button>' +
+      '<button class="ic mkb" data-vfadd title="Save a viewpoint in this folder" aria-label="Save a viewpoint in this folder">' + SVG('<path d="M12 5v14M5 12h14"/>') + '</button><button class="ic mkb" data-vfedit title="Rename or delete folder" aria-label="More">⋯</button></div>';
+    if (!shut) h += '<div class="mkfin">' + (inF.length ? inF.map(v => vpRow(v, c, fs)).join('') : '<p class="mute mkfempty">Empty: drag viewpoints here, or ＋</p>') + '</div>';
   }
   const loose = list.filter(v => !v.folder || !fs.includes(v.folder)).sort((a, b) => vpNat(a.name || '', b.name || ''));
-  if (fs.length && loose.length) h += '<div class="vptop" data-vtop>Not in a folder</div>';
   for (const v of loose) h += vpRow(v, c, fs);
-  if (fs.length && list.length) h += '<p class="mute">Drag a viewpoint onto a folder to move it, or use ⋯.</p>';
+  h += '</div>';
+  if (fs.length && list.length) h += '<p class="mute vphint">Drag a viewpoint onto a folder to move it, or use ⋯.</p>';
   return h;
 }
 

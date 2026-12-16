@@ -101,12 +101,19 @@ function wire_library_viewpoints_2() {
     if (t.closest('[data-vfok]')) { stop(); const nm = $('vfname')?.value || ''; return vpFolderEd === '§new' ? vpNewFolder(nm) : (c && vpRenameFolder(c, vpFolderEd, nm)); }
     if (t.closest('[data-vfdel]')) { stop(); const b = t.closest('[data-vfdel]'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click again'; return; } return c && vpDeleteFolder(c, vpFolderEd); }
     if (fe && t.closest('[data-vfadd]')) { stop(); return vpQuickSave(fname); }
-    if (fe && t.closest('[data-vfedit]')) { stop(); vpFolderEd = vpFolderEd === fname ? null : fname; renderView(); setTimeout(() => $('vfname')?.focus(), 0); return; }
+    if (fe && t.closest('[data-vfedit]')) { stop(); return vpFolderMenu(fname, t.closest('[data-vfedit]')); }
+    if (t.closest('[data-vedit]')) { stop(); const id = t.closest('[data-v]')?.dataset.v, v = savedViews.find(x => x.id === id); if (v) vpMenu(v, t.closest('[data-vedit]')); return; }
     if (fe && t.closest('[data-vftog]')) { stop(); vpClosed.has(fname) ? vpClosed.delete(fname) : vpClosed.add(fname); store.set('vpClosed', [...vpClosed]); return renderView(); }
   }, true);
 }
 
 function wire_library_viewpoints_3() {
+  /* ＋ Folder: a one-line name box, as in Measurements (Enter or click away makes it, Esc cancels) */
+  const mkF = async (inp, ok) => { if (inp.dataset.done) return; inp.dataset.done = 1; const nm = inp.value.trim(), forV = vpNewFor; vpNewFor = null;
+    if (!ok || !nm) { vpFolderEd = null; return renderView(); }
+    await vpNewFolder(nm); if (vpFolderEd === '§new') { vpFolderEd = null; renderView(); } else if (forV) await vpMove(forV, nm); };
+  pvOn('keydown', e => { if (e.target.id !== 'vfname' || !e.target.closest('.vpnewf')) return; e.stopPropagation(); if (e.key === 'Enter') mkF(e.target, true); if (e.key === 'Escape') mkF(e.target, false); });
+  pvOn('focusout', e => { if (e.target.id === 'vfname' && e.target.closest('.vpnewf')) mkF(e.target, true); });
   pvOn('drop', e => { const z = e.target.closest?.('[data-vf],[data-vtop]'); if (!z) return; e.preventDefault(); z.classList.remove('drop'); const id = e.dataTransfer.getData('text/x-vp'); if (id) vpMove(id, z.dataset.vf || ''); });
   new MutationObserver(countVis).observe($('g-projects'), {attributes: true, attributeFilter: ['class']});
   countVis();
@@ -148,12 +155,75 @@ function vpIcons(v) {
 }
 
 /* viewpoint rows: name, then the five icons; folder rows: name only */
-function vpRow_1(v, c, fs) {
-  let h = '<div class="item sv' + (currentView?.id === v.id ? ' cur' : '') + (v.folder ? ' infold' : '') + '" data-v="' + esc(v.id) + '" draggable="true"><button class="op" data-vopen title="Open viewpoint"><b><span class="svi">' + VIEWICON + '</span>' + esc(v.name) + '</b></button>' + vpIcons(v) + '<button class="ic" data-vedit title="Rename, move or delete viewpoint">⋯</button></div>';
-  if (editing === 'v:' + v.id) h += '<div class="edit" data-forv="' + esc(v.id) + '"><label for="vn">Viewpoint name</label><input id="vn" value="' + esc(v.name) + '">' +
-    (fs.length ? '<label for="vfold">Folder</label><select id="vfold"><option value="">No folder</option>' + fs.map(f => '<option' + (f === (v.folder || '') ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select>' : '') +
-    '<div class="row"><button data-vsave>Save</button><button class="danger" data-vdel>Delete viewpoint</button><button data-cancel>Cancel</button></div><span class="mute">To change what it shows: open it, adjust, then Update.</span></div>';
-  return h;
+/* viewpoint rows: the same compact row as a measurement (icon, name, then the five restore switches, then ⋯) */
+function vpRow_1(v) {
+  return '<div class="mkrow vprow' + (currentView?.id === v.id ? ' sel' : '') + '" data-v="' + esc(v.id) + '" draggable="true">' +
+    '<button class="vpop" data-vopen title="Open viewpoint"><span class="mkico">' + VIEWICON + '</span><span class="mktx"><b>' + esc(v.name) + '</b></span></button>' +
+    vpIcons(v) + '<button class="ic" data-vedit title="Rename, move or delete viewpoint" aria-label="More">⋯</button></div>';
+}
+
+/* ⋯ on a viewpoint or a folder: a small menu, like the one on a measurement */
+let vpPop = null, vpPopV = null, vpPopF = null;
+
+function vpPopEl() {
+  if (vpPop) return vpPop;
+  vpPop = document.createElement('div'); vpPop.className = 'mkpop zpop vppop'; vpPop.hidden = true; document.body.appendChild(vpPop);
+  const close = () => { vpPop.hidden = true; vpPopV = vpPopF = null; };
+  addEventListener('pointerdown', e => { if (!vpPop.hidden && !vpPop.contains(e.target) && !e.target.closest('[data-vedit],[data-vfedit]')) close(); }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !vpPop.hidden) { close(); e.stopPropagation(); } }, true);
+  const rename = async inp => {
+    const nm = inp.value.trim(); if (!nm || !ensureDb()) return;
+    if (vpPopV && nm !== vpPopV.name) { try { await db.doc('views/' + vpPopV.id).update({name: nm}); vpPopV.name = nm; toast('Renamed'); renderView(); } catch (err) { toast(err.message); } }
+    if (vpPopF && nm !== vpPopF) { const c = curCoord(); if (c) await vpRenameFolder(c, vpPopF, nm); vpPopF = nm; }
+  };
+  vpPop.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.vm === 'name') { e.preventDefault(); rename(e.target).then(close); } e.stopPropagation(); });
+  vpPop.addEventListener('focusout', e => { if (e.target.dataset?.vm === 'name' && !vpPop.hidden) rename(e.target); });
+  vpPop.addEventListener('change', async e => {
+    if (e.target.dataset.vm !== 'fold' || !vpPopV) return; const v = vpPopV, val = e.target.value;
+    if (val === '\u0001') { close(); vpFolderEd = '§new'; vpNewFor = v.id; renderView(); setTimeout(() => { $('vfname')?.focus(); $('vfname')?.select(); }, 0); return; }
+    await vpMove(v.id, val); close();
+  });
+  vpPop.addEventListener('click', async e => {
+    const b = e.target.closest('button[data-vm]'); if (!b) return; const a = b.dataset.vm, v = vpPopV, f = vpPopF, c = curCoord();
+    if (a === 'open' && v) { close(); if (location.hash.slice(1) === v.id) route(true); else location.hash = v.id; return; }
+    if (a === 'upd' && v) { if (currentView?.id !== v.id) return toast('Open it first, adjust, then Update'); close(); return vpUpdate(); }
+    if (a === 'add' && f) { close(); return vpQuickSave(f); }
+    if (a === 'del') {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click again to delete'; return; }
+      if (v && ensureDb()) { try { await db.doc('views/' + v.id).delete(); if (currentView?.id === v.id) currentView = null; toast('Viewpoint deleted'); renderView(); } catch (err) { toast(err.message); } }
+      if (f && c) await vpDeleteFolder(c, f);
+      close();
+    }
+  });
+  return vpPop;
+}
+
+let vpNewFor = null;
+
+function vpPopAt(at) {
+  const P = vpPop; P.hidden = false;
+  const r = at.getBoundingClientRect(), w = P.offsetWidth, h = P.offsetHeight;
+  P.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.right - w)) + 'px'; P.style.top = Math.max(6, Math.min(innerHeight - h - 6, r.bottom + 4)) + 'px';
+  P.querySelector('[data-vm="name"]')?.focus();
+}
+
+function vpMenu(v, at) {
+  const P = vpPopEl(), c = curCoord(), fs = c ? vpFolders(c) : []; vpPopV = v; vpPopF = null;
+  P.innerHTML = '<h4>' + VIEWICON + ' ' + esc(v.name) + '</h4>' +
+    '<label class="mkpl">Name<input data-vm="name" value="' + esc(v.name) + '" maxlength="80"></label>' +
+    '<div class="mkpbtns"><button data-vm="open">Open</button><button data-vm="upd" title="Save the current view into this viewpoint (open it first)">Update</button></div>' +
+    '<label class="mkpl">Folder<select data-vm="fold"><option value="">No folder</option>' + fs.map(f => '<option value="' + esc(f) + '"' + ((v.folder || '') === f ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '<option value="\u0001">＋ New folder…</option></select></label><hr>' +
+    '<button data-vm="del" class="danger">Delete</button>';
+  vpPopAt(at);
+}
+
+function vpFolderMenu(f, at) {
+  const P = vpPopEl(); vpPopV = null; vpPopF = f;
+  P.innerHTML = '<h4>' + SVG('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>') + ' ' + esc(f) + '</h4>' +
+    '<label class="mkpl">Name<input data-vm="name" value="' + esc(f) + '" maxlength="60"></label>' +
+    '<div class="mkpbtns"><button data-vm="add">＋ Viewpoint here</button></div><hr>' +
+    '<button data-vm="del" class="danger" title="Its viewpoints are kept; they move out of it">Delete folder</button>';
+  vpPopAt(at);
 }
 
 /* the Markup button sits before ⋯ (comments/markup-bar.js) */

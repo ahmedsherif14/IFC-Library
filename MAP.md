@@ -72,7 +72,7 @@ How the files are built:
 |---|---|---|---|
 | `compare/compare.js` | 7.4 | version compare (colours, banner) and version timeline · layered: `exitCompare`, `renderBanner` | guidMap, timelineHtml, r3TlGo |
 | `compare/props.js` | 3.1 | property compare between versions | compareProps, propDiff, propDiffHtml, compareCsv |
-| `compare/tab.js` | 14.2 | Compare tab: list of changes, property differences, copy for Claude | renderCmp, cmpOpen, cxUI, cxRows, renderCxList, renderCxDiff |
+| `compare/tab.js` | 15.8 | Compare tab and the one Compare tool window (Versions, Changes, Properties parts; `cmpOpen(on, part)`), copy for Claude | renderCmp, cmpOpen, cxUI, cxRows, renderCxList, renderCxDiff |
 
 ## core/
 
@@ -104,7 +104,7 @@ How the files are built:
 | `library/coordination.js` | 7.6 | coordination models | coLoaded, coCurModels, coHash, curCoord, coDefaultName, ensureCoord, svCoNote, coRow, coHeadHtml, migrateViews |
 | `library/list.js` | 25.6 | library: projects, models, versions, upload, rename, move · layered: `renderList`, `renameProject`, `route` | editForm, moveModel, createProject, download, projStats, setLibProj, modelRow, projEdit, renameProject, route, libFiltHtml |
 | `library/share.js` | 1.5 | share panel | shareHtml |
-| `library/viewpoints.js` | 12.9 | Viewpoints tab: folders, quick save, update · layered: `vpRow` | vpFolders, vpTarget, vpNextName, vpQuickSave, vpUpdate, vpSetFolders, vpNewFolder, vpRenameFolder, vpDeleteFolder, vpMove, countVis, vpUse, vpExtras, vpSaved, … |
+| `library/viewpoints.js` | 16 | Viewpoints tab: folders and rows on the same classes as the Measurements list (`mkfold`, `mkft`, `mkfin`, `mkrow`), ⋯ menus (`vpMenu`, `vpFolderMenu`), quick save, update · layered: `vpRow` | vpFolders, vpTarget, vpNextName, vpQuickSave, vpUpdate, vpSetFolders, vpNewFolder, vpRenameFolder, vpDeleteFolder, vpMove, countVis, vpUse, vpExtras, vpSaved, … |
 | `library/views.js` | 19.7 | saved views (like NWF) · layered: `savedViewsHtml`, `viewEditClick`, `captureView`, `openSavePanel` | saveView, sameModelsAs, uploadIfc, addVersion, addFile, openSavePanel, viewEditClick, captureView |
 
 ## measure/
@@ -198,6 +198,6 @@ How the files are built:
 | `ui/rail.js` | 2.3 | side tabs as a rail | railRender, railSet |
 | `ui/settings.js` | 13.8 | Settings window · layered: `renderSet` | openSet, renderSet |
 | `ui/tabs.js` | 10.5 | side tabs and resizers · layered: `tab`, `sideTabsUI` | setTreeMode, dragger |
-| `ui/tool-windows.js` | 5.8 | tool windows: open, close, size to content | twSync |
+| `ui/tool-windows.js` | 6.0 | tool windows (Measurements, Sections, Move, Axes, Compare, Test checklist): open, close, size to content. New tool panels go in `TOOLW` so they move, pin and dock like the rest | twSync |
 | `ui/toolbar.js` | 14 | toolbar ribbon, tool groups, mode bar · layered: `setRib`, `toolMarks` | barH, renderRib, endModes, keepBelowBar |
 | `ui/zones.js` | 15.3 | tab strips and zones (older docking layer the tree builds on) · layered: `zoneOf`, `zApply`, `zBadges`, `zShow`, `zMove`, `zMenu` | zList, zLabel, zRefresh, zReset, zMenu |
