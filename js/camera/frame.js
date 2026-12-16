@@ -21,7 +21,7 @@ function applyFrame(f, save = true) {
   const qx = new THREE.Quaternion().setFromAxisAngle(IFC2W(1,0,0), frame.rx*d), qy = new THREE.Quaternion().setFromAxisAngle(IFC2W(0,1,0), frame.ry*d), qz = new THREE.Quaternion().setFromAxisAngle(IFC2W(0,0,1), frame.rz*d);
   FQ.copy(qz).multiply(qy).multiply(qx); FQi.copy(FQ).invert(); frameM.makeRotationFromQuaternion(FQ);
   camera.up.set(0,1,0).applyQuaternion(FQ); UP.copy(camera.up); camera.lookAt(controls.target); controls.update();
-  if (save && active?.doc.id) store.set('frame.' + active.doc.id, frame);
+  if (save) axPut('frame', frame);
   const rot = frame.rx || frame.ry || frame.rz, tg = $('frtag');
   tg.hidden = !rot || !views.length; tg.textContent = 'Axes turned' + (frame.rz ? ' Z ' + frame.rz + '°' : '') + (frame.rx ? ' X ' + frame.rx + '°' : '') + (frame.ry ? ' Y ' + frame.ry + '°' : '');
   if (!$('frpanel').hidden) renderFramePanel();
@@ -58,7 +58,7 @@ function setFrame(f, save = true) {
   const nf = {rx:+f?.rx || 0, ry:+f?.ry || 0, rz:+f?.rz || 0};
   projFrame = nf;
   if (save && axSys === 'global' && axUserT()) { axSys = 'project'; store.set('axSys', axSys); toast('Switched to Project axes'); }
-  if (axSys === 'global') { applyFrame(F0, false); if (save && active?.doc.id) store.set('frame.' + active.doc.id, nf); }
+  if (axSys === 'global') { applyFrame(F0, false); if (save) axPut('frame', nf); }
   else applyFrame(nf, save);
   axUI();
 }
