@@ -96,6 +96,7 @@ function* locSteps(L) {
     if (!o.level && o.rooms.length) o.level = levelOf(o.rooms[0]);
     if (o.level || o.rooms.length) loc.of.set(id, o);
   }
+  loc.shapes = shapes; loc.spLevel = new Map(spaces.map(id => [id, levelOf(id)])); /* kept for locAtPoint */
   loc.ready = true; loc.spaces = spaces.length; L.loc = loc; L.locRun = null;
 }
 
@@ -144,6 +145,17 @@ function locOf(a, b) {
   const o = L?.loc?.ready ? L.loc.of.get(id) : null; if (!o) return null;
   const nm = s => s == null ? null : L.loc.sp.get(s) || null;
   return {level:o.level || '', rooms:o.rooms.map(nm).filter(Boolean), from:nm(o.from), to:nm(o.to), by:o.by};
+}
+
+/* the room(s) and level at a point in the 3D view (scene coordinates), e.g. a comment pinned where there is no item:
+   {level, rooms:[names]} from the first model whose space volumes hold the point, or null */
+function locAtPoint(p) {
+  const P = new THREE.Vector3(), inv = new THREE.Matrix4();
+  for (const L of views) { if (L.role !== 'view' || !L.loc?.ready || !L.loc.shapes?.size) continue;
+    P.copy(p).applyMatrix4(inv.copy(L.group.matrixWorld).invert()); const ids = [];
+    for (const [sid, s] of L.loc.shapes) if (s.box.containsPoint(P) && locInside(s.tri, P)) ids.push(sid);
+    if (ids.length) return {level:L.loc.spLevel.get(ids[0]) || '', rooms:ids.map(s => L.loc.sp.get(s)).filter(Boolean)}; }
+  return null;
 }
 
 /* rows for Properties: [label, value, search field] */
