@@ -85,8 +85,9 @@ function wire_core_visibility() {
   }, {capture:true, passive:false});
   cv.addEventListener('pointerdown', e => {
     if (e.button === 1) { const t = performance.now(); if (t - lastMid < 350) fitAll(); lastMid = t; return; }
-    if (e.button === 0) drag = {x:e.clientX, y:e.clientY, box:false};
+    if (e.button === 0) { drag = {x:e.clientX, y:e.clientY, box:false}; if (!getSelection()?.isCollapsed) getSelection().removeAllRanges(); } /* page text left selected (a drag that began on a panel) made the browser drag that text instead, so the box never finished */
   });
+  addEventListener('pointercancel', () => { if (drag) { drag = null; $('rubber').hidden = true; } });
   cv.addEventListener('pointermove', e => {
     if (!drag || navMode !== 'sel' || measureMode || sheetPick) return;
     const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
