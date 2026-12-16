@@ -270,7 +270,13 @@ function updatePreview_1(s) { const f = updatePreview_0;
   redraw();
 }
 
-function buildMarkup_2(mk, light) { const f = buildMarkup_1; return f(mk.ax === 'gp' || mk.ax === 'gn' ? {...mk, ax:undefined} : mk, light); }
+function buildMarkup_2(mk, light) { const f = buildMarkup_1; return f(mk.ax === 'gp' || mk.ax === 'gn' || !mkAxOk(mk) ? {...mk, ax:undefined} : mk, light); }
+
+/* a distance locked to X, Y or Z under other working axes is no longer along the current axis: draw it as a normal distance */
+function mkAxOk(mk) {
+  if (mk.type !== 'dist' || !mk.ax || !mk.pts || mk.pts.length < 2) return true;
+  try { const d = V(mk.pts[1]).sub(V(mk.pts[0])); if (d.lengthSq() < 1e-12) return true; return Math.abs(d.normalize().dot(fAxis(mk.ax))) > 0.9999; } catch { return true; }
+}
 
 function wire_measure_markups_4() {
   buildMarkup = buildMarkup_2;
