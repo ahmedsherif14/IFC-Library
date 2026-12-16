@@ -50,8 +50,8 @@ async function exportBcf(list) {
     files[tg + '/viewpoint.bcfv'] = strU8('<?xml version="1.0" encoding="UTF-8"?>\n<VisualizationInfo Guid="' + vg + '"><Components>' + ((c.elements || []).length ? '<Selection>' + c.elements.filter(e => e.guid).slice(0, 2000).map(e => '<Component IfcGuid="' + xmlEsc(e.guid) + '"/>').join('') + '</Selection>' : '') + '<Visibility DefaultVisibility="true"/></Components>' + cam + '</VisualizationInfo>');
     const title = '#' + (c.n || '?') + ' ' + (c.text || '').split('\n')[0].slice(0, 120);
     files[tg + '/markup.bcf'] = strU8('<?xml version="1.0" encoding="UTF-8"?>\n<Markup><Header><File isExternal="true"><Filename>' + xmlEsc(c.fileName || c.modelName || '') + '</Filename><Date>' + xmlEsc(c.createdAt || nowISO()) + '</Date></File></Header>' +
-      '<Topic Guid="' + tg + '" TopicType="' + (c.clash ? 'Clash' : 'Issue') + '" TopicStatus="' + BCF_ST(s) + '"><Title>' + xmlEsc(title) + '</Title>' + (c.n ? '<Index>' + (c.n|0) + '</Index>' : '') + '<Labels>' + xmlEsc(c.project || UNSORTED) + '</Labels><CreationDate>' + xmlEsc(c.createdAt || nowISO()) + '</CreationDate><CreationAuthor>' + who + '</CreationAuthor>' +
-      (c.editedAt ? '<ModifiedDate>' + xmlEsc(c.editedAt) + '</ModifiedDate>' : '') + (c.assignee ? '<AssignedTo>' + xmlEsc(c.assignee) + '</AssignedTo>' : '') + '<Description>' + xmlEsc((c.text || '') + '\n\nModel: ' + (c.modelName || '') + (c.version ? ' V' + c.version : '')) + '</Description></Topic>' +
+      '<Topic Guid="' + tg + '" TopicType="' + (c.clash ? 'Clash' : 'Issue') + '" TopicStatus="' + BCF_ST(s) + '"><Title>' + xmlEsc(title) + '</Title>' + (c.n ? '<Index>' + (c.n|0) + '</Index>' : '') + '<Labels>' + xmlEsc(c.project || UNSORTED) + '</Labels>' + (c.loc?.level ? '<Labels>Level: ' + xmlEsc(c.loc.level) + '</Labels>' : '') + (c.loc?.rooms || []).map(r => '<Labels>Room: ' + xmlEsc(r) + '</Labels>').join('') + '<CreationDate>' + xmlEsc(c.createdAt || nowISO()) + '</CreationDate><CreationAuthor>' + who + '</CreationAuthor>' +
+      (c.editedAt ? '<ModifiedDate>' + xmlEsc(c.editedAt) + '</ModifiedDate>' : '') + (c.assignee ? '<AssignedTo>' + xmlEsc(c.assignee) + '</AssignedTo>' : '') + '<Description>' + xmlEsc((c.text || '') + '\n\nModel: ' + (c.modelName || '') + (c.version ? ' V' + c.version : '') + (cmtLocText(c) ? ' · ' + cmtLocText(c) : '')) + '</Description></Topic>' +
       th.map((m, k) => '<Comment Guid="' + hashGuid(c.id + ':m' + k) + '"><Date>' + xmlEsc(m.at || c.createdAt || nowISO()) + '</Date><Author>' + (m.by === 'claude' ? 'Claude' : 'Reviewer') + '</Author><Comment>' + xmlEsc(m.text) + '</Comment><Viewpoint Guid="' + vg + '"/></Comment>').join('') +
       '<Viewpoints Guid="' + vg + '"><Viewpoint>viewpoint.bcfv</Viewpoint>' + snap + '</Viewpoints></Markup>');
     n++;
@@ -85,10 +85,12 @@ async function importBcf(file) {
     const thread = [...x.getElementsByTagName('Comment')].filter(c => c.parentNode === x.documentElement || c.parentNode?.tagName === 'Comments').map(c => ({by:'you', text:(xt(c, 'Author') ? xt(c, 'Author') + ': ' : '') + (xq(c, 'Comment')?.textContent || '').trim(), at:xt(c, 'Date') || nowISO()})).filter(m => m.text.length > 2).slice(0, 50);
     /* our own exports put "#n " before the title and "Model: …" after the description: drop both so a re-import reads like the original */
     const ti = xt(tp, 'Title').replace(/^#\d+\s+/, ''), de = xt(tp, 'Description').replace(/\n\nModel: [^\n]*$/, '').trim();
+    const lab = [...tp.getElementsByTagName('Labels')].map(e => e.textContent.trim()), lvl = lab.find(s => /^Level: /.test(s))?.slice(7) || '', rms = lab.filter(s => /^Room: /.test(s)).map(s => s.slice(6));
+    const loc = lvl || rms.length ? {level:lvl, rooms:rms.slice(0, 8)} : cmtLocFor(active, els.map(e => e.id));
     const text = (de && de.startsWith(ti) ? de : ti + (de ? '\n' + de : '')).trim() || '(BCF topic)';
     try {
       await db.doc('comments/' + uid('c-')).set({modelId:active.doc.id, modelName:active.doc.name || '', project:active.doc.project || UNSORTED, version:active.n, fileName:active.ver?.fileName || '', n:n++, text, status, images, elements:els, elementCount:els.length,
-        ...(camera0 ? {camera:camera0} : {}), ...(thread.length ? {thread} : {}), ...(xt(tp, 'AssignedTo') ? {assignee:xt(tp, 'AssignedTo')} : {}), bcf:tg, bcfFile:file.name, createdAt:xt(tp, 'CreationDate') || nowISO(), importedAt:nowISO()});
+        ...(camera0 ? {camera:camera0} : {}), ...(thread.length ? {thread} : {}), ...(loc ? {loc} : {}), ...(xt(tp, 'AssignedTo') ? {assignee:xt(tp, 'AssignedTo')} : {}), bcf:tg, bcfFile:file.name, createdAt:xt(tp, 'CreationDate') || nowISO(), importedAt:nowISO()});
       made++;
     } catch (err) { toast('Stopped: ' + err.message); break; }
     if (msg) msg.textContent = 'Imported ' + made + ' of ' + topics.length + '…';
