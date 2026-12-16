@@ -88,6 +88,7 @@ Round 38 audit (16 Dec, PR "Analyse audit"), to retest once merged: `an38-1` …
 - Schedule: MS Project tasks also link by ID / UID / WBS / outline number.
 - Wave 2 (PR "Schedule saved with the project"): schedule, link property and manual links live in db `schedules/<project>` (needs the `schedules` rule added to the artifact declaration, read view / write admin); a schedule kept only on a device is copied up once the project's schedules have loaded. Checks `an38-13`, `an38-14`.
 - Wave 3 (same PR): saved clash tests per project (db `clashtests`), clash records with status / priority / assignee / resolved by and date kept across runs and versions (db `clashes`), ignore rules (same system, same type, touching), grouping by two properties with hidden empty groups. Clash UI handlers moved from comments/dashboard.js into analyse/clash.js. Needs db rules for `clashtests` and `clashes`. Checks `an38-15` … `an38-19`.
+- Clash in a Web Worker (`js/analyse/clash-worker.js`): runs off the page with a progress bar and Cancel; a box tree per item replaces sampling of dense items. Check `an38-20`.
 
 ## Comments
 Files: `js/comments/*` (comments, BCF, dashboard, issue report, markup bar, sketch)
