@@ -1,7 +1,6 @@
 'use strict';
 /* measure/list.js: Measurements window: rows, names, isolate, sort, menus */
 
-let mkRow = mkRow_0;
 
 function wire_measure_list() {
   /* ================= measurements window: header with count, list folds, options behind ⚙ ================= */
@@ -286,7 +285,7 @@ function wire_measure_list_11() {
 function wire_measure_list_12() {
   mkSnapFold();
   { const p = document.querySelector('#mkpanel .mkopts p.mute'); if (p) { p.remove(); } }
-  mkRow = mkRow_1;
+  
   $('mklist').addEventListener('click', e => { const b = e.target.closest('[data-mx3="iso"]'); if (!b) return; e.stopPropagation(); e.preventDefault(); const m = mkFind(b.closest('.mkrow')?.dataset.m); if (!m) return; mkIso = mkIso && mkIso.size === 1 && mkIso.has(m.id) ? null : new Set([m.id]); renderMarkups(); }, true);
   $('mklist').addEventListener('click', e => { if (e.target.closest('.mkcolb')) e.stopPropagation(); }, true);
   $('mklist').addEventListener('input', e => { if (e.target.dataset.mx3 !== 'col') return; const m = mkFind(e.target.closest('.mkrow')?.dataset.m); if (!m) return; m.col = e.target.value; clearTimeout(mkColT); mkColT = setTimeout(renderMarkups, 150); });
@@ -317,7 +316,7 @@ function wire_measure_list_13() {
 const MK_PAL = ['#e5484d', '#f76b15', '#f5a524', '#ffd60a', '#30a46c', '#12a594', '#0090ff', '#3e63dd', '#8e4ec6', '#d6409f', '#ff2e7e', '#8d6e63', '#111827', '#6b7280', '#cbd5e1', '#ffffff'];
 
 function wire_measure_list_14() {
-  mkRow = mkRow_2;
+  
   $('mklist').addEventListener('click', e => {
     const b = e.target.closest('[data-mx3="colp"]'); if (!b) return; e.stopPropagation(); e.preventDefault();
     const m = mkFind(b.closest('.mkrow')?.dataset.m); if (!m) return;
@@ -332,7 +331,7 @@ function wire_measure_list_14() {
 }
 
 /* the row: a colour box first, then isolate, eye, menu, delete */
-function mkRow_2(m) { const f = mkRow_1;
+function mkRow(m) { const f = mkRow_1;
   let h = f(m); const c = m.col || mkColOf(m) || '#ff2e7e';
   h = h.replace(/<label class="mkb mkx mkcolb"[^>]*>.*?<\/label>/, '');
   return h.replace('<button class="ic mkb mkx', '<button class="mkb mkcolb" data-mx3="colp" title="Colour" aria-label="Colour" style="--c:' + esc(c) + '"></button><button class="ic mkb mkx');

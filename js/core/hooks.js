@@ -1,8 +1,6 @@
 'use strict';
 /* core/hooks.js: hooks run after scene changes and when comments load */
 
-let upgradesAfterScene = upgradesAfterScene_0;
-
 /* ================= hooks into scene changes and saved views ================= */
 let lastLookProj = null, lastFrameDoc = null, viewExtrasPending = null;
 
@@ -51,15 +49,7 @@ function applyViewExtras_1(v) { const f = applyViewExtras_0;
 
 function upgradesAfterScene_1(...a) { const f = upgradesAfterScene_0; const r = f.apply(this, a); for (const k of [...gridCache.keys()]) if (!views.some(L => L.k === k)) gridCache.delete(k); gridsDirty(); return r; }
 
-function wire_core_hooks() {
-  upgradesAfterScene = upgradesAfterScene_1;
-}
-
 function upgradesAfterScene_2(...a) { const f = upgradesAfterScene_1; const r = f.apply(this, a); triN = triCount(); return r; }
-
-function wire_core_hooks_2() {
-  upgradesAfterScene = upgradesAfterScene_2;
-}
 
 function applyViewExtras(v) { const f = applyViewExtras_1;
   f(v); const s = currentView?.sketch;
@@ -68,10 +58,6 @@ function applyViewExtras(v) { const f = applyViewExtras_1;
   r3SkDraw(); r3Rerender('sketch');
 }
 
-function upgradesAfterScene_3() { const f = upgradesAfterScene_2; f(); for (const k of [...r3Over.keys()]) if (!meshByKey.has(k)) r3Over.delete(k); r3LocSoon(); r3TakeoffBox(); r3SkDraw(); }
-
-function wire_core_hooks_3() {
-  upgradesAfterScene = upgradesAfterScene_3;
-}
+function upgradesAfterScene() { const f = upgradesAfterScene_2; f(); for (const k of [...r3Over.keys()]) if (!meshByKey.has(k)) r3Over.delete(k); r3LocSoon(); r3TakeoffBox(); r3SkDraw(); }
 
 function viewExtras(...a) { const f = viewExtras_0; const r = f(...a); r.frame = {...projFrame}; return r; }

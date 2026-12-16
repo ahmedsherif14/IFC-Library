@@ -1,8 +1,6 @@
 'use strict';
 /* library/viewpoints.js: Viewpoints tab: folders, quick save, update */
 
-let vpRow = vpRow_0;
-
 /* Viewpoints: one-click save with automatic names, folders inside each coordination model */
 let vpClosed, vpFolderEd;
 
@@ -223,11 +221,7 @@ function vpFolderMenu(f, at) {
 }
 
 /* the Markup button sits before ⋯ (comments/markup-bar.js) */
-function vpRow_2(v, c, fs) { return vpRow_1(v, c, fs).replace('<button class="ic" data-vedit', vpMkBtn(v) + '<button class="ic" data-vedit'); }
-
-function wire_library_viewpoints_4() {
-  vpRow = vpRow_2;
-}
+function vpRow(v, c, fs) { return vpRow_1(v, c, fs).replace('<button class="ic" data-vedit', vpMkBtn(v) + '<button class="ic" data-vedit'); }
 
 function wire_library_viewpoints_5() {
   pvOn('click', async e => {

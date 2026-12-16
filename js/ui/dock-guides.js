@@ -1,13 +1,9 @@
 'use strict';
 /* ui/dock-guides.js: docking guides, right-edge dock with pins */
 
-let rdEl = rdEl_0;
-
 let rdButtons = rdButtons_0;
 
 let rdUI = rdUI_0;
-
-let rdPin = rdPin_0;
 
 /* ================= docking: drop guides instead of the dashed line, split either way, pin windows to the right ================= */
 /* tab groups: a tab dropped on an edge of a group splits it, top/bottom or left/right */
@@ -192,11 +188,7 @@ function wire_ui_dock_guides_3() {
   setTimeout(rdApply, 0);
 }
 
-function rdEl_1(id) { const f = rdEl_0; if (id === 'mk' || id === 'sec') return null; return f(id); }
-
-function wire_ui_dock_guides_4() {
-  rdEl = rdEl_1;
-}
+function rdEl(id) { const f = rdEl_0; if (id === 'mk' || id === 'sec') return null; return f(id); }
 
 function wire_ui_dock_guides_5() {
   rdApply();
@@ -206,11 +198,10 @@ function rdUI_1() { rdock.hidden = true; }
 
 function wire_ui_dock_guides_6() {
   rdUI = rdUI_1;
-  rdPin = rdPin_1;
   rdButtons = rdButtons_1;
 }
 
-function rdPin_1(id, on = true) { const k = String(id).startsWith('fw:') ? id.slice(3) : null; if (!k || !pOf(k)) return; if (on) zMove(k, 'R'); else pSet(k, 'float'); }
+function rdPin(id, on = true) { const k = String(id).startsWith('fw:') ? id.slice(3) : null; if (!k || !pOf(k)) return; if (on) zMove(k, 'R'); else pSet(k, 'float'); }
 
 function rdButtons_1() {
   document.querySelectorAll('.fwin').forEach(w => { const hd = w.querySelector('.fwhd'); if (!hd || hd.querySelector('[data-rpin]')) return; const b = rdBtn('fw:' + w.dataset.fw); const d = w.querySelector('[data-fdock]'); if (d && d.parentElement === hd) hd.insertBefore(b, d); else hd.appendChild(b); });

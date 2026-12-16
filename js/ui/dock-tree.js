@@ -1,8 +1,6 @@
 'use strict';
 /* ui/dock-tree.js: docking as a layout tree: side, right, bottom; drag, split, menus */
 
-let dkRender = dkRender_0;
-
 let dkSeq = 0;
 
 const dkG = tabs => ({t:'g', id:'g' + (++dkSeq), tabs:[...tabs], act:tabs[0] || null});
@@ -176,8 +174,5 @@ function wire_ui_dock_tree_2() {
   rdock.hidden = true;
 }
 
-function dkRender_1(...a) { const f = dkRender_0; const r = f(...a); try { dkMinRender(); } catch (e) { console.error(e); } return r; }
+function dkRender(...a) { const f = dkRender_0; const r = f(...a); try { dkMinRender(); } catch (e) { console.error(e); } return r; }
 
-function wire_ui_dock_tree_3() {
-  dkRender = dkRender_1;
-}

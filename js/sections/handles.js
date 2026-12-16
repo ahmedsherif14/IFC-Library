@@ -1,8 +1,6 @@
 'use strict';
 /* sections/handles.js: section handles, section box */
 
-let drawSecHandles = drawSecHandles_0;
-
 const SEC_KINDS = {top:{name:'Horizontal', n:[0,-1,0]}, front:{name:'Front–back', n:[0,0,-1]}, side:{name:'Left–right', n:[-1,0,0]}};
 
 function secRange(n) { const b = sceneBox && !sceneBox.isEmpty() ? sceneBox : new THREE.Box3(new THREE.Vector3(-1,-1,-1), new THREE.Vector3(1,1,1)); let lo = Infinity, hi = -Infinity; for (let i = 0; i < 8; i++) { _c.set(i&1?b.max.x:b.min.x, i&2?b.max.y:b.min.y, i&4?b.max.z:b.min.z); const d = n.dot(_c); lo = Math.min(lo,d); hi = Math.max(hi,d); } return [lo, hi]; }
@@ -308,10 +306,6 @@ function drawSecHandles_1() {
   secLinkMoved();
 }
 
-function wire_sections_handles_14() {
-  drawSecHandles = drawSecHandles_1;
-}
-
 function secPanel(on) { on = on ?? !$('secbox').classList.contains('show'); $('secbox').classList.toggle('show', on); $('secpanel').classList.add('open'); $('sx-list').classList.toggle('on', on); }
 
 function wire_sections_handles_15() {
@@ -404,14 +398,10 @@ function secHandleC(s) {
 
 let secTgtRef = null;
 
-function drawSecHandles_2(...a) { const f = drawSecHandles_1;
+function drawSecHandles(...a) { const f = drawSecHandles_1;
   const act = sxSolo || sxHSel ? new Set(sxActive()) : null; if (!act?.size) return f(...a);
   const off = sections.filter(s => s.on && !act.has(s)); off.forEach(s => s.on = false);
   try { return f(...a); } finally { off.forEach(s => s.on = true); }
-}
-
-function wire_sections_handles_20() {
-  drawSecHandles = drawSecHandles_2;
 }
 
 function addSectionBox(...a) { const f = addSectionBox_0; const r = f(...a); const b = sections.find(s => s.box)?.box; if (b) { sxBox = b; try { sxApply(); } catch {} } return r; }
@@ -431,6 +421,3 @@ function secRings(s, c, R) {
   }
 }
 
-function wire_sections_handles_21() {
-  drawSecHandles = drawSecHandles_2;
-}

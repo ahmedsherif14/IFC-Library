@@ -7,10 +7,6 @@ let zApply = zApply_0;
 
 let zBadges = zBadges_0;
 
-let zShow = zShow_0;
-
-let zMove = zMove_0;
-
 /* ================= side panel: two tab strips; any tab goes in either strip, floats over the 3D view, or hides ================= */
 const ZK = ['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments', 'colours', 'analyse', 'props', 'selection'];
 
@@ -181,7 +177,6 @@ function zApply_3(...a) { const f = zApply_2; const r = f(...a); for (const T of
 
 function wire_ui_zones_6() {
   zApply = zApply_3;
-  zShow = zShow_1;
 }
 
 /* opening a tool's tab or window from a strip or menu shows its window even after ✕ */
@@ -209,15 +204,13 @@ function zShow_2(k) { const f = zShow_1;
 }
 
 function wire_ui_zones_9() {
-  zShow = zShow_2;
   zoneOf = zoneOf_1;
-  zMove = zMove_1;
   zBadges = zBadges_1;
 }
 
 function zoneOf_1(k) { return dkFind(k) ? 'A' : null; }
 
-function zMove_1(k, z, before) { const f = zMove_0;
+function zMove(k, z, before) { const f = zMove_0;
   if (dkLegacy()) return f(k, z, before);
   dkRemove(k);
   if (z === 'R' || z === 'B') { const g = dkFirst(z); if (g) { g.tabs.push(k); g.act = k; } else D[z] = dkG([k]); }
@@ -228,17 +221,13 @@ function zMove_1(k, z, before) { const f = zMove_0;
 function zBadges_1() { const f = zBadges_0; f(); for (const k of ['comments', 'selection']) document.querySelectorAll('.dkstrip [data-dkt="' + k + '"]').forEach(b => { const h = zLabel(k); if (b.innerHTML !== h) b.innerHTML = h; }); }
 
 /* opening a panel from a button or the toolbar while folded slides it out (only when you asked for it, not on its own) */
-function zShow_3(k) { const f = zShow_2;
+function zShow(k) { const f = zShow_2;
   if (dkMin() && pOf(k) && pMode(k) === 'dock' && dkFind(k)?.s === 'L') {
     const x = dkFind(k); x.g.act = k;
     if (!dkPins.has(k) && performance.now() - dkUserT < 600) dkFly = k;
     dkSig = {}; dkRender(); zRefresh(k); return;
   }
   return f(k);
-}
-
-function wire_ui_zones_10() {
-  zShow = zShow_3;
 }
 
 /* ================= round 22: scrolling tabs, the fold button, the tab list, tools that always come back ================= */

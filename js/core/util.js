@@ -1,8 +1,6 @@
 'use strict';
 /* core/util.js: helpers: $, esc, formatting, ids, local store, toast */
 
-let toast = toast_0;
-
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
 
@@ -92,11 +90,7 @@ function wire_core_util_8() {
     catch (err) { toast('Could not build COBie: ' + err.message); } });
 }
 
-function toast_1(t, ...a) { const f = toast_0; if (typeof t === 'string' && /^Showing only the folder /.test(t)) t = t.replace('Showing only the folder ', 'Isolated the folder '); return f(t, ...a); }
-
-function wire_core_util_9() {
-  toast = toast_1;
-}
+function toast(t, ...a) { const f = toast_0; if (typeof t === 'string' && /^Showing only the folder /.test(t)) t = t.replace('Showing only the folder ', 'Isolated the folder '); return f(t, ...a); }
 
 function wire_core_util_10() {
   gzBox.addEventListener('keydown', e => {

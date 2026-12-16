@@ -1,13 +1,8 @@
 'use strict';
 /* search/find.js: search (find items) and search sets */
 
-let renderFind = renderFind_0;
-
-let setsHtml = setsHtml_0;
-
 /* ================= search (find items) + sets ================= */
 const ATTRS = ['Class','Name','Type','Material','ObjectType','Tag','Storey','Model','PredefinedType','Description','GlobalId'];
-
 
 function buildIndex(L) {
   if (L.idx) return L.idx;
@@ -136,21 +131,13 @@ function findSimilar(f, v, add) {
 }
 
 /* sets list moves out of the Search tab */
-function setsHtml_1() {
+function setsHtml() {
   return '<p class="mute" style="margin-top:10px">Saved sets are in the <a href="#" data-gosets>Sets</a> tab.</p>';
-}
-
-function wire_search_find_2() {
-  setsHtml = setsHtml_1;
 }
 
 function renderFind_1(...a) { const f = renderFind_0; const r = f(...a); renderSetsPanel(); if (lookUses('Set')) scheduleLooks(); return r; }
 
-function wire_search_find_3() {
-  renderFind = renderFind_1;
-}
-
-function renderFind_2() { const f = renderFind_1;
+function renderFind() { const f = renderFind_1;
   f(); const p = $('p-find'); if (p.hidden || p.querySelector('#r3sq') || !p.querySelector('#fgo')) return;
   const r = R3.ss.last; let out = '';
   if (r) out = (r.none ? '<p class="r3warn">I could not turn that into a search. Try words like “fire-rated doors on level 2”, “external walls wider than 300”, or a quoted name.</p>'
@@ -160,6 +147,3 @@ function renderFind_2() { const f = renderFind_1;
   p.insertAdjacentHTML('afterbegin', '<h3>Smart search</h3><div class="row"><input id="r3sq" placeholder="e.g. fire-rated doors on level 2" value="' + esc(R3.ss.text) + '" style="flex:1 1 200px"><button id="r3sgo" class="on">Search</button></div><div id="r3sout">' + out + '</div>');
 }
 
-function wire_search_find_4() {
-  renderFind = renderFind_2;
-}

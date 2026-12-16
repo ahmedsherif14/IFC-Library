@@ -1,8 +1,6 @@
 'use strict';
 /* comments/dashboard.js: comments dashboard, assignees, links, HTML / CSV export */
 
-let exportHtml = exportHtml_0;
-
 /* ================= more tools: comments dashboard, links, assignees, export, quantities, clashes, BCF, report,
    walk, sequence, explode, phone mode, sheets side by side. Everything here reads the library; it writes only
    comments (new ones, or the assignee field) when you press a button that says so. ================= */
@@ -195,14 +193,10 @@ function wire_comments_dashboard_4() {
   });
 }
 
-function exportHtml_1() { const f = exportHtml_0;
+function exportHtml() { const f = exportHtml_0;
   return f() + '<h3>COBie spreadsheet</h3><p class="mute" style="margin:0 0 6px">COBie 2.4 (Excel) from the visible models: facility, floors, spaces, zones, systems, types, components and their attributes. Fields the model does not hold are written as n/a.</p>' +
     '<div class="r3row"><input id="r3cbe" type="email" placeholder="Your email (for CreatedBy)" value="' + esc(R3.cobie.email) + '" style="flex:1 1 160px"><input id="r3cbc" placeholder="Company" value="' + esc(R3.cobie.company) + '" style="flex:1 1 120px"></div>' +
     '<label class="chk"><input type="checkbox" id="r3cba"' + (R3.cobie.all ? ' checked' : '') + '> Every element as a component (not just doors, windows, furniture and equipment)</label><div class="row"><button id="r3cbgo" class="on">Export COBie</button></div>';
-}
-
-function wire_comments_dashboard_5() {
-  exportHtml = exportHtml_1;
 }
 
 function exportCsv() { const f = exportCsv_0;

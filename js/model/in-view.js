@@ -1,8 +1,6 @@
 'use strict';
 /* model/in-view.js: In view panel and model banner */
 
-let renderView = renderView_0;
-
 /* ================= "In view" panel ================= */
 function renderView_0() {
   renderBanner();
@@ -62,23 +60,11 @@ function renderView_1() { const rv = renderView_0;
     if (fid && $(fid)) $(fid).focus();
   }
 
-function wire_model_in_view_2() {
-  renderView = renderView_1;
-}
-
 function renderView_2() { const rv = renderView_1; rv(); sideTabsUI(); }
-
-function wire_model_in_view_3() {
-  renderView = renderView_2;
-}
 
 function renderView_3() { const rv = renderView_2;
   rv();
   if (!document.activeElement?.closest?.('#p-view .coordhd')) { const p = $('p-view'); p.querySelector('.coordhd')?.remove(); const h = coHeadHtml(); if (h) p.insertAdjacentHTML('afterbegin', h); }
-}
-
-function wire_model_in_view_4() {
-  renderView = renderView_3;
 }
 
 function wire_model_in_view_5() {
@@ -86,10 +72,6 @@ function wire_model_in_view_5() {
 }
 
 function renderView_4() { const rv = renderView_3; rv(); renderCmp(); }
-
-function wire_model_in_view_6() {
-  renderView = renderView_4;
-}
 
 function wire_model_in_view_7() {
   pvOn('keydown', e => {
@@ -99,8 +81,5 @@ function wire_model_in_view_7() {
   });
 }
 
-function renderView_5(...a) { const f = renderView_4; const r = f(...a); zApply(); return r; }
+function renderView(...a) { const f = renderView_4; const r = f(...a); zApply(); return r; }
 
-function wire_model_in_view_8() {
-  renderView = renderView_5;
-}
