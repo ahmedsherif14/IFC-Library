@@ -5,10 +5,7 @@
 let ctx3;
 
 function wire_ui_menus() {
-  ctx3 = document.createElement('div');
-  ctx3.className = 'zpop ctx3';
-  ctx3.hidden = true;
-  document.body.appendChild(ctx3);
+  ctx3 = popNew('ctx3', {onClose: () => ctx3.classList.remove('smmenu')});
   cv.addEventListener('pointerdown', e => { if (e.button === 2) rDown = {x:e.clientX, y:e.clientY}; });
   cv.addEventListener('pointerup', e => {
     if (e.button !== 2 || !rDown) return; const d = rDown; rDown = null;
@@ -20,7 +17,7 @@ function wire_ui_menus() {
     ctxOpen(e.clientX, e.clientY);
   });
   ctx3.addEventListener('click', e => {
-    const t = e.target.closest('[data-cx]'); if (!t || t.disabled || t.type === 'color') return; const a = t.dataset.cx; ctx3.hidden = true;
+    const t = e.target.closest('[data-cx]'); if (!t || t.disabled || t.type === 'color') return; const a = t.dataset.cx; popClose(ctx3);
     const keys = [...sel];
     if (a === 'zoom') fitSel(); else if (a === 'hide') $('hide').click(); else if (a === 'iso') $('iso').click();
     else if (a === 'trn') { fadeKeys = new Set([...meshByKey.keys()].filter(k => !sel.has(k))); scheduleLooks(); toast('Others faded for now — right-click › Unhide all to undo'); }
@@ -39,9 +36,7 @@ function wire_ui_menus() {
     else if (a === 'unhide') { $('reset').click(); if (fadeKeys) { fadeKeys = null; scheduleLooks(); } }
     else if (a === 'fit') fitAll(); else if (a === 'clear') setSel([]);
   });
-  ctx3.addEventListener('change', e => { if (e.target.dataset.cx === 'col') { ovCol = e.target.value; store.set('ovCol', ovCol); setOverride([...sel], {c:ovCol}); ctx3.hidden = true; } });
-  addEventListener('pointerdown', e => { if (!ctx3.hidden && !ctx3.contains(e.target)) ctx3.hidden = true; }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !ctx3.hidden) { ctx3.hidden = true; e.stopImmediatePropagation(); } }, true);
+  ctx3.addEventListener('change', e => { if (e.target.dataset.cx === 'col') { ovCol = e.target.value; store.set('ovCol', ovCol); setOverride([...sel], {c:ovCol}); popClose(ctx3); } });
 }
 
 let rDown = null, ctxHit = null;
@@ -60,8 +55,7 @@ function ctxOpen(x, y) {
       (ctxHit?.face ? b('secface', 'Section plane on this face') : '') + b('secbox', 'Section box around these') + b('mshort', 'Measure shortest distance from here') + b('vol', 'Volume') + b('guid', 'Copy GUID' + (n > 1 ? 's' : '')) + '<hr>'
     : '<h4>3D view</h4>';
   h += b('unhide', 'Unhide all') + b('fit', 'Fit all') + (n ? b('clear', 'Clear selection') : '');
-  ctx3.innerHTML = h; ctx3.hidden = false;
-  const w = ctx3.offsetWidth, hh = ctx3.offsetHeight; ctx3.style.left = Math.max(6, Math.min(innerWidth - w - 6, x + 2)) + 'px'; ctx3.style.top = Math.max(6, Math.min(innerHeight - hh - 6, y + 2)) + 'px';
+  ctx3.innerHTML = h; popAt(ctx3, x + 2, y + 2);
 }
 
 /* ---------- Select same: attributes and every property, tick one or several, match all or any ---------- */
@@ -74,6 +68,6 @@ function sameMenu(x, y) {
   ctx3.innerHTML = '<h4>Select all with the same…</h4><p class="mute smhint">Tick one or more, then Select. Double-click a line to use it alone.</p>' +
     '<div class="smlist">' + F.map(row).join('') + (PR.length ? '<div class="smsub">Properties (' + PR.length + ')</div><input class="smq" placeholder="Filter properties">' + '<div class="smprops">' + PR.map(row).join('') + '</div>' : '') + '</div>' +
     '<div class="smgo"><button data-smgo="all" class="on">Select: match all ticked</button><button data-smgo="any">Match any</button></div>';
-  ctx3.hidden = false; ctx3.classList.add('smmenu'); ctx3.style.left = Math.min(x, innerWidth - 340) + 'px'; ctx3.style.top = Math.min(y, innerHeight - 420) + 'px';
+  ctx3.classList.add('smmenu'); popAt(ctx3, x, y);
   (ctx3.querySelector('[data-smf="Type"]') || ctx3.querySelector('[data-smf="Class"]'))?.click();
 }

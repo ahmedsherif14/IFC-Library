@@ -2,6 +2,7 @@
 /* init.js: runs every wire_* function in the order the old parts ran their load-time code. Keep it last. */
 
 wire_core_util();
+wire_ui_popmenu();
 wire_core_scene();
 wire_core_visibility();
 wire_sections_planes();
@@ -181,7 +182,6 @@ wire_ui_settings_4();
 wire_ui_toolbar_18();
 wire_ui_panels_19();
 wire_model_properties_3();
-wire_ui_panels_20();
 wire_model_properties_4();
 wire_ui_panels_21();
 wire_core_util_5();

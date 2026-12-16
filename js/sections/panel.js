@@ -328,14 +328,14 @@ function wire_sections_panel_8() {
     if (e.target !== cv || !secHandles.length) return; const h = handleAt(e.clientX, e.clientY); if (!h || h.s.box) return;
     e.preventDefault(); e.stopImmediatePropagation(); sxCtx(h.s, e.clientX, e.clientY);
   }, true);
-  addEventListener('pointerdown', e => { if (sxCtxEl && !sxCtxEl.contains(e.target)) sxCtxClose(); if (sxRealign && !pickFace) sxRealign = null; }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && sxRealign) { sxRealign = null; } if (e.key === 'Escape' && sxCtxEl) { e.stopImmediatePropagation(); sxCtxClose(); } }, true);
+  addEventListener('pointerdown', e => { if (sxRealign && !pickFace) sxRealign = null; }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && sxRealign) { sxRealign = null; } }, true);
 }
 
 /* ---------- right-click menu of a plane: align it to a side, or to a face you pick ---------- */
-let sxCtxEl = null, sxRealign = null;
+let sxCtxEl = null, sxCtxS = null, sxRealign = null;
 
-function sxCtxClose() { sxCtxEl?.remove(); sxCtxEl = null; }
+function sxCtxClose() { popClose(sxCtxEl); }
 
 function sxAlignTo(s, n) {
   const c = secHandleC(s); n = n.clone().normalize();
@@ -344,22 +344,24 @@ function sxAlignTo(s, n) {
 
 function sxCtx(s, x, y) {
   sxCtxClose(); sxBox = null; sxAct = s.id; sxApply(s);
-  const m = document.createElement('div'); m.className = 'pctx sxctx';
-  m.innerHTML = '<div class="pctxhd"><b>' + esc(s.name) + '</b><span class="mute">Align the plane to a side (it stays through its handle point)</span></div>' +
+  if (!sxCtxEl) {
+    sxCtxEl = popNew('sxctx');
+    sxCtxEl.addEventListener('click', e => {
+      const a = e.target.closest('[data-al]')?.dataset.al, s = sxCtxS; if (!a || !s) return; sxCtxClose();
+      if (SEC_KINDS[a]) { sxAlignTo(s, new THREE.Vector3(...SEC_KINDS[a].n).applyQuaternion(FQ)); toast(s.name + ' aligned to ' + SEC_KINDS[a].name); }
+      else if (a === 'face') { if (!sceneBox || sceneBox.isEmpty()) return; try { endModes(); } catch {} sxRealign = s; pickFace = true; cv.classList.add('picking'); toast('Click a face: ' + s.name + ' turns to lie on it. Esc cancels.'); }
+      else if (a === 'flip') $('sxfl').click();
+      else if (a === 'look') $('sxlk').click();
+      else if (a === 'on') $('sxon').click();
+      else if (a === 'rm') $('sxdel').click();
+      else if (a === 'name') { sxEdit = '.secrow[data-s="' + s.id + '"]'; sxEditOn(); }
+    });
+  }
+  sxCtxS = s;
+  sxCtxEl.innerHTML = '<div class="pophd"><b>' + esc(s.name) + '</b><span class="mute">Align the plane to a side (it stays through its handle point)</span></div>' +
     sxCube('al') + '<hr>' +
     '<button data-al="face">Align to a face…</button><button data-al="flip">Flip</button><button data-al="look">Look at it</button><button data-al="on">' + (s.on ? 'Turn off' : 'Turn on') + '</button><button data-al="name">Rename</button><hr><button data-al="rm" class="danger">Delete</button>';
-  document.body.appendChild(m); sxCtxEl = m;
-  const r = m.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, x)) + 'px'; m.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, y)) + 'px';
-  m.addEventListener('click', e => {
-    const a = e.target.closest('[data-al]')?.dataset.al; if (!a) return; sxCtxClose();
-    if (SEC_KINDS[a]) { sxAlignTo(s, new THREE.Vector3(...SEC_KINDS[a].n).applyQuaternion(FQ)); toast(s.name + ' aligned to ' + SEC_KINDS[a].name); }
-    else if (a === 'face') { if (!sceneBox || sceneBox.isEmpty()) return; try { endModes(); } catch {} sxRealign = s; pickFace = true; cv.classList.add('picking'); toast('Click a face: ' + s.name + ' turns to lie on it. Esc cancels.'); }
-    else if (a === 'flip') $('sxfl').click();
-    else if (a === 'look') $('sxlk').click();
-    else if (a === 'on') $('sxon').click();
-    else if (a === 'rm') $('sxdel').click();
-    else if (a === 'name') { sxEdit = '.secrow[data-s="' + s.id + '"]'; sxEditOn(); }
-  });
+  popAt(sxCtxEl, x, y);
 }
 
 /* one drag for every rotation handle: turn about the handle's axis through the plane's centre */
@@ -397,11 +399,10 @@ function wire_sections_panel_9() {
   /* ================= the Section tab of the toolbar: the same options ================= */
   { const chk = (id, l, t) => '<label class="sxtb" title="' + esc(t) + '"><input type="checkbox" data-sxt="' + id + '"> ' + l + '</label>';
     ribGroup('section', tbBtn('sx-optb', '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', 'Options', 'Planes, handles and cut fill') , 'More');
-    const pop = document.createElement('div'); pop.className = 'zpop sxpop'; pop.hidden = true; document.body.appendChild(pop);
+    const pop = popNew('sxpop', {keep: '#sx-optb'});
     pop.innerHTML = '<h4>Planes</h4>' + chk('secshow', 'Show planes and handles', 'Draw the plane outlines and handles') + chk('sxw-solo', 'Only the selected one cuts', 'Only the selected plane or box cuts the model') + chk('sxw-hsel', 'Handles on the selected one only', 'Handles show on the selected plane only') +
       '<h4>Cut faces</h4><label class="sxtb">Fill <select data-sxt="sxw-cut"><option value="off">Off</option><option value="lines">Lines only</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option></select></label><label class="sxtb">Spacing <select data-sxt="sxw-sp"><option value="5">Fine</option><option value="8">Medium</option><option value="13">Coarse</option></select></label>';
-    $('sx-optb').onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; if (!pop.hidden) { sxTbSync(); const r = $('sx-optb').getBoundingClientRect(); pop.style.left = Math.max(6, Math.min(innerWidth - 260, r.left)) + 'px'; pop.style.top = r.bottom + 6 + 'px'; } };
-    addEventListener('pointerdown', e => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('#sx-optb')) pop.hidden = true; }, true);
+    $('sx-optb').onclick = e => { e.stopPropagation(); popToggle(pop, $('sx-optb'), sxTbSync); };
     setRib(ribTab); }
   document.addEventListener('change', e => {
     const i = e.target.closest?.('[data-sxt]'); if (!i) return; const src = $(i.dataset.sxt); if (!src) return;

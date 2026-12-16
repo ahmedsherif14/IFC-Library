@@ -4,7 +4,9 @@
 let colPop;
 
 function wire_colours_palette() {
-  colPop = document.createElement('div');
+  colPop = popNew('colpop', {keep: '.colsw,.mkcolb,[data-mm2="col"]', onClose: () => { colCb = null; }});
+  colPop.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) colDone(b.dataset.c); });
+  colPop.addEventListener('change', e => { if (e.target.type === 'color') colDone(e.target.value); });
 }
 
 let colCb = null;
@@ -14,11 +16,10 @@ function colPick(anchor, cur, cb, deflt) {
   const sw = c => '<button class="csw' + (cur && c.toLowerCase() === String(cur).toLowerCase() ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '" title="' + c + '" aria-label="' + c + '"></button>';
   colPop.innerHTML = '<h4>Colour</h4><div class="cgrid">' + MK_PAL.map(sw).join('') + '</div>' + (rec.length ? '<h4>Recent</h4><div class="cgrid">' + rec.map(sw).join('') + '</div>' : '') +
     '<div class="crow">' + (deflt ? '<button data-c="">' + esc(deflt) + '</button>' : '') + '<label class="cmore">More… <input type="color" value="' + esc(cur || '#ff2e7e') + '"></label></div>';
-  colPop.hidden = false; const r = anchor.getBoundingClientRect(), w = colPop.offsetWidth, h = colPop.offsetHeight;
-  colPop.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left)) + 'px'; colPop.style.top = Math.max(6, Math.min(innerHeight - h - 6, r.bottom + 4)) + 'px';
+  popUnder(colPop, anchor);
 }
 
-function colDone(c) { if (c) store.set('colRecent', [c, ...store.get('colRecent', []).filter(x => x !== c)].slice(0, 8)); const cb = colCb; colCb = null; colPop.hidden = true; cb?.(c); }
+function colDone(c) { if (c) store.set('colRecent', [c, ...store.get('colRecent', []).filter(x => x !== c)].slice(0, 8)); const cb = colCb; popClose(colPop); cb?.(c); }
 
 /* ================= one colour picker for the whole app =================
    Every <input type="color"> (folder colours, Colours tab, grids, display background, sections, sheet layers, menus, …)

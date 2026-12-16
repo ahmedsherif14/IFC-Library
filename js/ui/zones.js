@@ -120,20 +120,15 @@ function wire_ui_zones_3() {
     const b = e.target.closest('[data-zk]'); zMove(k, zEl.id.slice(1), b && b.dataset.zk !== k ? b.dataset.zk : null);
   });
   dragger($('zsplit'), e => { const r = zWrap.getBoundingClientRect(), row = getComputedStyle(zWrap).flexDirection === 'row'; Z.split = Math.max(0.12, Math.min(0.88, row ? (e.clientX - r.left)/r.width : (e.clientY - r.top)/r.height)); zSave(); zApply(); });
-  zPop = document.createElement('div');
-  zPop.className = 'zpop';
-  zPop.hidden = true;
-  document.body.appendChild(zPop);
+  zPop = popNew('');
   zPop.addEventListener('click', e => {
-    const b = e.target.closest('[data-zp]'); if (!b || b.disabled) return; const a = b.dataset.zp, k = b.dataset.k; zPop.hidden = true;
+    const b = e.target.closest('[data-zp]'); if (!b || b.disabled) return; const a = b.dataset.zp, k = b.dataset.k; popClose(zPop);
     if (a === 'move') zMove(k, b.dataset.z);
     else if (a === 'here') { if (zoneOf(k) === b.dataset.z || zPhone()) { if (pMode(k) !== 'dock') pSet(k, 'dock'); else zShow(k); } else zMove(k, b.dataset.z); }
     else if (a === 'float') pSet(k, 'float');
     else if (a === 'hide') pSet(k, 'hide');
     else if (a === 'reset') zReset();
   });
-  addEventListener('pointerdown', e => { if (!zPop.hidden && !zPop.contains(e.target)) zPop.hidden = true; }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !zPop.hidden) { zPop.hidden = true; e.stopImmediatePropagation(); } }, true);
   setDlg.addEventListener('click', e => { if (e.target.closest('button[data-sset="preset"]')) zReset(); });
   zApply();
   zRefresh(zWrap.dataset.curA);
@@ -165,8 +160,7 @@ function zMenu_0(z, k, x, y) {
   if (k) h += '<h4>' + nm(k) + '</h4>' + (zPhone() ? '' : '<button data-zp="move" data-k="' + k + '" data-z="' + other + '">Move to the ' + (other === 'A' ? 'top' : 'bottom') + ' strip</button>') + '<button data-zp="float" data-k="' + k + '">Float over the 3D view</button><button data-zp="hide" data-k="' + k + '">Hide</button><hr>';
   h += '<h4>All panels' + (zPhone() ? '' : ' · click to show in the ' + (z === 'A' ? 'top' : 'bottom') + ' strip') + '</h4>' + ZK.filter(q => pOf(q)).map(q => '<div class="zr"><button data-zp="here" data-k="' + q + '" data-z="' + z + '"' + (zAvail(q) ? '' : ' disabled title="Open a model first"') + '>' + nm(q) + '<span class="zst">' + where(q) + '</span></button>' + (pMode(q) !== 'float' ? '<button class="ic" data-zp="float" data-k="' + q + '" title="Float">⧉</button>' : '') + (pMode(q) !== 'hide' ? '<button class="ic" data-zp="hide" data-k="' + q + '" title="Hide">✕</button>' : '') + '</div>').join('') +
     '<hr><button data-zp="reset">Reset the layout</button>';
-  zPop.innerHTML = h; zPop.hidden = false;
-  const w = zPop.offsetWidth, hh = zPop.offsetHeight; zPop.style.left = Math.max(6, Math.min(innerWidth - w - 6, x - (k ? 0 : w))) + 'px'; zPop.style.top = Math.max(6, Math.min(innerHeight - hh - 6, y + 4)) + 'px';
+  zPop.innerHTML = h; popAt(zPop, x, y + 4, {right: !k});
 }
 
 function zReset() { Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments', 'colours', 'analyse'], B:['props', 'selection'], actA:'library', actB:'props', split:0.58}; zSave(); pLay = {}; pSave(); document.querySelectorAll('.fwin').forEach(w => w.hidden = true); pApply(); zApply(); renderPnl?.(); toast('Layout reset'); }

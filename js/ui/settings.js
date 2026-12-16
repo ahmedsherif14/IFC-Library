@@ -66,7 +66,7 @@ function wire_ui_settings_3() {
 }
 
 function wire_ui_settings_4() {
-  pnlPop.addEventListener('click', e => { if (e.target.closest('[data-pmore]')) { pnlPop.hidden = true; openSet('panels'); } });
+  pnlPop.addEventListener('click', e => { if (e.target.closest('[data-pmore]')) { popClose(pnlPop); openSet('panels'); } });
 }
 
 function renderSet_1() { const f = renderSet_0; f(); if (setSec === 'units' && !setDlg.querySelector('[data-axes]')) setDlg.querySelector('.setpane')?.insertAdjacentHTML('beforeend', sRow('Project axes', '<button data-axes>Set up…</button>', 'Turn the X, Y and Z used by dimensions, moves, sections and the view cube (for a building that is not square to the file). ' + (frame.rx || frame.ry || frame.rz ? 'Now turned Z ' + frame.rz + '°' + (frame.rx ? ', X ' + frame.rx + '°' : '') + (frame.ry ? ', Y ' + frame.ry + '°' : '') + '.' : 'Now square to the file.'))); }

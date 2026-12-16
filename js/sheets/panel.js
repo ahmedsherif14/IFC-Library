@@ -354,16 +354,14 @@ const shEmptyFolders = () => (store.get('shFoldersE', {})[shProjKey()] || []).fi
 const shSetEmpty = list => { const all = store.get('shFoldersE', {}); all[shProjKey()] = [...new Set(list)].slice(-100); store.set('shFoldersE', all); };
 const shFoldersHere = () => [...new Set([...sheetDocs.filter(s => (s.project || UNSORTED) === shProjKey()).map(s => s.folder).filter(Boolean), ...shEmptyFolders()])].sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
 
-function shPopClose() { if (shPop) shPop.hidden = true; }
+function shPopClose() { popClose(shPop); }
 
 function shPopAt(x, y, html) {
   if (!shPop) {
-    shPop = document.createElement('div'); shPop.className = 'mkpop zpop shpop'; shPop.hidden = true; document.body.append(shPop);
-    addEventListener('pointerdown', e => { if (!shPop.hidden && !shPop.contains(e.target)) shPopClose(); }, true);
-    shPop.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') shPopClose(); });
+    shPop = popNew('mkpop shpop');
+    shPop.addEventListener('keydown', e => e.stopPropagation());
   }
-  shPop.innerHTML = html; shPop.hidden = false;
-  const r = shPop.getBoundingClientRect(); shPop.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 6)) + 'px'; shPop.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + 'px';
+  shPop.innerHTML = html; popAt(shPop, x, y);
   return shPop;
 }
 

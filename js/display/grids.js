@@ -156,18 +156,14 @@ function wire_display_grids_3() {
   '<label class="tsel"><select id="gr-lvl" aria-label="Fixed level"></select><span>Level</span></label>' +
   '<div class="grcols"><label title="Grid colour (current level)"><input type="color" id="gr-col"></label><label title="Level above"><input type="color" id="gr-cola"></label><label title="Level below"><input type="color" id="gr-colb"></label><small>Colours</small></div>' +
   tbBtn('gr-more', '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>', 'Options', 'Labels, size, draw over the model, snapping, import grids'), 'Grids');
-  grPop = document.createElement('div');
-  grPop.className = 'zpop grpop';
-  grPop.hidden = true;
-  document.body.appendChild(grPop);
+  grPop = popNew('grpop', {keep: '#gr-more'});
   $('gr-on').onclick = () => { gridSet('grids', !dsp.grids); if (dsp.grids && views.length && !gridSources().length) toast('The open models have no grid lines. Options › Import grids from an IFC'); };
   $('gr-mode').onchange = e => gridSet('gridMode', e.target.value);
   $('gr-lvl').onchange = e => { dsp.gridAt = e.target.value; gridSet('gridMode', 'fixed'); };
   for (const [id, k] of [['gr-col', 'gridCol'], ['gr-cola', 'gridColA'], ['gr-colb', 'gridColB']]) $(id).oninput = e => { gridMats.clear(); gridSet(k, e.target.value); };
-  $('gr-more').onclick = e => { e.stopPropagation(); grPop.hidden = !grPop.hidden; if (grPop.hidden) return; renderGrPop(); const r = $('gr-more').getBoundingClientRect(); grPop.style.left = Math.min(r.left, innerWidth - 300) + 'px'; grPop.style.top = (r.bottom + 4) + 'px'; };
+  $('gr-more').onclick = e => { e.stopPropagation(); popToggle(grPop, $('gr-more'), renderGrPop); };
   grPop.addEventListener('change', e => { const k = e.target.dataset.gk; if (!k) return; gridSet(k, e.target.type === 'checkbox' ? e.target.checked : k === 'gridLbl' ? +e.target.value/100 : e.target.value); });
-  grPop.addEventListener('click', e => { if (e.target.closest('[data-gx="rm"]')) { removeImportedGrids().then(() => { grPop.hidden = true; }); } });
-  addEventListener('pointerdown', e => { if (!grPop.hidden && !grPop.contains(e.target) && !e.target.closest('#gr-more')) grPop.hidden = true; }, true);
+  grPop.addEventListener('click', e => { if (e.target.closest('[data-gx="rm"]')) { removeImportedGrids().then(() => popClose(grPop)); } });
   addEventListener('keydown', e => { if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing() && views.length && !walk) $('gr-on').click(); });
   setInterval(() => { if (views.length) gridUI(); }, 1500);
   gridUI();
@@ -237,5 +233,5 @@ function renderGrPop() {
     '<label class="grchk"><input type="checkbox" data-gk="gridSnap"' + (dsp.gridSnap ? ' checked' : '') + '><span>Measure snaps to grids</span></label><hr>' +
     '<div class="gract"><label class="btnl" for="gridfile2">Import grids from an IFC\u2026</label><input id="gridfile2" type="file" accept=".ifc" hidden>' + (imp ? '<button data-gx="rm">Remove imported \u201c' + esc(imp.name || 'grids') + '\u201d</button>' : '') + '</div>' +
     '<p class="mute grnote">Modes follow Navisworks: the level below / above the camera changes as you move up and down.</p>';
-  $('gridfile2').onchange = e => { const f = e.target.files[0]; if (f) importGrids(f); e.target.value = ''; grPop.hidden = true; };
+  $('gridfile2').onchange = e => { const f = e.target.files[0]; if (f) importGrids(f); e.target.value = ''; popClose(grPop); };
 }
