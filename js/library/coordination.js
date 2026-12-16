@@ -31,11 +31,6 @@ async function ensureCoord(name) {
   await db.doc('coords/' + id).set(data); coordDocs.push({id, ...data}); currentCoord = id; return coordDocs[coordDocs.length - 1];
 }
 
-function svCoNote() {
-  const c = curCoord();
-  return c ? '<span class="mute">In coordination model <b>' + esc(c.name) + '</b>.</span>' : '<span class="mute">These models will be saved as the coordination model <b>' + esc(coDefaultName()) + '</b> (rename it in the Models tab).</span>';
-}
-
 /* open a coordination model: replace what is on screen with its models */
 const openCoord = c => guarded(async () => {
   exitCompare(true); [...views].forEach(unloadModel); hidden.clear(); isoSet = null; sel.clear(); setMarkups([]); currentView = null; currentCoord = c.id;

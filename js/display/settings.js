@@ -10,7 +10,6 @@ let applyGlass = applyGlass_0;
 function s2l(c) { return c <= 0.04045 ? c/12.92 : Math.pow((c + 0.055)/1.055, 2.4); }
 
    // IFC colours are sRGB; the renderer works in linear light
-function ruleText(r) { return (r.f || '?') + ' ' + (r.op || '=') + (r.op === 'exists' || r.op === 'missing' ? '' : ' ' + (r.v ?? '')); }
 
 /* ---------- display settings ---------- */
 const DSP0 = {bg:'auto', bg1:'#f4f6f8', bg2:'#c9d4dc', grad:true, ao:'still', aoQ:'high', aoK:0.7, light:1, glass:true, fastNav:'auto', pr:'auto', navGlass:'simple', grids:false, gridTop:true, gridCol:'#2563eb', gridAt:'grid', gridSnap:true};
