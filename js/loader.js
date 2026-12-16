@@ -94,6 +94,7 @@ const PARTS = [
   'ui/dock-guides.js',
   'ui/dock-menus.js',
   'ui/dock-tree.js',
+  'ui/folders.js',
   'ui/home.js',
   'ui/hover-help.js',
   'ui/icons.js',

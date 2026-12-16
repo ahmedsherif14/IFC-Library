@@ -84,6 +84,21 @@ body.side-min:not(.phone):not(.sp-top):not(.sp-bottom) #zones .zone+#zsplit+.zon
 .zpop .zr>button:first-child{flex:1;text-align:left}
 .zpop .zr .ic{flex:none;color:var(--mute);padding:4px 6px}
 .zpop .zst{font-size:11px;color:var(--mute);margin-left:4px}
+/* ---- folders: one header for every list with folders (js/ui/folders.js fdHead): arrow, folder icon, name, count, the tool's buttons ---- */
+.mkfold{display:flex;align-items:center;gap:2px;margin:1px 0;border-radius:7px;--fc:var(--acc)}
+.mkfold:hover{background:color-mix(in srgb,var(--line) 40%,transparent)}
+.mkft{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink);text-align:left;font-size:12.5px;min-height:30px;padding:2px 6px 2px 2px;border-radius:7px;cursor:pointer}
+.mkft .car,.mkt .car{flex:none;width:14px;height:14px;color:var(--mute);transition:transform .15s}
+.mkfold.shut .car{transform:rotate(-90deg)}
+.mkft .fdi{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:color-mix(in srgb,var(--fc) 14%,transparent);color:var(--fc)}
+.mkft .fdi svg{width:15px;height:15px}
+.mkfold:not(.shut):not(.mkempty) .fdi svg path{fill:color-mix(in srgb,var(--fc) 28%,transparent)}
+.mkft b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mkft .fdnote{font-size:11.5px;white-space:nowrap}
+.mkft .fdn{flex:none;margin-left:auto;font-size:11px;font-weight:600;color:var(--mute);background:color-mix(in srgb,var(--line) 70%,transparent);border-radius:999px;min-width:20px;padding:1px 7px;text-align:center}
+.mkfold.mkempty .fdn{opacity:.6}
+.mkfold.mkempty .car{visibility:hidden}
+.mkfin{padding-left:12px;border-left:2px solid var(--line);margin:0 0 4px 9px}
 /* tree names are never squeezed away */
 .tree .nm{flex:1 1 auto;min-width:3.5em}.tree .ty{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
 /* selection + sets panels */
@@ -321,11 +336,11 @@ body.tstpin:not(.phone) .app{width:calc(100vw - var(--tstw,380px))}
 .mkb svg{width:15px;height:15px}.mkrow:hover .mkb,.mkfold:hover .mkb,.mkb:focus-visible{opacity:1}
 .mkrow.mkhid .mktx,.mkrow.mkhid .mkico{opacity:.45}.mkrow.mkhid [data-mx="eye"]{opacity:1;color:var(--mute)}
 .mkrow.mkout{opacity:.5}
-.mkfold{display:flex;align-items:center;gap:2px;margin:0;border-top:0;padding-top:0}
-.mkft{flex:1;display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink);text-align:left;font-size:12.5px;min-height:28px;padding:2px 4px;border-radius:6px;cursor:pointer}
-.mkft:hover{background:color-mix(in srgb,var(--line) 45%,transparent)}.mkft svg{width:15px;height:15px;color:var(--mute)}
-.mkft{padding-left:7px}.mkft>svg{flex:none;width:20px!important}.mkft .car{order:9;margin-left:auto}.mkfold.mkempty .mkfhd{padding-left:7px!important}.mkft .car{display:inline-block;transition:transform .15s;color:var(--mute)}.mkfold.shut .car{transform:rotate(-90deg)}
-.mkfin{padding-left:14px;border-left:2px solid var(--line);margin-left:9px}
+
+
+
+
+
 .mkpop h4 .mkico{width:15px;height:15px}
 
 
@@ -412,7 +427,7 @@ body.tipicking,body.tipicking *{cursor:crosshair!important}
 #mklist .mkrow.sel{background:color-mix(in srgb,#f59e0b 22%,transparent)!important;box-shadow:inset 3px 0 0 #f59e0b;border-radius:6px}
 #mklist .mkrow{border-left:3px solid var(--mkc,transparent)}#mklist .mkrow.mknolab .mktx b{opacity:.6}
 #mklist .mkrow.mkdragging{opacity:.4}#mklist .mkfold.mkdrop,#mklist.mkdrop{outline:2px dashed var(--acc);outline-offset:-2px;border-radius:6px}
-.mkfold.mkempty .mkfhd{display:flex;align-items:center;gap:6px;padding:4px 2px}.mkfold.mkempty .mkfhd span{flex:1}
+
 .mkfcol{display:inline-flex;align-items:center;margin:0 2px}.mkfcol input{width:20px;height:20px;padding:0;border:0;background:none;cursor:pointer}
 .mknewf{padding:4px 0}.mknewf input{width:100%}
 .mkpcol{display:flex;align-items:center;gap:6px;padding:2px 8px}.mkpcol input{width:28px;height:24px;padding:0;border:0}
@@ -843,10 +858,10 @@ button.uiclose:hover svg.uix{opacity:1}
 #p-sheets .shrow .shrb:hover{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--ink)}#p-sheets .shrow .shrb svg{width:16px;height:16px}#p-sheets .shrow .shrb.need{color:var(--acc)}
 #p-sheets .shrow .op{min-height:34px;padding:3px 2px}
 /* sheet folders reuse the Measurements folder rows (.mkfold / .mkft / .mkfin) */
-.shlib>.shgrp{border:0;padding:0}.shlib .mkfin{display:grid;gap:2px}.shlib .mkfold .mkft b{font-weight:600}
+.shlib>.shgrp{border:0;padding:0}.shlib .mkfin{display:grid;gap:2px}
 .shlib.mkdrop,.shlib .shgrp.mkdrop{outline:2px dashed var(--acc);outline-offset:-2px;border-radius:6px}.shrow.mkdragging{opacity:.4}
 
-.shlib .mkfhd svg{width:15px;height:15px;vertical-align:-3px}
+
 #p-sheets .mknewf{padding:2px 0 6px}#p-sheets .mknewf input{width:100%}
 .shctl [data-sa=tintc].on{border-color:var(--acc);color:var(--acc)}
 /* ===== Test checklist as a dockable tool window (Round 32, js/tests/*) ===== */
@@ -888,7 +903,7 @@ body.phone .twhost>.tstbox{height:auto}
 #p-vp .mkfold.drop,#p-vp .vplist.drop{outline:2px dashed var(--acc);outline-offset:-2px;border-radius:6px}
 #p-vp .mkfold.tgt .mkft b{color:var(--acc)}
 #p-vp .mkfold .mkb,#p-vp .mkrow>.mkb{color:var(--mute)}
-.mkfempty{margin:2px 0 4px 4px!important;font-size:11.5px}
+
 #p-vp .vphint{font-size:11px;margin-top:8px}
 
 .vppop select[data-vm]{width:100%;margin-top:3px;font-size:12.5px;padding:3px 6px;height:auto}

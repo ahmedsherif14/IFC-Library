@@ -209,13 +209,13 @@ function savedViewsHtml_3() {
   if (!c) return h + '<p class="mute">' + (ls.length > 1 ? 'No viewpoints yet. Saving one also saves these models as a coordination model.' : 'No viewpoints for this model yet. Set the camera, sections, colours and visibility, then ＋ Viewpoint.') + '</p>';
   const list = coViews(c), fs = vpFolders(c);
   if (!list.length && !fs.length) return h + '<p class="mute">No viewpoints yet. Set the camera, sections, colours and visibility, then ＋ Viewpoint. Each click saves the next number.</p>';
-  /* same structure as the Measurements list: folder rows (fold arrow on the right, count), rows indented under them, loose rows after */
+  /* same folder header as every list (fdHead in ui/folders.js), rows indented under them, loose rows after */
   h += '<div class="vplist" data-vtop>';
   for (const f of fs) {
     const inF = list.filter(v => v.folder === f).sort((a, b) => vpNat(a.name || '', b.name || '')), shut = vpClosed.has(f);
-    h += '<div class="mkfold vpfold' + (shut ? ' shut' : '') + (tgt === f ? ' tgt' : '') + '" data-vf="' + esc(f) + '"><button class="mkft" data-vftog title="Fold or unfold this folder"><span class="car">▾</span> ' + SVG('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>') + ' <b>' + esc(f) + '</b> <span class="mute">' + inF.length + '</span></button>' +
-      '<button class="ic mkb" data-vfadd title="Save a viewpoint in this folder" aria-label="Save a viewpoint in this folder">' + SVG('<path d="M12 5v14M5 12h14"/>') + '</button><button class="ic mkb" data-vfedit title="Rename or delete folder" aria-label="More">⋯</button></div>';
-    if (!shut) h += '<div class="mkfin">' + (inF.length ? inF.map(v => vpRow(v, c, fs)).join('') : '<p class="mute mkfempty">Empty: drag viewpoints here, or ＋</p>') + '</div>';
+    h += fdHead({name: f, count: inF.length, shut, cls: 'vpfold' + (tgt === f ? ' tgt' : ''), attrs: ' data-vf="' + esc(f) + '"', fold: ' data-vftog',
+      tools: '<button class="ic mkb" data-vfadd title="Save a viewpoint in this folder" aria-label="Save a viewpoint in this folder">' + SVG('<path d="M12 5v14M5 12h14"/>') + '</button><button class="ic mkb" data-vfedit title="Rename or delete folder" aria-label="More">⋯</button>'});
+    if (!shut) h += fdBody(inF.map(v => vpRow(v, c, fs)).join(''));
   }
   const loose = list.filter(v => !v.folder || !fs.includes(v.folder)).sort((a, b) => vpNat(a.name || '', b.name || ''));
   for (const v of loose) h += vpRow(v, c, fs);

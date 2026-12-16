@@ -40,8 +40,10 @@ stage?, ui?}`. `cat` is the fix category (see `ISSUES.md`). Issues the user repo
 first, they point at the exact element and file.
 
 ## One look for similar things
-- Lists with folders use the Measurements structure: `.mkfold` header (`.mkft` button: fold arrow on the right, folder icon, name, count),
-  `.mkfin` indented body, `.mkrow` compact rows, `.mkb` icon buttons, ⋯ opens a small `.mkpop.zpop` menu. Viewpoints follows it.
+- Lists with folders build each folder header with `fdHead({name, count, shut, attrs, fold, tools})` from `js/ui/folders.js`
+  (fold arrow on the left, tinted folder icon, name, count pill, then the tool's own buttons) and the rows under it with `fdBody(rows)`
+  (`.mkfin`). Rows are `.mkrow` with `.mkb` icon buttons; ⋯ opens a `popNew('mkpop')` menu. Only the look is shared: each tool keeps
+  its own row fields and menu items. Empty folders show 0 and no note. Measurements, Viewpoints and Sheets use it.
 - Every pop-up menu (⋯, right-click, drop-down) is made with `popNew(cls, {keep, onClose})` from `js/ui/popmenu.js` and shown with
   `popAt` / `popUnder` / `popToggle`. It gets the `.zpop` look (one item per line, `.pophd` title + note, `.danger` last); never write
   your own positioning, outside-click or Esc code for a menu.

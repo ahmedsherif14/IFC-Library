@@ -7,7 +7,7 @@ function wire_measure_list() {
   /* ================= measurements window: header with count, list folds, options behind ⚙ ================= */
   { const p = $('mkpanel'), row0 = p.querySelector(':scope > .row'), body = p.querySelector('.mkbody'), note = body.querySelector('p.mute');
     const hd = document.createElement('div'); hd.className = 'mkhd';
-    hd.innerHTML = '<button id="mktog" class="mkt" title="Fold or unfold the list"><span class="car">▾</span> <b>Measurements</b> <span id="mkn" class="mute"></span></button>' +
+    hd.innerHTML = '<button id="mktog" class="mkt" title="Fold or unfold the list">' + FD_CAR + '<b>Measurements</b> <span id="mkn" class="mute"></span></button>' +
       '<button class="ic" id="mkopt" title="Units, precision, axis lock, legs, screenshot">' + SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>') + '</button>' +
       '<button class="ic" id="mkeye" title="Show or hide the measurements in the 3D view">' + SVG(ICN.show) + '</button>' +
       '<button class="ic" id="mkdel" title="Delete all measurements">' + SVG('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>') + '</button>';
