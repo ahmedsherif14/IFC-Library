@@ -1,9 +1,10 @@
 /* analyse/clash-worker.js: clash tests away from the page, with a bounding volume tree (BVH) per item so dense items are tested in full.
    A module file, NOT in loader.js PARTS. It runs two ways (same pattern as model/geo-worker.js and pc-worker.js):
    - as a Web Worker (clash.js starts it): message {meshes:[{p Float32Array (world xyz), ix Uint32Array}], pairs Int32Array [a0,b0,a1,b1…],
-     kind 'hard'|'clear', tol, gap (metres)} → {type:'prog', done, total, hits:[[pair index, kind, d]…]} … then {type:'done', done, total, hits, capped};
+     kind 'hard'|'clear'|'dup', tol, gap (metres)} → {type:'prog', done, total, hits:[[pair index, kind, d]…]} … then {type:'done', done, total, hits, capped};
    - imported on the page when a worker cannot start: clash.js calls runClashPairs(msg, onProg, stopped).
-   Results: kind 'hard' (solids cut into each other), 'inside' (one inside the other), 'clear' (closer than the gap, d = distance). */
+   Results: kind 'hard' (solids cut into each other), 'inside' (one inside the other), 'clear' (closer than the gap, d = distance),
+   and for kind 'dup': 'dup' (the same shape in the same place within tol, d = largest deviation) or 'dupPos' (same place, different shape, d = centre offset). */
 
 const LEAF = 6, WORK_CAP = 4e7;
 
@@ -134,13 +135,35 @@ function clashPair(A, B, kind, tol, gap, work) {
   return best < gap ? {kind:'clear', d:best} : null;
 }
 
+/* closest distance from point q to item M's surface, walking its tree (nodes farther than the best so far are skipped) */
+function nearest(M, q, best) {
+  const st = [0];
+  while (st.length) { const nd = M.nodes[st.pop()], b = nd.b; let s = 0; for (let k = 0; k < 3; k++) { const d = Math.max(0, b[k] - q[k], q[k] - b[3+k]); s += d * d; } if (Math.sqrt(s) >= best) continue;
+    if (nd.l >= 0) { st.push(nd.l, nd.r); continue; }
+    for (let i = nd.s; i < nd.e; i++) { const [a, bb, c] = tri(M, M.order[i]), d = ptTri(q, a, bb, c); if (d < best) best = d; } }
+  return best;
+}
+
+/* duplicates: same box within tol, then up to 64 vertices of each item must lie on the other's surface within tol */
+function dupPair(A, B, tol) {
+  if (!A.n || !B.n) return null;
+  const ca = k => (A.box[k] + A.box[3+k]) / 2, cb = k => (B.box[k] + B.box[3+k]) / 2, off = Math.hypot(ca(0) - cb(0), ca(1) - cb(1), ca(2) - cb(2));
+  if (off > tol) return null;
+  let boxSame = true; for (let k = 0; k < 6; k++) if (Math.abs(A.box[k] - B.box[k]) > tol) boxSame = false;
+  if (boxSame) { let dev = 0;
+    for (const [M, N] of [[A, B], [B, A]]) { const nv = M.p.length / 3, step = Math.max(1, Math.floor(nv / 64));
+      for (let v = 0; v < nv && dev <= tol; v += step) dev = Math.max(dev, nearest(N, [M.p[v*3], M.p[v*3+1], M.p[v*3+2]], tol * 1.01 + 1e-9)); }
+    if (dev <= tol) return {kind:'dup', d:dev}; }
+  return {kind:'dupPos', d:off};
+}
+
 /* ---------- run a list of pairs ---------- */
 export async function runClashPairs(msg, onProg, stopped) {
   const trees = msg.meshes.map(m => buildBvh(m.p, m.ix)), P = msg.pairs, total = P.length / 2, work = {n:0, capped:false};
   let hits = [], t0 = Date.now();
   for (let i = 0; i < total; i++) {
     if (stopped?.()) break;
-    const r = clashPair(trees[P[i*2]], trees[P[i*2+1]], msg.kind, msg.tol, msg.gap, work); work.n = 0;
+    const r = msg.kind === 'dup' ? dupPair(trees[P[i*2]], trees[P[i*2+1]], msg.tol) : clashPair(trees[P[i*2]], trees[P[i*2+1]], msg.kind, msg.tol, msg.gap, work); work.n = 0;
     if (r) hits.push([i, r.kind, r.d]);
     if (Date.now() - t0 > 120) { onProg({type:'prog', done:i + 1, total, hits}); hits = []; t0 = Date.now(); await new Promise(res => setTimeout(res, 0)); }
   }

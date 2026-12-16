@@ -70,7 +70,7 @@ stage?, ui?}`. `cat` is the fix category (see `ISSUES.md`). Issues the user repo
 first, they point at the exact element and file.
 
 Clashes (`js/analyse/clash.js`, read its header comment for the full shape):
-- `clashtests/<project>` = `{tests:[{id, name, a, b, kind, tol, gap, ignore:{system, type, touching}, group:[...]}]}`; a / b are stable refs
+- `clashtests/<project>` = `{tests:[{id, name, a, b, kind (hard, clear, dup, miss), tol, gap, exp, ignore:{system, type, touching}, group:[...]}]}`; a / b are stable refs
   (`md:<model doc id or file name>`, `s:<set id>`, `vis`, `sel`, `find`).
 - `clashes/<project>__<test id>` (`quick` without a saved test) = `{test, items:{<clash id>: rec}, runs:[{at, models, counts}]}`, rec =
   `{id, a:{model, guid, name, cls}, b:{…}, kind, d, level, system, st: new|active|reviewed|approved|resolved, pri: low|normal|high|critical,
