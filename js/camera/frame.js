@@ -151,11 +151,21 @@ function renderFramePanel_4() {
       '<div class="seg2 axmeth" role="tablist" aria-label="Method">' + [['lines', 'Pick 2 edges'], ['angles', 'Type angles']].map(([k, t]) => '<button data-axm="' + k + '"' + (k === m ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
       '<div class="axfig">' + AXFIG[m] + '<div class="axbody">' + body + '</div></div></section>' +
     '<section class="axsec"><div class="axhd"><b>Project origin</b><span class="axst">' + (o ? 'Own origin' : 'At the file origin') + '</span>' + (o ? '<button id="orgrst" class="axrst" title="Put the project origin back at the file’s own origin">Reset</button>' : '') + '</div>' +
-      '<div class="axfig">' + AXFIG.origin + '<div class="axbody"><span class="mute">' + (o ? 'At file X ' + fmtLen(o[0], true) + ', Y ' + fmtLen(o[1], true) + ', Z ' + fmtLen(o[2], true) + '. ' : '') + 'Points and elevations measure from it in Project mode. The global origin stays.</span><div class="row"><button id="orgpick">' + (o ? 'Move the origin' : 'Pick the origin') + '</button></div></div></div></section>';
+      '<div class="axfig">' + AXFIG.origin + '<div class="axbody"><span class="mute">Type X, Y, Z (file coordinates) or pick a point. Points and elevations measure from it; the global origin stays.</span>' +
+      '<div class="frgrid frang orgxyz">' + ['X', 'Y', 'Z'].map((a, i) => '<label><span style="font-weight:600">' + a + '</span><span class="frin"><input type="text" inputmode="decimal" style="width:110px" id="org' + a.toLowerCase() + '" value="' + fmtLen(o ? o[i] : 0, true).replace('−', '-') + '"></span></label>').join('') + '</div>' +
+      '<div class="row"><button id="orgpick">Pick a point</button></div></div></div></section>';
   axUI();
 }
 
 function wire_camera_frame_6() {
   renderFramePanel = renderFramePanel_4;
   $('frpanel').addEventListener('click', e => { const b = e.target.closest('[data-axm]'); if (!b) return; store.set('axMeth', b.dataset.axm); renderFramePanel(); });
+  /* origin X, Y, Z boxes: typed values move the project origin; Pick a point fills them (the panel re-renders) */
+  $('frpanel').addEventListener('change', e => {
+    if (!/^org[xyz]$/.test(e.target.id)) return;
+    const v = ['orgx', 'orgy', 'orgz'].map(id => parseLen($(id).value));
+    if (v.some(isNaN)) { toast('Type a length, e.g. 2.5 m or 1200 mm'); return renderFramePanel(); }
+    orgSet(v.every(x => Math.abs(x) < 1e-9) ? null : v, 'Project origin moved');
+  });
+  $('frpanel').addEventListener('keydown', e => { if (e.key === 'Enter' && /^org[xyz]$/.test(e.target.id)) e.target.blur(); });
 }
