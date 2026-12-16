@@ -89,5 +89,7 @@ Clashes (`js/analyse/clash.js`, read its header comment for the full shape):
 - Inputs and drop-downs have one size on desktop, set by tokens in `css/base.css` (`--ctl-h`, `--ctl-fs`, `--ctl-pad`, `--ctl-r`).
   Never give an input or select its own font-size, padding or height (in CSS or inline style); for a dense place, set smaller tokens
   on its container, as `.bar`, `.gzbox` and `.stb` do.
+- A list of rows someone may want to sort or take to Excel opens in the one Table window (`js/ui/table.js`): call
+  `tableOpen({...})` or `tableAoa(id, title, [header, ...rows], file)` instead of writing another CSV-only export.
 - Tool panels that open over the 3D view are tool windows (`TOOLW` in `js/ui/tool-windows.js`), never bare `.svpanel` popups,
   so every one moves, pins to the right edge, docks and floats the same way.

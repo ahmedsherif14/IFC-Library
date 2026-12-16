@@ -961,3 +961,21 @@ body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-f
 .issstamp{font-weight:700;letter-spacing:.02em;border:2px solid var(--line);border-radius:7px;padding:1px 7px}
 .issstamp.on{background:var(--acc,#2563eb);color:#fff}
 .issrow{gap:8px;align-items:center}
+
+/* ================= Table window: search results, measurements, takeoff, properties (js/ui/table.js) ================= */
+.tblbox{display:flex;flex-direction:column;gap:6px;min-width:280px;height:100%;padding:8px;box-sizing:border-box}
+.tblbox[hidden]{display:none}
+.tblhd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tblhd .tblbtns{margin-left:auto;display:flex;gap:4px}
+.tblwrap{flex:1 1 auto;min-height:120px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.tbl{border-collapse:collapse;width:max-content;min-width:100%;font-size:12px}
+.tbl th,.tbl td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.tbl th{position:sticky;top:0;background:var(--panel);cursor:pointer;user-select:none;font-weight:600;z-index:1}
+.tbl th.on{color:var(--acc)}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tr.tblclick{cursor:pointer}
+.tbl tbody tr:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.tbl tr.sel{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.tblmore{margin:0}
+.tblcolm{max-height:60vh;overflow:auto;min-width:220px}
+.tblcolm .chk{display:flex;gap:6px;align-items:center;padding:3px 8px}

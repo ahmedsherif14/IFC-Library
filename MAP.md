@@ -209,6 +209,7 @@ How the files are built:
 | `ui/rail.js` | 2.3 | side tabs as a rail | railRender, railSet |
 | `ui/settings.js` | 13.8 | Settings window | openSet, renderSet |
 | `ui/tabs.js` | 10.5 | side tabs and resizers | setTreeMode, dragger |
+| `ui/table.js` | 7 | one Table tool window for any rows (search results, measurements, takeoff, properties export): sort, filter, pick or add columns, click a row, CSV / Excel / Copy. Tools call `tableOpen({id, title, cols, rows, file, onRow, colFor, more})` or `tableAoa(id, title, [header, ...rows], file)` | tableOpen, tableAoa, tableClose, tblRows, tblAoaNow, tblColsMenu |
 | `ui/tool-windows.js` | 6.0 | tool windows (Measurements, Sections, Move, Axes, Compare, Transform, Sheet layers, Test checklist): open, close, size to content. New tool panels go in `TOOLW` so they move, pin and dock like the rest | twSync |
 | `ui/toolbar.js` | 14 | toolbar ribbon, tool groups, mode bar | barH, renderRib, endModes, keepBelowBar |
 | `ui/zones.js` | 15.3 | tab strips and zones (older docking layer the tree builds on) | zList, zLabel, zRefresh, zReset, zMenu |
