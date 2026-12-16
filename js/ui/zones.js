@@ -5,7 +5,6 @@ let zoneOf = zoneOf_0;
 
 let zApply = zApply_0;
 
-let zBadges = zBadges_0;
 
 /* ================= side panel: two tab strips; any tab goes in either strip, floats over the 3D view, or hides ================= */
 const ZK = ['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments', 'colours', 'analyse', 'props', 'selection'];
@@ -99,7 +98,7 @@ function wire_ui_zones_2() {
 }
 
 function wire_ui_zones_3() {
-  try { new MutationObserver(zBadges).observe($('cmtn'), {childList:true, characterData:true, subtree:true}); } catch {}
+  try { new MutationObserver(zBadges_0).observe($('cmtn'), {childList:true, characterData:true, subtree:true}); } catch {}
   /* strip: click, right-click, wheel, drag */
   zWrap.addEventListener('click', e => {
     const b = e.target.closest('[data-zk]'); if (b) { if (document.body.classList.contains('side-min')) window.__sideSize?.('normal'); return zShow(b.dataset.zk); }
@@ -205,7 +204,7 @@ function zShow_2(k) { const f = zShow_1;
 
 function wire_ui_zones_9() {
   zoneOf = zoneOf_1;
-  zBadges = zBadges_1;
+  
 }
 
 function zoneOf_1(k) { return dkFind(k) ? 'A' : null; }
@@ -218,7 +217,7 @@ function zMove(k, z, before) { const f = zMove_0;
   dkDone(k);
 }
 
-function zBadges_1() { const f = zBadges_0; f(); for (const k of ['comments', 'selection']) document.querySelectorAll('.dkstrip [data-dkt="' + k + '"]').forEach(b => { const h = zLabel(k); if (b.innerHTML !== h) b.innerHTML = h; }); }
+function zBadges() { const f = zBadges_0; f(); for (const k of ['comments', 'selection']) document.querySelectorAll('.dkstrip [data-dkt="' + k + '"]').forEach(b => { const h = zLabel(k); if (b.innerHTML !== h) b.innerHTML = h; }); }
 
 /* opening a panel from a button or the toolbar while folded slides it out (only when you asked for it, not on its own) */
 function zShow(k) { const f = zShow_2;

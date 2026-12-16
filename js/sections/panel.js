@@ -1,7 +1,6 @@
 'use strict';
 /* sections/panel.js: Sections window, toolbar Section tab, rotation handle */
 
-let sxUI = sxUI_0;
 
 /* ================= sections: add from the window, move the window, rotation handle on demand, active-plane tools ================= */
 var secRotOn;
@@ -93,7 +92,7 @@ function wire_sections_panel_2() {
   $('sxon').onclick = () => { if (sxBox) { const fs = boxFaces(sxBox), on = !fs.every(x => x.on); fs.forEach(x => x.on = on); return sxApply(); } const s = sxCur(); if (!s) return; s.on = !s.on; sxApply(s); };
   $('sxdel').onclick = () => { if (sxBox) { const b = sxBox; boxFaces(b).forEach(x => x.helper && scene.remove(x.helper)); sections = sections.filter(x => x.box !== b); sxBox = null; sxApply(); return toast('Box deleted (Ctrl+Z brings it back)'); } const s = sxCur(); if (!s) return; if (s.helper) scene.remove(s.helper); sections = sections.filter(x => x !== s); sxAct = null; sxApply(s); toast('Plane deleted (Ctrl+Z brings it back)'); };
   $('sxlk').onclick = () => { if (sxBox) { const G = boxGeom(sxBox); if (G) { const sz = Math.max(...G.keys.map(k => G.ax[k].hi - G.ax[k].lo)), dir = camera.position.clone().sub(controls.target).normalize(); flyTo(G.C.clone().addScaledVector(dir, sz * 1.6), G.C); } return; } const s = sxCur(); if (s) sxLook(s); };
-  sxUI();
+  sxUI_0();
 }
 
 const sxStep = () => { const v = parseLen($('sxst').value); return isFinite(v) && v > 0 ? v : 0.0254; };
@@ -187,7 +186,7 @@ function wire_sections_panel_4() {
   }
 }
 
-function sxUI_1(...a) { const f = sxUI_0;
+function sxUI(...a) { const f = sxUI_0;
   const r = f(...a), s = sxCur(), has = !!s || !!sxBox;
   const W = $('sxw-s'); if (W) {
     if (W.innerHTML !== $('sxs').innerHTML) W.innerHTML = $('sxs').innerHTML; W.value = $('sxs').value; W.disabled = $('sxs').disabled;
@@ -209,7 +208,7 @@ function sxUI_1(...a) { const f = sxUI_0;
 }
 
 function wire_sections_panel_5() {
-  sxUI = sxUI_1;
+  
   addEventListener('pointerdown', e => { const m = document.querySelector('#secpanel .sxaddm'); if (m && !m.hidden && !e.target.closest('.sxadd')) m.hidden = true; }, true);
 }
 
@@ -403,7 +402,7 @@ function wire_sections_panel_9() {
     pop.innerHTML = '<h4>Planes</h4>' + chk('secshow', 'Show planes and handles', 'Draw the plane outlines and handles') + chk('sxw-solo', 'Only the selected one cuts', 'Only the selected plane or box cuts the model') + chk('sxw-hsel', 'Handles on the selected one only', 'Handles show on the selected plane only') +
       '<h4>Cut faces</h4><label class="sxtb">Fill <select data-sxt="sxw-cut"><option value="off">Off</option><option value="lines">Lines only</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option></select></label><label class="sxtb">Spacing <select data-sxt="sxw-sp"><option value="5">Fine</option><option value="8">Medium</option><option value="13">Coarse</option></select></label>';
     $('sx-optb').onclick = e => { e.stopPropagation(); popToggle(pop, $('sx-optb'), sxTbSync); };
-    setRib(ribTab); }
+    setRib_2(ribTab); }
   document.addEventListener('change', e => {
     const i = e.target.closest?.('[data-sxt]'); if (!i) return; const src = $(i.dataset.sxt); if (!src) return;
     if (i.type === 'checkbox') { src.checked = i.checked; } else src.value = i.value;

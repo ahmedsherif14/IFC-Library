@@ -1,8 +1,6 @@
 'use strict';
 /* measure/markups.js: measurements and markups: draw, label, units, precision, picking points */
 
-let rescaleSprites = rescaleSprites_0;
-
 /* ================= measure + markups (kept in 3D, saved with views and comments) ================= */
 let markups, mSeq, measureMode, mPts, mFace, showMarkups, units;
 
@@ -183,11 +181,7 @@ function captureCanvas(type, q) {
   });
 }
 
-function rescaleSprites_1() { _rescale0(); secHG.traverse(o => { if (o.isSprite) spriteScale(o); }); }
-
-function wire_measure_markups_2() {
-  rescaleSprites = rescaleSprites_1;
-}
+function rescaleSprites() { rescaleSprites_0(); secHG.traverse(o => { if (o.isSprite) spriteScale(o); }); }
 
 function measureValue(mk) { const f = measureValue_0; const p = mk.pts.map(V); if (mk.type === 'short') return p[0].distanceTo(p[1]); if (mk.type === 'poly') return polyLen(p); if (mk.type === 'area') return polyArea(p); if (mk.type === 'farea' || mk.type === 'vol') return +mk.n || 0; if (mk.type === 'rad') return p[0].distanceTo(p[1]); if (mk.type === 'elev') return fileXYZ(p[0])[2]; return f(mk); }
 

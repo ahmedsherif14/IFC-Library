@@ -14,12 +14,9 @@ const secHG = new THREE.Group();
 
 function wire_sections_handles_2() {
   scene.add(secHG);
-  _rescale0 = rescaleSprites;
 }
 
 let secHandles = [], secDrag = null;
-
-let _rescale0;
 
 const secSize = () => sceneBox && !sceneBox.isEmpty() ? sceneBox.getSize(new THREE.Vector3()).length() : 10;
 
@@ -34,10 +31,7 @@ let _addSec0;
 
 function wire_sections_handles_3() {
   _addSec0 = addSection_0;
-  _planeGizmo0 = planeGizmo;
 }
-
-let _planeGizmo0;
 
 const boxFaces = id => sections.filter(s => s.box === id);
 
@@ -104,12 +98,6 @@ function drawSecHandles_0() {
     if (Math.abs(s.n.y) < 0.9) { const u = UP.clone().cross(s.n).normalize(), r = c.clone().addScaledVector(u, secSize() * 0.12); const l2 = new THREE.Line(new THREE.BufferGeometry().setFromPoints([c, r]), hLine); l2.renderOrder = 1001; secHG.add(l2, dot(r, ringTex, 13)); secHandles.push({s, kind:'rot', p:r, c}); }
   }
   redraw();
-}
-
-let _applyPlanes0;
-
-function wire_sections_handles_4() {
-  _applyPlanes0 = applyPlanes;
 }
 
 function toScreen(p) { const r = cv.getBoundingClientRect(), v = p.clone().project(camera); return v.z > 1 ? null : [(v.x+1)/2*r.width + r.left, (1-v.y)/2*r.height + r.top]; }

@@ -1,10 +1,6 @@
 'use strict';
 /* ui/toolbar.js: toolbar ribbon, tool groups, mode bar */
 
-let setRib = setRib_0;
-
-let toolMarks = toolMarks_0;
-
 /* ================= round 2: toolbar strip, section handles, split-screen sheet alignment, project folders, tab groups =================
    View-side only. The library is written only where a button says so: saving an alignment, renaming, moving. */
 
@@ -103,7 +99,7 @@ function wire_ui_toolbar_8() {
 }
 
 function wire_ui_toolbar_9() {
-  setRib(ribTab);
+  setRib_0(ribTab);
 }
 
 /* Search, Review and Analyse move from the side panel to the toolbar; their panels still open in the side panel */
@@ -133,27 +129,23 @@ function setRib_1(t) { const f = setRib_0;
   toolMarks();
 }
 
-function wire_ui_toolbar_12() {
-  setRib = setRib_1;
-}
-
 function wire_ui_toolbar_13() {
   try { new MutationObserver(() => setRib(ribTab)).observe($('cmtn'), {childList: true, characterData: true, subtree: true}); } catch {}
-  setRib(ribTab);
+  setRib_1(ribTab);
 }
 
-function toolMarks_1() { const f = toolMarks_0; f(); for (const b of toolsEl.querySelectorAll('[data-tool="cmp"]')) b.classList.toggle('on', !!cmpBox && !cmpBox.hidden && cmpTab === 'pick'); }
+function toolMarks() { const f = toolMarks_0; f(); for (const b of toolsEl.querySelectorAll('[data-tool="cmp"]')) b.classList.toggle('on', !!cmpBox && !cmpBox.hidden && cmpTab === 'pick'); }
 
 function wire_ui_toolbar_14() {
-  toolMarks = toolMarks_1;
-  setRib(ribTab);
+  
+  setRib_1(ribTab);
 }
 
 function wire_ui_toolbar_15() {
   /* View tab › Panels: show, hide, float or dock each panel */
   { const g = document.createElement('div'); g.className = 'tgp'; g.dataset.rib = 'view';
     g.innerHTML = '<div class="tbs"><button class="tb" id="pnlbtn" title="Panels: show, hide, float or dock the side tabs and Properties"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M3 9h6"/></svg></button></div><small>Panels</small>';
-    barEl.querySelector('.tools').appendChild(g); setRib(ribTab); }
+    barEl.querySelector('.tools').appendChild(g); setRib_1(ribTab); }
 }
 
 function wire_ui_toolbar_16() {
@@ -167,12 +159,8 @@ function wire_ui_toolbar_16() {
 /* the ⚙ sits at the right end of the toolbar's tab row, and in the side panel's header (which works with no model open) */
 function setRib_2(...a) { const f = setRib_1; const r = f(...a); if (!ribEl.querySelector('.ribset')) ribEl.insertAdjacentHTML('beforeend', '<button class="ribset" title="Settings" aria-label="Settings">' + GEAR + '</button>'); return r; }
 
-function wire_ui_toolbar_17() {
-  setRib = setRib_2;
-}
-
 function wire_ui_toolbar_18() {
-  setRib(ribTab);
+  setRib_2(ribTab);
 }
 
 /* ================= round 13: undo / redo, simpler measurements, section tools, grids group, display groups, view cube menu,
@@ -211,8 +199,5 @@ function wire_ui_toolbar_19() {
   setInterval(keepBelowBar, 1500);
 }
 
-function setRib_3(...a) { const f = setRib_2; const r = f.apply(this, a); try { uniToolBtns(); uniTidyGroups(); } catch (e) { console.warn('unify', e); } return r; }
+function setRib(...a) { const f = setRib_2; const r = f.apply(this, a); try { uniToolBtns(); uniTidyGroups(); } catch (e) { console.warn('unify', e); } return r; }
 
-function wire_ui_toolbar_20() {
-  setRib = setRib_3;
-}

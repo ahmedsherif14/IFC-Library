@@ -1,10 +1,6 @@
 'use strict';
 /* display/settings.js: display settings: background, light, glass, Display window */
 
-let applyBg = applyBg_0;
-
-let applyGlass = applyGlass_0;
-
 /* ================= round 12: true file colours, display settings (background, ambient shading, lighting, glass panels, faster navigation),
    grid lines with Measure snapping, arrow keys, and a sheets library with search, sorting, grouping and folders ================= */
 function s2l(c) { return c <= 0.04045 ? c/12.92 : Math.pow((c + 0.055)/1.055, 2.4); }
@@ -135,7 +131,7 @@ let dspOpen;
 function wire_display_settings_7() {
   dspOpen = store.get('dspOpen', {Background:true});
   bgPresets = store.get('bgPresets', []);
-  applyBg = applyBg_1;
+  
   dspPop.addEventListener('toggle', e => { const d = e.target; if (d.classList?.contains('dspd')) { dspOpen[d.dataset.t] = d.open; store.set('dspOpen', dspOpen); } }, true);
   dspPop.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -146,7 +142,7 @@ function wire_display_settings_7() {
   }, true);
   dspPop.addEventListener('contextmenu', e => { const b = e.target.closest('[data-bgp]'); if (!b) return; e.preventDefault(); bgPresets.splice(+b.dataset.bgp, 1); store.set('bgPresets', bgPresets); renderDsp(); });
   dspPop.addEventListener('input', e => { if (e.target.dataset.bg3 !== undefined) { dsp.bg3 = e.target.value; saveDsp(); applyBg(); } });
-  applyGlass = applyGlass_1;
+  
   applyGlass();
 }
 
@@ -194,7 +190,7 @@ function wire_display_settings_8() {
   { const f = window.__rescale; window.__rescale = () => { lgFit(); f?.(); }; }
   ro.observe(cv);
   new ResizeObserver(() => resize()).observe(barEl);
-  applyGlass = applyGlass_2;
+  
   requestAnimationFrame(() => resize());
 }
 
@@ -207,11 +203,11 @@ function lgBehind() {
   document.body.style.setProperty('--lgbehind', v || 'var(--vp, var(--bg))');
 }
 
-function applyBg_2(...a) { const f = applyBg_1; const r = f(...a); try { lgBehind(); } catch {} return r; }
+function applyBg(...a) { const f = applyBg_1; const r = f(...a); try { lgBehind(); } catch {} return r; }
 
 function wire_display_settings_9() {
-  applyBg = applyBg_2;
-  applyGlass = applyGlass_3;
+  
+  
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(lgBehind, 50)); } catch {}
   lgBehind();
   /* clicks inside Settings must not close the embedded display options */
@@ -228,11 +224,7 @@ let dspIn = false;
 
 function dspHome() { if (!dspIn) return; dspIn = false; dspPop.classList.remove('dspin'); document.body.appendChild(dspPop); dspPop.hidden = true; $('dspbtn')?.classList.remove('on'); }
 
-function applyGlass_4(...a) { const f = applyGlass_3; const r = f(...a); setTimeout(pinsAlign, 0); return r; }
-
-function wire_display_settings_10() {
-  applyGlass = applyGlass_4;
-}
+function applyGlass(...a) { const f = applyGlass_3; const r = f(...a); setTimeout(pinsAlign, 0); return r; }
 
 /* ================= Settings ================= */
 /* display options: background, shading, lighting, glass. Grids live in View › Grids, keys in Settings › Keyboard shortcuts */

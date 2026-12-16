@@ -1,7 +1,6 @@
 'use strict';
 /* sections/cut.js: section cut faces and hatch */
 
-let cutLook = cutLook_0;
 
 function cutAtSheet_0(s) {
   if (!anchor || !s.align) return;
@@ -132,14 +131,14 @@ function wire_sections_cut_2() {
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (uHM > 0.5) { float h = step(mod(gl_FragCoord.x + gl_FragCoord.y, uSp), uLw); if (uHM > 1.5) h = max(h, step(mod(gl_FragCoord.x - gl_FragCoord.y + 4096.0, uSp), uLw)); gl_FragColor.rgb = mix(gl_FragColor.rgb, uLn, h); }');
   };
   cutCapMat.customProgramCacheKey = () => 'cuthatch';
-  cutLook = cutLook_1;
+  
   { const sp = $('sxw-sp'); if (sp) { sp.value = String(CUT.sp); sp.onchange = e => cutSet('sp', +e.target.value); } }
   cutLook();
 }
 
 const hex3 = h => { const n = parseInt(String(h).replace('#', ''), 16); return new THREE.Vector3((n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); };
 
-function cutLook_1() {
+function cutLook() {
   cutCapMat.map?.dispose(); cutCapMat.map = null; cutCapMat.color.set(CUT.fill);
   const pr = renderer.getPixelRatio();
   HU.uHM.value = CUT.mode === 'hatch' ? 1 : CUT.mode === 'cross' ? 2 : 0; HU.uSp.value = (+CUT.sp || 8) * pr; HU.uLw.value = Math.max(1, pr); HU.uLn.value.copy(hex3(CUT.line));
