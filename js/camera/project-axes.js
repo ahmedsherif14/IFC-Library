@@ -45,7 +45,7 @@ function wire_camera_project_axes_2() {
     const L = active || views.find(v => v.role === 'view'); const M = anchor ? anchor.clone().multiply(xfMatrix(L?.doc)).invert() : new THREE.Matrix4(); const q = s.p.clone().applyMatrix4(M);
     orgSet([q.x, -q.z, q.y], 'Project origin placed. Points and elevations now measure from it.');
   }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && orgPick) { orgPick = false; cv.classList.remove('picking'); toast('Origin pick cancelled'); } }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && orgPick) { e.stopImmediatePropagation(); orgPick = false; cv.classList.remove('picking'); toast('Origin pick cancelled'); } }, true);
 }
 
 function orgDraw() {
@@ -81,7 +81,7 @@ function wire_camera_project_axes_3() {
 
 function wire_camera_project_axes_4() {
   $('frpanel').addEventListener('click', e => {
-    if (e.target.id === 'orgpick') { orgPick = true; cv.classList.add('picking'); toast('Click a point on the model for the project origin (Esc cancels)'); }
+    if (e.target.id === 'orgpick') { if (lpk) lpStop(); orgPick = true; cv.classList.add('picking'); toast('Click a point on the model for the project origin (Esc cancels)'); }
     else if (e.target.id === 'orgrst') orgSet(null, 'The project origin is back at the file’s own origin');
   });
   /* the change handler of the angle boxes reads all three; in Global mode they hold the project values */
