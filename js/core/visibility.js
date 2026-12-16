@@ -2,15 +2,6 @@
 /* core/visibility.js: visibility, selection, paint, orbit and box select */
 
 /* ================= visibility, selection, paint ================= */
-function applyVis_0() {
-  for (const L of views) for (const m of L.meshes.values()) {
-    const key = m.userData.key;
-    m.visible = compare && L === compare.base ? compare.showDel && compare.del.has(key)
-      : (!compare || L === compare.head) && L.visible && classes.get(m.userData.cls)?.on !== false && !hidden.has(key) && !lookHide.has(key) && !seqHide.has(key) && (!isoSet || isoSet.has(key));
-  }
-  computeAnchors(); if (wantEdges()) refreshEdges(); redraw();
-}
-
 const baseMat = m => appear === 'mono' ? matMono : appear === 'hidden' || appear === 'blue' ? (m.userData.base === matGlass ? matHLGlass : matHL) : m.userData.base;
 
 function paint_0() {
@@ -51,15 +42,6 @@ function buildEdges() {
 }
 
 function setAppear(a) { appear = a; store.set('appear', a); $('appear').value = a; paint(); }
-
-function setSel_0(keys, how = 'replace') {
-  if (how === 'replace') sel = new Set(keys);
-  else for (const k of keys) { if (how === 'add') sel.add(k); else if (how === 'remove') sel.delete(k); else if (how === 'toggle') sel.has(k) ? sel.delete(k) : sel.add(k); }
-  const first = [...sel][0]; if (first) { const L = parseKey(first).L; if (L && L.k !== lastSelK) { lastSelK = L.k; expandedK = L.k; if (L.role === 'view') active = L; renderView(); } } else lastSelK = null;
-  if (cEdit && !$('p-cmts').hidden) renderComments();
-  revealSoon(); if (!$('p-find').hidden && document.activeElement?.closest?.('#p-find') == null) renderFind();
-  paint(); updateSelUI(); renderProps();
-}
 
 function updateSelUI_0() {
   ['fitsel','hide','iso','cmt'].forEach(b => $(b).disabled = !sel.size); $('mv').disabled = !sel.size && !moves.size; if (!$('mvpanel').hidden) renderMovePanel();
@@ -243,9 +225,15 @@ function wire_core_visibility_2() {
   });
 }
 
-function updateSelUI_1() { const _sel = updateSelUI_0; _sel(); sbDraw(); }
-
-function setSel_1(...a) { const f = setSel_0; const r = f(...a); const p = $('p-look'); if (p && !p.hidden) { $('lkov')?.remove(); renderLooks(true); } return r; }
+function setSel_1(keys, how = 'replace') {
+  if (how === 'replace') sel = new Set(keys);
+  else for (const k of keys) { if (how === 'add') sel.add(k); else if (how === 'remove') sel.delete(k); else if (how === 'toggle') sel.has(k) ? sel.delete(k) : sel.add(k); }
+  const first = [...sel][0]; if (first) { const L = parseKey(first).L; if (L && L.k !== lastSelK) { lastSelK = L.k; expandedK = L.k; if (L.role === 'view') active = L; renderView(); } } else lastSelK = null;
+  if (cEdit && !$('p-cmts').hidden) renderComments();
+  revealSoon(); if (!$('p-find').hidden && document.activeElement?.closest?.('#p-find') == null) renderFind();
+  paint(); updateSelUI(); renderProps();
+  const p = $('p-look'); if (p && !p.hidden) { $('lkov')?.remove(); renderLooks(true); }
+}
 
 function paint_1() { const f = paint_0;
   f(); if (!r3Over.size && !r3Ghost) { r3ChipUi(); return; }
@@ -253,13 +241,19 @@ function paint_1() { const f = paint_0;
   r3ChipUi(); redraw();
 }
 
-function setSel_2(keys, how) { const f = setSel_1; f(keys, how); R3.to.closed = false; clearTimeout(r3ToT); r3ToT = setTimeout(() => { r3TakeoffBox(); r3Rerender('takeoff'); }, 120); }
-
 function wire_core_visibility_7() {
   $('p-more').addEventListener('click', e => { const b = e.target.closest('[data-r3hs]'); if (!b) return; const ks = (R3.hsel?.get(b.dataset.r3hs) || []).filter(k => meshByKey.has(k)); setSel(ks); if (ks.length) fitSel(); toast(ks.length + ' selected'); });
 }
 
-function applyVis_1(...a) { const f = applyVis_0; const r = f(...a); if (moreSec === 'cost') { clearTimeout(R3.cost.rt); R3.cost.rt = setTimeout(() => r3Rerender('cost'), 300); } return r; }
+function applyVis_1() {
+  for (const L of views) for (const m of L.meshes.values()) {
+    const key = m.userData.key;
+    m.visible = compare && L === compare.base ? compare.showDel && compare.del.has(key)
+      : (!compare || L === compare.head) && L.visible && classes.get(m.userData.cls)?.on !== false && !hidden.has(key) && !lookHide.has(key) && !seqHide.has(key) && (!isoSet || isoSet.has(key));
+  }
+  computeAnchors(); if (wantEdges()) refreshEdges(); redraw();
+  if (moreSec === 'cost') { clearTimeout(R3.cost.rt); R3.cost.rt = setTimeout(() => r3Rerender('cost'), 300); }
+}
 
 function applyVis(...a) { const f = applyVis_1;
   const r = f(...a); const fl = cxF(); if (!fl) return r;
@@ -268,7 +262,9 @@ function applyVis(...a) { const f = applyVis_1;
 
 function paint(...a) { const f = paint_1; const r = f(...a); const fl = cxF(); if (fl?.unch === 'normal') { for (const m of compare.head.meshes.values()) { const k = m.userData.key; if (!sel.has(k) && !compare.add.has(k) && !compare.mod.has(k)) m.material = lookMat(k) || baseMat(m); } redraw(); } return r; }
 
-function setSel(...a) { const f = setSel_2; const r = f(...a); if (!cxDiff.hidden) renderCxDiff(); return r; }
+function setSel(keys, how) { const f = setSel_1; f(keys, how); R3.to.closed = false; clearTimeout(r3ToT); r3ToT = setTimeout(() => { r3TakeoffBox(); r3Rerender('takeoff'); }, 120);
+  if (!cxDiff.hidden) renderCxDiff();
+}
 
 function wire_core_visibility_11() {
   /* ---------- Hide (H, Ctrl+H) toggles: hidden items stay selected, so pressing it again shows them back ---------- */
@@ -281,5 +277,7 @@ function wire_core_visibility_11() {
   };
 }
 
-function updateSelUI(...a) { const f = updateSelUI_1; const r = f(...a); volLive(); try { gzSoon(); } catch {} return r; }
+function updateSelUI() { const _sel = updateSelUI_0; _sel(); sbDraw();
+  volLive(); try { gzSoon(); } catch {}
+}
 

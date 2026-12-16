@@ -272,8 +272,6 @@ function ptSet(on) { pTabs = !!on; store.set('ptabs', pTabs); ptApply(); if (on)
 
 function pSet_2(k, mode, at) { const f = pSet_1; const r = f(k, mode, at); ptApply(); if (k === 'props' && mode === 'dock' && ptActive()) tab('props'); return r; }
 
-function pApply_1() { const f = pApply_0; f(); ptApply(); }
-
 function wire_ui_panels_15() {
   /* the drag strip on the panel's inner edge resizes it wherever it is docked */
   $('vsplit').addEventListener('pointerdown', () => {
@@ -351,7 +349,9 @@ function pRefresh(p) { const f = pRefresh_0; if (p.k === 'selection') return ren
 
 function pSet_3(k, mode, at) { const f = pSet_2; const r = f(k, mode, at); if (mode === 'dock' && ZK.includes(k)) { if (!zoneOf(k)) Z.A.push(k); zSave(); zShow(k); } else zApply(); return r; }
 
-function pApply(...a) { const f = pApply_1; const r = f(...a); zApply(); return r; }
+function pApply() { const f = pApply_0; f(); ptApply();
+  zApply();
+}
 
 function pStrip(...a) { const f = pStrip_0; const r = f(...a); zApply(); return r; }
 

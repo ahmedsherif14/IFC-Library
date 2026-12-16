@@ -150,17 +150,6 @@ function rebuildClasses() {
   for (const L of views) if (L.role === 'view') for (const m of L.meshes.values()) { const c = classes.get(m.userData.cls) || {n:0, on:old.get(m.userData.cls)?.on ?? true}; c.n++; classes.set(m.userData.cls, c); }
 }
 
-function afterSceneChange_0(fit) {
-  rebuildClasses();
-  sceneBox = boxOf([...meshByKey.values()].filter(m => m.userData.L.role === 'view').map(m => m.userData.key));
-  $('secbox').hidden = sceneBox.isEmpty(); applyPlanes();
-  ['bar','cube','home','mkbox'].forEach(i => $(i).hidden = !views.length);
-  applyVis(); paint();
-  if (fit) { fitAll(new THREE.Vector3(...VIEWS.home)); if (tween) tween.ms = 0; }
-  renderHeader(); renderView(); renderClasses(); renderTree(); renderProps(); updateSelUI(); subscribeComments(); renderList(); sheets3D(); renderSheets(); upgradesAfterScene(); extrasAfterScene();
-  if (!views.length) veil('Pick a model from the library', 'IFC files Claude makes in any chat land here, grouped by project.'); else veil(null);
-}
-
 function renderHeader() {
   if (!active) return;
   const ms = views.filter(v => v.role === 'view');
@@ -197,5 +186,15 @@ const switchVersion = (L, n) => guarded(async () => {
   afterSceneChange(false);
 });
 
-function afterSceneChange(...a) { const f = afterSceneChange_0; const r = f(...a); try { orgDraw(); axUI(); } catch {} return r; }
+function afterSceneChange(fit) {
+  rebuildClasses();
+  sceneBox = boxOf([...meshByKey.values()].filter(m => m.userData.L.role === 'view').map(m => m.userData.key));
+  $('secbox').hidden = sceneBox.isEmpty(); applyPlanes();
+  ['bar','cube','home','mkbox'].forEach(i => $(i).hidden = !views.length);
+  applyVis(); paint();
+  if (fit) { fitAll(new THREE.Vector3(...VIEWS.home)); if (tween) tween.ms = 0; }
+  renderHeader(); renderView(); renderClasses(); renderTree(); renderProps(); updateSelUI(); subscribeComments(); renderList(); sheets3D(); renderSheets(); upgradesAfterScene(); extrasAfterScene();
+  if (!views.length) veil('Pick a model from the library', 'IFC files Claude makes in any chat land here, grouped by project.'); else veil(null);
+  try { orgDraw(); axUI(); } catch {}
+}
 

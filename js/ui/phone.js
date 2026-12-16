@@ -2,12 +2,6 @@
 /* ui/phone.js: phone mode */
 
 /* ---------- phone mode ---------- */
-function setPhone_0(on, quiet) {
-  document.body.classList.toggle('phone', !!on); document.body.classList.remove('sheet-up'); if (!quiet) store.set('phoneSet', !!on);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, on ? 1.5 : 2)); resize(); const c = $('phonechk'); if (c) c.checked = !!on;
-  if (!quiet) toast(on ? 'Phone mode on: tap Panel to show lists and properties' : 'Phone mode off');
-}
-
 /* touchDev: phones and tablets (moved here from part 11, because the wiring below calls it while the page loads) */
 function touchDev() {
   const mm = q => { try { return matchMedia(q).matches; } catch { return false; } };
@@ -23,16 +17,16 @@ function wire_ui_phone_2() {
   { const ph = store.get('phoneSet', null); if ((ph ?? touchDev()) && !document.body.classList.contains('phone')) setPhone(true, true); }
 }
 
-function setPhone_1(...a) { const f = setPhone_0; const r = f(...a); pApply(); renderPnl(); return r; }
-
-function setPhone_2(...a) { const f = setPhone_1; const r = f(...a); sfApply(); return r; }
-
-function setPhone_3(...a) { const f = setPhone_2; const r = f(...a); ptApply(); return r; }
-
-function setPhone_4(...a) { const f = setPhone_3; const r = f(...a); zApply(); return r; }
-
-function setPhone_5(...a) { const f = setPhone_4; const r = f(...a); try { rdApply(); zDirApply(); } catch {} return r; }
-
 /* start */
-function setPhone(...a) { const f = setPhone_5; const r = f(...a); dkSig = {}; zApply(); return r; }
+function setPhone(on, quiet) {
+  document.body.classList.toggle('phone', !!on); document.body.classList.remove('sheet-up'); if (!quiet) store.set('phoneSet', !!on);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, on ? 1.5 : 2)); resize(); const c = $('phonechk'); if (c) c.checked = !!on;
+  if (!quiet) toast(on ? 'Phone mode on: tap Panel to show lists and properties' : 'Phone mode off');
+  pApply(); renderPnl();
+  sfApply();
+  ptApply();
+  zApply();
+  try { rdApply(); zDirApply(); } catch {}
+  dkSig = {}; zApply();
+}
 

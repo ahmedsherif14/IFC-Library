@@ -38,8 +38,6 @@ function moveSel(t, rotDeg) {
 
 function resetMoves_0(keys) { for (const k of keys) { const m = meshByKey.get(k); if (m && moves.has(k)) { moves.delete(k); setMeshMatrix(m, new THREE.Matrix4()); } else moves.delete(k); } afterMoves(); }
 
-function afterMoves_0() { applyVis(); if (lookUses('Moved')) scheduleLooks(); updateSelUI(); if (!$('mvpanel').hidden) renderMovePanel(); }
-
 const mmS = v => (v >= 0 ? '+' : '−') + Math.abs(v*1000).toFixed(1) + ' mm';
 
 const normDeg = a => { a = ((a % 360) + 540) % 360 - 180; return Math.abs(a) < 1e-9 ? 0 : a; };
@@ -182,7 +180,9 @@ function wire_move_moves_4() {
   }; }
 }
 
-function afterMoves(...a) { const f = afterMoves_0; const r = f(...a); gzSoon(); return r; }
+function afterMoves() { applyVis(); if (lookUses('Moved')) scheduleLooks(); updateSelUI(); if (!$('mvpanel').hidden) renderMovePanel();
+  gzSoon();
+}
 
 function wire_move_moves_5() {
   /* ================= Move: colour the moved items (on-screen moves and saved model transforms) ================= */

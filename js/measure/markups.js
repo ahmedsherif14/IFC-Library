@@ -123,22 +123,11 @@ function buildMarkup_0(mk, light) {
 
 function clearGroup(g) { for (const o of [...g.children]) { g.remove(o); o.traverse(x => { x.geometry?.dispose(); if (x.isSprite) { x.material.map !== dotTex && x.material.map !== ringTex && x.material.map?.dispose(); x.material.dispose(); } }); } }
 
-function renderMarkups_0() { clearGroup(markGroup); if (showMarkups) for (const mk of markups) markGroup.add(buildMarkup(mk)); renderMarkupList(); redraw(); }
-
 const markupData = () => markups.map(m => ({type:m.type, pts:m.pts, ...(m.n ? {n:m.n} : {}), ...(m.ax ? {ax:m.ax} : {}), ...(m.raw ? {raw:m.raw} : {}), ...(m.name ? {name:m.name} : {}), ...(m.folder ? {folder:m.folder} : {}), ...(m.hid ? {hid:true} : {}), ...(m.ref ? {ref:true} : {})}));
-
-function setMarkups_0(list) { markups = (list || []).map((m, i) => ({...m, id:++mSeq, no:i+1})); renderMarkups(); }
 
 function addMarkup_0(mk) { markups.push({...mk, id:++mSeq, no:(markups[markups.length-1]?.no || 0) + 1}); showMarkups = true; renderMarkups(); $('mkpanel').classList.add('open'); }
 
 const MNAME = {dist:'Distance', perp:'Perpendicular', angle:'Angle'};
-
-function renderMarkupList_0() {
-  $('mkbtn').textContent = 'Measurements' + (markups.length ? ' (' + markups.length + ')' : '');
-  $('mklist').innerHTML = markups.length ? markups.map(m => '<div class="mkrow" data-m="' + m.id + '"><span class="no">' + m.no + '</span><span><b>' + fmtMk(m) + '</b> <span class="mute">' + MNAME[m.type] + (m.type === 'dist' ? ' · ' + deltas(m) : '') + '</span></span><button class="ic danger" data-mrm aria-label="Delete measurement">✕</button></div>').join('') : '<p class="mute" style="margin:4px 0">Pick Distance, Perpendicular or Angle, then click points on the model. Snaps to corners and edges.</p>';
-  $('mkunits').value = units; $('mkshow').checked = showMarkups;
-  $('mkprec').innerHTML = PREC[units].map(([v,l]) => '<option value="' + v + '"' + (v === prec() ? ' selected' : '') + '>' + l + '</option>').join('');
-}
 
 function setMeasure_0(m) {
   measureMode = m; mPts = []; mFace = null; updatePreview(null);
@@ -204,11 +193,6 @@ function buildMarkup_1(mk, light) { const f = buildMarkup_0;
   return g;
 }
 
-function setMeasure_1(m) { const f = setMeasure_0;
-  f(MX.includes(m) ? 'dist' : m); if (MX.includes(m)) { measureMode = m; $('ms-dist').classList.remove('on'); toast(MHINT[m]); }
-  mShortA = null; for (const k of MX) $('ms-' + k)?.classList.toggle('on', k === measureMode);
-}
-
 function measureClick_1(x, y) { const f = measureClick_0;
   if (!MX.includes(measureMode)) return f(x, y);
   const s = snapAt(x, y);
@@ -258,9 +242,15 @@ function mkAxOk(mk) {
 
 function addMarkup(mk) { const f = addMarkup_0; if (mk && (mk.ax === 'gp' || mk.ax === 'gn')) { mk = {...mk}; delete mk.ax; } return f(mk); }
 
-function renderMarkups(...a) { const f = renderMarkups_0; const r = f(...a); const was = $('mkbox').classList.contains('mkempty'); mkState(); if (was && markups.length) { $('mkpanel').classList.remove('mkcol'); } return r; }
+function renderMarkups() { clearGroup(markGroup); if (showMarkups) for (const mk of markups) markGroup.add(buildMarkup(mk)); renderMarkupList(); redraw();
+  const was = $('mkbox').classList.contains('mkempty'); mkState(); if (was && markups.length) { $('mkpanel').classList.remove('mkcol'); }
+}
 
-function setMeasure_2(...a) { const f = setMeasure_1; const r = f(...a); mkState(); return r; }
+function setMeasure_2(m) { const f = setMeasure_0;
+  f(MX.includes(m) ? 'dist' : m); if (MX.includes(m)) { measureMode = m; $('ms-dist').classList.remove('on'); toast(MHINT[m]); }
+  mShortA = null; for (const k of MX) $('ms-' + k)?.classList.toggle('on', k === measureMode);
+  mkState();
+}
 
 function buildMarkup_3(mk, light) { const f = buildMarkup_2;
   const g = f(mk, light);
@@ -271,14 +261,16 @@ function buildMarkup_3(mk, light) { const f = buildMarkup_2;
 
 function dot(p, tex, px = 7) { const f = dot_0; return f(p, tex, Math.round(px * 1.4)); }
 
-function renderMarkupList_1(...a) { const f = renderMarkupList_0;
-  const r = f(...a);
+function renderMarkupList_1() {
+  $('mkbtn').textContent = 'Measurements' + (markups.length ? ' (' + markups.length + ')' : '');
+  $('mklist').innerHTML = markups.length ? markups.map(m => '<div class="mkrow" data-m="' + m.id + '"><span class="no">' + m.no + '</span><span><b>' + fmtMk(m) + '</b> <span class="mute">' + MNAME[m.type] + (m.type === 'dist' ? ' · ' + deltas(m) : '') + '</span></span><button class="ic danger" data-mrm aria-label="Delete measurement">✕</button></div>').join('') : '<p class="mute" style="margin:4px 0">Pick Distance, Perpendicular or Angle, then click points on the model. Snaps to corners and edges.</p>';
+  $('mkunits').value = units; $('mkshow').checked = showMarkups;
+  $('mkprec').innerHTML = PREC[units].map(([v,l]) => '<option value="' + v + '"' + (v === prec() ? ' selected' : '') + '>' + l + '</option>').join('');
   for (const row of $('mklist').querySelectorAll('.mkrow')) {
     const on = +row.dataset.m === mkSel; row.classList.toggle('sel', on);
     const mu = row.querySelector('span:nth-child(2) .mute'); if (mu && !on) mu.textContent = mu.textContent.split(' · ')[0];
     row.title = on ? 'Selected: X, Y, Z legs show in 3D when "XYZ legs" is on' : 'Click to select and fly to it';
   }
-  return r;
 }
 
 function buildMarkup_4(mk, light) { const f = buildMarkup_3;
@@ -290,7 +282,8 @@ function buildMarkup_4(mk, light) { const f = buildMarkup_3;
 /* a measurement's name shows on its 3D label: "#3  Slab edge: 12'-6"" */
 function labelSprite_1(text, light, bg) { const f = labelSprite_0; const m = mkBuilding; if (m?.name && /^#\d+\s+/.test(text)) text = text.replace(/^(#\d+\s+)/, '$1' + m.name + ': '); return f(text, light, bg); }
 
-function setMarkups(...a) { const f = setMarkups_0; mkIso = null; return f(...a); }
+function setMarkups(list) { mkIso = null;
+ markups = (list || []).map((m, i) => ({...m, id:++mSeq, no:i+1})); renderMarkups(); }
 
 function renderMarkupList_2(...a) { const f = renderMarkupList_1;
   const r = f(...a);

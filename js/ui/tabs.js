@@ -99,8 +99,6 @@ function tab_4(n) { const f = tab_3;
   f(n); for (const q of PANELS) if (pMode(q.k) === 'float') { for (const id of q.els) if ($(id)) $(id).hidden = false; if (q.k === 'tree') { $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; } }
 }
 
-function sideTabsUI_1() { const f = sideTabsUI_0; f(); pStrip(); }
-
 function wire_ui_tabs_8() {
   { const g = document.createElement('button'); g.id = 'g-props'; g.textContent = 'Properties'; g.hidden = true; g.draggable = true; g.title = 'Properties (drag onto the 3D view to float it)';
     $('g-sheets').after(g); g.addEventListener('click', () => tab('props'));
@@ -158,5 +156,7 @@ function tab(n) { const f = tab_5;
   zShow(k);
 }
 
-function sideTabsUI(...a) { const f = sideTabsUI_1; const r = f(...a); zApply(); return r; }
+function sideTabsUI() { const f = sideTabsUI_0; f(); pStrip();
+  zApply();
+}
 

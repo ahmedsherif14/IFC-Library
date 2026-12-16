@@ -144,15 +144,6 @@ const zClr = () => zWrap.querySelectorAll('.zdropb,.zdropz').forEach(x => x.clas
 /* menu: every panel, with where it is and quick moves */
 let zPop;
 
-function zMenu_0(z, k, x, y) {
-  const other = z === 'A' ? 'B' : 'A', nm = q => esc(pOf(q)?.t || q), where = q => { const m = pMode(q); return m === 'float' ? 'floating' : m === 'hide' ? 'hidden' : zPhone() ? '' : zoneOf(q) === 'A' ? 'top' : 'bottom'; };
-  let h = '';
-  if (k) h += '<h4>' + nm(k) + '</h4>' + (zPhone() ? '' : '<button data-zp="move" data-k="' + k + '" data-z="' + other + '">Move to the ' + (other === 'A' ? 'top' : 'bottom') + ' strip</button>') + '<button data-zp="float" data-k="' + k + '">Float over the 3D view</button><button data-zp="hide" data-k="' + k + '">Hide</button><hr>';
-  h += '<h4>All panels' + (zPhone() ? '' : ' · click to show in the ' + (z === 'A' ? 'top' : 'bottom') + ' strip') + '</h4>' + ZK.filter(q => pOf(q)).map(q => '<div class="zr"><button data-zp="here" data-k="' + q + '" data-z="' + z + '"' + (zAvail(q) ? '' : ' disabled title="Open a model first"') + '>' + nm(q) + '<span class="zst">' + where(q) + '</span></button>' + (pMode(q) !== 'float' ? '<button class="ic" data-zp="float" data-k="' + q + '" title="Float">⧉</button>' : '') + (pMode(q) !== 'hide' ? '<button class="ic" data-zp="hide" data-k="' + q + '" title="Hide">✕</button>' : '') + '</div>').join('') +
-    '<hr><button data-zp="reset">Reset the layout</button>';
-  zPop.innerHTML = h; popAt(zPop, x, y + 4, {right: !k});
-}
-
 function zReset() { Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments', 'colours', 'analyse'], B:['props', 'selection'], actA:'library', actB:'props', split:0.58}; zSave(); pLay = {}; pSave(); document.querySelectorAll('.fwin').forEach(w => w.hidden = true); pApply(); zApply(); renderPnl?.(); toast('Layout reset'); }
 
 function zApply_1(...a) { const f = zApply_0; const r = f(...a); railRender(); return r; }
@@ -202,4 +193,11 @@ function zShow(k) { const f = zShow_2;
 }
 
 /* ================= round 22: scrolling tabs, the fold button, the tab list, tools that always come back ================= */
-function zMenu(...a) { const f = zMenu_0; zPop.classList.remove('dkmenu'); return f(...a); }
+function zMenu(z, k, x, y) { zPop.classList.remove('dkmenu');
+  const other = z === 'A' ? 'B' : 'A', nm = q => esc(pOf(q)?.t || q), where = q => { const m = pMode(q); return m === 'float' ? 'floating' : m === 'hide' ? 'hidden' : zPhone() ? '' : zoneOf(q) === 'A' ? 'top' : 'bottom'; };
+  let h = '';
+  if (k) h += '<h4>' + nm(k) + '</h4>' + (zPhone() ? '' : '<button data-zp="move" data-k="' + k + '" data-z="' + other + '">Move to the ' + (other === 'A' ? 'top' : 'bottom') + ' strip</button>') + '<button data-zp="float" data-k="' + k + '">Float over the 3D view</button><button data-zp="hide" data-k="' + k + '">Hide</button><hr>';
+  h += '<h4>All panels' + (zPhone() ? '' : ' · click to show in the ' + (z === 'A' ? 'top' : 'bottom') + ' strip') + '</h4>' + ZK.filter(q => pOf(q)).map(q => '<div class="zr"><button data-zp="here" data-k="' + q + '" data-z="' + z + '"' + (zAvail(q) ? '' : ' disabled title="Open a model first"') + '>' + nm(q) + '<span class="zst">' + where(q) + '</span></button>' + (pMode(q) !== 'float' ? '<button class="ic" data-zp="float" data-k="' + q + '" title="Float">⧉</button>' : '') + (pMode(q) !== 'hide' ? '<button class="ic" data-zp="hide" data-k="' + q + '" title="Hide">✕</button>' : '') + '</div>').join('') +
+    '<hr><button data-zp="reset">Reset the layout</button>';
+  zPop.innerHTML = h; popAt(zPop, x, y + 4, {right: !k});
+}
