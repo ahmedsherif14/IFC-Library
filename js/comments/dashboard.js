@@ -12,11 +12,11 @@ let moreSec;
 
 function wire_comments_dashboard() {
   moreSec = store.get('moreSec', 'dash');
-  dash = store.get('dash', {project:'', model:'', status:'active', who:'', q:''});
+  dash = {level:'', room:'', type:'', pri:'', ...store.get('dash', {project:'', model:'', status:'active', who:'', q:''})};
   $('p-more').addEventListener('click', e => { const t = e.target.closest('[data-msec]'); if (t) { moreSec = t.dataset.msec; store.set('moreSec', moreSec); renderMore(); } });
   $('p-more').addEventListener('change', e => {
-    const t = e.target, m = {dproj:'project', dmodel:'model', dstat:'status', dwho:'who'}[t.id];
-    if (m) { dash[m] = t.value; if (m === 'project') dash.model = ''; store.set('dash', dash); renderMore(); }
+    const t = e.target, m = {dproj:'project', dmodel:'model', dstat:'status', dwho:'who', dlev:'level', droom:'room', dtype:'type', dpri:'pri'}[t.id];
+    if (m) { dash[m] = t.value; if (m === 'project') dash.model = ''; if (m === 'level') dash.room = ''; store.set('dash', dash); renderMore(); }
     if (t.id === 'phonechk') setPhone(t.checked);
     if (t.id === 'bcff' && t.files[0]) { importBcf(t.files[0]); t.value = ''; }
   });
@@ -29,10 +29,11 @@ function wire_comments_dashboard() {
     else if (t.id === 'bcfx') exportBcf(dashFilter());
     else if (t.id === 'bcfi') $('bcff')?.click();
     else if (t.id === 'rptx') issueReport(dashFilter());
+    else if (t.id === 'dcsv') dashCsv(dashFilter());
   });
   $('p-cmts').addEventListener('change', async e => {
     const id = e.target.dataset?.asg; if (!id || !ensureDb()) return; const c = comments.find(x => x.id === id); if (!c) return;
-    try { await db.doc('comments/' + id).update({assignee:e.target.value}); toast(e.target.value ? 'Assigned to ' + e.target.value : 'Unassigned'); } catch (err) { toast('Could not save: ' + err.message); }
+    const v = issAsgVal(e.target.value); try { await db.doc('comments/' + id).update(v); toast(v.assignee ? 'Assigned to ' + v.assignee : 'Unassigned'); } catch (err) { toast('Could not save: ' + err.message); }
   });
   $('p-cmts').addEventListener('click', e => { const t = e.target.closest('[data-clink]'); if (t) copyText(APP_URL + '#' + t.dataset.clink, 'Link copied'); });
   exp = store.get('exp', {scope:'sel', props:true, qty:false});
@@ -65,7 +66,11 @@ function dashFilter() {
     if (dash.project && (c.project || UNSORTED) !== dash.project) return false;
     if (dash.model && c.modelId !== dash.model) return false;
     if (dash.who === '-' ? c.assignee : dash.who && c.assignee !== dash.who) return false;
-    if (q && !((c.text || '') + ' ' + (c.modelName || '') + ' ' + (c.assignee || '') + ' ' + threadOf(c).map(m => m.text).join(' ')).toLowerCase().includes(q)) return false;
+    if (dash.level === '-' ? c.loc?.level : dash.level && c.loc?.level !== dash.level) return false;
+    if (dash.room && !(c.loc?.rooms || []).includes(dash.room)) return false;
+    if (dash.type && issTypeOf(c) !== dash.type) return false;
+    if (dash.pri === 'late' ? !issOverdue(c) : dash.pri && issPriOf(c) !== dash.pri) return false;
+    if (q && !((c.text || '') + ' ' + (c.modelName || '') + ' ' + (c.assignee || '') + ' ' + cmtLocText(c) + ' ' + threadOf(c).map(m => m.text).join(' ')).toLowerCase().includes(q)) return false;
     return true;
   }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 }
@@ -79,7 +84,7 @@ function dashListHtml() {
   for (const [mid, cs] of by) {
     const d = docs.find(x => x.id === mid);
     h += '<div class="mute" style="font-weight:600;margin:8px 0 2px">' + esc((cs[0].project || UNSORTED) + ' › ' + (d?.name || cs[0].modelName || 'Model')) + ' · ' + cs.length + '</div>';
-    h += cs.slice(0, 200).map(c => { const s = statusOf(c); return '<div class="drow ' + s + '" data-dc="' + esc(c.id) + '"><span class="no">' + (c.n || '?') + '</span><button class="op" data-dgo="' + esc(c.id) + '"><b>' + esc((c.text || '').split('\n')[0].slice(0, 140) || '(no text)') + '</b><span>' + esc([s === 'review' ? 'To review' : ST[s], c.version ? 'V' + c.version : '', fmtDate(c.createdAt), c.assignee ? '→ ' + c.assignee : '', c.sheet ? 'on sheet ' + (c.sheet.number || c.sheet.name || '') : '', c.clash ? 'clash' : '', c.bcf ? 'from BCF' : ''].filter(Boolean).join(' · ')) + '</span></button><button class="ic" data-dlink="' + esc(c.id) + '" title="Copy a link that opens this comment">Link</button></div>'; }).join('');
+    h += cs.slice(0, 200).map(c => { const s = statusOf(c); return '<div class="drow ' + s + '" data-dc="' + esc(c.id) + '"><span class="no">' + (c.n || '?') + '</span><button class="op" data-dgo="' + esc(c.id) + '"><b>' + esc((c.text || '').split('\n')[0].slice(0, 140) || '(no text)') + (issTags(c) ? ' <span class="isstags">' + issTags(c) + '</span>' : '') + '</b><span>' + esc([s === 'review' ? 'To review' : ST[s], c.version ? 'V' + c.version : '', fmtDate(c.createdAt), c.assignee ? '→ ' + c.assignee : '', cmtLocText(c), c.sheet ? 'on sheet ' + (c.sheet.number || c.sheet.name || '') : '', c.clash ? 'clash' : '', c.bcf ? 'from BCF' : ''].filter(Boolean).join(' · ')) + '</span></button><button class="ic" data-dlink="' + esc(c.id) + '" title="Copy a link that opens this comment">Link</button></div>'; }).join('');
   }
   return h;
 }
@@ -88,15 +93,29 @@ function dashHtml() {
   const projs = [...new Set(allCmts.map(c => c.project || UNSORTED))].sort(), models = [...new Map(allCmts.filter(c => !dash.project || (c.project || UNSORTED) === dash.project).map(c => [c.modelId, docs.find(d => d.id === c.modelId)?.name || c.modelName || 'Model'])).entries()];
   const cnt = s => allCmts.filter(c => statusOf(c) === s).length, o = (v, l, cur) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(l) + '</option>';
   const people = [...new Set([...team, ...allCmts.map(c => c.assignee).filter(Boolean)])];
+  const inScope = allCmts.filter(c => (!dash.project || (c.project || UNSORTED) === dash.project) && (!dash.model || c.modelId === dash.model));
+  const levels = [...new Set(inScope.map(c => c.loc?.level).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
+  const rooms = [...new Set(inScope.filter(c => !dash.level || c.loc?.level === dash.level).flatMap(c => c.loc?.rooms || []))].sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
   const mine = people.map(p => { const n = allCmts.filter(c => c.assignee === p && statusOf(c) !== 'closed').length; return n ? p + ' ' + n : ''; }).filter(Boolean).join(' · ');
-  return '<h3>All comments</h3><p class="mute" style="margin:0 0 6px">' + cnt('open') + ' open · ' + cnt('review') + ' to review · ' + cnt('closed') + ' closed' + (mine ? '<br>Open by person: ' + esc(mine) : '') + '</p>' +
+  return '<h3>All comments</h3><p class="mute" style="margin:0 0 6px">' + cnt('open') + ' open · ' + cnt('review') + ' to review · ' + cnt('closed') + ' closed' + (allCmts.some(issOverdue) ? ' · <b style="color:#e11d48">' + allCmts.filter(issOverdue).length + ' overdue</b>' : '') + (mine ? '<br>Open by person: ' + esc(mine) : '') + '</p>' +
     '<div class="row"><select id="dproj" aria-label="Project">' + o('', 'All projects', dash.project) + projs.map(p => o(p, p, dash.project)).join('') + '</select><select id="dmodel" aria-label="Model">' + o('', 'All models', dash.model) + models.map(([id, n]) => o(id, n, dash.model)).join('') + '</select></div>' +
     '<div class="row" style="margin-top:4px"><select id="dstat" aria-label="Status">' + Object.entries(STS).map(([k, l]) => o(k, l, dash.status)).join('') + '</select><select id="dwho" aria-label="Assigned to">' + o('', 'Anyone', dash.who) + o('-', 'Unassigned', dash.who) + people.map(p => o(p, p, dash.who)).join('') + '</select></div>' +
+    (levels.length ? '<div class="row" style="margin-top:4px"><select id="dlev" aria-label="Level">' + o('', 'All levels', dash.level) + o('-', 'No level', dash.level) + levels.map(l => o(l, l, dash.level)).join('') + '</select><select id="droom" aria-label="Room">' + o('', 'All rooms', dash.room) + rooms.map(r => o(r, r, dash.room)).join('') + '</select></div>' : '') +
+    '<div class="row" style="margin-top:4px"><select id="dtype" aria-label="Type">' + o('', 'All types', dash.type) + ISS_TYPES.map(([k, l]) => o(k, l, dash.type)).join('') + '</select><select id="dpri" aria-label="Priority">' + o('', 'Any priority', dash.pri) + ISS_PRI.map(([k, l]) => o(k, l, dash.pri)).join('') + o('late', 'Overdue', dash.pri) + '</select></div>' +
     '<div class="row" style="margin-top:4px"><input id="dq" type="search" placeholder="Search comment text" value="' + esc(dash.q || '') + '"></div>' +
     '<div id="dashlist">' + dashListHtml() + '</div>' +
-    '<h3>Share and hand over</h3><div class="row"><button id="bcfx">Export BCF</button><button id="bcfi" title="Add the topics of a BCF file as comments on the open model">Import BCF…</button><input id="bcff" type="file" accept=".bcf,.bcfzip,.zip" hidden><button id="rptx">Issue report PDF</button></div>' +
+    '<h3>Share and hand over</h3><div class="row"><button id="bcfx">Export BCF</button><button id="bcfi" title="Add the topics of a BCF file as comments on the open model">Import BCF…</button><input id="bcff" type="file" accept=".bcf,.bcfzip,.zip" hidden><button id="rptx">Issue report PDF</button><button id="dcsv" title="The comments listed above as a spreadsheet">List CSV</button></div>' +
     '<p class="mute">Export and the report use the comments listed above. BCF opens in Revizto, ACC, Navisworks and BIMcollab; imported topics become comments on the active model, matched by GlobalId.</p><div id="bcfmsg" class="mute"></div>' +
+    issClashHtml() + issSetupHtml() +
     '<h3>Team for assigning</h3><div class="row"><input id="teamin" value="' + esc(team.join(', ')) + '" aria-label="Team names, separated by commas"><button id="teamok">Save names</button></div>';
+}
+
+/* the listed comments as a CSV (Excel): one row per comment with its level and rooms */
+function dashCsv(list) {
+  if (!list.length) return toast('No comments in this list');
+  const rows = [['#', 'Project', 'Model', 'Version', 'Status', 'Comment', 'Type', 'Priority', 'Due', 'Trade', 'Assigned to', 'Company?', 'Level', 'Rooms', 'Items', 'Created', 'Replies', 'Link'],
+    ...list.map(c => [c.n || '', c.project || UNSORTED, c.modelName || '', c.version ? 'V' + c.version : '', statusOf(c) === 'review' ? 'To review' : ST[statusOf(c)], c.text || '', issLabel(ISS_TYPES, issTypeOf(c)), issLabel(ISS_PRI, issPriOf(c)), c.due || '', c.trade || '', c.assignee || '', c.assigneeCo ? 'company' : '', c.loc?.level || '', (c.loc?.rooms || []).join('; '), c.elementCount || (c.elements || []).length, c.createdAt || '', threadOf(c).length, APP_URL + '#' + c.id])];
+  saveFile(fnSafe('Comments_' + (dash.project || 'all')) + '_' + today() + '.csv', toCsv(rows), 'text/csv').then(ok => ok && toast(list.length + ' comments exported'));
 }
 
 /* open a comment from anywhere: load its model if needed, then show it */
@@ -132,7 +151,7 @@ function selectionLink() {
 }
 
 /* ---------- assignees and links inside the Comments tab ---------- */
-function asgSelect(c) { return '<select data-asg="' + esc(c.id) + '" aria-label="Assigned to" title="Assigned to" style="width:auto"><option value="">Unassigned</option>' + [...new Set([...team, ...(c.assignee ? [c.assignee] : [])])].map(p => '<option' + (p === c.assignee ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select>'; }
+function asgSelect(c) { return '<select data-asg="' + esc(c.id) + '" aria-label="Assigned to" title="Assigned to" style="width:auto">' + issAsgOptions(c.assignee || '', c.project, !!c.assigneeCo) + '</select>'; }
 
 /* ---------- export properties to CSV (opens in Excel) ---------- */
 let exp;

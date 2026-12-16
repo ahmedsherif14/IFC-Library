@@ -125,6 +125,7 @@ function locBackground() {
 /* when a model's rooms are known: copy them into the search index (fields Location.Room, Location.Level…) and refresh Properties */
 function locDone(L) {
   locPatch(L);
+  cmtLocFill();   // comments: tag the ones on this model with level and room (comments/comments.js)
   if ([...sel].some(k => k.startsWith(L.k + ':')) && !$('p-props').hidden) renderProps();
 }
 
