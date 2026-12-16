@@ -362,7 +362,9 @@ function shDeleteFolder(fd) {
 
 function shFolderMenu(fd, x, y) {
   const m = shPopAt(x, y, '<h4>' + SVG(SHI.fold) + ' ' + esc(fd) + '</h4><input data-shm="ren" value="' + esc(fd) + '" aria-label="Folder name" style="width:100%"><hr><button data-shm="del" class="danger">Delete folder (sheets stay)</button>');
-  const i = m.querySelector('[data-shm="ren"]'); i.addEventListener('keydown', e => { if (e.key === 'Enter') { shPopClose(); shRenameFolder(fd, i.value); } });
+  /* rename on Enter or when the box loses focus (clicking away used to drop the new name) */
+  const i = m.querySelector('[data-shm="ren"]'); let done = false; const ren = () => { if (done) return; done = true; shPopClose(); shRenameFolder(fd, i.value); };
+  i.addEventListener('keydown', e => { if (e.key === 'Enter') { ren(); shPopClose(); } if (e.key === 'Escape') { done = true; shPopClose(); } }); i.addEventListener('change', ren);
   m.querySelector('[data-shm="del"]').onclick = () => { shPopClose(); shDeleteFolder(fd); };
 }
 
@@ -371,10 +373,10 @@ function shSheetMenu(s, x, y) {
   const m = shPopAt(x, y, '<h4>' + esc(sheetLabel(s)) + '</h4><b class="mute" style="display:block;font-size:11.5px;margin:2px 8px">Move to folder</b>' +
     fs.map(fd => '<button data-shm="mv" data-f="' + esc(fd) + '">' + (s.folder === fd ? '✓ ' : '') + esc(fd) + '</button>').join('') +
     (s.folder ? '<button data-shm="mv" data-f="">Out of the folder</button>' : '') + '<button data-shm="newf">＋ New folder…</button>');
-  m.addEventListener('click', e => { const b = e.target.closest('[data-shm]'); if (!b) return; shPopClose();
+  m.onclick = e => { const b = e.target.closest('[data-shm]'); if (!b) return; m.onclick = null; shPopClose();
     if (b.dataset.shm === 'newf') return shNewFolder(s);
     if ((s.folder || '') !== b.dataset.f) { saveSheet(s, {folder:b.dataset.f}); shSetEmpty((store.get('shFoldersE', {})[shProjKey()] || [])); toast(b.dataset.f ? 'Moved to “' + b.dataset.f + '”' : 'Taken out of the folder'); }
-  }, {once:true});
+  };
 }
 
 let shDragId = null;

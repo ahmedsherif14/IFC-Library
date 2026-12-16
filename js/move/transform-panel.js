@@ -188,7 +188,7 @@ function trState(k) {
 const trFmt = {move:v => Math.abs(v) < 1e-7 ? fmtLen(0) : fmtLen(v, true), rot:v => String(+v.toFixed(3)), sc:v => String(+v.toFixed(4))};
 
 function trFill(p, keep, focusK) {
-  const keys = gzKeys().slice(0, TR_MAX), S = keys.map(trState);
+  const busy = gzDrag || (typeof sxDragSc !== 'undefined' && sxDragSc), keys = gzKeys().slice(0, busy ? 40 : TR_MAX), S = keys.map(trState);
   const same = (pick, tol) => { if (!S.length) return null; const v0 = pick(S[0]); return S.every(x => Math.abs(pick(x) - v0) <= tol) ? v0 : NaN; };
   const box = {move:a => $('mv' + a), rot:a => p.querySelector('[data-trs="rot"] input[data-rot="' + a + '"]'), sc:a => p.querySelector('[data-trs="sc"] input[data-sc="' + a + '"]')};
   const tol = {move:1e-6, rot:1e-4, sc:1e-6}, field = {move:'t', rot:'r', sc:'s'}, none = {move:'0', rot:'0', sc:'1'};

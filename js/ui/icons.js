@@ -103,6 +103,4 @@ function wire_ui_icons_2() {
   } catch (e) { console.warn('unify observer', e); }
   uniNode(document.body);
   try { uniToolBtns(); uniTidyGroups(); } catch (e) { console.warn('unify', e); }
-  /* ---------- 4. Test checklist: one pin. "Dock on the right" replaces the old pin-to-edge, so release an old pin ---------- */
-  try { if (typeof tPin !== 'undefined' && tPin && tWin.querySelector('[data-rpin]')) tWin.querySelector('[data-tpin]')?.click(); } catch {}
 }

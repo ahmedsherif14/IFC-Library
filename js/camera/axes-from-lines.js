@@ -31,7 +31,7 @@ function wire_camera_axes_from_lines() {
 const lpMat = new THREE.LineBasicMaterial({color:0xff2e7e, depthTest:false}), lpMat2 = new THREE.LineBasicMaterial({color:0x2563eb, depthTest:false});
 
 function edgeAt(x, y) {
-  const h = pick(x, y); if (!h) return null;
+  const h = pick(x, y); if (!h?.face) return null;
   const r = cv.getBoundingClientRect(), m = h.object, pos = m.geometry.attributes.position, P = [h.face.a, h.face.b, h.face.c].map(i => new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
   const S = P.map(p => { const v = p.clone().project(camera); return [(v.x+1)/2*r.width + r.left, (1-v.y)/2*r.height + r.top]; });
   let best = null; for (let i = 0; i < 3; i++) { const a = S[i], b = S[(i+1)%3], dx = b[0]-a[0], dy = b[1]-a[1], L2 = dx*dx + dy*dy; if (!L2) continue; const t = Math.max(0, Math.min(1, ((x-a[0])*dx + (y-a[1])*dy)/L2)), d = Math.hypot(a[0]+t*dx-x, a[1]+t*dy-y); if (!best || d < best.d) best = {d, a:P[i], b:P[(i+1)%3]}; }
@@ -40,7 +40,7 @@ function edgeAt(x, y) {
 
 function lpDraw(e) { clearGroup(lpG); if (lpk?.d1) lpG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lpk.d1pts), lpMat2)); if (e) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([e.a, e.b]), lpMat); l.renderOrder = 1002; lpG.add(l); } redraw(); }
 
-function lpStart(a1, a2) { lpk = {a1, a2, d1:null}; cv.classList.add('picking'); toast('Click an edge for the ' + a1.toUpperCase() + ' axis (Esc to cancel)'); }
+function lpStart(a1, a2) { orgPick = false; lpk = {a1, a2, d1:null}; cv.classList.add('picking'); toast('Click an edge for the ' + a1.toUpperCase() + ' axis (Esc to cancel)'); }
 
 function lpStop() { lpk = null; cv.classList.remove('picking'); clearGroup(lpG); redraw(); }
 

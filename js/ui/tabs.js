@@ -106,8 +106,8 @@ function wire_ui_tabs_9() {
       redraw?.();
     }
     window.__sideSize = s => { sideSize = s; store.set('sideSize', s); sizeApply(); };
-    win.addEventListener('click', e => { const b = e.target.closest('[data-sw]'); if (!b) return; e.stopPropagation(); const w = b.dataset.sw; __sideSize(w === 'min' ? (sideSize === 'min' ? 'normal' : 'min') : (sideSize === 'max' ? 'normal' : 'max')); });
-    strip.addEventListener('click', () => { if (sideSize === 'min') __sideSize('normal'); }, true);
+    win.addEventListener('click', e => { const b = e.target.closest('[data-sw]'); if (!b) return; e.stopPropagation(); const w = b.dataset.sw; window.__sideSize(w === 'min' ? (sideSize === 'min' ? 'normal' : 'min') : (sideSize === 'max' ? 'normal' : 'max')); });
+    strip.addEventListener('click', () => { if (sideSize === 'min') window.__sideSize('normal'); }, true);
     new MutationObserver(sizeApply).observe(document.body, {attributes:true, attributeFilter:['class']});
     addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === '\\') { e.preventDefault(); __sideSize(sideSize === 'min' ? 'normal' : 'min'); } });
     sizeApply();
