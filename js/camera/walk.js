@@ -51,34 +51,79 @@ function startWalk_0(fly) {
   const d = controls.target.clone().sub(camera.position).normalize();
   walk = {yaw:Math.atan2(-d.x, -d.z), pitch:Math.asin(Math.max(-0.99, Math.min(0.99, d.y))), keys:new Set(), vy:0, t:performance.now(), look:null, pad:new Set()};
   camera.near = 0.05; camera.updateProjectionMatrix();
-  $('walk').classList.add('on'); $('walkhud').hidden = false; $('walkhud').innerHTML = walkHud(); stage.classList.add('walking');
+  $('walk').classList.add('on'); $('walkhud').innerHTML = walkHud(); walkHudShow(); stage.classList.add('walking'); document.body.classList.add('walkon'); walkRib(); walkUnfocus();
   walk.raf = requestAnimationFrame(walkTick);
 }
 
 function stopWalk() {
-  if (!walk) return; cancelAnimationFrame(walk.raf); walk = null; $('walk').classList.remove('on'); $('walkhud').hidden = true; stage.classList.remove('walking');
+  if (!walk) return; cancelAnimationFrame(walk.raf); walk = null; $('walk').classList.remove('on'); $('walkhud').hidden = true; stage.classList.remove('walking'); document.body.classList.remove('walkon');
   const d = new THREE.Vector3(); camera.getWorldDirection(d); controls.target.copy(camera.position).addScaledVector(d, 3); controls.update(); redraw();
   if (typeof navSync === 'function') navSync();
 }
 
-const WKEYS = [['W A S D', 'move'], ['Q / E', 'down / up'], ['Drag', 'look'], ['Wheel', 'step'], ['Space', 'walk or fly'], ['Shift / Ctrl', 'fast / slow'], ['+ / −', 'speed'], ['H', 'this guide'], ['Esc', 'stop']];
+/* ---------- the guide: a keyboard picture over the 3D view; keys light up while you press them ---------- */
+const WKC = [['q', 'Q', 'down'], ['w', 'W', 'forward'], ['e', 'E', 'up'], ['a', 'A', 'left'], ['s', 'S', 'back'], ['d', 'D', 'right']];
+const WMORE = [['⇧ Shift', 'run ×3', 'shift'], ['Ctrl', 'slow ×0.3', 'control'], ['Space', 'walk ⇄ fly', ''], ['+ / −', 'speed', ''], ['← →', 'turn', ''], ['H', 'hide guide', ''], ['Esc', 'stop', '']];
 
 const walkHud = () =>
-  '<div class="whd"><span class="wstat"></span><button class="wib' + (walkOpt.guide ? ' on' : '') + '" data-wk2="guide" title="Show or hide the controls guide (H)" aria-label="Controls guide">?</button><button class="wib" id="wstop" title="Stop walking (Esc)" aria-label="Stop walking">✕</button></div>' +
-  '<div class="wopt"><label class="chk"><input type="checkbox" id="wgrav"' + (walkOpt.grav ? ' checked' : '') + '> Gravity</label><label class="chk"><input type="checkbox" id="wcoll"' + (walkOpt.coll ? ' checked' : '') + '> Collision</label>' +
-  '<label class="weye" title="Eye height above the floor when gravity is on. Standard: ' + esc(fmtLen(EYE_H)) + '">Eye <input id="weye" value="' + esc(fmtLen(walkOpt.eye || EYE_H)) + '" aria-label="Eye height"></label><button class="wib" data-wk2="eye0" title="Back to the standard eye height (' + esc(fmtLen(EYE_H)) + ')" aria-label="Standard eye height">↺</button></div>' +
-  '<div class="wguide"' + (walkOpt.guide ? '' : ' hidden') + '><div class="wpad"><span></span><button data-wk="f" aria-label="Forward">▲</button><button data-wk="u" aria-label="Up">↑</button><button data-wk="l" aria-label="Turn left">◀</button><button data-wk="b" aria-label="Back">▼</button><button data-wk="r" aria-label="Turn right">▶</button><span></span><span></span><button data-wk="d" aria-label="Down">↓</button></div>' +
-  '<div class="wkeys">' + WKEYS.map(([k, t]) => '<kbd>' + k + '</kbd><span>' + t + '</span>').join('') + '</div></div>';
+  '<div class="wguide"><div class="wgh"><b class="wgt"></b><button class="wib" data-wk2="guide" title="Hide the guide (H). Show it again from the Walk group in the toolbar" aria-label="Hide the guide">✕</button></div>' +
+  '<div class="wgb"><div class="wkb">' + WKC.map(([k, c, t]) => '<span class="kc" data-kc="' + k + '"><b>' + c + '</b><i>' + t + '</i></span>').join('') + '</div>' +
+  '<div class="wms"><span class="wmi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 2.5v6M6 9h12"/><path d="M6.5 8.5V8a5.5 5.5 0 015.5-5.5v6z" fill="currentColor" opacity=".35"/></svg></span><span><b>Drag</b> look around<br><b>Wheel</b> step</span></div></div>' +
+  '<div class="wmore">' + WMORE.map(([k, t, id]) => '<span' + (id ? ' data-kc="' + id + '"' : '') + '><kbd>' + k + '</kbd> ' + t + '</span>').join('') + '</div></div>' +
+  '<div class="wpad"><span></span><button data-wk="f" aria-label="Forward">▲</button><button data-wk="u" aria-label="Up">↑</button><button data-wk="l" aria-label="Turn left">◀</button><button data-wk="b" aria-label="Back">▼</button><button data-wk="r" aria-label="Turn right">▶</button><span></span><span></span><button data-wk="d" aria-label="Down">↓</button></div>';
+
+/* the HUD is the guide (and the touch pad on a phone); hidden when the guide is off on a computer */
+function walkHudShow() { const h = $('walkhud'); if (!h) return; const g = h.querySelector('.wguide'); if (g) g.hidden = !walkOpt.guide; h.hidden = !walk || (!walkOpt.guide && !zPhone()); }
 
 function walkGuide(on) {
-  walkOpt.guide = on == null ? !walkOpt.guide : !!on; walkSave();
-  const h = $('walkhud'); if (!h) return; h.querySelector('.wguide').hidden = !walkOpt.guide; h.querySelector('[data-wk2=guide]')?.classList.toggle('on', walkOpt.guide);
+  walkOpt.guide = on == null ? !walkOpt.guide : !!on; walkSave(); walkHudShow(); walkRib();
 }
 
 function walkEye(v) {
   const old = walkOpt.eye || EYE_H; if (!isFinite(v) || v < 0.3 || v > 3) { toast('Type an eye height between ' + fmtLen(0.3) + ' and ' + fmtLen(3)); v = old; }
-  walkOpt.eye = v; walkSave(); const i = $('weye'); if (i) i.value = fmtLen(v);
+  walkOpt.eye = v; walkSave(); walkRib();
   if (walk && walkOpt.grav) { camera.position.y += v - old; walk.vy = 0; }   // stay on the same floor
+}
+
+/* ---------- Walk group in the top toolbar (shown on every tab while walking or flying) ---------- */
+let walkGrp;
+
+function walkRib() {
+  if (!walkGrp) return; const q = s => walkGrp.querySelector(s);
+  const eye = q('#weye'); if (eye && document.activeElement !== eye) eye.value = fmtLen(walkOpt.eye || EYE_H);
+  q('#wgrav').checked = !!walkOpt.grav; q('#wcoll').checked = !!walkOpt.coll;
+  q('#wspd').textContent = (+walkOpt.speed.toFixed(1)) + ' m/s';
+  q('[data-wk2=guide]').classList.toggle('on', !!walkOpt.guide);
+  q('small').textContent = walkOpt.grav ? 'Walk' : 'Fly';
+  const t = $('walkhud')?.querySelector('.wgt'); if (t) t.textContent = (walkOpt.grav ? 'Walk' : 'Fly') + ' controls';
+}
+
+/* keys must reach the walk, not a checkbox or button that kept the focus */
+function walkUnfocus() { const a = document.activeElement; if (a && a !== document.body && !walkTyping()) a.blur?.(); }
+const walkTyping = () => { const a = document.activeElement; if (!a) return false; if (a.isContentEditable || a.tagName === 'TEXTAREA') return true; return a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|color|file)$/i.test(a.type || 'text'); };
+
+function wire_camera_walk_rib() {
+  walkGrp = ribGroup('*', '<div class="wrg"><div class="wrr"><label class="weye" title="Eye height above the floor when gravity is on. Standard: ' + esc(fmtLen(EYE_H)) + '">Eye <input id="weye" aria-label="Eye height"></label>' +
+    '<button class="wib" data-wk2="eye0" title="Back to the standard eye height (' + esc(fmtLen(EYE_H)) + ')" aria-label="Standard eye height">↺</button>' +
+    '<span class="wsp"><button class="wib" data-wk2="slow" title="Slower (−)" aria-label="Slower">−</button><span id="wspd"></span><button class="wib" data-wk2="fast" title="Faster (+)" aria-label="Faster">+</button></span></div>' +
+    '<div class="wrr"><label class="chk" title="Keeps you on the floor (Space switches)"><input type="checkbox" id="wgrav"> Gravity</label><label class="chk" title="Stops you going through walls"><input type="checkbox" id="wcoll"> Collision</label></div></div>' +
+    '<button class="tb" data-wk2="guide" title="Show or hide the controls guide (H)">' + SVG('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>') + '<span>Guide</span></button>' +
+    '<button class="tb" data-wk2="stop" title="Stop walking (Esc)">' + SVG('<path d="M6 6l12 12M18 6L6 18"/>') + '<span>Stop</span></button>', 'Walk', $('m-sel')?.closest('.tgp')?.nextElementSibling);
+  walkGrp.classList.add('walkgrp');
+  walkGrp.addEventListener('click', e => {
+    const a = e.target.closest('[data-wk2]')?.dataset.wk2; if (!a) return;
+    if (a === 'guide') walkGuide(); else if (a === 'eye0') walkEye(EYE_H); else if (a === 'stop') stopWalk();
+    else if (a === 'slow' || a === 'fast') { walkOpt.speed = a === 'fast' ? Math.min(20, +(walkOpt.speed * 1.25).toFixed(2)) : Math.max(0.2, +(walkOpt.speed / 1.25).toFixed(2)); walkSave(); walkRib(); }
+    e.target.closest('button')?.blur();
+  });
+  walkGrp.addEventListener('change', e => {
+    const t = e.target; if (t.id === 'weye') { walkEye(parseLen(t.value)); t.blur(); return; }
+    if (t.id === 'wgrav') { walkOpt.grav = t.checked; if (walk) walk.vy = 0; } if (t.id === 'wcoll') walkOpt.coll = t.checked; walkSave(); walkRib(); t.blur();
+  });
+  walkGrp.addEventListener('keydown', e => { if (e.target.id !== 'weye') return; e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = fmtLen(walkOpt.eye || EYE_H); e.target.blur(); } });
+  $('walkhud').addEventListener('click', e => { if (e.target.closest('[data-wk2=guide]')) walkGuide(false); });
+  cv.addEventListener('pointerdown', () => { if (walk) walkUnfocus(); }, true);
+  walkRib();
 }
 
 function walkWheel(e) {
@@ -89,10 +134,7 @@ function walkWheel(e) {
 const WALKKEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'h', 'shift', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'escape']);
 
 function wire_camera_walk_2() {
-  addEventListener('keydown', e => { if (!walk || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return; const k = e.key.toLowerCase(); if (!WALKKEYS.has(k)) return; e.preventDefault(); e.stopImmediatePropagation(); if (k === 'escape') stopWalk(); else if (k === 'h') { if (!e.repeat) walkGuide(); } else walk.keys.add(k); }, {capture:true});
-  $('walkhud').addEventListener('click', e => { const a = e.target.closest('[data-wk2]')?.dataset.wk2; if (a === 'guide') walkGuide(); else if (a === 'eye0') walkEye(EYE_H); });
-  $('walkhud').addEventListener('change', e => { if (e.target.id === 'weye') walkEye(parseLen(e.target.value)); });
-  $('walkhud').addEventListener('keydown', e => { if (e.target.id === 'weye' && e.key === 'Enter') { e.target.blur(); } if (e.target.id === 'weye' && e.key === 'Escape') { e.target.value = fmtLen(walkOpt.eye || EYE_H); e.target.blur(); } });
+  addEventListener('keydown', e => { if (!walk || walkTyping()) return; const k = e.key.toLowerCase(); if (!WALKKEYS.has(k)) return; e.preventDefault(); e.stopImmediatePropagation(); if (k === 'escape') stopWalk(); else if (k === 'h') { if (!e.repeat) walkGuide(); } else walk.keys.add(k); }, {capture:true});
 }
 
 function wire_camera_walk_3() {
@@ -101,12 +143,11 @@ function wire_camera_walk_3() {
   if (walkOpt.eye == null) walkOpt.eye = EYE_H;
   WALKKEYS.add('control');
   addEventListener('keydown', e => {
-    if (!walk || typing()) return; const k = e.key;
-    if (k === ' ') { e.preventDefault(); e.stopImmediatePropagation(); walkOpt.grav = !walkOpt.grav; walkSave(); const c = $('wgrav'); if (c) c.checked = walkOpt.grav; walk.vy = 0; toast(walkOpt.grav ? 'Walk: gravity on' : 'Fly: gravity off, W goes where you look'); }
-    else if (k === '+' || k === '=') { e.preventDefault(); walkOpt.speed = Math.min(20, +(walkOpt.speed * 1.25).toFixed(2)); walkSave(); }
-    else if (k === '-' || k === '_') { e.preventDefault(); walkOpt.speed = Math.max(0.2, +(walkOpt.speed / 1.25).toFixed(2)); walkSave(); }
+    if (!walk || walkTyping()) return; const k = e.key;
+    if (k === ' ') { e.preventDefault(); e.stopImmediatePropagation(); walkOpt.grav = !walkOpt.grav; walkSave(); walkRib(); walk.vy = 0; toast(walkOpt.grav ? 'Walk: gravity on' : 'Fly: gravity off, W goes where you look'); }
+    else if (k === '+' || k === '=') { e.preventDefault(); walkOpt.speed = Math.min(20, +(walkOpt.speed * 1.25).toFixed(2)); walkSave(); walkRib(); }
+    else if (k === '-' || k === '_') { e.preventDefault(); walkOpt.speed = Math.max(0.2, +(walkOpt.speed / 1.25).toFixed(2)); walkSave(); walkRib(); }
   }, true);
-  document.addEventListener('change', e => { if (e.target.id === 'wgrav') { walkOpt.grav = e.target.checked; walkSave(); } if (e.target.id === 'wcoll') { walkOpt.coll = e.target.checked; walkSave(); } });
 }
 
 function walkTick(now) {
@@ -134,10 +175,10 @@ function walkTick(now) {
   camera.position.copy(pos);
   const look = new THREE.Vector3(-Math.sin(walk.yaw)*Math.cos(walk.pitch), Math.sin(walk.pitch), -Math.cos(walk.yaw)*Math.cos(walk.pitch));
   controls.target.copy(pos).add(look); redraw();
-  if (!walk.hudT || now - walk.hudT > 250) { walk.hudT = now; const st = $('walkhud')?.querySelector('.wstat'); if (st) st.innerHTML = '<b>' + (walkOpt.grav ? 'Walk' : 'Fly') + '</b> · ' + (+walkOpt.speed.toFixed(1)) + ' m/s' + (mul !== 1 ? ' ×' + mul : ''); }
+  if (!walk.hudT || now - walk.hudT > 120) { walk.hudT = now; const h = $('walkhud'); if (h && !h.hidden) for (const el of h.querySelectorAll('[data-kc]')) el.classList.toggle('on', k.has(el.dataset.kc) || (el.dataset.kc === 'w' && k.has('arrowup')) || (el.dataset.kc === 's' && k.has('arrowdown'))); const sp2 = walkGrp?.querySelector('#wspd'); if (sp2) sp2.textContent = (+walkOpt.speed.toFixed(1)) + ' m/s' + (mul !== 1 ? ' ×' + mul : ''); }
   walk.raf = requestAnimationFrame(walkTick);
 }
 
 const walkSave = () => store.set('walk', walkOpt);
 
-function startWalk(...a) { const r = startWalk_0(...a); if (walk) toast((walkOpt.grav ? 'Walk' : 'Fly') + ': W A S D to move, drag to look, Space for ' + (walkOpt.grav ? 'fly' : 'walk') + ', H for the guide, Esc to stop'); if (typeof navSync === 'function') navSync(); return r; }
+function startWalk(...a) { const r = startWalk_0(...a); if (walk) if (!walkOpt.guide) toast((walkOpt.grav ? 'Walk' : 'Fly') + ': W A S D to move, drag to look, H shows the guide, Esc to stop'); if (typeof navSync === 'function') navSync(); return r; }

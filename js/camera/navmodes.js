@@ -9,31 +9,32 @@ const NAVX = [
   ['lookat', 'Look at', 'Click a point: the camera turns to face it without moving', '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>'],
   ['focus', 'Focus', 'Click a point: it moves to the centre of the view and becomes the orbit centre', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'],
 ];
-const NAVWALK = [['walk', 'Walk', 'Walk at eye height with gravity and collision (Esc stops)'], ['fly', 'Fly', 'Fly freely: W goes where you look (Esc stops)']];
 
 let navMenu, navDrag = null;
 
 const navIsX = () => NAVX.some(m => m[0] === navMode);
 
 function navSync() {
-  const b = $('m-nav'); if (!b) return; const m = NAVX.find(x => x[0] === navMode), wk = !!walk;
-  b.classList.toggle('on', !!m || wk);
-  b.querySelector('span').textContent = (m ? m[1] : wk ? (walkOpt.grav ? 'Walk' : 'Fly') : 'More') + ' ▾';
-  cv.dataset.nav = m ? m[0] : '';
+  const b = $('m-nav'); if (!b) return; const m = NAVX.find(x => x[0] === navMode), more = m && !['look'].includes(m[0]);
+  b.classList.toggle('on', !!more); b.querySelector('span').textContent = (more ? m[1] : 'More') + ' ▾';
+  $('m-look')?.classList.toggle('on', navMode === 'look' && !walk);
+  $('walk')?.classList.toggle('on', !!walk && walkOpt.grav); $('m-fly')?.classList.toggle('on', !!walk && !walkOpt.grav);
+  if (walk) for (const k of ['sel', 'orb', 'pan']) $('m-' + k)?.classList.remove('on');
+  cv.dataset.nav = m && !walk ? m[0] : '';
 }
 
 function navSet(k) {
   if (walk) stopWalk();
   if (k === 'walk' || k === 'fly') { setMeasure(null); setMode('sel'); startWalk(k === 'fly'); navSync(); return; }
+  if (k === 'sel') { setMode('sel'); navSync(); return; }
   setMeasure(null); setMode(k); navSync();
   const m = NAVX.find(x => x[0] === k); if (m) toast(m[1] + ': ' + m[2].toLowerCase() + '. Esc goes back to Select');
 }
 
 function navMenuOpen() {
   const r = $('m-nav').getBoundingClientRect();
-  navMenu.innerHTML = '<h4>Navigate</h4>' + [['sel', 'Select', 'Click and box-select'], ['orb', 'Orbit', 'Turn round the model'], ['pan', 'Pan', 'Slide the view']].concat(NAVX).map(([k, l, t]) =>
-    '<button data-nv="' + k + '" class="' + (navMode === k && !walk ? 'on' : '') + '" title="' + esc(t) + '">' + esc(l) + '</button>').join('') + '<hr>' +
-    NAVWALK.map(([k, l, t]) => '<button data-nv="' + k + '" class="' + (walk && (k === 'fly') !== walkOpt.grav ? 'on' : '') + '" title="' + esc(t) + '">' + esc(l) + '</button>').join('');
+  navMenu.innerHTML = '<h4>More navigation</h4>' + NAVX.slice(1).map(([k, l, t]) =>
+    '<button data-nv="' + k + '" class="' + (navMode === k && !walk ? 'on' : '') + '" title="' + esc(t) + '"><b>' + esc(l) + '</b><span>' + esc(t) + '</span></button>').join('');
   navMenu.hidden = false; const w = navMenu.offsetWidth, h = navMenu.offsetHeight;
   navMenu.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left)) + 'px'; navMenu.style.top = Math.max(6, Math.min(innerHeight - h - 6, r.bottom + 4)) + 'px';
 }
@@ -74,7 +75,11 @@ function navZoomWindow(x0, y0, x1, y1) {
 
 function wire_camera_navmodes() {
   const pan = $('m-pan'); if (!pan) return;
-  pan.insertAdjacentHTML('afterend', tbBtn('m-nav', '<path d="M12 2l3 6-3-1.5L9 8z"/><circle cx="12" cy="14" r="6"/><path d="M12 11v3l2 2"/>', 'More ▾', 'More ways to navigate: look around, zoom, zoom window, look at, focus, walk, fly'));
+  /* one Navigate group on Home: Select, Orbit, Pan, Look, Walk, Fly, More ▾ (zoom, zoom window, look at, focus), Fit all, Zoom sel */
+  pan.insertAdjacentHTML('afterend', tbBtn('m-look', NAVX[0][3], 'Look', 'Look around: drag to turn the camera where it stands') + tbBtn('m-fly', '<path d="M2 16l8-2 4-10 2 1-2 8 7-1 1 2-7 3-3 6-2-1 1-5-8 1z"/>', 'Fly', 'Fly freely: W goes where you look, no gravity (Esc stops)') +
+    tbBtn('m-nav', '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>', 'More ▾', 'More ways to navigate: zoom, zoom window, look at, focus'));
+  const wb = $('walk'); if (wb) { $('m-look').after(wb); const sp = wb.querySelector('span'); if (sp) sp.textContent = 'Walk'; else wb.insertAdjacentHTML('beforeend', '<span>Walk</span>'); wb.title = 'Walk at eye height with gravity and collision (Esc stops)'; wb.onclick = () => navSet(walk && walkOpt.grav ? 'sel' : 'walk'); }
+  $('m-look').onclick = () => navSet('look'); $('m-fly').onclick = () => navSet(walk && !walkOpt.grav ? 'sel' : 'fly');
   navMenu = document.createElement('div'); navMenu.className = 'zpop navmenu'; navMenu.hidden = true; document.body.appendChild(navMenu);
   $('m-nav').onclick = e => { e.stopPropagation(); if (navMenu.hidden) navMenuOpen(); else navMenu.hidden = true; };
   navMenu.addEventListener('click', e => { const b = e.target.closest('[data-nv]'); if (!b) return; navMenu.hidden = true; navSet(b.dataset.nv); });
