@@ -649,6 +649,14 @@ body .setdsp .dsppop.dspin *{font-size:inherit}
 body .setdsp .dsppop.dspin .dsps{border:0;border-top:1px solid var(--line);padding:10px 0;margin:0;background:none!important}
 body .setdsp .dsppop.dspin .dsps>b{display:block;font-size:13px;margin-bottom:6px}
 body .setdsp .dsppop.dspin .mute{font-size:12px!important}
+/* Settings › Appearance › Display: each group is a Settings row; controls stack on the right */
+body .setdsp .dsppop.dspin{display:block!important;gap:0!important}
+.setdsp .dsprow{align-items:flex-start}.setdsp .dsprow>div:first-child{flex:1 1 180px}
+.setdsp .dspc{flex:1 1 300px;max-width:62%;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px}
+.setdsp .dspc>.row,.setdsp .dspc>.chk,.setdsp .dspc>.dspr{width:100%}.setdsp .dspc .bgsw{width:100%}
+.setdsp>h4{margin:16px 0 0!important}
+.setdsp .dspc>.chk{display:flex!important;align-items:center;gap:8px;flex:none}.setdsp .dspc input[type=range]{flex:1;min-width:90px}
+.setdsp .dspc .dspr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px}.setdsp .dspc .dspr select{width:100%;min-width:0;margin:0}
 .setdsp{border-top:0!important;padding-top:0!important}.setdsp>h4{font-size:15px;margin:14px 0 4px}
 .kadd{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.kadd #kfind,.kadd select{flex:1 1 100%;min-width:0}.kadd select{min-height:150px;padding:4px}.kadd #kkey{flex:1 1 150px;text-align:center}
 #mklist .mkrow .mkcolb[data-mx3]{width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important;flex:none!important;padding:0!important;border-radius:4px!important;background:var(--c)!important}
