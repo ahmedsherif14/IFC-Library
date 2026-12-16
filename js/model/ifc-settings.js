@@ -44,7 +44,7 @@ const r3GroupRank = g => g === 'Pinned' ? 0 : g === 'Element' ? 1 : g === 'Ident
 async function r3ClearProps(L, id) {
   const line = lineOf(L, id), e = buildIndex(L).get(id) || {props:{}}, U = r3UnitSet(L), rows = [], key = keyOf(L, id), cfg = r3IfsCur(), fav = new Set(cfg.fav || []);
   const A = (g, label, v, f) => { if (v !== '' && v != null) rows.push({g, label, v:String(v), f:f || null, src:'inst'}); };
-  A('Element', 'Name', val(line.Name), 'Name'); A('Element', 'Category', r3Friendly(prettyClass(e.Class || ifcClass(L, id)).replace(/^Ifc/, '')), 'Class'); A('Element', 'Type', e.Type, 'Type'); A('Element', 'Level', e.Storey, 'Storey');
+  A('Element', 'Name', val(line.Name), 'Name'); A('Element', 'Category', r3Friendly(prettyClass(e.Class || ifcClass(L, id)).replace(/^Ifc/, '')), 'Class'); A('Element', 'Type', e.Type, 'Type'); const loc = locRows(L, id); if (!loc.some(r => r[0] === 'Level')) A('Element', 'Level', e.Storey, 'Storey'); for (const [k, v, f] of loc) A('Element', k, v, f);
   A('Element', 'Material', e.Material, 'Material'); A('Element', 'Model', labelOf(L) + (L.role === 'base' ? ' (removed in V' + compare?.head.n + ')' : ''), L.role === 'view' ? 'Model' : null);
   if (compare && L === compare.head) A('Element', 'Compare', compare.add.has(key) ? 'Added in V' + L.n : compare.mod.has(key) ? 'Changed since V' + compare.base.n : 'Unchanged');
   A('Identity', 'Description', val(line.Description), 'Description'); A('Identity', 'Object type', val(line.ObjectType), 'ObjectType'); A('Identity', 'Tag', val(line.Tag), 'Tag'); A('Identity', 'Predefined type', val(line.PredefinedType), 'PredefinedType');

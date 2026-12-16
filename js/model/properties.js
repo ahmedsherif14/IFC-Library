@@ -189,7 +189,7 @@ async function renderProps() {
     for (const k of ['Name','GlobalId','Description','ObjectType','Tag','PredefinedType']) { const v = val(line[k]); if (v !== '') attrs.push([k, v, k]); }
     for (const [k, v] of attrRows(line, ['Name','GlobalId','Description','ObjectType','Tag','PredefinedType'])) attrs.push([k, v]);
     let ix = null; try { ix = buildIndex(L).get(id); } catch {}
-    if (ix?.Storey) attrs.push(['Storey', ix.Storey, 'Storey']); if (ix?.Type) attrs.push(['Type', ix.Type, 'Type']);
+    if (ix?.Storey) attrs.push(['Storey', ix.Storey, 'Storey']); attrs.push(...locRows(L, id)); if (ix?.Type) attrs.push(['Type', ix.Type, 'Type']);
     const mats = matRows(L, id, ix), cref = [...(L.clsRef?.get(id) || []), ...(ix?.typeId ? L.clsRef?.get(ix.typeId) || [] : [])];
     const key = keyOf(L, id);
     if (compare && L === compare.head) attrs.push(['Compare', compare.add.has(key) ? 'Added in V' + L.n : compare.mod.has(key) ? 'Changed since V' + compare.base.n : 'Unchanged']);

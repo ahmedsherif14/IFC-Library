@@ -70,6 +70,7 @@ const PARTS = [
   'model/load.js',
   'model/model-cache.js',
   'model/properties.js',
+  'model/rooms.js',
   'model/transform.js',
   'model/tree.js',
   'move/gizmo.js',
