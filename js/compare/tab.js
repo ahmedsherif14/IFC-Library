@@ -19,7 +19,7 @@ function renderCmp() {
     /* while comparing, this part only says what is compared; showing and selecting live on the Compare toolbar (one place, always in sync) */
     cmpPanel.innerHTML = h + '<div class="cmpnow"><b>' + esc(compare.head.doc.name || '') + '</b> <span class="mute">V' + compare.head.n + ' against V' + compare.base.n + '</span></div>' +
       '<div class="cmpcnt"><span><i class="cx-added"></i>' + compare.add.size + ' added</span><span><i class="cx-changed"></i>' + compare.mod.size + ' changed</span><span><i class="cx-removed"></i>' + compare.del.size + ' removed</span></div>' +
-      '<div class="row"><button data-cmpt2="list">Changes list</button><button data-cmp="end">End compare</button></div><span class="mute">Show, hide and select added, changed or removed items with the Compare toolbar. Changed means the same GlobalId with different geometry, Name, ObjectType or Tag.</span>';
+      '<div class="row"><button data-cmpt2="list">Changes list</button><button data-cmp="end">End compare</button></div><span class="mute">Show, hide and select added, changed or removed items with the Compare toolbar. Changed means the same GlobalId with a different shape, position, Name, ObjectType, Tag or property value.</span>';
     return;
   }
   const L = ls.find(x => x.doc.id === cmpPick) || (active && ls.includes(active) ? active : ls[0]); cmpPick = L.doc.id;
@@ -59,11 +59,9 @@ const cmpToggle = part => cmpOpen(cmpBox.hidden || cmpTab !== part, part);
 function wire_compare_tab_2() {
   cmpPanel.addEventListener('change', e => {
     if (e.target.id === 'cmpm') { cmpPick = e.target.value; renderCmp(); }
-    if (e.target.id === 'cmpdel' && compare) { compare.showDel = e.target.checked; applyVis(); }
   });
   cmpPanel.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.cs && compare) { setSel([...compare[b.dataset.cs]]); fitSel(); return; }
     const a = b.dataset.cmp;
     if (a === 'close') return cmpOpen(false);
     if (a === 'end') { exitCompare(); return renderCmp(); }
@@ -136,9 +134,18 @@ function wire_compare_tab_5() {
   cmpBox.addEventListener('click', e => { const b = e.target.closest('[data-cmpt],[data-cmpt2]'); if (b?.dataset.cmpt2) { cmpTab = b.dataset.cmpt2; return cmpShow(); } if (b && !b.disabled) { cmpTab = b.dataset.cmpt; cmpShow(); } });
 }
 
+/* why an item counts as changed: shape, moved or size (from the world box), name, type, tag, and properties (from compareProps) */
+function cxWhy(g, k) {
+  const a = guidMap(compare.head).get(g)?.sig.split('|'), b = guidMap(compare.base).get(g)?.sig.split('|'); if (!a || !b) return ''; const r = [];
+  if (a[0] !== b[0]) r.push('shape'); else if (a.slice(1, 7).join() !== b.slice(1, 7).join()) r.push(a.slice(1, 4).map((v, i) => +a[4+i] - +v).join() === b.slice(1, 4).map((v, i) => +b[4+i] - +v).join() ? 'moved' : 'size');
+  if (a[7] !== b[7]) r.push('name'); if (a[8] !== b[8]) r.push('type'); if (a[9] !== b[9]) r.push('tag');
+  if ((compare.pdiff?.get(k)?.d || []).some(([p]) => !['Name', 'ObjectType', 'Tag'].includes(p))) r.push('properties');
+  return r.join(', ');
+}
+
 function cxRows() {
-  if (!compare) return []; const out = [], H = compare.head, B = compare.base, hg = guidMap(H), bg = guidMap(B), why = (g) => { const a = hg.get(g)?.sig.split('|'), b = bg.get(g)?.sig.split('|'); if (!a || !b) return ''; const r = []; if (a[0] !== b[0]) r.push('shape'); else if (a.slice(1, 7).join() !== b.slice(1, 7).join()) r.push(a.slice(1, 4).map((v, i) => +a[4+i] - +v).join() === b.slice(1, 4).map((v, i) => +b[4+i] - +v).join() ? 'moved' : 'size'); if (a[7] !== b[7]) r.push('name'); if (a[8] !== b[8]) r.push('type'); if (a[9] !== b[9]) r.push('tag'); return r.join(', '); };
-  for (const [st, set, L] of [['added', compare.add, H], ['changed', compare.mod, H], ['removed', compare.del, B]]) for (const k of set) { const {id} = parseKey(k), g = val(lineOf(L, id).GlobalId); out.push({st, k, name:nameOf(L, id), cls:ifcClass(L, id), g, why:st === 'changed' ? why(g) : ''}); }
+  if (!compare) return []; const out = [], H = compare.head, B = compare.base;
+  for (const [st, set, L] of [['added', compare.add, H], ['changed', compare.mod, H], ['removed', compare.del, B]]) for (const k of set) { const {id} = parseKey(k), g = val(lineOf(L, id).GlobalId); out.push({st, k, name:nameOf(L, id), cls:ifcClass(L, id), g, why:st === 'changed' ? cxWhy(g, k) : ''}); }
   return out;
 }
 
@@ -157,7 +164,11 @@ function renderCxList() {
     '<input id="cxq" placeholder="Filter by name, class or GUID" value="' + esc(cxQ) + '" style="width:100%;margin:6px 0">' +
     '<div class="cxrows">' + vis.slice(0, 800).map(r => '<div class="cxr" data-k="' + esc(r.k) + '"><i class="cx-' + r.st + '"></i><span>' + esc(r.name) + '<small class="mute">' + esc(r.cls) + (r.why ? ' · ' + esc(r.why) : '') + '</small></span></div>').join('') + (vis.length > 800 ? '<p class="mute">First 800 shown.</p>' : '') + (vis.length ? '' : '<p class="mute">Nothing here.</p>') + '</div>';
   if (ae) { const q = $('cxq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  else cmpRefit();
 }
+
+/* the window grows or shrinks with what its part shows (a new selection, a filter), unless it was resized by hand */
+const cmpRefit = () => { try { const w = cmpBox?.closest('.fwin'); if (w) fwFit(w, true); } catch {} };
 
 let cxAll = false;
 
@@ -171,9 +182,10 @@ function renderCxDiff() {
   const keys = [...new Set([...Object.keys(hv), ...Object.keys(bv)])].sort((a, b) => (ATTRS.includes(a) ? 0 : 1) - (ATTRS.includes(b) ? 0 : 1) || a.localeCompare(b));
   const diff = keys.filter(x => String(hv[x] ?? '') !== String(bv[x] ?? '')), show = cxAll ? keys : diff;
   h += '<p class="mute" style="margin:2px 0 6px">' + esc(nameOf(P.L, P.id)) + ' · ' + (o || P.L === compare.base ? '' : 'only in V' + compare.head.n + ' · ') + (Q || P.L === compare.head ? '' : 'only in V' + compare.base.n + ' · ') + diff.length + ' different</p>' +
+    (P.L === compare.head && compare.mod.has(k) && (w => w ? '<p class="mute" style="margin:0 0 6px">Changed: ' + esc(w) + '</p>' : '')(cxWhy(g, k)) || '') +
     '<label class="chk"><input type="checkbox" id="cxall"' + (cxAll ? ' checked' : '') + '> Show all properties</label>' +
     '<table class="cxt"><tr><th>Property</th><th>V' + compare.base.n + '</th><th>V' + compare.head.n + '</th></tr>' + show.map(x => { const d = String(hv[x] ?? '') !== String(bv[x] ?? ''); return '<tr' + (d ? ' class="d"' : '') + '><td>' + esc(x) + '</td><td>' + esc(String(bv[x] ?? '—')) + '</td><td>' + esc(String(hv[x] ?? '—')) + '</td></tr>'; }).join('') + '</table>' + (show.length ? '' : '<p class="mute">No property differences.</p>');
-  cxDiff.innerHTML = h;
+  cxDiff.innerHTML = h; cmpRefit();
 }
 
 function wire_compare_tab_6() {
