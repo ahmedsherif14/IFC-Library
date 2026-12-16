@@ -66,6 +66,7 @@ const PARTS = [
   'model/ifc-settings.js',
   'model/in-view.js',
   'model/load.js',
+  'model/model-cache.js',
   'model/properties.js',
   'model/transform.js',
   'model/tree.js',

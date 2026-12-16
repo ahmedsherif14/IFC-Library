@@ -124,13 +124,17 @@ const cancelled = () => Object.assign(new Error('Loading cancelled'), {cancelled
 async function loadModel(doc, n, role = 'view', fresh = false) {
   const ver = verOf(doc, n); if (!ver) throw new Error('No file in this entry');
   const stop = ldStop, halt = () => { if (stop?.cancelled) throw cancelled(); };
-  const buf = doc.localBuf || await fetchAsset(ver.assetId, (g,t) => { const all = t || ver.storedBytes || ver.sizeBytes, f = all ? Math.min(1, g/all) : null; veil(ldTitle('Downloading ' + (doc.name || '') + ' V' + ver.n + '…'), fmtSize(g) + (ldMulti && f != null ? ' · all models ' + Math.round(ldOverall(f * 0.3) * 100) + '%' : ''), f); }, stop?.ctl.signal);
+  /* opened before in this browser: the cache has the file and the built geometry (model/model-cache.js) */
+  const hit = doc.localBuf ? null : await mcGet(ver.assetId);
+  halt();
+  const buf = doc.localBuf || hit?.buf || await fetchAsset(ver.assetId, (g,t) => { const all = t || ver.storedBytes || ver.sizeBytes, f = all ? Math.min(1, g/all) : null; veil(ldTitle('Downloading ' + (doc.name || '') + ' V' + ver.n + '…'), fmtSize(g) + (ldMulti && f != null ? ' · all models ' + Math.round(ldOverall(f * 0.3) * 100) + '%' : ''), f); }, stop?.ctl.signal);
   halt();
   const nm0 = (doc.name || '') + ' V' + ver.n, prog = (stage, f) => { const o = ldOverall(0.3 + 0.7 * f); veil(ldTitle(stage), nm0 + (ldMulti ? ' · all models ' + Math.round(o * 100) + '%' : ''), f); };
   await ready; prog('Building geometry…', 0); await new Promise(r => setTimeout(r, 30));
   /* the worker starts on its copy first, then the page opens its own copy for names and properties (no geometry) */
-  const recs = [], onChunk = r => { for (const x of r) recs.push(x); }, onProg = f => prog('Building geometry…', 0.85 * f);
-  const useW = await geoWorker(); halt();
+  const recs = hit ? hit.recs : [], onChunk = r => { for (const x of r) recs.push(x); }, onProg = f => prog('Building geometry…', 0.85 * f);
+  if (hit) prog('Opening from this browser’s cache…', 0.5);
+  const useW = !hit && await geoWorker(); halt();
   const job = useW ? geoBuild(buf, onChunk, onProg) : null;
   job?.catch(() => {});
   const modelID = ifc.OpenModel(new Uint8Array(buf), {COORDINATE_TO_ORIGIN:true});
@@ -138,9 +142,10 @@ async function loadModel(doc, n, role = 'view', fresh = false) {
   try {
     /* if the worker fails on this file, build it on the page instead before giving up */
     const here = () => geoBuildHere(modelID, onChunk, onProg, () => stop?.cancelled);
-    const coord = job ? await job.catch(e => { if (stop?.cancelled) throw e; console.warn('Worker build failed, building on the page', e); recs.length = 0; return here(); }) : await here();
+    const coord = hit ? hit.coord : job ? await job.catch(e => { if (stop?.cancelled) throw e; console.warn('Worker build failed, building on the page', e); recs.length = 0; return here(); }) : await here();
     halt();
-    L.worker = !!job;
+    L.worker = !!job; L.cached = !!hit;
+    if (!hit && !doc.localBuf) mcPut(ver.assetId, buf, coord, recs);   // copies the buffers now, before anything can recolour them
     return await buildModel(L, coord, recs, prog, halt, fresh);
   }
   catch (err) { /* a model that fails or is cancelled half way is closed, so it does not keep memory or leave meshes behind */
