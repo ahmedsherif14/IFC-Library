@@ -12,7 +12,7 @@ let moreSec;
 
 function wire_comments_dashboard() {
   moreSec = store.get('moreSec', 'dash');
-  dash = {level:'', room:'', type:'', pri:'', ...store.get('dash', {project:'', model:'', status:'active', who:'', q:''})};
+  dash = {level:'', room:'', type:'', pri:'', trade:'', age:'', charts:true, ...store.get('dash', {project:'', model:'', status:'active', who:'', q:''})};
   $('p-more').addEventListener('click', e => { const t = e.target.closest('[data-msec]'); if (t) { moreSec = t.dataset.msec; store.set('moreSec', moreSec); renderMore(); } });
   $('p-more').addEventListener('change', e => {
     const t = e.target, m = {dproj:'project', dmodel:'model', dstat:'status', dwho:'who', dlev:'level', droom:'room', dtype:'type', dpri:'pri'}[t.id];
@@ -58,18 +58,21 @@ function renderMore() {
 /* ---------- comments dashboard: every comment in the library ---------- */
 const STS = {active:'Open + to review', open:'Open', review:'To review', closed:'Closed', all:'All'};
 
-function dashFilter() {
+/* skip: a filter left out, so a chart of that field counts across all its values (comments/charts.js) */
+function dashFilter(skip) {
   const q = (dash.q || '').toLowerCase();
   return allCmts.filter(c => {
     const s = statusOf(c);
-    if (dash.status === 'active' ? s === 'closed' : dash.status !== 'all' && s !== dash.status) return false;
+    if (skip !== 'status' && (dash.status === 'active' ? s === 'closed' : dash.status !== 'all' && s !== dash.status)) return false;
     if (dash.project && (c.project || UNSORTED) !== dash.project) return false;
     if (dash.model && c.modelId !== dash.model) return false;
-    if (dash.who === '-' ? c.assignee : dash.who && c.assignee !== dash.who) return false;
-    if (dash.level === '-' ? c.loc?.level : dash.level && c.loc?.level !== dash.level) return false;
-    if (dash.room && !(c.loc?.rooms || []).includes(dash.room)) return false;
-    if (dash.type && issTypeOf(c) !== dash.type) return false;
-    if (dash.pri === 'late' ? !issOverdue(c) : dash.pri && issPriOf(c) !== dash.pri) return false;
+    if (skip !== 'who' && (dash.who === '-' ? c.assignee : dash.who && c.assignee !== dash.who)) return false;
+    if (skip !== 'level' && (dash.level === '-' ? c.loc?.level : dash.level && c.loc?.level !== dash.level)) return false;
+    if (skip !== 'room' && dash.room && !(c.loc?.rooms || []).includes(dash.room)) return false;
+    if (skip !== 'type' && dash.type && issTypeOf(c) !== dash.type) return false;
+    if (skip !== 'pri' && (dash.pri === 'late' ? !issOverdue(c) : dash.pri && issPriOf(c) !== dash.pri)) return false;
+    if (skip !== 'trade' && dash.trade && (c.trade || '-') !== dash.trade) return false;
+    if (skip !== 'age' && dash.age && chAgeBin(c) !== dash.age) return false;
     if (q && !((c.text || '') + ' ' + (c.modelName || '') + ' ' + (c.assignee || '') + ' ' + cmtLocText(c) + ' ' + threadOf(c).map(m => m.text).join(' ')).toLowerCase().includes(q)) return false;
     return true;
   }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
@@ -97,16 +100,17 @@ function dashHtml() {
   const levels = [...new Set(inScope.map(c => c.loc?.level).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
   const rooms = [...new Set(inScope.filter(c => !dash.level || c.loc?.level === dash.level).flatMap(c => c.loc?.rooms || []))].sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
   const mine = people.map(p => { const n = allCmts.filter(c => c.assignee === p && statusOf(c) !== 'closed').length; return n ? p + ' ' + n : ''; }).filter(Boolean).join(' · ');
-  return '<h3>All comments</h3><p class="mute" style="margin:0 0 6px">' + cnt('open') + ' open · ' + cnt('review') + ' to review · ' + cnt('closed') + ' closed' + (allCmts.some(issOverdue) ? ' · <b style="color:#e11d48">' + allCmts.filter(issOverdue).length + ' overdue</b>' : '') + (mine ? '<br>Open by person: ' + esc(mine) : '') + '</p>' +
+  return '<h3>All comments</h3><p class="mute" style="margin:0 0 6px">' + cnt('open') + ' open · ' + cnt('review') + ' to review · ' + cnt('closed') + ' closed' + (allCmts.some(c => c.attn) ? ' · <b style="color:#e11d48">' + allCmts.filter(c => c.attn).length + ' need attention</b>' : '') + (allCmts.some(issOverdue) ? ' · <b style="color:#e11d48">' + allCmts.filter(issOverdue).length + ' overdue</b>' : '') + (mine ? '<br>Open by person: ' + esc(mine) : '') + '</p>' +
     '<div class="row"><select id="dproj" aria-label="Project">' + o('', 'All projects', dash.project) + projs.map(p => o(p, p, dash.project)).join('') + '</select><select id="dmodel" aria-label="Model">' + o('', 'All models', dash.model) + models.map(([id, n]) => o(id, n, dash.model)).join('') + '</select></div>' +
     '<div class="row" style="margin-top:4px"><select id="dstat" aria-label="Status">' + Object.entries(STS).map(([k, l]) => o(k, l, dash.status)).join('') + '</select><select id="dwho" aria-label="Assigned to">' + o('', 'Anyone', dash.who) + o('-', 'Unassigned', dash.who) + people.map(p => o(p, p, dash.who)).join('') + '</select></div>' +
     (levels.length ? '<div class="row" style="margin-top:4px"><select id="dlev" aria-label="Level">' + o('', 'All levels', dash.level) + o('-', 'No level', dash.level) + levels.map(l => o(l, l, dash.level)).join('') + '</select><select id="droom" aria-label="Room">' + o('', 'All rooms', dash.room) + rooms.map(r => o(r, r, dash.room)).join('') + '</select></div>' : '') +
     '<div class="row" style="margin-top:4px"><select id="dtype" aria-label="Type">' + o('', 'All types', dash.type) + ISS_TYPES.map(([k, l]) => o(k, l, dash.type)).join('') + '</select><select id="dpri" aria-label="Priority">' + o('', 'Any priority', dash.pri) + ISS_PRI.map(([k, l]) => o(k, l, dash.pri)).join('') + o('late', 'Overdue', dash.pri) + '</select></div>' +
     '<div class="row" style="margin-top:4px"><input id="dq" type="search" placeholder="Search comment text" value="' + esc(dash.q || '') + '"></div>' +
+    chHtml() +
     '<div id="dashlist">' + dashListHtml() + '</div>' +
     '<h3>Share and hand over</h3><div class="row"><button id="bcfx">Export BCF</button><button id="bcfi" title="Add the topics of a BCF file as comments on the open model">Import BCF…</button><input id="bcff" type="file" accept=".bcf,.bcfzip,.zip" hidden><button id="rptx">Issue report PDF</button><button id="dcsv" title="The comments listed above as a spreadsheet">List CSV</button></div>' +
     '<p class="mute">Export and the report use the comments listed above. BCF opens in Revizto, ACC, Navisworks and BIMcollab; imported topics become comments on the active model, matched by GlobalId.</p><div id="bcfmsg" class="mute"></div>' +
-    issClashHtml() + issSetupHtml() +
+    issClashHtml() + issSetupHtml() + autoHtml() +
     '<h3>Team for assigning</h3><div class="row"><input id="teamin" value="' + esc(team.join(', ')) + '" aria-label="Team names, separated by commas"><button id="teamok">Save names</button></div>';
 }
 
