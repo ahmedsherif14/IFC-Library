@@ -12,27 +12,6 @@ function wire_analyse_clash() {
 
 const mmToM = (v, d) => { const x = parseFloat(v); return isFinite(x) && x >= 0 ? x / 1000 : d; };
 
-function clashHtml_0() {
-  const vs = views.filter(v => v.role === 'view');
-  if (!clash.a || !scopeOk(clash.a)) clash.a = vs[0] ? 'm:' + vs[0].k : 'vis';
-  if (!clash.b || !scopeOk(clash.b)) clash.b = vs[1] ? 'm:' + vs[1].k : clash.a;
-  let h = '<h3>Clash detection</h3><p class="mute" style="margin:0 0 6px">Load two or more models together (a coordination model), or pick groups below. Items in both groups are not tested against themselves.</p>' +
-    '<div class="row"><span class="mute" style="width:20px">A</span><select id="cka" style="flex:1">' + scopeOptions(clash.a) + '</select></div>' +
-    '<div class="row" style="margin-top:4px"><span class="mute" style="width:20px">B</span><select id="ckb" style="flex:1">' + scopeOptions(clash.b) + '</select></div>' +
-    '<div class="row" style="margin-top:4px"><select id="ckk" style="flex:1"><option value="hard"' + (clash.kind === 'hard' ? ' selected' : '') + '>Hard: solids cut into each other</option><option value="clear"' + (clash.kind === 'clear' ? ' selected' : '') + '>Clearance: closer than a gap</option></select></div>' +
-    '<div class="row" style="margin-top:4px">' + (clash.kind === 'hard' ? '<span class="mute">Ignore overlaps up to (mm)</span><input id="cktol" inputmode="decimal" value="' + esc(clash.tol) + '" style="flex:0 1 80px">' : '<span class="mute">Report items closer than (mm)</span><input id="ckgap" inputmode="decimal" value="' + esc(clash.gap) + '" style="flex:0 1 80px">') + '</div>' +
-    '<div class="row" style="margin-top:6px">' + (clashJob ? '<button id="ckstop" class="danger">Stop</button><span class="mute" id="ckprog">' + esc(clashJob.msg || 'Working…') + '</span>' : '<button id="ckgo" class="on">Run clash test</button>') + '</div>';
-  if (clashRes && !clashJob) {
-    const r = clashRes;
-    h += '<p class="mute">' + r.rows.length + ' clash' + (r.rows.length === 1 ? '' : 'es') + ' found between ' + esc(r.an) + ' and ' + esc(r.bn) + (r.capped ? ' (very dense items were sampled, so a few may be missed)' : '') + '.</p>';
-    if (r.rows.length) h += '<div class="row"><button id="ckall">Select all</button><button id="ckcsv">Export CSV</button></div>' + r.rows.slice(0, 300).map((x, i) => {
-      const A = meshByKey.get(x.a), B = meshByKey.get(x.b);
-      return '<div class="drow' + (x.cmt ? ' done' : '') + '"><span class="no">' + (i+1) + '</span><button class="op" data-ckgo="' + i + '"><b>' + esc(nmOf(x.a)) + ' × ' + esc(nmOf(x.b)) + '</b><span>' + esc((A?.userData.cls || '') + ' × ' + (B?.userData.cls || '') + ' · ' + clashWord(x)) + '</span></button><button class="ic" data-ckc="' + i + '" title="Save this clash as a comment"' + (x.cmt ? ' disabled' : '') + '>' + (x.cmt ? '#' + x.cmt : 'Comment') + '</button></div>';
-    }).join('') + (r.rows.length > 300 ? '<p class="mute">First 300 listed; the CSV has all.</p>' : '');
-  }
-  return h;
-}
-
 const scopeOk = sc => sc === 'sel' || sc === 'vis' || sc === 'find' || (sc.startsWith('m:') && views.some(v => v.k === +sc.slice(2))) || (sc.startsWith('s:') && sets.some(s => s.id === sc.slice(2)));
 
 const nmOf = k => { const {L, id} = parseKey(k); return L ? nameOf(L, id) : '?'; };
@@ -122,27 +101,6 @@ function clashPair(TA, TB, kind, tol, gap, cap) {
   return capped ? {none:true, capped} : null;
 }
 
-async function runClash_0() {
-  const A = scopeKeys(clash.a), B = scopeKeys(clash.b); if (!A.length || !B.length) return toast('Group ' + (!A.length ? 'A' : 'B') + ' has no items');
-  const tol = mmToM(clash.tol, 0.01), gap = mmToM(clash.gap, 0.05), kind = clash.kind, pad = kind === 'clear' ? gap : 0, cache = new Map();
-  const bx = k => { const m = meshByKey.get(k); return m.geometry.boundingBox.clone().applyMatrix4(m.parent.matrixWorld).expandByScalar(pad/2); };
-  const la = A.map(k => ({k, b:bx(k)})).sort((x, y) => x.b.min.x - y.b.min.x), lb = B.map(k => ({k, b:bx(k)})).sort((x, y) => x.b.min.x - y.b.min.x);
-  const pairs = [], seen = new Set(); let j0 = 0;
-  for (const a of la) { while (j0 < lb.length && lb[j0].b.max.x < a.b.min.x - 50) j0++;
-    for (let j = j0; j < lb.length && lb[j].b.min.x <= a.b.max.x; j++) { const b = lb[j]; if (b.b.max.x < a.b.min.x || a.k === b.k || !a.b.intersectsBox(b.b)) continue; const id = a.k < b.k ? a.k + '|' + b.k : b.k + '|' + a.k; if (seen.has(id)) continue; seen.add(id); pairs.push([a.k, b.k]); } }
-  clashJob = {stop:false, msg:'Testing ' + pairs.length + ' close pairs…'}; clashRes = null; renderMore();
-  const rows = []; let capped = false, t0 = performance.now();
-  for (let i = 0; i < pairs.length; i++) {
-    if (clashJob.stop) break;
-    const [ka, kb] = pairs[i], r = clashPair(worldTris(meshByKey.get(ka), cache), worldTris(meshByKey.get(kb), cache), kind, tol, gap, 2e6);
-    if (r?.capped) capped = true; if (r && !r.none) rows.push({a:ka, b:kb, kind:r.kind, d:r.d});
-    if (performance.now() - t0 > 30) { clashJob.msg = 'Tested ' + (i+1) + ' of ' + pairs.length + ' close pairs · ' + rows.length + ' found'; const pg = $('ckprog'); if (pg) pg.textContent = clashJob.msg; await sleep(0); t0 = performance.now(); }
-  }
-  const stopped = clashJob.stop; clashJob = null;
-  clashRes = {rows, capped, an:scopeName(clash.a), bn:scopeName(clash.b), kind, at:nowISO()};
-  renderMore(); toast((stopped ? 'Stopped · ' : '') + rows.length + ' clash' + (rows.length === 1 ? '' : 'es') + ' found');
-}
-
 async function clashComment(i) {
   const x = clashRes.rows[i]; if (!x || !ensureDb()) return; const A = meshByKey.get(x.a), B = meshByKey.get(x.b); if (!A || !B) return toast('Those items are no longer loaded');
   const LA = A.userData.L, LB = B.userData.L, L = LA.doc.id ? LA : LB.doc.id ? LB : null; if (!L) return toast('Comments need a model saved in the library');
@@ -193,9 +151,26 @@ function r3ShowAllClashes() {
   setSel([]); applyVis(); fitBox(boxOf(ks));
 }
 
-async function runClash() { const f = runClash_0;
+async function runClash() {
   const pk = r3PairKey(); const per = r3Get('ckpair', {}); per[pk] = {kind:clash.kind, tol:clash.tol, gap:clash.gap}; r3Put('ckpair', per);
-  await f();
+  const A = scopeKeys(clash.a), B = scopeKeys(clash.b); if (!A.length || !B.length) return toast('Group ' + (!A.length ? 'A' : 'B') + ' has no items');
+  const tol = mmToM(clash.tol, 0.01), gap = mmToM(clash.gap, 0.05), kind = clash.kind, pad = kind === 'clear' ? gap : 0, cache = new Map();
+  const bx = k => { const m = meshByKey.get(k); return m.geometry.boundingBox.clone().applyMatrix4(m.parent.matrixWorld).expandByScalar(pad/2); };
+  const la = A.map(k => ({k, b:bx(k)})).sort((x, y) => x.b.min.x - y.b.min.x), lb = B.map(k => ({k, b:bx(k)})).sort((x, y) => x.b.min.x - y.b.min.x);
+  const pairs = [], seen = new Set(); let j0 = 0;
+  for (const a of la) { while (j0 < lb.length && lb[j0].b.max.x < a.b.min.x - 50) j0++;
+    for (let j = j0; j < lb.length && lb[j].b.min.x <= a.b.max.x; j++) { const b = lb[j]; if (b.b.max.x < a.b.min.x || a.k === b.k || !a.b.intersectsBox(b.b)) continue; const id = a.k < b.k ? a.k + '|' + b.k : b.k + '|' + a.k; if (seen.has(id)) continue; seen.add(id); pairs.push([a.k, b.k]); } }
+  clashJob = {stop:false, msg:'Testing ' + pairs.length + ' close pairs…'}; clashRes = null; renderMore();
+  const rows = []; let capped = false, t0 = performance.now();
+  for (let i = 0; i < pairs.length; i++) {
+    if (clashJob.stop) break;
+    const [ka, kb] = pairs[i], r = clashPair(worldTris(meshByKey.get(ka), cache), worldTris(meshByKey.get(kb), cache), kind, tol, gap, 2e6);
+    if (r?.capped) capped = true; if (r && !r.none) rows.push({a:ka, b:kb, kind:r.kind, d:r.d});
+    if (performance.now() - t0 > 30) { clashJob.msg = 'Tested ' + (i+1) + ' of ' + pairs.length + ' close pairs · ' + rows.length + ' found'; const pg = $('ckprog'); if (pg) pg.textContent = clashJob.msg; await sleep(0); t0 = performance.now(); }
+  }
+  const stopped = clashJob.stop; clashJob = null;
+  clashRes = {rows, capped, an:scopeName(clash.a), bn:scopeName(clash.b), kind, at:nowISO()};
+  renderMore(); toast((stopped ? 'Stopped · ' : '') + rows.length + ' clash' + (rows.length === 1 ? '' : 'es') + ' found');
   if (!clashRes) return;
   const runKey = pk + ' | ' + clashRes.kind, runs = r3Get('ckruns', {}), prev = new Set(runs[runKey]?.ids || []), now = new Set();
   for (const x of clashRes.rows) { const id = r3ClashId(x); now.add(id); x.st = prev.has(id) ? 'open' : 'new'; }
@@ -204,9 +179,17 @@ async function runClash() { const f = runClash_0;
   renderMore();
 }
 
-function clashHtml() { const f = clashHtml_0;
-  const r = clashRes; clashRes = null; let h; try { h = f(); } finally { clashRes = r; }
-  h = h.replace('</h3>', '</h3><p class="mute" style="margin:0 0 6px">Tolerance and test type are remembered for each pair of groups.</p>');
+function clashHtml() {
+  const vs = views.filter(v => v.role === 'view');
+  if (!clash.a || !scopeOk(clash.a)) clash.a = vs[0] ? 'm:' + vs[0].k : 'vis';
+  if (!clash.b || !scopeOk(clash.b)) clash.b = vs[1] ? 'm:' + vs[1].k : clash.a;
+  let h = '<h3>Clash detection</h3><p class="mute" style="margin:0 0 6px">Tolerance and test type are remembered for each pair of groups.</p><p class="mute" style="margin:0 0 6px">Load two or more models together (a coordination model), or pick groups below. Items in both groups are not tested against themselves.</p>' +
+    '<div class="row"><span class="mute" style="width:20px">A</span><select id="cka" style="flex:1">' + scopeOptions(clash.a) + '</select></div>' +
+    '<div class="row" style="margin-top:4px"><span class="mute" style="width:20px">B</span><select id="ckb" style="flex:1">' + scopeOptions(clash.b) + '</select></div>' +
+    '<div class="row" style="margin-top:4px"><select id="ckk" style="flex:1"><option value="hard"' + (clash.kind === 'hard' ? ' selected' : '') + '>Hard: solids cut into each other</option><option value="clear"' + (clash.kind === 'clear' ? ' selected' : '') + '>Clearance: closer than a gap</option></select></div>' +
+    '<div class="row" style="margin-top:4px">' + (clash.kind === 'hard' ? '<span class="mute">Ignore overlaps up to (mm)</span><input id="cktol" inputmode="decimal" value="' + esc(clash.tol) + '" style="flex:0 1 80px">' : '<span class="mute">Report items closer than (mm)</span><input id="ckgap" inputmode="decimal" value="' + esc(clash.gap) + '" style="flex:0 1 80px">') + '</div>' +
+    '<div class="row" style="margin-top:6px">' + (clashJob ? '<button id="ckstop" class="danger">Stop</button><span class="mute" id="ckprog">' + esc(clashJob.msg || 'Working…') + '</span>' : '<button id="ckgo" class="on">Run clash test</button>') + '</div>';
+  const r = clashRes;
   if (!r || clashJob) return h;
   const st = {new:0, open:0}; for (const x of r.rows) if (x.st) st[x.st]++;
   h += '<p class="mute">' + r.rows.length + ' clash' + (r.rows.length === 1 ? '' : 'es') + ' between ' + esc(r.an) + ' and ' + esc(r.bn) + (r.capped ? ' (very dense items were sampled, so a few may be missed)' : '') + '.' +

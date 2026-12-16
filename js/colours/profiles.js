@@ -37,8 +37,6 @@ const matDocId = p => 'mat-' + String(p).replace(/[^A-Za-z0-9_-]+/g, '_').slice(
 
 const profiles = () => lookDocs.filter(d => d.kind === 'profile');
 
-function currentProfile_0() { if (lkDraft && lkDraft.id === lookSel) return lkDraft; return PRESETS.find(p => p.id === lookSel) || profiles().find(p => p.id === lookSel) || null; }
-
 function matEdits() { if (!matOn) return null; const p = projOf(); return matLocal?.project === p ? matLocal.by : (lookDocs.find(d => d.id === matDocId(p))?.by || null); }
 
 const lookUses = f => { const p = currentProfile(); return !!p && (p.colorBy === f || (p.rules || []).some(r => (r.type === 'set' || (!r.type && r.f === 'Set')) ? f === 'Set' : condsOf(r).some(c => c.f === f))); };
@@ -108,27 +106,6 @@ function lookMat(k) {
 }
 
 function fileColour(m) { const c = m.geometry.attributes.color; return c ? '#' + new THREE.Color().setRGB(c.getX(0), c.getY(0), c.getZ(0)).getHexString() : '#cccccc'; }
-
-function profileOptions_0() {
-  const by = {}; for (const p of profiles()) (by[p.project || UNSORTED] ||= []).push(p);
-  if (lkDraft && !lkDraft.saved) (by[lkDraft.project] ||= []).push(lkDraft);
-  return '<option value="">None (file colours)</option><optgroup label="Smart presets">' + PRESETS.filter(p => p.id !== 'p:mysets' || p.rules.length || lookSel === p.id).map(p => '<option value="' + p.id + '"' + (p.id === lookSel ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</optgroup>' +
-    Object.keys(by).sort().map(pr => '<optgroup label="' + esc(pr) + '">' + by[pr].map(p => '<option value="' + esc(p.id) + '"' + (p.id === lookSel ? ' selected' : '') + '>' + esc(p.name || 'Untitled') + (p.auto ? ' · auto' : '') + '</option>').join('') + '</optgroup>').join('');
-}
-
-function renderLooks_0(keepFocus) {
-  const p = $('p-look'); if (p.hidden) return;
-  if (keepFocus && p.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const lg = $('lklegend'); if (lg) lg.innerHTML = legendHtml(); return; }
-  if (!views.length) { p.innerHTML = '<p class="mute">Open a model to colour it by profile or edit its material colours.</p>'; return; }
-  const unindexed = views.filter(L => L.role === 'view' && !L.idx);
-  if (unindexed.length) { p.innerHTML = '<p class="mute">Reading materials and properties…</p>'; setTimeout(() => { unindexed.forEach(buildIndex); renderLooks(); }, 20); return; }
-  const cur = currentProfile(), custom = cur && !cur.id.startsWith('p:');
-  let h = '<h3 title="A list of rules: items matching conditions, or a saved set, each with a colour and transparency. Only this viewer changes.">Appearance profile</h3><div class="row lktop"><select id="lksel" style="flex:1 1 180px">' + profileOptions() + '</select>' + (custom ? '<button id="lkedit">Edit</button>' : cur && !lkDraft ? '<button id="lkcopy" title="Start a new profile from this one">Copy</button>' : '') + '<button id="lknew">＋ New</button>' + (lookSel ? '<button id="lkreset" title="Back to the file colours">Reset</button>' : '') + '</div>' +
-    '<span class="lknote"></span><div id="lklegend">' + legendHtml() + '</div>';
-  if (lkDraft) h += draftHtml();
-  h += materialHtml();
-  p.innerHTML = h;
-}
 
 function legendHtml() {
   if (!legend) return '';
@@ -272,43 +249,60 @@ function onLooksLoaded() {
   scheduleLooks(); if (!$('p-look').hidden) renderLooks(true);
 }
 
-function currentProfile() { const _cur = currentProfile_0;
-  return (lookSel?.startsWith('p:by:') && !(lkDraft && lkDraft.id === lookSel)) ? byProfile(lookSel) : _cur();
+function currentProfile() {
+  if (lkDraft && lkDraft.id === lookSel) return lkDraft;
+  if (lookSel?.startsWith('p:by:')) return byProfile(lookSel);
+  return PRESETS.find(p => p.id === lookSel) || profiles().find(p => p.id === lookSel) || null;
 }
 
-function profileOptions() { const _opts = profileOptions_0; const h = _opts(); return lookSel?.startsWith('p:by:') ? h.replace('<optgroup label="Smart presets">', '<option value="' + esc(lookSel) + '" selected>' + esc(byProfile(lookSel).name) + '</option><optgroup label="Smart presets">') : h; }
+function profileOptions() {
+  const by = {}; for (const p of profiles()) (by[p.project || UNSORTED] ||= []).push(p);
+  if (lkDraft && !lkDraft.saved) (by[lkDraft.project] ||= []).push(lkDraft);
+  const quick = lookSel?.startsWith('p:by:') ? '<option value="' + esc(lookSel) + '" selected>' + esc(byProfile(lookSel).name) + '</option>' : '';
+  return '<option value="">None (file colours)</option>' + quick + '<optgroup label="Smart presets">' + PRESETS.filter(p => p.id !== 'p:mysets' || p.rules.length || lookSel === p.id).map(p => '<option value="' + p.id + '"' + (p.id === lookSel ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</optgroup>' +
+    Object.keys(by).sort().map(pr => '<optgroup label="' + esc(pr) + '">' + by[pr].map(p => '<option value="' + esc(p.id) + '"' + (p.id === lookSel ? ' selected' : '') + '>' + esc(p.name || 'Untitled') + (p.auto ? ' · auto' : '') + '</option>').join('') + '</optgroup>').join('');
+}
 
-function renderLooks_1(keep) { const _looks = renderLooks_0;
-    _looks(keep); const p = $('p-look'); if (p.hidden || !views.length || $('lkby')) return;
+/* ---------- Colours panel: profile first, then the quick colour-by, the selected-items colours and the base colours ---------- */
+function renderLooks(keepFocus) {
+  mySetsApply();
+  const p = $('p-look'); if (!p || p.hidden) return;
+  if (!views.length) { p.innerHTML = '<p class="mute">Open a model to colour it by profile or edit its material colours.</p>'; return; }
+  const unindexed = views.filter(L => L.role === 'view' && !L.idx);
+  if (keepFocus && p.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const lg = $('lklegend'); if (lg) lg.innerHTML = legendHtml(); }
+  else if (unindexed.length) { p.innerHTML = '<p class="mute">Reading materials and properties…</p>'; setTimeout(() => { unindexed.forEach(buildIndex); renderLooks(); }, 20); }
+  else {
+    const cur = currentProfile(), custom = cur && !cur.id.startsWith('p:');
+    let h = '<h3 title="A list of rules: items matching conditions, or a saved set, each with a colour and transparency. Only this viewer changes.">Appearance profile</h3><div class="row lktop"><select id="lksel" style="flex:1 1 180px">' + profileOptions() + '</select>' + (custom ? '<button id="lkedit">Edit</button>' : cur && !lkDraft ? '<button id="lkcopy" title="Start a new profile from this one">Copy</button>' : '') + '<button id="lknew">＋ New</button>' + (lookSel ? '<button id="lkreset" title="Back to the file colours">Reset</button>' : '') + '</div>' +
+      '<span class="lknote"></span><div id="lklegend">' + legendHtml() + '</div>';
+    if (lkDraft) h += draftHtml();
+    h += materialHtml();
+    p.innerHTML = h;
+  }
+  /* quick colour by a property */
+  if (!$('lkby')) {
     const flds = [...ATTRS.filter(a => a !== 'GlobalId'), ...fieldList().filter(f => !ATTRS.includes(f))], cur = lookSel?.startsWith('p:by:') ? decodeURIComponent(lookSel.slice(5)) : '';
     const d = document.createElement('div'); d.className = 'lkby';
     d.innerHTML = '<h3 title="Each value gets its own colour; click a legend row to select those items">Quick colour</h3><div class="row">' + fieldSel('id="lkby" aria-label="Property to colour by"', cur, true) + '<button id="lkbygo">Colour</button></div>';
     p.insertBefore(d, p.firstChild);
   }
-
-function renderLooks_2(keep) { const f = renderLooks_1;
-  f(keep); const p = $('p-look'); if (p.hidden || !views.length || $('lkov')) return;
-  const n = ovCount(), d = document.createElement('div'); d.id = 'lkov'; d.className = 'lkov';
-  d.innerHTML = '<h3 title="Paints over the profile and base colours. Saved with the project; also on the right-click menu">Selected items</h3><div class="row"><button class="lksw" id="ovc" style="--c:' + esc(ovCol) + '" title="Colour" aria-label="Override colour"></button><button id="ovcgo"' + (sel.size ? '' : ' disabled') + '>Colour ' + (sel.size || '') + ' selected</button></div>' +
-    '<div class="row"><label class="chk" style="flex:1 1 150px;margin:0">Transparency <input type="range" id="ovt" min="0" max="90" step="5" value="' + ovTr + '" style="flex:1"> <span id="ovtv">' + ovTr + '%</span></label><button id="ovtgo"' + (sel.size ? '' : ' disabled') + '>Apply</button></div>' +
-    '<div class="row"><button id="ovclr"' + (sel.size ? '' : ' disabled') + '>Clear selected</button><button id="ovall"' + (n ? '' : ' disabled') + '>Clear all (' + n + ')</button><button id="ovsel"' + (n ? '' : ' disabled') + '>Select overridden</button></div>' +
-    '';
-  const by = p.querySelector('.lkby'); if (by) by.after(d); else p.prepend(d);
-}
-
-/* ---------- Colours panel: profile first, then the quick colour-by, the selected-items colours and the base colours ---------- */
-function renderLooks_3(keep) { const f = renderLooks_2;
-  f(keep); const p = $('p-look'); if (p.hidden || !views.length) return;
-  const by = p.querySelector('.lkby'), ov = $('lkov'), lg = $('lklegend'), mt = p.querySelector('.mtdet'); if (!lg) return;
-  const top = p.querySelector('.lked') || p.querySelector('.lknote');
-  if (by && top && top.nextElementSibling !== by) top.after(by);
-  if (by && by.nextElementSibling !== lg) by.after(lg);
-  if (ov) { if (mt) { if (ov.nextElementSibling !== mt) mt.before(ov); } else if (p.lastElementChild !== ov) p.append(ov); }
-}
-
-function renderLooks(...a) { const f = renderLooks_3;
-  mySetsApply(); const r = f(...a); const p = $('p-look'); if (!p || p.hidden || !views.length) return r;
+  /* colour or hide the selected items */
+  if (!$('lkov')) {
+    const n = ovCount(), d = document.createElement('div'); d.id = 'lkov'; d.className = 'lkov';
+    d.innerHTML = '<h3 title="Paints over the profile and base colours. Saved with the project; also on the right-click menu">Selected items</h3><div class="row"><button class="lksw" id="ovc" style="--c:' + esc(ovCol) + '" title="Colour" aria-label="Override colour"></button><button id="ovcgo"' + (sel.size ? '' : ' disabled') + '>Colour ' + (sel.size || '') + ' selected</button></div>' +
+      '<div class="row"><label class="chk" style="flex:1 1 150px;margin:0">Transparency <input type="range" id="ovt" min="0" max="90" step="5" value="' + ovTr + '" style="flex:1"> <span id="ovtv">' + ovTr + '%</span></label><button id="ovtgo"' + (sel.size ? '' : ' disabled') + '>Apply</button></div>' +
+      '<div class="row"><button id="ovclr"' + (sel.size ? '' : ' disabled') + '>Clear selected</button><button id="ovall"' + (n ? '' : ' disabled') + '>Clear all (' + n + ')</button><button id="ovsel"' + (n ? '' : ' disabled') + '>Select overridden</button></div>' +
+      '';
+    const by = p.querySelector('.lkby'); if (by) by.after(d); else p.prepend(d);
+  }
+  /* order: quick colour, legend, selected items, base colours */
+  const by = p.querySelector('.lkby'), ov = $('lkov'), lg = $('lklegend'), mt = p.querySelector('.mtdet');
+  if (lg) {
+    const top = p.querySelector('.lked') || p.querySelector('.lknote');
+    if (by && top && top.nextElementSibling !== by) top.after(by);
+    if (by && by.nextElementSibling !== lg) by.after(lg);
+    if (ov) { if (mt) { if (ov.nextElementSibling !== mt) mt.before(ov); } else if (p.lastElementChild !== ov) p.append(ov); }
+  }
   const sum = p.querySelector('.mtdet > summary b'); if (sum) sum.textContent = 'Base colours';
-  return r;
 }
 

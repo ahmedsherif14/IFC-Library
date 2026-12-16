@@ -1,18 +1,6 @@
 'use strict';
 /* measure/snapping.js: snapping to corners, real edges, centres, grid lines */
 
-function snapAt_0(x, y) {
-  const h = pick(x, y); if (!h) return null;
-  const r = cv.getBoundingClientRect(), m = h.object, pos = m.geometry.attributes.position;
-  const P = [h.face.a, h.face.b, h.face.c].map(i => new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
-  const S = P.map(p => { const v = p.clone().project(camera); return [(v.x+1)/2*r.width + r.left, (1-v.y)/2*r.height + r.top]; });
-  let best = null;
-  P.forEach((p, i) => { const d = Math.hypot(S[i][0]-x, S[i][1]-y); if (d < 12 && (!best || d < best.d)) best = {p:p.clone(), d, kind:'vertex'}; });
-  if (!best) for (let i = 0; i < 3; i++) { const a = S[i], b = S[(i+1)%3], dx = b[0]-a[0], dy = b[1]-a[1], L2 = dx*dx + dy*dy; if (!L2) continue; const t = Math.max(0, Math.min(1, ((x-a[0])*dx + (y-a[1])*dy)/L2)), d = Math.hypot(a[0]+t*dx-x, a[1]+t*dy-y); if (d < 7 && (!best || d < best.d)) best = {p:P[i].clone().lerp(P[(i+1)%3], t), d, kind:'edge'}; }
-  const n = h.face.normal.clone().transformDirection(m.matrixWorld); if (n.dot(ray.ray.direction) > 0) n.negate();
-  return {p:best ? best.p : h.point.clone(), kind:best ? best.kind : 'face', n, hit:h};
-}
-
 /* snapping: near a grid line, the point slides onto it (at the point's own height); two lines near, onto their crossing */
 function gridSnapOn() { return dsp.grids && dsp.gridSnap && gridSegs.length > 0; }
 
@@ -41,15 +29,6 @@ function rayToGrid(x, y) {
   const s0 = gridSegs[0], pl = new THREE.Plane().setFromNormalAndCoplanarPoint(s0.up, s0.a); return ray.ray.intersectPlane(pl, new THREE.Vector3());
 }
 
-function snapAt_1(x, y) { const f = snapAt_0;
-  const s = f(x, y); if (!gridSnapOn()) return s;
-  if (s && s.kind === 'vertex') return s;
-  const free = !s && measureMode && !['short', 'farea', 'rad', 'vol'].includes(measureMode);
-  const P = s ? s.p : free ? rayToGrid(x, y) : null; if (!P) return s;
-  const g = gridSnapPt(P, x, y); if (!g) return s;
-  return {...(s || {}), p:g.p, kind:'grid', n:s && measureMode !== 'perp' ? s.n : g.n, hit:s?.hit || null, grid:g};
-}
-
 /* Measure: lock a distance parallel or perpendicular to the nearest grid line */
 const gAxisAt = p => { let best = null; for (const s of gridSegs) { const ap = p.clone().sub(s.a), d = Math.abs(ap.dot(s.n)); if (!best || d < best.d) best = {d, s}; } return best?.s || null; };
 
@@ -76,17 +55,6 @@ function edgeSnap(h, x, y) {
   let best = null;
   for (let i = 0; i < 3; i++) { const a = S[i], b = S[(i+1)%3], dx = b[0]-a[0], dy = b[1]-a[1], L2 = dx*dx + dy*dy; if (!L2) continue; const t = Math.max(0, Math.min(1, ((x-a[0])*dx + (y-a[1])*dy)/L2)), d = Math.hypot(a[0]+t*dx-x, a[1]+t*dy-y); if (d < 9 && (!best || d < best.d)) best = {d, p:P[i].clone().lerp(P[(i+1)%3], t)}; }
   return best;
-}
-
-function snapAt_2(x, y) { const f = snapAt_1;
-  let s = f(x, y);
-  if (s && s.hit) {
-    if (s.kind === 'vertex' && !snapOpt.v) { const e = snapOpt.e ? edgeSnap(s.hit, x, y) : null; s = e ? {...s, p:e.p, kind:'edge'} : {...s, p:s.hit.point.clone(), kind:'face'}; }
-    if (s.kind === 'edge' && !snapOpt.e) s = {...s, p:s.hit.point.clone(), kind:'face'};
-    if (s.kind === 'face' && !snapOpt.f) s = null;
-  }
-  if (measureMode) snapTagAt(s, x, y);
-  return s;
 }
 
 function snapTagAt(s, x, y) {
@@ -175,8 +143,35 @@ const GLYPH = {
 
 let snapLastMesh = null, snapLastT = 0;
 
-function snapAt(x, y) { const f = snapAt_2;
-  let s = f(x, y);
+function snapAt(x, y) {
+  let s = null;
+  /* the vertex, edge or face of the triangle under the cursor */
+  const h0 = pick(x, y);
+  if (h0) {
+    const h = h0;
+    const r = cv.getBoundingClientRect(), m = h.object, pos = m.geometry.attributes.position;
+    const P = [h.face.a, h.face.b, h.face.c].map(i => new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
+    const S = P.map(p => { const v = p.clone().project(camera); return [(v.x+1)/2*r.width + r.left, (1-v.y)/2*r.height + r.top]; });
+    let best = null;
+    P.forEach((p, i) => { const d = Math.hypot(S[i][0]-x, S[i][1]-y); if (d < 12 && (!best || d < best.d)) best = {p:p.clone(), d, kind:'vertex'}; });
+    if (!best) for (let i = 0; i < 3; i++) { const a = S[i], b = S[(i+1)%3], dx = b[0]-a[0], dy = b[1]-a[1], L2 = dx*dx + dy*dy; if (!L2) continue; const t = Math.max(0, Math.min(1, ((x-a[0])*dx + (y-a[1])*dy)/L2)), d = Math.hypot(a[0]+t*dx-x, a[1]+t*dy-y); if (d < 7 && (!best || d < best.d)) best = {p:P[i].clone().lerp(P[(i+1)%3], t), d, kind:'edge'}; }
+    const n = h.face.normal.clone().transformDirection(m.matrixWorld); if (n.dot(ray.ray.direction) > 0) n.negate();
+    s = {p:best ? best.p : h.point.clone(), kind:best ? best.kind : 'face', n, hit:h};
+  }
+  /* grid lines, unless a vertex is already closer */
+  if (gridSnapOn() && !(s && s.kind === 'vertex')) {
+    const free = !s && measureMode && !['short', 'farea', 'rad', 'vol'].includes(measureMode);
+    const P = s ? s.p : free ? rayToGrid(x, y) : null, g = P ? gridSnapPt(P, x, y) : null;
+    if (g) s = {...(s || {}), p:g.p, kind:'grid', n:s && measureMode !== 'perp' ? s.n : g.n, hit:s?.hit || null, grid:g};
+  }
+  /* the Snap to options */
+  if (s && s.hit) {
+    if (s.kind === 'vertex' && !snapOpt.v) { const e = snapOpt.e ? edgeSnap(s.hit, x, y) : null; s = e ? {...s, p:e.p, kind:'edge'} : {...s, p:s.hit.point.clone(), kind:'face'}; }
+    if (s.kind === 'edge' && !snapOpt.e) s = {...s, p:s.hit.point.clone(), kind:'face'};
+    if (s.kind === 'face' && !snapOpt.f) s = null;
+  }
+  if (measureMode) snapTagAt(s, x, y);
+  /* real model edges near the cursor */
   if (s && /^grid/.test(s.kind)) { snapGlyphAt(s); return s; }
   let h = s?.hit; if (!h && !snapOpt.f) h = pick(x, y);
   if (h) { snapLastMesh = h.object; snapLastT = performance.now(); }

@@ -1,7 +1,6 @@
 'use strict';
 /* measure/options.js: measurement options: snap list, grid lock, XYZ legs */
 
-
 function wire_measure_options() {
   /* ================= measurement options: labelled rows, one Grid button ================= */
   { const opt = document.querySelector('#mkpanel .mkopts'), ax = document.querySelector('#mkpanel .axrow');
@@ -22,8 +21,6 @@ function wire_measure_options() {
   mkGridUI();
 }
 
-function mkGridUI_0() { const g = $('mkgrid'); if (!g) return; g.textContent = axLock === 'gp' ? 'Along grid' : axLock === 'gn' ? 'Across grid' : 'Grid'; g.classList.toggle('on', axLock === 'gp' || axLock === 'gn'); }
-
 /* ================= measurement options: "Snap to" row (corners, edges, faces, grid lines) and a clearly named grid lock ================= */
 function mkOptsTidy() {
   const opt = document.querySelector('#mkpanel .mkopts'); if (!opt || opt.querySelector('.mksnap')) return;
@@ -37,7 +34,12 @@ function mkOptsTidy() {
   (lock || opt.firstChild).after(d);
 }
 
-function mkGridUI(...a) { const f = mkGridUI_0; const r = f(...a); const g = $('mkgrid'); if (g) { g.textContent = axLock === 'gp' ? 'Along grid ∥' : axLock === 'gn' ? 'Across grid ⊥' : 'Grid ∥'; g.title = 'Lock the dimension along the nearest grid line; click again for across it, then off. (Snapping points onto grid lines is the “Grid lines” box under Snap to.)'; } return r; }
+function mkGridUI() {
+  const g = $('mkgrid'); if (!g) return;
+  g.textContent = axLock === 'gp' ? 'Along grid ∥' : axLock === 'gn' ? 'Across grid ⊥' : 'Grid ∥';
+  g.classList.toggle('on', axLock === 'gp' || axLock === 'gn');
+  g.title = 'Lock the dimension along the nearest grid line; click again for across it, then off. (Snapping points onto grid lines is the “Grid lines” box under Snap to.)';
+}
 
 function wire_measure_options_2() {
   

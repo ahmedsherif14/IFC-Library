@@ -101,27 +101,6 @@ function valuesFor(f) {
   const s = new Set(); for (const L of scopeModels('view')) { if (!L.idx) continue; for (const e of L.idx.values()) { const v = fieldVal(e, f); if (v !== '' && v != null) s.add(String(v)); if (s.size > 300) break; } } return [...s].sort();
 }
 
-function renderFind_0() {
-  const p = $('p-find'); if (p.hidden) return;
-  const vs = views.filter(v => v.role === 'view');
-  if (!vs.length) { p.innerHTML = '<p class="mute">Open a model to search it.</p>' + setsHtml(); return; }
-  const unindexed = vs.filter(L => !L.idx);
-  if (unindexed.length) { p.innerHTML = '<p class="mute">Indexing properties…</p>'; setTimeout(() => { unindexed.forEach(buildIndex); renderFind(); }, 20); return; }
-  const fields = fieldList(), ops = ['=','≠','contains','not contains','starts with','>','<','≥','≤','exists','missing'];
-  p.innerHTML = '<h3>Find items</h3><div class="row"><select id="fmatch" style="flex:0 1 auto;width:auto"><option value="all"' + (find.match === 'all' ? ' selected' : '') + '>Match all</option><option value="any"' + (find.match === 'any' ? ' selected' : '') + '>Match any</option></select><select id="fscope" style="flex:1 1 140px"><option value="view"' + (find.scope === 'view' ? ' selected' : '') + '>Visible models</option><option value="sel"' + (find.scope === 'sel' ? ' selected' : '') + '>Within selection</option><option value="all"' + (find.scope === 'all' ? ' selected' : '') + '>Include hidden items</option></select></div>' +
-    '<datalist id="fflds">' + fields.map(f => '<option value="' + esc(f) + '">').join('') + '</datalist>' +
-    find.conds.map((c,i) => '<div class="cond" data-i="' + i + '"><input list="fflds" data-c="f" value="' + esc(c.f) + '" placeholder="Property (e.g. Pset_WallCommon.FireRating)" aria-label="Property"><select data-c="op" aria-label="Operator">' + ops.map(o => '<option' + (o === c.op ? ' selected' : '') + '>' + o + '</option>').join('') + '</select><input list="fv' + i + '" data-c="v" value="' + esc(c.v ?? '') + '" placeholder="Value" aria-label="Value"' + (c.op === 'exists' || c.op === 'missing' ? ' disabled' : '') + '><datalist id="fv' + i + '">' + valuesFor(c.f).slice(0,200).map(v => '<option value="' + esc(v) + '">').join('') + '</datalist><button class="ic" data-crm="' + i + '" aria-label="Remove condition">✕</button></div>').join('') +
-    '<div class="row"><button id="fadd">＋ Condition</button><button id="fgo" class="on">Find</button><button id="fgoadd" title="Add results to the current selection">Find + add</button></div>' +
-    (findRes ? '<p class="mute">' + findRes.length + ' found · <a href="#" id="fiso">Isolate</a> · <a href="#" id="fhide">Hide</a></p>' : '') +
-    '<div class="row"><input id="setname" placeholder="Set name" style="flex:1 1 140px"><button id="savesearch" title="Re-runs the conditions each time — picks up new versions">Save search set</button><button id="savesel"' + (sel.size ? '' : ' disabled') + ' title="Stores the selected items by GUID">Save selection set</button></div>' + setsHtml();
-}
-
-function setsHtml_0() {
-  if (!sets.length) return '<h3>Sets</h3><p class="mute">No sets yet. Search sets re-run their conditions; selection sets keep the exact items.</p>';
-  const by = {}; sets.forEach(s => (by[s.project || UNSORTED] ||= []).push(s));
-  return '<h3>Sets</h3>' + Object.keys(by).sort().map(p => '<div class="mute" style="font-weight:600;margin:6px 0 2px">' + esc(p) + '</div>' + by[p].map(s => '<div class="setrow" data-set="' + esc(s.id) + '"><button class="op" data-srun title="Select these items"><b>' + (s.kind === 'search' ? '⌕ ' : '▣ ') + esc(s.name) + '</b><span class="mute">' + (s.kind === 'search' ? (s.conds || []).map(c => c.f + ' ' + c.op + ' ' + (c.v ?? '')).join(s.match === 'any' ? ' OR ' : ' AND ') : Object.values(s.items || {}).reduce((a,b) => a + b.length, 0) + ' items') + '</span></button>' + (s.kind === 'search' ? '<button class="ic" data-sload title="Load into the editor">Edit</button>' : '') + '<button class="ic" data-sdel title="Delete set">✕</button></div>').join('')).join('');
-}
-
 /* "find similar" from the properties panel */
 function findSimilar(f, v, add) {
   const c = {f, op:'=', v:String(v)};
@@ -135,10 +114,26 @@ function setsHtml() {
   return '<p class="mute" style="margin-top:10px">Saved sets are in the <a href="#" data-gosets>Sets</a> tab.</p>';
 }
 
-function renderFind_1(...a) { const f = renderFind_0; const r = f(...a); renderSetsPanel(); if (lookUses('Set')) scheduleLooks(); return r; }
-
-function renderFind() { const f = renderFind_1;
-  f(); const p = $('p-find'); if (p.hidden || p.querySelector('#r3sq') || !p.querySelector('#fgo')) return;
+function renderFind() {
+  const p = $('p-find');
+  if (!p.hidden) {
+    const vs = views.filter(v => v.role === 'view');
+    const unindexed = vs.filter(L => !L.idx);
+    if (!vs.length) p.innerHTML = '<p class="mute">Open a model to search it.</p>' + setsHtml();
+    else if (unindexed.length) { p.innerHTML = '<p class="mute">Indexing properties…</p>'; setTimeout(() => { unindexed.forEach(buildIndex); renderFind(); }, 20); }
+    else {
+      const fields = fieldList(), ops = ['=','≠','contains','not contains','starts with','>','<','≥','≤','exists','missing'];
+      p.innerHTML = '<h3>Find items</h3><div class="row"><select id="fmatch" style="flex:0 1 auto;width:auto"><option value="all"' + (find.match === 'all' ? ' selected' : '') + '>Match all</option><option value="any"' + (find.match === 'any' ? ' selected' : '') + '>Match any</option></select><select id="fscope" style="flex:1 1 140px"><option value="view"' + (find.scope === 'view' ? ' selected' : '') + '>Visible models</option><option value="sel"' + (find.scope === 'sel' ? ' selected' : '') + '>Within selection</option><option value="all"' + (find.scope === 'all' ? ' selected' : '') + '>Include hidden items</option></select></div>' +
+        '<datalist id="fflds">' + fields.map(f => '<option value="' + esc(f) + '">').join('') + '</datalist>' +
+        find.conds.map((c,i) => '<div class="cond" data-i="' + i + '"><input list="fflds" data-c="f" value="' + esc(c.f) + '" placeholder="Property (e.g. Pset_WallCommon.FireRating)" aria-label="Property"><select data-c="op" aria-label="Operator">' + ops.map(o => '<option' + (o === c.op ? ' selected' : '') + '>' + o + '</option>').join('') + '</select><input list="fv' + i + '" data-c="v" value="' + esc(c.v ?? '') + '" placeholder="Value" aria-label="Value"' + (c.op === 'exists' || c.op === 'missing' ? ' disabled' : '') + '><datalist id="fv' + i + '">' + valuesFor(c.f).slice(0,200).map(v => '<option value="' + esc(v) + '">').join('') + '</datalist><button class="ic" data-crm="' + i + '" aria-label="Remove condition">✕</button></div>').join('') +
+        '<div class="row"><button id="fadd">＋ Condition</button><button id="fgo" class="on">Find</button><button id="fgoadd" title="Add results to the current selection">Find + add</button></div>' +
+        (findRes ? '<p class="mute">' + findRes.length + ' found · <a href="#" id="fiso">Isolate</a> · <a href="#" id="fhide">Hide</a></p>' : '') +
+        '<div class="row"><input id="setname" placeholder="Set name" style="flex:1 1 140px"><button id="savesearch" title="Re-runs the conditions each time — picks up new versions">Save search set</button><button id="savesel"' + (sel.size ? '' : ' disabled') + ' title="Stores the selected items by GUID">Save selection set</button></div>' + setsHtml();
+    }
+  }
+  renderSetsPanel(); if (lookUses('Set')) scheduleLooks();
+  /* smart search on top */
+  if (p.hidden || p.querySelector('#r3sq') || !p.querySelector('#fgo')) return;
   const r = R3.ss.last; let out = '';
   if (r) out = (r.none ? '<p class="r3warn">I could not turn that into a search. Try words like “fire-rated doors on level 2”, “external walls wider than 300”, or a quoted name.</p>'
     : '<div class="r3chips">' + r.chips.map(c => '<span>' + esc(c) + '</span>').join('') + '</div><p class="mute" style="margin:2px 0">' + r.n + ' found' + (r.custom ? ' (custom parser)' : '') + '</p>') +

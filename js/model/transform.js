@@ -21,15 +21,6 @@ const XF = {L:null, m:null, saved:null, pick:null, pts:[], angle:0, base:null};
 
 const xfGroup = new THREE.Group();
 
-function applyXf_0(L, m) {
-  L.group.matrix.copy(anchor).multiply(m).multiply(L.coord.clone().invert()); L.group.updateMatrixWorld(true);
-  for (const mesh of L.meshes.values()) mesh.userData.wb = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
-  L.guids = null; L.xfKey = JSON.stringify(m.equals(new THREE.Matrix4()) ? null : m.toArray());
-  for (const v of views) if (v !== L && v.doc.id === L.doc.id) { v.group.matrix.copy(anchor).multiply(m).multiply(v.coord.clone().invert()); v.group.updateMatrixWorld(true); for (const mesh of v.meshes.values()) mesh.userData.wb = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld); v.guids = null; }
-  sceneBox = boxOf([...meshByKey.values()].filter(x => x.userData.L.role === 'view').map(x => x.userData.key));
-  computeAnchors(); if (typeof refreshEdges === 'function' && wantEdges()) refreshEdges(); redraw();
-}
-
 /* Revit-style length entry → metres. Accepts 10'  10'-6"  10' 6 1/2"  -2'-3 3/4"  6"  6 1/2"  1/2"  10ft 6in  1 6 (=1'-6")
    3.5m  350mm  35cm, plain numbers in the current unit (ft when units are ft-in), and sums like 10' + 6" or =2*1'6"-1/4" */
 function parseNum(t) {
@@ -116,22 +107,6 @@ function ensureXfUi() {
   p.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.dataset?.kind) { xfUiChange(e); xfApplyNumbers(); } else if (e.target.id === 'xfang') { xfUiChange(e); $('xfrot')?.click(); } });
 }
 
-function renderXf_0() {
-  const p = $('xfp'); if (!p || !XF.L) return;
-  const o = xfParts(XF.m), u = unitLabel(), dirty = !XF.m.equals(XF.saved), n = (k, v, lab) => { const ang = k[0] === 'r'; return '<label for="xf-' + k + '">' + lab + '</label><input id="xf-' + k + '" data-kind="' + (ang ? 'ang' : 'len') + '" type="text" autocomplete="off" spellcheck="false" value="' + esc(ang ? fmtAng(v) : fmtLen(v, true)) + '" title="' + (ang ? 'Degrees, e.g. 45, -12.5, 30d 15m' : 'e.g. 10&#39;-6 1/2&quot;, 6&quot;, 1/4&quot;, 3.5m, 350mm, 10&#39; + 6&quot;') + '">'; };
-  const stepTxt = XF.pick === 'pa' ? (XF.pts.length === 0 ? 'Click the <b>base point</b> on ' + esc(XF.L.doc.name) : 'Click the <b>destination point</b> (any model)')
-    : XF.pick === '3p' ? (XF.pts.length < 3 ? 'Click <b>source point ' + (XF.pts.length + 1) + ' of 3</b> on ' + esc(XF.L.doc.name) : 'Click <b>target point ' + (XF.pts.length - 2) + ' of 3</b> (where source point ' + (XF.pts.length - 2) + ' should go)') : '';
-  p.classList.toggle('mini', !!XF.pick);
-  if (XF.pick) { p.innerHTML = '<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="steps">' + stepTxt + '</span><button id="' + (XF.pick === 'pa' ? 'xfpa' : 'xf3p') + '" title="Stop picking">Cancel</button></div>'; return; }
-  p.innerHTML = '<div class="row" style="justify-content:space-between"><h4>' + esc(XF.L.doc.name) + '</h4><button class="ic" id="xfx" title="Close (undo unsaved changes)">✕</button></div>' +
-    '<span class="mute">Applies to every version of this model and to every view. Rigid only — no scale. Original file unchanged.</span>' +
-    '<div class="sec2"><b>Numeric (IFC axes)</b> <span class="mute">type like Revit: 10&#39;-6 1/2&quot;, 6&quot;, 3.5m, 350mm, 10&#39; + 6&quot; · plain numbers = ' + u + '</span><div class="g">' + n('x', o.x, 'Move X') + n('rz', o.rz, 'Rotate Z') + n('y', o.y, 'Move Y') + n('rx', o.rx, 'Rotate X') + n('z', o.z, 'Move Z') + n('ry', o.ry, 'Rotate Y') + '</div><div class="row"><button id="xfnum">Apply numbers</button><span class="mute">Rotation is about the project origin, like Navisworks.</span></div></div>' +
-    '<div class="sec2"><b>Point + angle</b> <span class="mute">(like Forma coordination)</span><div class="row"><button id="xfpa"' + (XF.pick === 'pa' ? ' class="on"' : '') + '>Pick base → destination</button><label for="xfang">Angle</label><input id="xfang" type="text" autocomplete="off" value="' + fmtAng(XF.angle) + '" style="width:90px"><button id="xfrot"' + (XF.base ? '' : ' disabled') + ' title="Rotate about the destination point, in plan">Rotate</button></div></div>' +
-    '<div class="sec2"><b>3-point align</b> <span class="mute">(no scale: point 1 lands exactly, 1→2 sets the direction, 3 sets the plane)</span><div class="row"><button id="xf3p"' + (XF.pick === '3p' ? ' class="on"' : '') + '>Pick 3 source + 3 target points</button></div></div>' +
-    (stepTxt ? '<div class="steps">' + stepTxt + ' · Esc cancels</div>' : '') +
-    '<div class="row" style="border-top:1px solid var(--line);padding-top:8px"><button id="xfsave" class="' + (dirty ? 'on' : '') + '"' + (dirty ? '' : ' disabled') + '>Save transform</button><button id="xfundo"' + (dirty ? '' : ' disabled') + '>Undo changes</button><button id="xfreset" class="danger"' + (XF.m.equals(new THREE.Matrix4()) ? ' disabled' : '') + '>Reset to original</button></div>';
-}
-
 function xfUiChange(e) {
   const t = e.target;
   if (t.id === 'xfang') { const a = parseAng(t.value); t.classList.toggle('bad', isNaN(a)); if (!isNaN(a)) { XF.angle = a; t.value = fmtAng(a); } return; }
@@ -186,8 +161,21 @@ function xfDraw() {
   redraw();
 }
 
-function renderXf() { const f = renderXf_0;
-  f(); const p = $('xfp'); if (!p || !XF.L || XF.pick) return;
+function renderXf() {
+  const p = $('xfp'); if (!p || !XF.L) return;
+  const o = xfParts(XF.m), u = unitLabel(), dirty = !XF.m.equals(XF.saved), n = (k, v, lab) => { const ang = k[0] === 'r'; return '<label for="xf-' + k + '">' + lab + '</label><input id="xf-' + k + '" data-kind="' + (ang ? 'ang' : 'len') + '" type="text" autocomplete="off" spellcheck="false" value="' + esc(ang ? fmtAng(v) : fmtLen(v, true)) + '" title="' + (ang ? 'Degrees, e.g. 45, -12.5, 30d 15m' : 'e.g. 10&#39;-6 1/2&quot;, 6&quot;, 1/4&quot;, 3.5m, 350mm, 10&#39; + 6&quot;') + '">'; };
+  const stepTxt = XF.pick === 'pa' ? (XF.pts.length === 0 ? 'Click the <b>base point</b> on ' + esc(XF.L.doc.name) : 'Click the <b>destination point</b> (any model)')
+    : XF.pick === '3p' ? (XF.pts.length < 3 ? 'Click <b>source point ' + (XF.pts.length + 1) + ' of 3</b> on ' + esc(XF.L.doc.name) : 'Click <b>target point ' + (XF.pts.length - 2) + ' of 3</b> (where source point ' + (XF.pts.length - 2) + ' should go)') : '';
+  p.classList.toggle('mini', !!XF.pick);
+  if (XF.pick) { p.innerHTML = '<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="steps">' + stepTxt + '</span><button id="' + (XF.pick === 'pa' ? 'xfpa' : 'xf3p') + '" title="Stop picking">Cancel</button></div>'; return; }
+  p.innerHTML = '<div class="row" style="justify-content:space-between"><h4>' + esc(XF.L.doc.name) + '</h4><button class="ic" id="xfx" title="Close (undo unsaved changes)">✕</button></div>' +
+    '<span class="mute">Applies to every version of this model and to every view. Rigid only — no scale. Original file unchanged.</span>' +
+    '<div class="sec2"><b>Numeric (IFC axes)</b> <span class="mute">type like Revit: 10&#39;-6 1/2&quot;, 6&quot;, 3.5m, 350mm, 10&#39; + 6&quot; · plain numbers = ' + u + '</span><div class="g">' + n('x', o.x, 'Move X') + n('rz', o.rz, 'Rotate Z') + n('y', o.y, 'Move Y') + n('rx', o.rx, 'Rotate X') + n('z', o.z, 'Move Z') + n('ry', o.ry, 'Rotate Y') + '</div><div class="row"><button id="xfnum">Apply numbers</button><span class="mute">Rotation is about the project origin, like Navisworks.</span></div></div>' +
+    '<div class="sec2"><b>Point + angle</b> <span class="mute">(like Forma coordination)</span><div class="row"><button id="xfpa"' + (XF.pick === 'pa' ? ' class="on"' : '') + '>Pick base → destination</button><label for="xfang">Angle</label><input id="xfang" type="text" autocomplete="off" value="' + fmtAng(XF.angle) + '" style="width:90px"><button id="xfrot"' + (XF.base ? '' : ' disabled') + ' title="Rotate about the destination point, in plan">Rotate</button></div></div>' +
+    '<div class="sec2"><b>3-point align</b> <span class="mute">(no scale: point 1 lands exactly, 1→2 sets the direction, 3 sets the plane)</span><div class="row"><button id="xf3p"' + (XF.pick === '3p' ? ' class="on"' : '') + '>Pick 3 source + 3 target points</button></div></div>' +
+    (stepTxt ? '<div class="steps">' + stepTxt + ' · Esc cancels</div>' : '') +
+    '<div class="row" style="border-top:1px solid var(--line);padding-top:8px"><button id="xfsave" class="' + (dirty ? 'on' : '') + '"' + (dirty ? '' : ' disabled') + '>Save transform</button><button id="xfundo"' + (dirty ? '' : ' disabled') + '>Undo changes</button><button id="xfreset" class="danger"' + (XF.m.equals(new THREE.Matrix4()) ? ' disabled' : '') + '>Reset to original</button></div>';
+  /* location check against the reference model */
   const r = R3.loc.byModel.get(XF.L.k), isRef = R3.loc.ref?.L === XF.L;
   let h = '<div class="sec2"><b>Location check</b> <span class="mute">(it only warns; nothing moves until you save)</span><div>';
   if (!r || isRef) h += '<span class="mute">' + (isRef ? 'This is the reference model: the others are compared with it.' : 'Open two or more models to compare their locations.') + '</span>';
@@ -195,4 +183,12 @@ function renderXf() { const f = renderXf_0;
   p.querySelector('.row[style*="border-top"]')?.insertAdjacentHTML('beforebegin', h + '</div></div>');
 }
 
-function applyXf(L, m) { const f = applyXf_0; f(L, m); r3LocSoon(); }
+function applyXf(L, m) {
+  L.group.matrix.copy(anchor).multiply(m).multiply(L.coord.clone().invert()); L.group.updateMatrixWorld(true);
+  for (const mesh of L.meshes.values()) mesh.userData.wb = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+  L.guids = null; L.xfKey = JSON.stringify(m.equals(new THREE.Matrix4()) ? null : m.toArray());
+  for (const v of views) if (v !== L && v.doc.id === L.doc.id) { v.group.matrix.copy(anchor).multiply(m).multiply(v.coord.clone().invert()); v.group.updateMatrixWorld(true); for (const mesh of v.meshes.values()) mesh.userData.wb = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld); v.guids = null; }
+  sceneBox = boxOf([...meshByKey.values()].filter(x => x.userData.L.role === 'view').map(x => x.userData.key));
+  computeAnchors(); if (typeof refreshEdges === 'function' && wantEdges()) refreshEdges(); redraw();
+  r3LocSoon();
+}

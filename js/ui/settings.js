@@ -20,31 +20,6 @@ const sSeg = (key, opts, cur) => '<div class="seg2">' + opts.map(([v, l]) => '<b
 
 const sChk = (key, on) => '<input type="checkbox" class="setchk" data-sset="' + key + '"' + (on ? ' checked' : '') + '>';
 
-function renderSet_0() {
-  if (setDlg.hidden) return;
-  setDlg.querySelector('.setnav').innerHTML = SETSEC.map(([k, l]) => '<button data-ssec="' + k + '"' + (k === setSec ? ' class="on"' : '') + '>' + l + '</button>').join('');
-  const phone = document.body.classList.contains('phone'), fl = document.body.classList.contains('sidefloat'); let h = '';
-  if (setSec === 'general') h = '<h3>General</h3>' +
-    sRow('Phone mode', sChk('phone', phone), 'Big buttons, the side panel slides up from the bottom, lighter drawing. Turns on by itself on phones and tablets.') +
-    sRow('Team for assigning', '<input id="setteam" value="' + esc(team.join(', ')) + '" aria-label="Team names, separated by commas"><button data-sset="team">Save</button>', 'Names offered when you assign a comment, separated by commas.');
-  else if (setSec === 'panels') h = '<h3>Panels and layout</h3>' +
-    (phone ? '<p class="mute">Phone mode keeps the slide-up panel, so these apply when it is off.</p>' : '') +
-    sRow('Side panel', sSeg('sidepos', [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom'], ['float', 'Float']], fl ? 'float' : sidePos), 'Where the side panel sits. A floating panel can also be dragged to a screen edge to dock there.') +
-    sRow('Tabs', '<span class="mute">Drag any tab along its strip, onto the other strip, or onto the 3D view to float it. Right-click a tab or use ⋯ for more.</span>') +
-    PANELS.map(p => { const m = pMode(p.k); return sRow(esc(p.t), sSeg('pnl:' + p.k, [['dock', 'Side'], ['float', 'Float'], ['hide', 'Hidden']], m)); }).join('') +
-    sRow('Reset layout', '<button data-sset="preset">Reset</button>', 'Puts every panel back in the side panel.');
-  else if (setSec === 'units') h = '<h3>Units and measuring</h3>' +
-    sRow('Units', '<select data-sset="units">' + [['ftin', 'ft-in'], ['in', 'inches'], ['mm', 'mm'], ['m', 'm']].map(([v, l]) => '<option value="' + v + '"' + (v === units ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>', 'Used for measurements and dimensions.') +
-    sRow('Precision', '<select data-sset="prec">' + PREC[units].map(([v, l]) => '<option value="' + v + '"' + (v === precs[units] ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>', 'Rounding for the units above.');
-  else if (setSec === 'nav') h = '<h3>Navigation and views</h3>' +
-    sRow('Walk / fly: collision', sChk('wcoll', walkOpt.coll), 'Stops you going through walls. Space switches between walking and flying.') +
-    sRow('Show section planes', sChk('planes', showPlanes), 'Draws the section planes in the 3D view.') +
-    sRow('Snap when aligning sheets', sChk('snap', snapOn), 'Snaps to PDF lines, points and intersections.');
-  else if (setSec === 'keys') { const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''), C = mac ? '⌘' : 'Ctrl+';
-    h = '<h3>Keyboard shortcuts</h3><table class="setkeys">' + [[C + 'H', 'Hide selected'], [C + 'I', 'Isolate selected'], [C + 'Shift+H', 'Unhide all'], ['H / I / R', 'Hide, isolate, reset (single keys)'], ['Click', 'Select'], ['Ctrl+click', 'Add to selection'], ['Shift+click', 'Remove from selection'], ['Drag a box', 'Select many'], ['Esc', 'Close this window']].map(([a, b]) => '<tr><td><kbd>' + esc(a) + '</kbd></td><td>' + esc(b) + '</td></tr>').join('') + '</table>'; }
-  setDlg.querySelector('.setpane').innerHTML = h;
-}
-
 function openSet(sec) { if (sec) setSec = sec; setDlg.hidden = false; renderSet(); setDlg.querySelector('.setnav button.on')?.focus(); }
 
 function wire_ui_settings_2() {
@@ -69,18 +44,6 @@ function wire_ui_settings_4() {
   pnlPop.addEventListener('click', e => { if (e.target.closest('[data-pmore]')) { popClose(pnlPop); openSet('panels'); } });
 }
 
-function renderSet_1() { const f = renderSet_0; f(); if (setSec === 'units' && !setDlg.querySelector('[data-axes]')) setDlg.querySelector('.setpane')?.insertAdjacentHTML('beforeend', sRow('Project axes', '<button data-axes>Set up…</button>', 'Turn the X, Y and Z used by dimensions, moves, sections and the view cube (for a building that is not square to the file). ' + (frame.rx || frame.ry || frame.rz ? 'Now turned Z ' + frame.rz + '°' + (frame.rx ? ', X ' + frame.rx + '°' : '') + (frame.ry ? ', Y ' + frame.ry + '°' : '') + '.' : 'Now square to the file.'))); }
-
-function renderSet_2() { const f = renderSet_1;
-  f(); if (setDlg.hidden) return; const pane = setDlg.querySelector('.setpane');
-  if (setSec === 'look') pane.innerHTML = '<h3>Appearance</h3>' +
-    sRow('Glass', '<div class="seg2">' + [['off', 'Off'], ['frost', 'Frosted'], ['liquid', 'Liquid glass']].map(([v, l]) => '<button data-ux="glass" data-v="' + v + '"' + (glassMode() === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>', 'Off: solid panels. Frosted: the model shows softly blurred behind the toolbar, side panel, windows and status bar. Liquid glass: clearer see-through glass with a bright edge.') +
-    sRow('Model behind the side panel', '<input type="checkbox" class="setchk" data-ux="behind"' + (document.body.classList.contains('sidefloat') ? ' checked' : '') + '>', 'The side panel floats over the 3D view (it can still be dragged and resized). Best with glass on.') +
-    sRow('Background', '<button data-ux="bg">Display options…</button>', 'Backgrounds, shading and lighting are in View ▸ Display.');
-  if (setSec === 'panels') pane.insertAdjacentHTML('beforeend', sRow('Side tabs', '<div class="seg2"><button data-ux="rail" data-v="0"' + (railMode ? '' : ' class="on"') + '>Strips</button><button data-ux="rail" data-v="1"' + (railMode ? ' class="on"' : '') + '>Rail</button></div>', 'Rail: the tabs stay on the edge as a column; the selected panel opens beside them and folds away when you click the 3D view, unless you pin it.') +
-    sRow('On the 3D view', '<div class="uigrid">' + uiRows() + '</div>', 'Show or hide the floating tools.'));
-}
-
 function wire_ui_settings_5() {
   /* ================= the Settings window moves and resizes, and has a Done button ================= */
   { const win = setDlg.querySelector('.setwin'), hd = setDlg.querySelector('.sethd'), L = store.get('setWin', null);
@@ -99,16 +62,6 @@ function wire_ui_settings_5() {
     ft.querySelector('[data-setdone]').onclick = () => { setDlg.hidden = true; };
     /* the dimmed backdrop no longer hides the app while you try settings: click outside does nothing, only Done / ✕ / Esc close */
   }
-}
-
-function renderSet_3(...a) { const f = renderSet_2;
-  const r = f(...a);
-  if (setDlg.hidden || setSec !== 'look') { dspHome(); return r; }
-  const pane = setDlg.querySelector('.setpane');
-  pane.querySelector('[data-ux="bg"]')?.closest('.setrow')?.remove();
-  const box = document.createElement('div'); box.className = 'setdsp'; box.innerHTML = '<h4>Display</h4>'; pane.appendChild(box);
-  box.appendChild(dspPop); dspPop.classList.add('dspin'); dspPop.hidden = false; dspIn = true; renderDsp();
-  return r;
 }
 
 function wire_ui_settings_6() {
@@ -148,23 +101,52 @@ function kOpts(q) {
    When another section is shown it is parked back in that hidden pop-up, so a download that is running keeps its status line. */
 let xpBox = null, xpHome = null;
 
-function renderSet(...a) { const f = renderSet_3;
+function renderSet() {
   if (!xpBox) { xpBox = document.querySelector('.xpsec'); xpHome = xpBox?.parentElement; }
   if (xpBox && xpHome && xpBox.parentElement !== xpHome) xpHome.appendChild(xpBox);
-  const r = f(...a);
-  if (!setDlg.hidden && setSec === 'backup') {
-    const pane = setDlg.querySelector('.setpane'); pane.innerHTML = '<h3>Backup</h3><p class="mute">Download a zip of the library: IFC files per project and model, PDF sheets, comment pictures and records.json.</p>';
-    if (!xpBox) { pane.insertAdjacentHTML('beforeend', '<p class="mute">Backup is not available in this view.</p>'); return r; }
+  if (setDlg.hidden) { dspHome(); return; }
+  setDlg.querySelector('.setnav').innerHTML = SETSEC.map(([k, l]) => '<button data-ssec="' + k + '"' + (k === setSec ? ' class="on"' : '') + '>' + l + '</button>').join('');
+  const phone = document.body.classList.contains('phone'), fl = document.body.classList.contains('sidefloat'); let h = '';
+  if (setSec === 'general') h = '<h3>General</h3>' +
+    sRow('Phone mode', sChk('phone', phone), 'Big buttons, the side panel slides up from the bottom, lighter drawing. Turns on by itself on phones and tablets.') +
+    sRow('Team for assigning', '<input id="setteam" value="' + esc(team.join(', ')) + '" aria-label="Team names, separated by commas"><button data-sset="team">Save</button>', 'Names offered when you assign a comment, separated by commas.');
+  else if (setSec === 'panels') h = '<h3>Panels and layout</h3>' +
+    (phone ? '<p class="mute">Phone mode keeps the slide-up panel, so these apply when it is off.</p>' : '') +
+    sRow('Side panel', sSeg('sidepos', [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom'], ['float', 'Float']], fl ? 'float' : sidePos), 'Where the side panel sits. A floating panel can also be dragged to a screen edge to dock there.') +
+    sRow('Tabs', '<span class="mute">Drag any tab along its strip, onto the other strip, or onto the 3D view to float it. Right-click a tab or use ⋯ for more.</span>') +
+    PANELS.map(p => { const m = pMode(p.k); return sRow(esc(p.t), sSeg('pnl:' + p.k, [['dock', 'Side'], ['float', 'Float'], ['hide', 'Hidden']], m)); }).join('') +
+    sRow('Reset layout', '<button data-sset="preset">Reset</button>', 'Puts every panel back in the side panel.');
+  else if (setSec === 'units') h = '<h3>Units and measuring</h3>' +
+    sRow('Units', '<select data-sset="units">' + [['ftin', 'ft-in'], ['in', 'inches'], ['mm', 'mm'], ['m', 'm']].map(([v, l]) => '<option value="' + v + '"' + (v === units ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>', 'Used for measurements and dimensions.') +
+    sRow('Precision', '<select data-sset="prec">' + PREC[units].map(([v, l]) => '<option value="' + v + '"' + (v === precs[units] ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>', 'Rounding for the units above.');
+  else if (setSec === 'nav') h = '<h3>Navigation and views</h3>' +
+    sRow('Walk / fly: collision', sChk('wcoll', walkOpt.coll), 'Stops you going through walls. Space switches between walking and flying.') +
+    sRow('Show section planes', sChk('planes', showPlanes), 'Draws the section planes in the 3D view.') +
+    sRow('Snap when aligning sheets', sChk('snap', snapOn), 'Snaps to PDF lines, points and intersections.');
+  else if (setSec === 'keys') { const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''), C = mac ? '⌘' : 'Ctrl+';
+    h = '<h3>Keyboard shortcuts</h3><table class="setkeys">' + [[C + 'H', 'Hide selected'], [C + 'I', 'Isolate selected'], [C + 'Shift+H', 'Unhide all'], ['H / I / R', 'Hide, isolate, reset (single keys)'], ['Click', 'Select'], ['Ctrl+click', 'Add to selection'], ['Shift+click', 'Remove from selection'], ['Drag a box', 'Select many'], ['Esc', 'Close this window']].map(([a, b]) => '<tr><td><kbd>' + esc(a) + '</kbd></td><td>' + esc(b) + '</td></tr>').join('') + '</table>'; }
+  else if (setSec === 'look') h = '<h3>Appearance</h3>' +
+    sRow('Glass', '<div class="seg2">' + [['off', 'Off'], ['frost', 'Frosted'], ['liquid', 'Liquid glass']].map(([v, l]) => '<button data-ux="glass" data-v="' + v + '"' + (glassMode() === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>', 'Off: solid panels. Frosted: the model shows softly blurred behind the toolbar, side panel, windows and status bar. Liquid glass: clearer see-through glass with a bright edge.') +
+    sRow('Model behind the side panel', '<input type="checkbox" class="setchk" data-ux="behind"' + (document.body.classList.contains('sidefloat') ? ' checked' : '') + '>', 'The side panel floats over the 3D view (it can still be dragged and resized). Best with glass on.');
+  else if (setSec === 'backup') h = '<h3>Backup</h3><p class="mute">Download a zip of the library: IFC files per project and model, PDF sheets, comment pictures and records.json.</p>';
+  const pane = setDlg.querySelector('.setpane'); pane.innerHTML = h;
+  if (setSec === 'units') pane.insertAdjacentHTML('beforeend', sRow('Project axes', '<button data-axes>Set up…</button>', 'Turn the X, Y and Z used by dimensions, moves, sections and the view cube (for a building that is not square to the file). ' + (frame.rx || frame.ry || frame.rz ? 'Now turned Z ' + frame.rz + '°' + (frame.rx ? ', X ' + frame.rx + '°' : '') + (frame.ry ? ', Y ' + frame.ry + '°' : '') + '.' : 'Now square to the file.')));
+  if (setSec === 'panels') pane.insertAdjacentHTML('beforeend', sRow('Side tabs', '<div class="seg2"><button data-ux="rail" data-v="0"' + (railMode ? '' : ' class="on"') + '>Strips</button><button data-ux="rail" data-v="1"' + (railMode ? ' class="on"' : '') + '>Rail</button></div>', 'Rail: the tabs stay on the edge as a column; the selected panel opens beside them and folds away when you click the 3D view, unless you pin it.') +
+    sRow('On the 3D view', '<div class="uigrid">' + uiRows() + '</div>', 'Show or hide the floating tools.'));
+  /* Appearance holds the Display options (backgrounds, shading, lighting) */
+  if (setSec === 'look') { const box = document.createElement('div'); box.className = 'setdsp'; box.innerHTML = '<h4>Display</h4>'; pane.appendChild(box); box.appendChild(dspPop); dspPop.classList.add('dspin'); dspPop.hidden = false; dspIn = true; renderDsp(); }
+  else dspHome();
+  if (setSec === 'backup') {
+    if (!xpBox) return pane.insertAdjacentHTML('beforeend', '<p class="mute">Backup is not available in this view.</p>');
     pane.appendChild(xpBox); xpBox.querySelector('b')?.remove();
     const sel = $('xpproj'), cur = sel.value, names = xpProjects();
     sel.innerHTML = '<option value="">All projects (' + names.length + ')</option>' + names.map(n => '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
-    return r;
   }
-  if (setDlg.hidden || setSec !== 'keys') return r;
-  const pane = setDlg.querySelector('.setpane'), cmds = cmdList(), TAB = Object.fromEntries(RIB);
-  const rows = Object.entries(keymap).map(([k, id]) => { const c = cmds.find(x => x.id === id); return '<tr><td><kbd>' + esc(k) + '</kbd></td><td>' + esc(c ? (TAB[c.tab] ? TAB[c.tab] + ' › ' : '') + c.l : id) + '</td><td><button class="ic" data-kdel="' + esc(k) + '" aria-label="Remove" title="Remove">✕</button></td></tr>'; }).join('');
-  pane.insertAdjacentHTML('beforeend', '<h3 style="margin-top:16px">Your shortcuts</h3>' + (rows ? '<table class="setkeys">' + rows + '</table>' : '<p class="mute">None yet.</p>') +
-    '<div class="kadd"><input id="kfind" type="search" autocomplete="off" placeholder="Search commands, e.g. hide, section, measure" aria-label="Search commands"><select id="kcmd" size="8" aria-label="Command">' + kOpts('') + '</select>' +
-    '<input id="kkey" placeholder="Then press the keys" readonly><button id="kadd">Add</button></div><p class="mute">Your shortcuts win over the built-in ones above. They do nothing while you type in a box.</p>');
-  return r;
+  if (setSec === 'keys') { /* your own shortcuts under the built-in ones */
+    const cmds = cmdList(), TAB = Object.fromEntries(RIB);
+    const rows = Object.entries(keymap).map(([k, id]) => { const c = cmds.find(x => x.id === id); return '<tr><td><kbd>' + esc(k) + '</kbd></td><td>' + esc(c ? (TAB[c.tab] ? TAB[c.tab] + ' › ' : '') + c.l : id) + '</td><td><button class="ic" data-kdel="' + esc(k) + '" aria-label="Remove" title="Remove">✕</button></td></tr>'; }).join('');
+    pane.insertAdjacentHTML('beforeend', '<h3 style="margin-top:16px">Your shortcuts</h3>' + (rows ? '<table class="setkeys">' + rows + '</table>' : '<p class="mute">None yet.</p>') +
+      '<div class="kadd"><input id="kfind" type="search" autocomplete="off" placeholder="Search commands, e.g. hide, section, measure" aria-label="Search commands"><select id="kcmd" size="8" aria-label="Command">' + kOpts('') + '</select>' +
+      '<input id="kkey" placeholder="Then press the keys" readonly><button id="kadd">Add</button></div><p class="mute">Your shortcuts win over the built-in ones above. They do nothing while you type in a box.</p>');
+  }
 }

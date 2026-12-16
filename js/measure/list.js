@@ -1,7 +1,6 @@
 'use strict';
 /* measure/list.js: Measurements window: rows, names, isolate, sort, menus */
 
-
 function wire_measure_list() {
   /* ================= measurements window: header with count, list folds, options behind ⚙ ================= */
   { const p = $('mkpanel'), row0 = p.querySelector(':scope > .row'), body = p.querySelector('.mkbody'), note = body.querySelector('p.mute');
@@ -33,13 +32,6 @@ function wire_measure_list_2() {
   mkState();
 }
 
-function wire_measure_list_3() {
-  ldBar.className = 'ldbar';
-  ldBar.hidden = true;
-  ldBar.innerHTML = '<div class="ldtrack"><i></i></div><span></span>';
-  stage.appendChild(ldBar);
-}
-
 function smRun(conds, match) {
   if (!conds.length) return toast('Tick at least one line');
   find = {conds, match, scope: find.scope === 'sel' ? 'view' : find.scope}; store.set('find', find);
@@ -58,15 +50,6 @@ function wire_measure_list_4() {
 let mkSel = null;
 
 const mkPts = mk => (mk.pts || []).map(V);
-
-function mkSelect_0(id, fly) {
-  mkSel = id; const mk = markups.find(m => m.id === id);
-  renderMarkups();
-  if (!mk || !fly) return;
-  const b = new THREE.Box3().setFromPoints(mkPts(mk)), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()).length();
-  const dir = camera.position.clone().sub(controls.target).normalize(), d = Math.max(s * 1.6, 2.5);
-  flyTo(c.clone().addScaledVector(dir, d), c);
-}
 
 const mkFill = new THREE.MeshBasicMaterial({color: 0xff2e7e, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false});
 
@@ -181,15 +164,6 @@ function wire_measure_list_7() {
   $('mklist').before(mkTools);
 }
 
-function mkRow_0(m) {
-  const on = m.id === mkSel;
-  return '<div class="mkrow' + (on ? ' sel' : '') + (m.hid ? ' mkhid' : '') + (mkIso && !mkIso.has(m.id) ? ' mkout' : '') + '" data-m="' + m.id + '" title="' + (on ? 'Selected: X, Y, Z legs show in 3D when “XYZ legs” is on' : 'Click to select and fly to it') + '">' +
-    '<span class="no">' + m.no + '</span>' + mkIcon(m) + '<span class="mktx">' + (m.name ? '<i class="mkname">' + esc(m.name) + '</i> ' : '') + '<b>' + fmtMk(m) + '</b> <span class="mute">' + esc(mkTypeName(m)) + (on && m.type === 'dist' ? ' · ' + deltas(m) : '') + '</span></span>' +
-    '<button class="ic mkb" data-mx="eye" title="' + (m.hid ? 'Show it in 3D' : 'Hide it in 3D') + '" aria-label="Show or hide">' + SVG(m.hid ? MKEYEOFF : MKEYE) + '</button>' +
-    '<button class="ic mkb" data-mx="menu" title="Name, show only this, folder, delete" aria-label="More">⋯</button>' +
-    '<button class="ic danger mkb" data-mrm aria-label="Delete measurement" title="Delete">✕</button></div>';
-}
-
 const mkFind = id => markups.find(m => m.id === +id);
 
 const mkSaveFold = () => store.set('mkFold', [...mkFold]);
@@ -251,7 +225,16 @@ function wire_measure_list_9() {
     }, true); }
 }
 
-function mkSelect(id, fly) { const f = mkSelect_0; const r = f(id, fly); if (id != null) toast('Measurement #' + (markups.find(m => m.id === id)?.no ?? '') + ' selected (orange)'); return r; }
+function mkSelect(id, fly) {
+  mkSel = id; const mk = markups.find(m => m.id === id);
+  renderMarkups();
+  if (mk && fly) {
+    const b = new THREE.Box3().setFromPoints(mkPts(mk)), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()).length();
+    const dir = camera.position.clone().sub(controls.target).normalize(), d = Math.max(s * 1.6, 2.5);
+    flyTo(c.clone().addScaledVector(dir, d), c);
+  }
+  if (id != null) toast('Measurement #' + (mk?.no ?? '') + ' selected (orange)');
+}
 
 /* ================= measurement ⋯ menu: shorter, Isolate, folder dropdown, Appearance ================= */
 function mkMenu(m, at) {
@@ -296,11 +279,6 @@ function wire_measure_list_12() {
 
 const MKISO_SVG = '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>';
 
-function mkRow_1(m) { const f = mkRow_0;
-  const h = f(m), iso = mkIso && mkIso.size === 1 && mkIso.has(m.id);
-  return h.replace('<button class="ic mkb" data-mx="eye"', '<button class="ic mkb mkx' + (iso ? ' on' : '') + '" data-mx3="iso" title="' + (iso ? 'Show all again' : 'Isolate this one') + '">' + SVG(MKISO_SVG) + '</button><label class="mkb mkx mkcolb" title="Colour"><input type="color" data-mx3="col" value="' + esc(m.col || mkColOf(m) || '#ff2e7e') + '"></label><button class="ic mkb" data-mx="eye"');
-}
-
 function wire_measure_list_13() {
   /* ================= Measurements ================= */
   /* Snap to: a box that looks like a dropdown, so it is clear it can be changed */
@@ -331,8 +309,13 @@ function wire_measure_list_14() {
 }
 
 /* the row: a colour box first, then isolate, eye, menu, delete */
-function mkRow(m) { const f = mkRow_1;
-  let h = f(m); const c = m.col || mkColOf(m) || '#ff2e7e';
-  h = h.replace(/<label class="mkb mkx mkcolb"[^>]*>.*?<\/label>/, '');
-  return h.replace('<button class="ic mkb mkx', '<button class="mkb mkcolb" data-mx3="colp" title="Colour" aria-label="Colour" style="--c:' + esc(c) + '"></button><button class="ic mkb mkx');
+function mkRow(m) {
+  const on = m.id === mkSel, iso = mkIso && mkIso.size === 1 && mkIso.has(m.id), c = m.col || mkColOf(m) || '#ff2e7e';
+  return '<div class="mkrow' + (on ? ' sel' : '') + (m.hid ? ' mkhid' : '') + (mkIso && !mkIso.has(m.id) ? ' mkout' : '') + '" data-m="' + m.id + '" title="' + (on ? 'Selected: X, Y, Z legs show in 3D when “XYZ legs” is on' : 'Click to select and fly to it') + '">' +
+    '<span class="no">' + m.no + '</span>' + mkIcon(m) + '<span class="mktx">' + (m.name ? '<i class="mkname">' + esc(m.name) + '</i> ' : '') + '<b>' + fmtMk(m) + '</b> <span class="mute">' + esc(mkTypeName(m)) + (on && m.type === 'dist' ? ' · ' + deltas(m) : '') + '</span></span>' +
+    '<button class="mkb mkcolb" data-mx3="colp" title="Colour" aria-label="Colour" style="--c:' + esc(c) + '"></button>' +
+    '<button class="ic mkb mkx' + (iso ? ' on' : '') + '" data-mx3="iso" title="' + (iso ? 'Show all again' : 'Isolate this one') + '">' + SVG(MKISO_SVG) + '</button>' +
+    '<button class="ic mkb" data-mx="eye" title="' + (m.hid ? 'Show it in 3D' : 'Hide it in 3D') + '" aria-label="Show or hide">' + SVG(m.hid ? MKEYEOFF : MKEYE) + '</button>' +
+    '<button class="ic mkb" data-mx="menu" title="Name, show only this, folder, delete" aria-label="More">⋯</button>' +
+    '<button class="ic danger mkb" data-mrm aria-label="Delete measurement" title="Delete">✕</button></div>';
 }

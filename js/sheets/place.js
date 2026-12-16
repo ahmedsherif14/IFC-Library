@@ -105,12 +105,6 @@ function goToSheet(s) {
 
 const shSaveT = {};
 
-function saveSheet_0(s, data, quiet) {
-  if (!ensureDb()) return Promise.resolve();
-  clearTimeout(shSaveT[s.id]);
-  return db.doc('sheets/' + s.id).update({...data, updatedAt:nowISO()}).catch(err => { if (!quiet) toast('Could not save: ' + err.message); });
-}
-
 function saveSheetLater(s, data) { Object.assign(s, data); clearTimeout(shSaveT[s.id]); shSaveT[s.id] = setTimeout(() => saveSheet(s, data, true), 700); }
 
 function wire_sheets_place_2() {
@@ -185,7 +179,12 @@ function wire_sheets_place_4() {
   rbHost.addEventListener('input', e => { const s = rbSheet(); if (s && e.target.id === 'rbop') { saveSheetLater(s, {show:{...sheetShow(s), opacity:+e.target.value/100}}); sheets3D(); } });
 }
 
-function saveSheet(s, data, ...rest) { const f = saveSheet_0; if (shDiscPending != null && data && 'number' in data) { data = {...data, disc:shDiscPending}; shDiscPending = null; } return f(s, data, ...rest); }
+function saveSheet(s, data, quiet) {
+  if (shDiscPending != null && data && 'number' in data) { data = {...data, disc:shDiscPending}; shDiscPending = null; }
+  if (!ensureDb()) return Promise.resolve();
+  clearTimeout(shSaveT[s.id]);
+  return db.doc('sheets/' + s.id).update({...data, updatedAt:nowISO()}).catch(err => { if (!quiet) toast('Could not save: ' + err.message); });
+}
 
 /* Compare colours is a toggle: on = sheet in one colour, model as blue lines; off (or the sheet turned off) = both back as they were */
 let shCmp = null;

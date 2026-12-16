@@ -143,7 +143,28 @@ let tiForm;
 
 const tiAreas = () => [...new Set(tests.map(t => t.area).filter(Boolean))].sort();
 
-function tiFormRender_0() {
+function tiGuessArea(ui) { const p = ui.path || ''; const m = /Toolbar › ([^›]+)/.exec(p) || /Side panel › ([^›]+)/.exec(p) || /Window › ([^›]+)/.exec(p); return m ? m[1].trim() : /3D view/.test(p) ? '3D view' : /View cube/.test(p) ? 'View cube' : ''; }
+
+function tiStart() { tiDraft = {ui:null}; if (tWin.hidden) tShow(true); tiFormRender(); }
+
+async function tiSave() {
+  const check = $('tit').value.trim(); if (!check) { $('tit').focus(); return toast('Say what is wrong in one line'); }
+  if (!db) return toast('Library storage is not reachable');
+  const now = nowISO(), order = tests.reduce((m, t) => Math.max(m, t.order ?? 0), 0) + 1, id = 'ti-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  $('tisave').disabled = true;
+  const ctx = tiDraft.ctxP ? await tiDraft.ctxP.catch(() => null) : null;
+  const doc = {by:'you', kind:'issue', cat:(tiDraft.catSet ? $('ticat').value : ctx?.cat || $('ticat').value) || 'General', ...(ctx ? {ctx} : {}), order, round:'Your issues', area:$('tiarea').value.trim() || (tiDraft.ui ? tiGuessArea(tiDraft.ui) : '') || 'General', check, how:'', note:$('tidet').value.trim(), result:$('tires').value, createdAt:now, updatedAt:now, ...(tiDraft.ui ? {ui:tiDraft.ui} : {})};
+  try { await db.doc('tests/' + id).set(doc); tiDraft = null; tiFormRender(); tFilter = 'all'; store.set('testsFilter', 'all'); tRender(); toast('Issue added to the checklist'); }
+  catch (err) { $('tisave').disabled = false; toast('Could not save: ' + err.message); }
+}
+
+/* re-pointing an existing item saves straight away */
+function tiFormRender() {
+  if (tiDraft?.repoint) { /* re-pointing an existing issue: save its new place, no form */
+    const id = tiDraft.repoint, ui = tiDraft.ui, cp = tiDraft.ctxP; tiDraft = null;
+    if (ui) { tWrite(id, {ui}); cp?.then(ctx => { if (ctx) tWrite(id, {ctx}); }); const t = tests.find(x => x.id === id); if (t) t.ui = ui; tRender(); toast('Place saved'); }
+    return;
+  }
   if (!tiDraft) { tiForm.hidden = true; return; }
   const d = tiDraft, ae = document.activeElement?.id, keep = {};
   for (const id of ['tit', 'tidet', 'tiarea']) { const el = document.getElementById(id); if (el) keep[id] = el.value; }
@@ -164,24 +185,6 @@ function tiFormRender_0() {
   $('ticat').onchange = e => { d.cat = e.target.value; d.catSet = true; };
   (document.getElementById(ae) || $('tit')).focus();
 }
-
-function tiGuessArea(ui) { const p = ui.path || ''; const m = /Toolbar › ([^›]+)/.exec(p) || /Side panel › ([^›]+)/.exec(p) || /Window › ([^›]+)/.exec(p); return m ? m[1].trim() : /3D view/.test(p) ? '3D view' : /View cube/.test(p) ? 'View cube' : ''; }
-
-function tiStart() { tiDraft = {ui:null}; if (tWin.hidden) tShow(true); tiFormRender(); }
-
-async function tiSave() {
-  const check = $('tit').value.trim(); if (!check) { $('tit').focus(); return toast('Say what is wrong in one line'); }
-  if (!db) return toast('Library storage is not reachable');
-  const now = nowISO(), order = tests.reduce((m, t) => Math.max(m, t.order ?? 0), 0) + 1, id = 'ti-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  $('tisave').disabled = true;
-  const ctx = tiDraft.ctxP ? await tiDraft.ctxP.catch(() => null) : null;
-  const doc = {by:'you', kind:'issue', cat:(tiDraft.catSet ? $('ticat').value : ctx?.cat || $('ticat').value) || 'General', ...(ctx ? {ctx} : {}), order, round:'Your issues', area:$('tiarea').value.trim() || (tiDraft.ui ? tiGuessArea(tiDraft.ui) : '') || 'General', check, how:'', note:$('tidet').value.trim(), result:$('tires').value, createdAt:now, updatedAt:now, ...(tiDraft.ui ? {ui:tiDraft.ui} : {})};
-  try { await db.doc('tests/' + id).set(doc); tiDraft = null; tiFormRender(); tFilter = 'all'; store.set('testsFilter', 'all'); tRender(); toast('Issue added to the checklist'); }
-  catch (err) { $('tisave').disabled = false; toast('Could not save: ' + err.message); }
-}
-
-/* re-pointing an existing item saves straight away */
-function tiFormRender() { const f = tiFormRender_0; if (tiDraft?.repoint) { const id = tiDraft.repoint, ui = tiDraft.ui, cp = tiDraft.ctxP; tiDraft = null; if (ui) { tWrite(id, {ui}); cp?.then(ctx => { if (ctx) tWrite(id, {ctx}); }); const t = tests.find(x => x.id === id); if (t) t.ui = ui; tRender(); toast('Place saved'); } return; } return f(); }
 
 /* ---------- Round 32: the picker also records which files build the element, a short HTML snippet, and for a 3D spot a
    small screenshot. With these, a fix needs no searching: Claude opens the named file at the named element. ---------- */

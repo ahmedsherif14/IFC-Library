@@ -1,8 +1,6 @@
 'use strict';
 /* move/gizmo.js: 3D move / rotate / scale handles */
 
-
-
 /* ================= move handles in 3D: arrows to slide, rings to turn, a value box to type ================= */
 const gzG = new THREE.Group();
 
@@ -78,20 +76,6 @@ const gzBasis = d => { const a = Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0
 
 const GZ_R = 0.62, GZ_A0 = 0.16, GZ_A1 = 1;
 
-function gzBuild_0() {
-  clearGroup(gzG); if (!gz) { gzG.visible = false; return; }
-  for (const ax of ['x', 'y', 'z']) {
-    const d = gz.A[ax], hm = gzHov?.ax === ax, c = hm ? GZH : GZC[ax];
-    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([d.clone().multiplyScalar(GZ_A0), d.clone().multiplyScalar(GZ_A1)]), gzM(hm && gzHov.kind === 'move' ? GZH : GZC[ax], 'l')); ln.renderOrder = 1006;
-    const cg = new THREE.ConeGeometry(0.06, 0.2, 16); cg.translate(0, 0.1, 0); const cone = new THREE.Mesh(cg, gzM(hm && gzHov.kind === 'move' ? GZH : GZC[ax], 'm'));
-    cone.position.copy(d).multiplyScalar(GZ_A1); cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); cone.renderOrder = 1006;
-    const [u, w] = gzBasis(d), pts = []; for (let i = 0; i <= 64; i++) { const t = i / 64 * Math.PI * 2; pts.push(u.clone().multiplyScalar(GZ_R * Math.cos(t)).addScaledVector(w, GZ_R * Math.sin(t))); }
-    const ring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gzM(hm && gzHov.kind === 'rot' ? GZH : c === GZH ? GZC[ax] : c, 'l')); ring.renderOrder = 1006;
-    gzG.add(ln, cone, ring);
-  }
-  gzG.position.copy(gz.C); gzG.visible = true;
-}
-
 function gzRefresh() {
   gzRaf = 0;
   const keys = $('mvpanel').hidden || walk ? [] : gzKeys();
@@ -108,17 +92,6 @@ const gzScale = () => gz ? secWpp(gz.C) * 90 : 1;
 function gzScr(p) { const r = cv.getBoundingClientRect(), v = p.clone().project(camera); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; }
 
 function gzSegD(x, y, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; const t = L2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)) : 0; return Math.hypot(a[0] + t * dx - x, a[1] + t * dy - y); }
-
-function gzHit_0(x, y) {
-  if (!gz || !gzG.visible) return null; const S = gzScale(); let best = null;
-  for (const ax of ['x', 'y', 'z']) {
-    const d = gz.A[ax], a = gzScr(gz.C.clone().addScaledVector(d, GZ_A0 * S)), b = gzScr(gz.C.clone().addScaledVector(d, (GZ_A1 + 0.2) * S)), dm = gzSegD(x, y, a, b);
-    if (dm < 11 && (!best || dm < best.d)) best = {ax, kind:'move', d:dm};
-    const [u, w] = gzBasis(d); let prev = null;
-    for (let i = 0; i <= 48; i++) { const t = i / 48 * Math.PI * 2, q = gzScr(gz.C.clone().addScaledVector(u, GZ_R * S * Math.cos(t)).addScaledVector(w, GZ_R * S * Math.sin(t))); if (prev) { const dr = gzSegD(x, y, prev, q); if (dr < 9 && (!best || dr < best.d)) best = {ax, kind:'rot', d:dr}; } prev = q; }
-  }
-  return best;
-}
 
 function gzRay(x, y) { const r = cv.getBoundingClientRect(), rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), camera); return rc.ray; }
 
@@ -146,16 +119,6 @@ const gzPivots = keys => { const C = boxOf(keys).getCenter(new THREE.Vector3()),
 const gzStep = () => { try { return sxStep(); } catch { return 0.0254; } };
 
 const gzFmt = (kind, v) => kind === 'rot' ? (+v.toFixed(2)) + '°' : fmtLen(v, true);
-
-function gzBoxUI_0(live) {
-  if (!gz) { gzBox.hidden = true; return; }
-  gzBox.hidden = false;
-  if (live) { gzBox.innerHTML = '<b style="color:' + GZC[gzDrag.ax] + '">' + gzDrag.ax.toUpperCase() + '</b> ' + (gzDrag.kind === 'rot' ? 'turn ' : 'move ') + '<b>' + gzFmt(gzDrag.kind, gzDrag.applied) + '</b>' + (gzDrag.kind === 'rot' ? '' : '') + '<span class="mute"> · Shift snaps · Esc undoes</span>'; return; }
-  const L = gzLast;
-  gzBox.innerHTML = '<select data-gz="ax" aria-label="Axis">' + ['x', 'y', 'z'].map(a => '<option value="' + a + '"' + (L.ax === a ? ' selected' : '') + '>' + a.toUpperCase() + '</option>').join('') + '</select>' +
-    '<select data-gz="kind" aria-label="Move or turn"><option value="move"' + (L.kind === 'move' ? ' selected' : '') + '>Move</option><option value="rot"' + (L.kind === 'rot' ? ' selected' : '') + '>Turn °</option></select>' +
-    '<input data-gz="v" placeholder="' + (L.kind === 'rot' ? '15' : esc(unitHint())) + '" aria-label="Value" title="Type a distance or angle and press Enter"><span class="mute">Enter</span>';
-}
 
 function wire_move_gizmo_2() {
   { const f = renderer.render.bind(renderer);
@@ -240,7 +203,7 @@ function wire_move_gizmo_3() {
   
 }
 
-function gzHit(x, y) { const f = gzHit_0;
+function gzHit(x, y) {
   if (!gz || !gzG.visible) return null; const tab = gzTab();
   const S = gzScale(); let best = null;
   if (tab === 'move') { for (const ax of ['x', 'y', 'z']) { const d = gz.A[ax], dm = gzSegD(x, y, gzScr(gz.C.clone().addScaledVector(d, GZ_A0 * S)), gzScr(gz.C.clone().addScaledVector(d, (GZ_A1 + 0.2) * S))); if (dm < 11 && (!best || dm < best.d)) best = {ax, kind:'move', d:dm}; } return best; }
@@ -266,10 +229,15 @@ function scaleKeys(keys, fv, P) {
 }
 
 /* the value box: what it types follows the tab (move a distance, turn an angle, scale a factor) */
-function gzBoxUI(live) { const f = gzBoxUI_0;
-  if (live || !gz) return f(live);
-  const tab = gzTab(); gzLast.kind = tab === 'rot' ? 'rot' : tab === 'sc' ? 'sc' : 'move';
-  if (tab !== 'sc') { f(live); const k = gzBox.querySelector('[data-gz="kind"]'); if (k) k.hidden = true; return; }
+function gzBoxUI(live) {
+  if (!gz) { gzBox.hidden = true; return; }
   gzBox.hidden = false;
-  gzBox.innerHTML = '<select data-gz="ax" aria-label="Axis"><option value="u">All</option>' + ['x', 'y', 'z'].map(a => '<option value="' + a + '"' + (gzLast.ax === a ? ' selected' : '') + '>' + a.toUpperCase() + '</option>').join('') + '</select><input data-gz="v" placeholder="×1.5" aria-label="Scale factor" title="Type a factor and press Enter"><span class="mute">Enter</span>';
+  if (live) { gzBox.innerHTML = '<b style="color:' + GZC[gzDrag.ax] + '">' + gzDrag.ax.toUpperCase() + '</b> ' + (gzDrag.kind === 'rot' ? 'turn ' : 'move ') + '<b>' + gzFmt(gzDrag.kind, gzDrag.applied) + '</b>' + (gzDrag.kind === 'rot' ? '' : '') + '<span class="mute"> · Shift snaps · Esc undoes</span>'; return; }
+  const tab = gzTab(); gzLast.kind = tab === 'rot' ? 'rot' : tab === 'sc' ? 'sc' : 'move';
+  if (tab === 'sc') { gzBox.innerHTML = '<select data-gz="ax" aria-label="Axis"><option value="u">All</option>' + ['x', 'y', 'z'].map(a => '<option value="' + a + '"' + (gzLast.ax === a ? ' selected' : '') + '>' + a.toUpperCase() + '</option>').join('') + '</select><input data-gz="v" placeholder="×1.5" aria-label="Scale factor" title="Type a factor and press Enter"><span class="mute">Enter</span>'; return; }
+  const L = gzLast;
+  gzBox.innerHTML = '<select data-gz="ax" aria-label="Axis">' + ['x', 'y', 'z'].map(a => '<option value="' + a + '"' + (L.ax === a ? ' selected' : '') + '>' + a.toUpperCase() + '</option>').join('') + '</select>' +
+    '<select data-gz="kind" aria-label="Move or turn"><option value="move"' + (L.kind === 'move' ? ' selected' : '') + '>Move</option><option value="rot"' + (L.kind === 'rot' ? ' selected' : '') + '>Turn °</option></select>' +
+    '<input data-gz="v" placeholder="' + (L.kind === 'rot' ? '15' : esc(unitHint())) + '" aria-label="Value" title="Type a distance or angle and press Enter"><span class="mute">Enter</span>';
+  const k = gzBox.querySelector('[data-gz="kind"]'); if (k) k.hidden = true;
 }

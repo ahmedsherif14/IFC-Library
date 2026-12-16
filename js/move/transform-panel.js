@@ -56,8 +56,6 @@ function wire_move_transform_panel() {
   }, true);
 }
 
-function trSetTab_0(k) { trTab = k; store.set('trTab', k); const p = $('mvpanel'); p.dataset.trt = k; p.querySelectorAll('[data-trt]').forEach(b => b.classList.toggle('on', b.dataset.trt === k)); }
-
 function trKeys() { const k = gzKeys(); if (!k.length) toast('Select the items first'); return k; }
 
 function trRotate(ax, deg) {
@@ -94,7 +92,7 @@ function wire_move_transform_panel_2() {
     ribGroup('items', tbBtn('it-rsel', I.rs, 'Reset selected', 'Put the selected items back where the file has them') + tbBtn('it-rall', I.rs, 'Reset all', 'Undo every on-screen change'), 'Reset');
     ribGroup('items', '<div class="axsel1">' + axSeg('items') + '</div>' + tbBtn('it-axes', '<path d="M4 20V4M4 20h16M4 20l11-11"/>', 'Project axes', 'Turn the project axes or place a project origin'), 'Axes');
     const mvb = $('mv'); if (mvb && mvb.closest('[data-rib="review"]')) mvb.style.display = 'none';
-    setRib_2(ribTab); axUI();
+    setRib(ribTab, true); axUI();
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('#it-move,#it-rot,#it-sc,#it-rsel,#it-rall,#it-axes'); if (!b) return;
@@ -108,7 +106,10 @@ function wire_move_transform_panel_2() {
 function trOpen(tab) { trSetTab(tab); const p = $('mvpanel'); if (p.hidden) { p.hidden = false; $('frpanel').hidden = true; } renderMovePanel(); if (!gzKeys().length) toast('Select the items to ' + {move:'move', rot:'rotate', sc:'scale'}[tab]); }
 
 /* switching the tab redraws the handles */
-function trSetTab(k) { const f = trSetTab_0; f(k); gzHov = null; gzBuild(); gzBoxUI(); redraw(); }
+function trSetTab(k) {
+  trTab = k; store.set('trTab', k); const p = $('mvpanel'); p.dataset.trt = k; p.querySelectorAll('[data-trt]').forEach(b => b.classList.toggle('on', b.dataset.trt === k));
+  gzHov = null; gzBuild(); gzBoxUI(); redraw();
+}
 
 function wire_move_transform_panel_3() {
   { const f = renderMovePanel; renderMovePanel = function (...a) {

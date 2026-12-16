@@ -1,7 +1,6 @@
 'use strict';
 /* sections/panel.js: Sections window, toolbar Section tab, rotation handle */
 
-
 /* ================= sections: add from the window, move the window, rotation handle on demand, active-plane tools ================= */
 var secRotOn;
 
@@ -63,18 +62,6 @@ function sxMoveBy(s, delta) { const P = sxPos(s); s.d += s.n.dot(P.e) * delta; s
 
 let sxGroup;
 
-function sxUI_0() {
-  const s = sxCur(), list = sxPlanes(), sel1 = $('sxs');
-  if (sxBox && !boxFaces(sxBox).length) sxBox = null;
-  const bxs = [...new Set(sections.filter(x => x.box).map(x => x.box))];
-  const html = list.length || bxs.length ? list.map(p => '<option value="' + p.id + '"' + (p === s ? ' selected' : '') + '>' + esc(p.name) + (p.on ? '' : ' (off)') + '</option>').join('') + bxs.map(b => { const f = boxFaces(b)[0]; return '<option value="b:' + esc(b) + '"' + (b === sxBox ? ' selected' : '') + '>' + esc(f?.name || 'Section box') + ' (box)' + (boxFaces(b).every(x => x.on) ? '' : ' (off)') + '</option>'; }).join('') : '<option>No planes</option>';
-  if (sel1.innerHTML !== html) sel1.innerHTML = html;
-  for (const id of ['sxp', 'sxdn', 'sxup', 'sxr', 'sxfl']) $(id).disabled = !s;
-  for (const id of ['sxlk', 'sxon', 'sxdel', 'sxs']) $(id).disabled = !s && !sxBox;
-  if (s && document.activeElement !== $('sxp')) { const P = sxPos(s); $('sxp').value = fmtLen(P.v, true); $('sxpl').textContent = P.lab; }
-  if (!s) $('sxp').value = '';
-}
-
 function wire_sections_panel_2() {
   $('sxs').onchange = e => { const v = String(e.target.value); if (v.startsWith('b:')) { sxBox = v.slice(2); } else { sxBox = null; sxAct = +v; } sxApply(); };
   $('sxp').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const s = sxCur(); if (!s) return; const v = parseLen($('sxp').value); if (!isFinite(v)) return toast('Could not read that; try 12\'-6" or 3.8 m'); sxMoveBy(s, v - sxPos(s).v); $('sxp').blur(); });
@@ -90,7 +77,7 @@ function wire_sections_panel_2() {
   $('sxon').onclick = () => { if (sxBox) { const fs = boxFaces(sxBox), on = !fs.every(x => x.on); fs.forEach(x => x.on = on); return sxApply(); } const s = sxCur(); if (!s) return; s.on = !s.on; sxApply(s); };
   $('sxdel').onclick = () => { if (sxBox) { const b = sxBox; boxFaces(b).forEach(x => x.helper && scene.remove(x.helper)); sections = sections.filter(x => x.box !== b); sxBox = null; sxApply(); return toast('Box deleted (Ctrl+Z brings it back)'); } const s = sxCur(); if (!s) return; if (s.helper) scene.remove(s.helper); sections = sections.filter(x => x !== s); sxAct = null; sxApply(s); toast('Plane deleted (Ctrl+Z brings it back)'); };
   $('sxlk').onclick = () => { if (sxBox) { const G = boxGeom(sxBox); if (G) { const sz = Math.max(...G.keys.map(k => G.ax[k].hi - G.ax[k].lo)), dir = camera.position.clone().sub(controls.target).normalize(); flyTo(G.C.clone().addScaledVector(dir, sz * 1.6), G.C); } return; } const s = sxCur(); if (s) sxLook(s); };
-  sxUI_0();
+  sxUI(true);
 }
 
 const sxStep = () => { const v = parseLen($('sxst').value); return isFinite(v) && v > 0 ? v : 0.0254; };
@@ -184,8 +171,20 @@ function wire_sections_panel_4() {
   }
 }
 
-function sxUI(...a) { const f = sxUI_0;
-  const r = f(...a), s = sxCur(), has = !!s || !!sxBox;
+/* early: at start-up, before the Sections window exists */
+function sxUI(early) {
+  const s = sxCur(), list = sxPlanes(), sel1 = $('sxs');
+  if (sxBox && !boxFaces(sxBox).length) sxBox = null;
+  const bxs = [...new Set(sections.filter(x => x.box).map(x => x.box))];
+  const html = list.length || bxs.length ? list.map(p => '<option value="' + p.id + '"' + (p === s ? ' selected' : '') + '>' + esc(p.name) + (p.on ? '' : ' (off)') + '</option>').join('') + bxs.map(b => { const f = boxFaces(b)[0]; return '<option value="b:' + esc(b) + '"' + (b === sxBox ? ' selected' : '') + '>' + esc(f?.name || 'Section box') + ' (box)' + (boxFaces(b).every(x => x.on) ? '' : ' (off)') + '</option>'; }).join('') : '<option>No planes</option>';
+  if (sel1.innerHTML !== html) sel1.innerHTML = html;
+  for (const id of ['sxp', 'sxdn', 'sxup', 'sxr', 'sxfl']) $(id).disabled = !s;
+  for (const id of ['sxlk', 'sxon', 'sxdel', 'sxs']) $(id).disabled = !s && !sxBox;
+  if (s && document.activeElement !== $('sxp')) { const P = sxPos(s); $('sxp').value = fmtLen(P.v, true); $('sxpl').textContent = P.lab; }
+  if (!s) $('sxp').value = '';
+  if (early) return;
+  /* the Sections tool window mirrors the side-panel controls */
+  const has = !!s || !!sxBox;
   const W = $('sxw-s'); if (W) {
     if (W.innerHTML !== $('sxs').innerHTML) W.innerHTML = $('sxs').innerHTML; W.value = $('sxs').value; W.disabled = $('sxs').disabled;
     for (const [a1, b1] of [['sxw-dn', 'sxdn'], ['sxw-up', 'sxup'], ['sxw-p', 'sxp']]) $(a1).disabled = $(b1).disabled;
@@ -202,7 +201,6 @@ function sxUI(...a) { const f = sxUI_0;
   $('sxax').value = sxRotAx; $('sxax').disabled = !s;
   $('sxsolo').classList.toggle('on', sxSolo); $('sxsolo').disabled = !has && !sxSolo; $('sxshw').classList.toggle('on', showPlanes);
   if ($('secshow')) $('secshow').checked = showPlanes;
-  return r;
 }
 
 function wire_sections_panel_5() {
@@ -210,7 +208,7 @@ function wire_sections_panel_5() {
   addEventListener('pointerdown', e => { const m = document.querySelector('#secpanel .sxaddm'); if (m && !m.hidden && !e.target.closest('.sxadd')) m.hidden = true; }, true);
 }
 
-function secRotSet_1(on) { secRotOn = on; store.set('secRot', on); $('sx-rot')?.classList.toggle('on', on); try { drawSecHandles(); } catch {} toast(on ? 'Rotate: drag a ring to turn the plane about project X (red), Y (green) or Z (blue). Shift snaps to 5°. T goes back to Move.' : 'Move: drag the arrows to slide the plane. T switches to Rotate.');
+function secRotSet(on) { secRotOn = on; store.set('secRot', on); $('sx-rot')?.classList.toggle('on', on); try { drawSecHandles(); } catch {} toast(on ? 'Rotate: drag a ring to turn the plane about project X (red), Y (green) or Z (blue). Shift snaps to 5°. T goes back to Move.' : 'Move: drag the arrows to slide the plane. T switches to Rotate.');
   try { sxUI(); } catch {}
 }
 
@@ -402,7 +400,7 @@ function wire_sections_panel_9() {
     pop.innerHTML = '<h4>Planes</h4>' + chk('secshow', 'Show planes and handles', 'Draw the plane outlines and handles') + chk('sxw-solo', 'Only the selected one cuts', 'Only the selected plane or box cuts the model') + chk('sxw-hsel', 'Handles on the selected one only', 'Handles show on the selected plane only') +
       '<h4>Cut faces</h4><label class="sxtb">Fill <select data-sxt="sxw-cut"><option value="off">Off</option><option value="lines">Lines only</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option></select></label><label class="sxtb">Spacing <select data-sxt="sxw-sp"><option value="5">Fine</option><option value="8">Medium</option><option value="13">Coarse</option></select></label>';
     $('sx-optb').onclick = e => { e.stopPropagation(); popToggle(pop, $('sx-optb'), sxTbSync); };
-    setRib_2(ribTab); }
+    setRib(ribTab, true); }
   document.addEventListener('change', e => {
     const i = e.target.closest?.('[data-sxt]'); if (!i) return; const src = $(i.dataset.sxt); if (!src) return;
     if (i.type === 'checkbox') { src.checked = i.checked; } else src.value = i.value;
@@ -410,8 +408,6 @@ function wire_sections_panel_9() {
     setTimeout(sxTbSync, 0);
   });
 }
-
-function secRotSet(on) { const f = secRotSet_1; f(on); }
 
 function sxTbSync() { document.querySelectorAll('[data-sxt]').forEach(i => { const src = $(i.dataset.sxt); if (!src) return; if (i.type === 'checkbox') i.checked = src.checked; else i.value = src.value; }); }
 

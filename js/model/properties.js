@@ -13,42 +13,6 @@ const selBtns = () => '<div class="row" style="margin:6px 0 8px"><button data-a=
 
 let propsToken = 0, composing = false;
 
-async function renderProps_0() {
-  const p = $('p-props'), tok = ++propsToken;
-  if (composing) return;
-  if (!views.length) { p.innerHTML = '<p class="mute">Open a model to inspect elements.</p>'; return; }
-  if (!sel.size) { p.innerHTML = '<p class="mute">Click an element to see its properties. Ctrl+click adds, Shift+click removes, drag a box to select many (left→right window, right→left crossing).</p>'; return; }
-  if (sel.size > 1) {
-    const by = {}; sel.forEach(k => { const m = meshByKey.get(k); const c = m ? m.userData.cls : '?'; by[c] = (by[c]||0)+1; });
-    const keys = [...sel].slice(0, 300);
-    p.innerHTML = '<h3>' + sel.size + ' elements selected</h3>' + selBtns() + kv(Object.entries(by).sort((a,b) => b[1]-a[1])) + '<h3>Elements</h3>' +
-      keys.map(k => { const {L, id} = parseKey(k); return L ? '<div class="selrow" data-one="' + esc(k) + '"><span>' + esc(nameOf(L, id)) + '</span><span class="mute">' + esc((views.filter(v => v.role === 'view').length > 1 ? (L.doc.name || '') + ' · ' : '') + ifcClass(L, id)) + '</span></div>' : ''; }).join('') +
-      (sel.size > 300 ? '<p class="mute">First 300 shown.</p>' : '');
-    return;
-  }
-  const {L, id} = parseKey([...sel][0]); if (!L) return;
-  p.innerHTML = '<p class="mute">Loading properties…</p>';
-  try {
-    const line = lineOf(L, id), attrs = [['Model', labelOf(L) + (L.role === 'base' ? ' (removed in V' + compare?.head.n + ')' : ''), L.role === 'view' ? 'Model' : null], ['Class', ifcClass(L, id), 'Class'], ['Express ID', id, null]];
-    for (const k of ['Name','GlobalId','Description','ObjectType','Tag','PredefinedType']) { const v = val(line[k]); if (v !== '') attrs.push([k, v, k]); }
-    for (const [k, v] of attrRows(line, ['Name','GlobalId','Description','ObjectType','Tag','PredefinedType'])) attrs.push([k, v]);
-    let ix = null; try { ix = buildIndex(L).get(id); } catch {}
-    if (ix?.Storey) attrs.push(['Storey', ix.Storey, 'Storey']); if (ix?.Type) attrs.push(['Type', ix.Type, 'Type']);
-    const mats = matRows(L, id, ix), cref = [...(L.clsRef?.get(id) || []), ...(ix?.typeId ? L.clsRef?.get(ix.typeId) || [] : [])];
-    const key = keyOf(L, id);
-    if (compare && L === compare.head) attrs.push(['Compare', compare.add.has(key) ? 'Added in V' + L.n : compare.mod.has(key) ? 'Changed since V' + compare.base.n : 'Unchanged']);
-    let h = '<h3>' + esc(val(line.Name) || ifcClass(L, id)) + '</h3>' + selBtns() + kv(attrs);
-    const sets = await ifc.properties.getPropertySets(L.modelID, id, true);
-    let types = []; try { types = await ifc.properties.getTypeProperties(L.modelID, id, true); } catch {}
-    for (const s of sets) h += pset(s);
-    if (mats.length) h += '<h3>Material</h3>' + kv(mats);
-    if (cref.length) h += '<h3>Classification</h3>' + kv([...new Set(cref)].map((c, i) => [i ? '' : 'Reference', c]));
-    for (const t of types) { h += '<h3>Type: ' + esc(val(t.Name) || prettyClass(t.type)) + '</h3>'; const ta = attrRows(t, ['GlobalId']); if (ta.length) h += kv([['Class', prettyClass(t.type)], ...ta]); for (const s of (t.HasPropertySets || [])) h += pset(s); }
-    if (!sets.length && !types.length) h += '<p class="mute">No property sets on this element.</p>';
-    if (tok === propsToken) p.innerHTML = h;
-  } catch (err) { if (tok === propsToken) p.innerHTML = '<p class="mute">Could not read properties: ' + esc(err.message) + '</p>'; }
-}
-
 function wire_model_properties() {
   $('p-props').addEventListener('click', e => {
     const sm = e.target.closest('.sim'); if (sm) return findSimilar(sm.dataset.f, sm.dataset.v, e.ctrlKey || e.metaKey);
@@ -56,8 +20,6 @@ function wire_model_properties() {
     const one = e.target.closest('[data-one]'); if (one) { setSel([one.dataset.one]); fitSel(); }
   });
 }
-
-async function renderProps_1() { const _rp = renderProps_0; await _rp(); if (!compare || sel.size !== 1 || composing) return; const h = propDiffHtml(); if (h) $('p-props').insertAdjacentHTML('beforeend', h); }
 
 function propFilter() {
   const q = ($('propq')?.value || '').trim().toLowerCase(), p = $('p-props'); let n = 0, all = 0;
@@ -188,32 +150,58 @@ function treeLabel(L, n) {
 }
 
 /* Properties with several items selected: the values they share, "varies" where they differ (the item list is in the Selection tab) */
-async function renderProps_2() { const f = renderProps_1;
-  renderSelPanel(); zBadges();
-  if (sel.size < 2 || composing || !views.length) return f();
-  const p = $('p-props'), tok = ++propsToken, keys = [...sel].slice(0, 4000), by = {}, F = new Map(); let n = 0;
-  for (const k of keys) { const {L, id} = parseKey(k); if (!L) continue; let e = null; try { e = buildIndex(L).get(id); } catch {} if (!e) continue; n++;
-    const c = e.Class || '?'; by[c] = (by[c] || 0) + 1;
-    const row = {}; for (const a of ATTRS) if (a !== 'GlobalId') row[a] = e[a]; Object.assign(row, e.props);
-    if (n === 1) for (const [f2, v] of Object.entries(row)) F.set(f2, {v, same:true, cnt:1});
-    else { for (const [f2, o] of F) { const v = row[f2]; if (v === undefined) { o.same = false; continue; } o.cnt++; if (o.same && String(v) !== String(o.v)) o.same = false; } for (const f2 of Object.keys(row)) if (!F.has(f2)) F.set(f2, {v:row[f2], same:false, cnt:1}); } }
-  const attrs = [], groups = new Map();
-  for (const [f2, o] of F) { if (o.v === '' || o.v == null) { if (o.same) continue; } const r = o.same && o.cnt === n ? [f2.includes('.') ? f2.slice(f2.indexOf('.') + 1) : f2, o.v, f2] : [f2.includes('.') ? f2.slice(f2.indexOf('.') + 1) : f2, '‹varies›', null];
-    if (ATTRS.includes(f2)) attrs.push(r); else { const g = f2.slice(0, f2.indexOf('.')) || 'Properties'; (groups.get(g) || groups.set(g, []).get(g)).push(r); } }
-  let h = '<h3>' + sel.size + ' items selected</h3>' + selBtns() + '<p class="mute" style="margin:0 0 6px">Values they all share; ‹varies› where they differ. The list of items is in the <a href="#" data-gosel>Selection</a> tab.' + (sel.size > keys.length ? ' Based on the first ' + keys.length + '.' : '') + '</p>' +
-    kv(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, m]) => [c, m])) + '<h3>Common</h3>' + kv(attrs);
-  for (const [g, rows] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) h += '<h3>' + esc(g) + '</h3>' + kv(rows);
-  if (tok === propsToken) { p.innerHTML = h; if (typeof propFilter === 'function') propFilter(); }
-}
-
 function wire_model_properties_6() {
   $('r3pmode')?.addEventListener('change', e => { R3.pv.mode = e.target.value; r3Put('propmode', R3.pv.mode); renderProps(); });
 }
 
-async function renderProps() { const f = renderProps_2;
-  if (R3.pv.mode !== 'clear' || sel.size !== 1 || composing || !views.length) return f();
-  const {L, id} = parseKey([...sel][0]); if (!L) return f(); renderSelPanel(); zBadges();
-  const p = $('p-props'), tok = ++propsToken; p.innerHTML = '<p class="mute">Loading properties…</p>';
-  try { const h = await r3ClearProps(L, id); if (tok === propsToken) { p.innerHTML = h; propFilter(); } }
-  catch (err) { console.warn('properties', err); if (tok === propsToken) { R3.pv.mode = 'ifc'; try { await f(); } finally { R3.pv.mode = r3Get('propmode', 'clear'); } } }
+async function renderProps() {
+  renderSelPanel(); zBadges();
+  const p = $('p-props'), tok = ++propsToken;
+  if (composing) return;
+  if (!views.length) { p.innerHTML = '<p class="mute">Open a model to inspect elements.</p>'; return; }
+  if (!sel.size) { p.innerHTML = '<p class="mute">Click an element to see its properties. Ctrl+click adds, Shift+click removes, drag a box to select many (left→right window, right→left crossing).</p>'; return; }
+  if (sel.size > 1) { /* what the selected items share */
+    const keys = [...sel].slice(0, 4000), by = {}, F = new Map(); let n = 0;
+    for (const k of keys) { const {L, id} = parseKey(k); if (!L) continue; let e = null; try { e = buildIndex(L).get(id); } catch {} if (!e) continue; n++;
+      const c = e.Class || '?'; by[c] = (by[c] || 0) + 1;
+      const row = {}; for (const a of ATTRS) if (a !== 'GlobalId') row[a] = e[a]; Object.assign(row, e.props);
+      if (n === 1) for (const [f2, v] of Object.entries(row)) F.set(f2, {v, same:true, cnt:1});
+      else { for (const [f2, o] of F) { const v = row[f2]; if (v === undefined) { o.same = false; continue; } o.cnt++; if (o.same && String(v) !== String(o.v)) o.same = false; } for (const f2 of Object.keys(row)) if (!F.has(f2)) F.set(f2, {v:row[f2], same:false, cnt:1}); } }
+    const attrs = [], groups = new Map();
+    for (const [f2, o] of F) { if (o.v === '' || o.v == null) { if (o.same) continue; } const r = o.same && o.cnt === n ? [f2.includes('.') ? f2.slice(f2.indexOf('.') + 1) : f2, o.v, f2] : [f2.includes('.') ? f2.slice(f2.indexOf('.') + 1) : f2, '‹varies›', null];
+      if (ATTRS.includes(f2)) attrs.push(r); else { const g = f2.slice(0, f2.indexOf('.')) || 'Properties'; (groups.get(g) || groups.set(g, []).get(g)).push(r); } }
+    let h = '<h3>' + sel.size + ' items selected</h3>' + selBtns() + '<p class="mute" style="margin:0 0 6px">Values they all share; ‹varies› where they differ. The list of items is in the <a href="#" data-gosel>Selection</a> tab.' + (sel.size > keys.length ? ' Based on the first ' + keys.length + '.' : '') + '</p>' +
+      kv(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, m]) => [c, m])) + '<h3>Common</h3>' + kv(attrs);
+    for (const [g, rows] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) h += '<h3>' + esc(g) + '</h3>' + kv(rows);
+    if (tok === propsToken) { p.innerHTML = h; if (typeof propFilter === 'function') propFilter(); }
+    return;
+  }
+  const {L, id} = parseKey([...sel][0]); if (!L) return;
+  p.innerHTML = '<p class="mute">Loading properties…</p>';
+  if (R3.pv.mode === 'clear') { /* clearer grouped view; falls back to the plain IFC list below if it fails */
+    try { const h = await r3ClearProps(L, id); if (tok === propsToken) { p.innerHTML = h; propFilter(); } return; }
+    catch (err) { console.warn('properties', err); if (tok !== propsToken) return; }
+  }
+  try {
+    const line = lineOf(L, id), attrs = [['Model', labelOf(L) + (L.role === 'base' ? ' (removed in V' + compare?.head.n + ')' : ''), L.role === 'view' ? 'Model' : null], ['Class', ifcClass(L, id), 'Class'], ['Express ID', id, null]];
+    for (const k of ['Name','GlobalId','Description','ObjectType','Tag','PredefinedType']) { const v = val(line[k]); if (v !== '') attrs.push([k, v, k]); }
+    for (const [k, v] of attrRows(line, ['Name','GlobalId','Description','ObjectType','Tag','PredefinedType'])) attrs.push([k, v]);
+    let ix = null; try { ix = buildIndex(L).get(id); } catch {}
+    if (ix?.Storey) attrs.push(['Storey', ix.Storey, 'Storey']); if (ix?.Type) attrs.push(['Type', ix.Type, 'Type']);
+    const mats = matRows(L, id, ix), cref = [...(L.clsRef?.get(id) || []), ...(ix?.typeId ? L.clsRef?.get(ix.typeId) || [] : [])];
+    const key = keyOf(L, id);
+    if (compare && L === compare.head) attrs.push(['Compare', compare.add.has(key) ? 'Added in V' + L.n : compare.mod.has(key) ? 'Changed since V' + compare.base.n : 'Unchanged']);
+    let h = '<h3>' + esc(val(line.Name) || ifcClass(L, id)) + '</h3>' + selBtns() + kv(attrs);
+    const sets = await ifc.properties.getPropertySets(L.modelID, id, true);
+    let types = []; try { types = await ifc.properties.getTypeProperties(L.modelID, id, true); } catch {}
+    for (const s of sets) h += pset(s);
+    if (mats.length) h += '<h3>Material</h3>' + kv(mats);
+    if (cref.length) h += '<h3>Classification</h3>' + kv([...new Set(cref)].map((c, i) => [i ? '' : 'Reference', c]));
+    for (const t of types) { h += '<h3>Type: ' + esc(val(t.Name) || prettyClass(t.type)) + '</h3>'; const ta = attrRows(t, ['GlobalId']); if (ta.length) h += kv([['Class', prettyClass(t.type)], ...ta]); for (const s of (t.HasPropertySets || [])) h += pset(s); }
+    if (!sets.length && !types.length) h += '<p class="mute">No property sets on this element.</p>';
+    if (tok === propsToken) p.innerHTML = h;
+  } catch (err) { if (tok === propsToken) p.innerHTML = '<p class="mute">Could not read properties: ' + esc(err.message) + '</p>'; }
+  /* compare: what changed on this item */
+  if (!compare || sel.size !== 1 || composing) return;
+  const dh = propDiffHtml(); if (dh) p.insertAdjacentHTML('beforeend', dh);
 }

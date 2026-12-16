@@ -23,20 +23,6 @@ const runCompare = baseN => guarded(async () => {
   afterSceneChange(false); tab('view'); fitAll();
 });
 
-function exitCompare_0(quiet) {
-  if (!compare) return; const b = compare.base; compare = null; unloadModel(b);
-  $('cmpban').hidden = true; if (!quiet) afterSceneChange(false);
-}
-
-function renderBanner_0() {
-  const b = $('cmpban'); if (!compare) { b.hidden = true; return; }
-  b.hidden = false;
-  b.innerHTML = '<b>' + esc(compare.head.doc.name || '') + ' V' + compare.head.n + ' vs V' + compare.base.n + '</b><span><i style="background:#22b45a"></i>' + compare.add.size + ' added</span><span><i style="background:#f59e0b"></i>' + compare.mod.size + ' changed</span><span><i style="background:#e11d48"></i>' + compare.del.size + ' removed</span><span><i style="background:#9aa7ad"></i>unchanged</span><button id="cmpx">Exit compare</button>';
-  $('cmpx').onclick = () => exitCompare();
-}
-
-function renderBanner_1() { const _ban = renderBanner_0; _ban(); if (compare && !$('cmpban').hidden && !$('cmpcsv')) { const b = document.createElement('button'); b.id = 'cmpcsv'; b.textContent = 'Changes CSV'; b.onclick = compareCsv; $('cmpban').insertBefore(b, $('cmpx')); } }
-
 /* while comparing, other models of the coordination model are hidden so only the compared model shows */
 function timelineHtml() {
   const ls = r3VL().filter(L => L.doc.id); if (!ls.length) return '<h3>Version timeline</h3><p class="mute">Open a library model to step through its versions.</p>';
@@ -88,8 +74,18 @@ function wire_compare_compare_3() {
   });
 }
 
-function renderBanner() { const f = renderBanner_1; f(); if (compare && views.some(L => L.role === 'view' && L !== compare.head)) $('cmpban').insertAdjacentHTML('beforeend', '<span class="mute">Other models hidden</span>');
+function renderBanner() {
+  const b = $('cmpban'); b.hidden = !compare;
+  if (compare) {
+    b.innerHTML = '<b>' + esc(compare.head.doc.name || '') + ' V' + compare.head.n + ' vs V' + compare.base.n + '</b><span><i style="background:#22b45a"></i>' + compare.add.size + ' added</span><span><i style="background:#f59e0b"></i>' + compare.mod.size + ' changed</span><span><i style="background:#e11d48"></i>' + compare.del.size + ' removed</span><span><i style="background:#9aa7ad"></i>unchanged</span><button id="cmpx">Exit compare</button>';
+    $('cmpx').onclick = () => exitCompare();
+    const csv = document.createElement('button'); csv.id = 'cmpcsv'; csv.textContent = 'Changes CSV'; csv.onclick = compareCsv; b.insertBefore(csv, $('cmpx'));
+    if (views.some(L => L.role === 'view' && L !== compare.head)) b.insertAdjacentHTML('beforeend', '<span class="mute">Other models hidden</span>');
+  }
   cxUI();
 }
 
-function exitCompare(...a) { const f = exitCompare_0; const r = f(...a); cxUI(); return r; }
+function exitCompare(quiet) {
+  if (compare) { const b = compare.base; compare = null; unloadModel(b); $('cmpban').hidden = true; if (!quiet) afterSceneChange(false); }
+  cxUI();
+}

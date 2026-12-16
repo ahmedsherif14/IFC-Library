@@ -16,14 +16,6 @@ function parseLen(s) {
 
 const unitHint = () => ({mm:'mm', m:'m', in:'inches', ftin:'feet'}[units]);
 
-function setMeshMatrix_0(m, W) { const G = m.parent.matrixWorld; m.matrix.copy(G).invert().multiply(W).multiply(G); m.updateMatrixWorld(true); m.userData.wb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); }
-
-function edgesOf_0(m) {
-  const mv = moves.get(m.userData.key); if (!mv) return m.userData.edges; if (mv.edges) return mv.edges;
-  const a = m.userData.edges.slice(), v = new THREE.Vector3(); for (let i = 0; i < a.length; i += 3) v.fromArray(a, i).applyMatrix4(m.matrix).toArray(a, i);
-  return mv.edges = a;
-}
-
 function moveSel(t, rotDeg) {
   const keys = [...sel].filter(k => meshByKey.get(k)?.userData.L.role === 'view'); if (!keys.length) return toast('Select items to move');
   const piv = boxOf(keys).getCenter(new THREE.Vector3());
@@ -36,24 +28,9 @@ function moveSel(t, rotDeg) {
   afterMoves();
 }
 
-function resetMoves_0(keys) { for (const k of keys) { const m = meshByKey.get(k); if (m && moves.has(k)) { moves.delete(k); setMeshMatrix(m, new THREE.Matrix4()); } else moves.delete(k); } afterMoves(); }
-
 const mmS = v => (v >= 0 ? '+' : '−') + Math.abs(v*1000).toFixed(1) + ' mm';
 
 const normDeg = a => { a = ((a % 360) + 540) % 360 - 180; return Math.abs(a) < 1e-9 ? 0 : a; };
-
-function moveReport_0(k) {
-  const mv = moves.get(k), {L, id} = parseKey(k); if (!mv || !L) return null;
-  const c1 = mv.c0.clone().applyMatrix4(mv.W), d = c1.sub(mv.c0), l = lineOf(L, id);
-  return {L, id, guid:val(l.GlobalId), name:val(l.Name) || ifcClass(L, id) + ' #' + id, cls:ifcClass(L, id), dX:+(d.x*1000).toFixed(1), dY:+(-d.z*1000).toFixed(1), dZ:+(d.y*1000).toFixed(1), rotZ:+normDeg(mv.rot).toFixed(3)};
-}
-
-function moveText_0(list) {
-  return 'Moved on screen in the viewer (not yet in the file). Please apply these to the IFC:\n' + list.map((r, i) => (i+1) + '. ' + r.name + ' (' + r.cls + ', GUID ' + r.guid + '): ' +
-    (r.rotZ ? 'rotate ' + Math.abs(r.rotZ) + '° ' + (r.rotZ > 0 ? 'counterclockwise' : 'clockwise') + ' seen from above, about its own centre, then ' : '') +
-    'move its centre ΔX ' + mmS(r.dX/1000) + ', ΔY ' + mmS(r.dY/1000) + ', ΔZ ' + mmS(r.dZ/1000) + '.').join('\n') +
-    '\nDirections are the file\'s own X, Y and Z (Z up).';
-}
 
 function renderMovePanel() {
   const p = $('mvpanel'), n = [...sel].filter(k => meshByKey.get(k)?.userData.L.role === 'view').length, turned = frame.rx || frame.ry || frame.rz;
@@ -102,14 +79,22 @@ function wire_move_moves() {
 }
 
 /* ---------- wiring into the rest of the app ---------- */
-function setMeshMatrix(m, W) { const _setMM = setMeshMatrix_0; const o = xpl.get(m.userData.key); _setMM(m, o ? new THREE.Matrix4().makeTranslation(o.x, o.y, o.z).multiply(W) : W); }
+function setMeshMatrix(m, W) {
+  const o = xpl.get(m.userData.key); if (o) W = new THREE.Matrix4().makeTranslation(o.x, o.y, o.z).multiply(W); /* exploded view offset */
+  const G = m.parent.matrixWorld; m.matrix.copy(G).invert().multiply(W).multiply(G); m.updateMatrixWorld(true); m.userData.wb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);
+}
 
-function edgesOf(m) { const _edges = edgesOf_0;
-    if (!xpl.has(m.userData.key)) { if (m.userData.xe) { m.userData.xe = null; if (moves.get(m.userData.key)) moves.get(m.userData.key).edges = null; } return _edges(m); }
+function edgesOf(m) {
+  if (xpl.has(m.userData.key)) { /* exploded: edges follow the offset matrix, cached per explode step */
     const sig = xplStamp + ':' + m.matrix.elements.join(','), c = m.userData.xe; if (c && c.sig === sig) return c.a;
     const a = m.userData.edges.slice(), v = new THREE.Vector3(); for (let i = 0; i < a.length; i += 3) v.fromArray(a, i).applyMatrix4(m.matrix).toArray(a, i);
     m.userData.xe = {sig, a}; return a;
   }
+  if (m.userData.xe) { m.userData.xe = null; if (moves.get(m.userData.key)) moves.get(m.userData.key).edges = null; }
+  const mv = moves.get(m.userData.key); if (!mv) return m.userData.edges; if (mv.edges) return mv.edges;
+  const a = m.userData.edges.slice(), v = new THREE.Vector3(); for (let i = 0; i < a.length; i += 3) v.fromArray(a, i).applyMatrix4(m.matrix).toArray(a, i);
+  return mv.edges = a;
+}
 
 /* ================= move and rotate: in file axes, project axes, or each item's own axes ================= */
 let mvOpt;
@@ -166,12 +151,6 @@ function moveSel2(dx, dy, dz, deg) {
   afterMoves();
 }
 
-function moveReport_1(k) { const f = moveReport_0; const r = f(k), mv = moves.get(k); if (r && mv?.rots?.length) r.rots = mv.rots; return r; }
-
-function moveText_1(list) { const f = moveText_0; const t = f(list), extra = list.filter(r => r.rots?.length).map(r => '- ' + r.name + ' (GUID ' + r.guid + '): also ' + r.rots.map(x => 'rotate ' + (+x.deg.toFixed(4)) + '° about axis (' + x.axis.join(', ') + ') in file X, Y, Z through ' + x.about).join(', then ') + '.'); return extra.length ? t + '\nOther rotations (right-hand rule, applied in order):\n' + extra.join('\n') : t; }
-
-function resetMoves_1(keys) { const f = resetMoves_0; for (const k of keys) { const mv = moves.get(k); if (mv) mv.rots = []; } return f(keys); }
-
 function wire_move_moves_4() {
   { const f = renderMovePanel; renderMovePanel = function () {
     f(); const p = $('mvpanel'); if (p.querySelector('.nudge')) return;
@@ -191,11 +170,32 @@ function wire_move_moves_5() {
     p.addEventListener('change', e => { if (e.target.dataset?.mvcol === undefined) return; setLook(e.target.checked ? 'p:moved' : ''); toast(e.target.checked ? 'Moved items are orange, the rest faded (Colours tab)' : 'Colours back to normal'); }); }
 }
 
-function moveReport(k) { const f = moveReport_1; const r = f(k), mv = moves.get(k); if (r && mv?.sc?.length) r.sc = mv.sc; return r; }
+function moveReport(k) {
+  const mv = moves.get(k), {L, id} = parseKey(k); if (!mv || !L) return null;
+  const c1 = mv.c0.clone().applyMatrix4(mv.W), d = c1.sub(mv.c0), l = lineOf(L, id);
+  const r = {L, id, guid:val(l.GlobalId), name:val(l.Name) || ifcClass(L, id) + ' #' + id, cls:ifcClass(L, id), dX:+(d.x*1000).toFixed(1), dY:+(-d.z*1000).toFixed(1), dZ:+(d.y*1000).toFixed(1), rotZ:+normDeg(mv.rot).toFixed(3)};
+  if (mv.rots?.length) r.rots = mv.rots;
+  if (mv.sc?.length) r.sc = mv.sc;
+  return r;
+}
 
-function moveText(list) { const f = moveText_1; const t = f(list), ex = list.filter(r => r.sc?.length).map(r => '- ' + r.name + ' (GUID ' + r.guid + '): also scale ' + r.sc.map(s => '×' + s.f.join(' / ×') + ' along axes X(' + s.axes[0].join(', ') + ') Y(' + s.axes[1].join(', ') + ') Z(' + s.axes[2].join(', ') + ') in file coordinates, about ' + s.about).join(', then ') + '.'); return ex.length ? t + '\nScaling (applied after the moves above, in order):\n' + ex.join('\n') : t; }
+function moveText(list) {
+  let t = 'Moved on screen in the viewer (not yet in the file). Please apply these to the IFC:\n' + list.map((r, i) => (i+1) + '. ' + r.name + ' (' + r.cls + ', GUID ' + r.guid + '): ' +
+    (r.rotZ ? 'rotate ' + Math.abs(r.rotZ) + '° ' + (r.rotZ > 0 ? 'counterclockwise' : 'clockwise') + ' seen from above, about its own centre, then ' : '') +
+    'move its centre ΔX ' + mmS(r.dX/1000) + ', ΔY ' + mmS(r.dY/1000) + ', ΔZ ' + mmS(r.dZ/1000) + '.').join('\n') +
+    '\nDirections are the file\'s own X, Y and Z (Z up).';
+  const extra = list.filter(r => r.rots?.length).map(r => '- ' + r.name + ' (GUID ' + r.guid + '): also ' + r.rots.map(x => 'rotate ' + (+x.deg.toFixed(4)) + '° about axis (' + x.axis.join(', ') + ') in file X, Y, Z through ' + x.about).join(', then ') + '.');
+  if (extra.length) t += '\nOther rotations (right-hand rule, applied in order):\n' + extra.join('\n');
+  const ex = list.filter(r => r.sc?.length).map(r => '- ' + r.name + ' (GUID ' + r.guid + '): also scale ' + r.sc.map(s => '×' + s.f.join(' / ×') + ' along axes X(' + s.axes[0].join(', ') + ') Y(' + s.axes[1].join(', ') + ') Z(' + s.axes[2].join(', ') + ') in file coordinates, about ' + s.about).join(', then ') + '.');
+  if (ex.length) t += '\nScaling (applied after the moves above, in order):\n' + ex.join('\n');
+  return t;
+}
 
-function resetMoves(keys) { const f = resetMoves_1; for (const k of keys) { const mv = moves.get(k); if (mv) mv.sc = []; } return f(keys); }
+function resetMoves(keys) {
+  for (const k of keys) { const mv = moves.get(k); if (mv) { mv.sc = []; mv.rots = []; } }
+  for (const k of keys) { const m = meshByKey.get(k); if (m && moves.has(k)) { moves.delete(k); setMeshMatrix(m, new THREE.Matrix4()); } else moves.delete(k); }
+  afterMoves();
+}
 
 function wire_move_moves_7() {
   mvp.addEventListener('click', e => {

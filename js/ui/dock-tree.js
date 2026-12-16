@@ -118,41 +118,6 @@ function dkSafe() {
 
 const dkLost = new Map();
 
-function dkRender_0() {
-  if (dkLegacy()) return;
-  dkSafe();
-  dkCleanAll();
-  for (const s of ['L', 'R', 'B']) {
-    const host = dkSite[s], root = D[s], show = !!root && dkNodeVis(root), sig = show ? dkShape(root) : '';
-    if (sig !== dkSig[s]) {
-      dkSig[s] = sig;
-      /* park the panels before the old structure goes away, so nothing they hold is lost */
-      for (const b of host.querySelectorAll('.dkbody')) for (const c of [...b.children]) dkPark.appendChild(c);
-      for (const [, h] of pHome) if (h.parent && host.contains(h.parent)) { h.parent = dkPark; h.next = null; }
-      host.querySelectorAll(':scope > .dkg, :scope > .dks').forEach(e => e.remove());
-      if (show) { const e = dkBuild(root); e.style.flex = '1 1 0'; host.appendChild(e); }
-    }
-    host.hidden = s === 'L' ? false : !show;
-    if (s === 'L') host.classList.toggle('dkempty', !show);
-  }
-  document.body.classList.toggle('dkR', !dkSite.R.hidden); document.body.classList.toggle('dkB', !dkSite.B.hidden);
-  for (const {g} of dkGroups()) try {
-    const el = document.querySelector('.dkg[data-g="' + g.id + '"]'); if (!el) continue;
-    const vt = g.tabs.filter(dkVis); let act = vt.includes(g.act) ? g.act : vt[0]; if (act) g.act = act;
-    const body = el.querySelector('.dkbody');
-    for (const k of vt) if (!dkMinOwns(k)) for (const id of pOf(k).els) { const e = $(id); if (!e) continue; const h = pHome.get(id); if (h) { h.parent = body; h.next = null; } if (e.parentElement !== body) body.appendChild(e); e.hidden = k !== act; }
-    if (act === 'tree') { $('treesw').hidden = false; $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; }
-    const strip = el.querySelector('.dkstrip'), html = vt.map(k => '<button data-dkt="' + k + '" role="tab" aria-selected="' + (k === act) + '"' + (k === act ? ' class="on"' : '') + ' title="Drag to move or split. Right-click for options.">' + zLabel(k) + '</button>').join('');
-    if (strip.innerHTML !== html) { strip.innerHTML = html; dkOvf(strip); strip.querySelector('.on')?.scrollIntoView({block:'nearest', inline:'nearest'}); }
-  } catch (err) { console.error('dock group', g.id, err); }
-  /* docked panels with nothing to show yet (no model open) wait out of sight, so the start page is the Library alone */
-  for (const {g} of dkGroups()) for (const k of g.tabs) if (pOf(k) && pMode(k) === 'dock' && !dkVis(k)) for (const id of pOf(k).els) { const e = $(id); if (e && e.parentElement !== dkPark) dkPark.appendChild(e); }
-  for (const T of (typeof TOOLW !== 'undefined' ? TOOLW : [])) if (pMode(T.k) === 'hide') { const h = $('tw-' + T.k); if (h) h.hidden = true; }
-  /* a floating panel always lives in its window (never left parked out of sight) */
-  for (const p of PANELS) if (pMode(p.k) === 'float') { const e = $(p.els[0]); if (e && !e.closest('.fwin')) setTimeout(() => pPlace(p), 0); }
-  dkSave();
-}
-
 let dkPark;
 
 function dkMode() {
@@ -174,5 +139,40 @@ function wire_ui_dock_tree_2() {
   rdock.hidden = true;
 }
 
-function dkRender(...a) { const f = dkRender_0; const r = f(...a); try { dkMinRender(); } catch (e) { console.error(e); } return r; }
+function dkRender() {
+  if (!dkLegacy()) {
+    dkSafe();
+    dkCleanAll();
+    for (const s of ['L', 'R', 'B']) {
+      const host = dkSite[s], root = D[s], show = !!root && dkNodeVis(root), sig = show ? dkShape(root) : '';
+      if (sig !== dkSig[s]) {
+        dkSig[s] = sig;
+        /* park the panels before the old structure goes away, so nothing they hold is lost */
+        for (const b of host.querySelectorAll('.dkbody')) for (const c of [...b.children]) dkPark.appendChild(c);
+        for (const [, h] of pHome) if (h.parent && host.contains(h.parent)) { h.parent = dkPark; h.next = null; }
+        host.querySelectorAll(':scope > .dkg, :scope > .dks').forEach(e => e.remove());
+        if (show) { const e = dkBuild(root); e.style.flex = '1 1 0'; host.appendChild(e); }
+      }
+      host.hidden = s === 'L' ? false : !show;
+      if (s === 'L') host.classList.toggle('dkempty', !show);
+    }
+    document.body.classList.toggle('dkR', !dkSite.R.hidden); document.body.classList.toggle('dkB', !dkSite.B.hidden);
+    for (const {g} of dkGroups()) try {
+      const el = document.querySelector('.dkg[data-g="' + g.id + '"]'); if (!el) continue;
+      const vt = g.tabs.filter(dkVis); let act = vt.includes(g.act) ? g.act : vt[0]; if (act) g.act = act;
+      const body = el.querySelector('.dkbody');
+      for (const k of vt) if (!dkMinOwns(k)) for (const id of pOf(k).els) { const e = $(id); if (!e) continue; const h = pHome.get(id); if (h) { h.parent = body; h.next = null; } if (e.parentElement !== body) body.appendChild(e); e.hidden = k !== act; }
+      if (act === 'tree') { $('treesw').hidden = false; $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; }
+      const strip = el.querySelector('.dkstrip'), html = vt.map(k => '<button data-dkt="' + k + '" role="tab" aria-selected="' + (k === act) + '"' + (k === act ? ' class="on"' : '') + ' title="Drag to move or split. Right-click for options.">' + zLabel(k) + '</button>').join('');
+      if (strip.innerHTML !== html) { strip.innerHTML = html; dkOvf(strip); strip.querySelector('.on')?.scrollIntoView({block:'nearest', inline:'nearest'}); }
+    } catch (err) { console.error('dock group', g.id, err); }
+    /* docked panels with nothing to show yet (no model open) wait out of sight, so the start page is the Library alone */
+    for (const {g} of dkGroups()) for (const k of g.tabs) if (pOf(k) && pMode(k) === 'dock' && !dkVis(k)) for (const id of pOf(k).els) { const e = $(id); if (e && e.parentElement !== dkPark) dkPark.appendChild(e); }
+    for (const T of (typeof TOOLW !== 'undefined' ? TOOLW : [])) if (pMode(T.k) === 'hide') { const h = $('tw-' + T.k); if (h) h.hidden = true; }
+    /* a floating panel always lives in its window (never left parked out of sight) */
+    for (const p of PANELS) if (pMode(p.k) === 'float') { const e = $(p.els[0]); if (e && !e.closest('.fwin')) setTimeout(() => pPlace(p), 0); }
+    dkSave();
+  }
+  try { dkMinRender(); } catch (e) { console.error(e); }
+}
 

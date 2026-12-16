@@ -16,7 +16,10 @@ const fmtArea = a => { const [u, k] = areaU(); return (a*k).toFixed(prec() === '
 
 const fmtVol = v => { const [u, k] = volU(); return (v*k).toFixed(prec() === 'exact' ? 4 : 3) + ' ' + u; };
 
-function fileXYZ_0(p) { const L = active || views.find(v => v.role === 'view'); const M = anchor ? anchor.clone().multiply(xfMatrix(L?.doc)).invert() : new THREE.Matrix4(); const q = p.clone().applyMatrix4(M); return [q.x, -q.z, q.y]; }
+function fileXYZ(p) {
+  if (axProj()) { const O = fileToWorld(orgOf() || [0, 0, 0]); return frameIFC(p.clone().sub(O)); }
+  const L = active || views.find(v => v.role === 'view'); const M = anchor ? anchor.clone().multiply(xfMatrix(L?.doc)).invert() : new THREE.Matrix4(); const q = p.clone().applyMatrix4(M); return [q.x, -q.z, q.y];
+}
 
 function polyArea(P) { if (P.length < 3) return 0; const n = new THREE.Vector3(); for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i+1) % P.length]; n.x += (a.y - b.y)*(a.z + b.z); n.y += (a.z - b.z)*(a.x + b.x); n.z += (a.x - b.x)*(a.y + b.y); } return n.length()/2; }
 
@@ -121,10 +124,5 @@ function mxFinish() {
   else if (measureMode === 'area' && mPts.length >= 3) addMarkup({type:'area', pts:mPts.map(v => v.toArray())});
   else return false;
   mPts = []; updatePreview(null); return true;
-}
-
-function fileXYZ(p) { const f = fileXYZ_0;
-  if (!axProj()) return f(p);
-  const O = fileToWorld(orgOf() || [0, 0, 0]); return frameIFC(p.clone().sub(O));
 }
 
