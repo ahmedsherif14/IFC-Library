@@ -152,32 +152,6 @@ function wire_comments_dashboard_2() {
   });
 }
 
-function wire_comments_dashboard_3() {
-  $('p-more').addEventListener('change', e => { const t = e.target, m = {cka:'a', ckb:'b', ckk:'kind', cktol:'tol', ckgap:'gap'}[t.id]; if (!m) return; clash[m] = t.value; store.set('clash', clash); if (m === 'kind') renderMore(); });
-  $('p-more').addEventListener('click', e => {
-    const t = e.target.closest('button') || e.target;
-    if (t.id === 'ckgo') { if ($('cktol')) clash.tol = $('cktol').value; if ($('ckgap')) clash.gap = $('ckgap').value; store.set('clash', clash); runClash(); }
-    else if (t.id === 'ckstop' && clashJob) clashJob.stop = true;
-    else if (t.dataset.ckgo && clashRes) showClash(clashRes.rows[+t.dataset.ckgo]);
-    else if (t.dataset.ckc && clashRes) { t.disabled = true; clashComment(+t.dataset.ckc); }
-    else if (t.id === 'ckall' && clashRes) { setSel([...new Set(clashRes.rows.flatMap(x => [x.a, x.b]))]); fitSel(); }
-    else if (t.id === 'ckcsv' && clashRes) {
-      const r = (k) => { const {L, id} = parseKey(k); const e = L ? elRec(L, id) : {}; return [L?.doc.name || '', L ? 'V' + L.n : '', e.cls || '', e.name || '', e.guid || '']; };
-      saveFile('Clashes_' + fnSafe(clashRes.an + '_vs_' + clashRes.bn) + '_' + today() + '.csv', toCsv([['#', 'Result', 'Gap (mm)', 'A model', 'A version', 'A class', 'A name', 'A GlobalId', 'B model', 'B version', 'B class', 'B name', 'B GlobalId', 'Comment'], ...clashRes.rows.map((x, i) => [i+1, clashWord(x), x.kind === 'clear' ? +(x.d*1000).toFixed(1) : 0, ...r(x.a), ...r(x.b), x.cmt ? '#' + x.cmt : ''])]), 'text/csv');
-    }
-  });
-}
-
-function wire_comments_dashboard_4() {
-  $('p-more').addEventListener('change', e => {
-    const t = e.target;
-    if (t.id === 'r3ckmode') { R3.ck.mode = t.value; r3Put('ckui', R3.ck); }
-    else if (t.id === 'r3ckbox') { R3.ck.box = t.checked; r3Put('ckui', R3.ck); }
-    else if (t.id === 'r3ckgrp') { R3.ck.group = t.value; r3Put('ckui', R3.ck); renderMore(); }
-    else if (t.id === 'cka' || t.id === 'ckb') { const s = r3Get('ckpair', {})[r3PairKey()]; if (s) { Object.assign(clash, s); store.set('clash', clash); toast('Using the settings last used for this pair'); } renderMore(); }
-  });
-}
-
 function exportHtml() {
   return '<h3>Export properties to Excel (CSV)</h3><div class="row"><select id="xsc" aria-label="Items">' + scopeOptions(exp.scope) + '</select></div>' +
     '<label class="chk"><input type="checkbox" id="xprops"' + (exp.props ? ' checked' : '') + '> All property sets and quantities</label>' +
