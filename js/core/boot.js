@@ -3,8 +3,8 @@
 
 /* ---------- live updates of the shared settings (model check rules, rates, IFC settings) ---------- */
 function r3Boot() {
-  for (const col of ['checks', 'rates', 'ifcsettings', 'schedules']) db.collection(col).onSnapshot(s => { const m = new Map(); for (const d of s.docs) m.set(d.id, d.data()); R3.db[col] = m; (R3.dbLoaded ||= {})[col] = true;
-    r3Rerender({checks:'ids', rates:'cost', ifcsettings:'ifcset', schedules:'sched'}[col]); if (col === 'ifcsettings' && R3.pv.mode === 'clear' && sel.size === 1) renderProps(); }, () => {});
+  for (const col of ['checks', 'rates', 'ifcsettings', 'schedules', 'clashtests']) db.collection(col).onSnapshot(s => { const m = new Map(); for (const d of s.docs) m.set(d.id, d.data()); R3.db[col] = m; (R3.dbLoaded ||= {})[col] = true;
+    r3Rerender({checks:'ids', rates:'cost', ifcsettings:'ifcset', schedules:'sched', clashtests:'clash'}[col]); if (col === 'ifcsettings' && R3.pv.mode === 'clear' && sel.size === 1) renderProps(); }, () => {});
 }
 
 function wire_core_boot() {

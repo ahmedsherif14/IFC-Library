@@ -69,8 +69,7 @@ function r3ChipUi() {
 function wire_analyse_shared_3() {
   document.addEventListener('click', e => { if (e.target.closest?.('[data-r3clr]')) r3ClearColours(); });
   for (const [k, l] of R3SECTIONS) if (!MORE.some(x => x[0] === k)) MORE.push([k, l]);
-  /* ---------- clashes: A red, B green, grey out / isolate the rest, section box, groups, status across runs, settings per pair ---------- */
-  R3.ck = r3Get('ckui', {mode:'ghost', box:false, group:'none'});
+  /* clashes: R3.ck is set up in analyse/clash.js (wire_analyse_clash_2) */
 }
 
 /* toolbar sections this round adds (panels open in the side panel like the other tools) */

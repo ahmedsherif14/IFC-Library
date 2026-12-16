@@ -129,7 +129,7 @@ function wire_analyse_ids_4() {
 function wire_analyse_ids_5() {
   /* ---------- model check (IDS): load an .ids file or write quick rules; pass/fail per element ---------- */
   R3.ids = {res:null, scope:'vis'};
-  R3.db = {checks:new Map(), rates:new Map(), ifcsettings:new Map(), schedules:new Map()};
+  R3.db = {checks:new Map(), rates:new Map(), ifcsettings:new Map(), schedules:new Map(), clashtests:new Map()};
 }
 
 const r3DbDoc = col => R3.db[col].get(r3Proj()) || null;
