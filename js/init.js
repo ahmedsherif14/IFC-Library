@@ -451,4 +451,5 @@ wire_move_moves_8();
 wire_sheets_panel_7();
 wire_camera_navmodes();
 wire_camera_walk_rib();
+wire_colours_palette_2();
 wire_core_boot();
