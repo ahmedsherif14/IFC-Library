@@ -3,8 +3,8 @@
 
 /* ---------- live updates of the shared settings (model check rules, rates, IFC settings) ---------- */
 function r3Boot() {
-  for (const col of ['checks', 'rates', 'ifcsettings']) db.collection(col).onSnapshot(s => { const m = new Map(); for (const d of s.docs) m.set(d.id, d.data()); R3.db[col] = m;
-    r3Rerender({checks:'ids', rates:'cost', ifcsettings:'ifcset'}[col]); if (col === 'ifcsettings' && R3.pv.mode === 'clear' && sel.size === 1) renderProps(); }, () => {});
+  for (const col of ['checks', 'rates', 'ifcsettings', 'schedules', 'clashtests']) db.collection(col).onSnapshot(s => { const m = new Map(); for (const d of s.docs) m.set(d.id, d.data()); R3.db[col] = m; (R3.dbLoaded ||= {})[col] = true;
+    r3Rerender({checks:'ids', rates:'cost', ifcsettings:'ifcset', schedules:'sched', clashtests:'clash'}[col]); if (col === 'ifcsettings' && R3.pv.mode === 'clear' && sel.size === 1) renderProps(); }, () => {});
 }
 
 function wire_core_boot() {
@@ -17,7 +17,7 @@ function wire_core_boot() {
     r3Boot();
     let projLoaded = false, modelsLoaded = false; const making = new Set();
     const ensureProjects = () => { if (!projLoaded || !modelsLoaded) return; for (const d of docs) { const n = d.project || UNSORTED; if (!projDocs.some(p => p.name === n) && !making.has(n)) { making.add(n); db.doc('projects/' + uid('p-')).set({name:n, createdAt:nowISO()}).catch(() => making.delete(n)); } } };
-    db.collection('projects').onSnapshot(s => { if (s.metadata?.fromCache) return; projDocs = s.docs.map(x => ({id:x.id, ...x.data()})).filter(p => p.name); projLoaded = true; ensureProjects(); renderList(); }, () => {});
+    db.collection('projects').onSnapshot(s => { if (s.metadata?.fromCache) return; projDocs = trashSplit(s.docs.map(x => ({id:x.id, ...x.data()})).filter(p => p.name), 'p'); projLoaded = true; ensureProjects(); renderList(); }, () => {});
     db.collection('sheets').onSnapshot(s => { sheetDocs = s.docs.map(x => ({id:x.id, ...x.data()})).sort((a,b) => String(a.number || a.name || '').localeCompare(String(b.number || b.name || ''), undefined, {numeric:true})); sheets3D(); renderSheets(); renderList(); }, () => {});
     db.collection('looks').onSnapshot(s => { lookDocs = s.docs.map(x => ({id:x.id, ...x.data()})).sort((a,b) => (a.name || '').localeCompare(b.name || '')); onLooksLoaded(); }, () => {});
     db.collection('sets').onSnapshot(s => { sets = s.docs.map(x => ({id:x.id, ...x.data()})).sort((a,b) => (a.name || '').localeCompare(b.name || '')); renderFind(); }, () => {});
@@ -26,7 +26,7 @@ function wire_core_boot() {
     db.collection('coords').onSnapshot(s => { coordDocs = s.docs.map(x => ({id:x.id, ...x.data()})).sort((a,b) => (a.name || '').localeCompare(b.name || '')); if (!s.metadata?.fromCache) coordsLoaded = true; migrateViews(); renderList(); renderView(); route(); }, () => {});
     db.collection('models').onSnapshot(snap => {
       clearTimeout(timer);
-      docs = snap.docs.map(s => ({id:s.id, ...s.data()})).sort((a,b) => String(b.updatedAt || b.addedAt || '').localeCompare(String(a.updatedAt || a.addedAt || '')));
+      docs = trashSplit(snap.docs.map(s => ({id:s.id, ...s.data()})), 'm').sort((a,b) => String(b.updatedAt || b.addedAt || '').localeCompare(String(a.updatedAt || a.addedAt || '')));
       if (!snap.metadata?.fromCache) { modelsLoaded = true; ensureProjects(); }
       for (const L of views) { const d = docs.find(x => x.id === L.doc.id); if (d) { L.doc = d; if (JSON.stringify(d.transform?.m || null) !== L.xfKey && XF.L?.doc.id !== d.id) applyXf(L, xfMatrix(d)); } }
       if (active) renderHeader(); renderList(); renderView(); route();

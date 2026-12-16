@@ -87,7 +87,24 @@ function parseSchedXml(doc) {
   return tasks.filter(k => t(k, 'Summary') !== '1' && t(k, 'Name')).map(k => ({code:t(k, 'WBS') || t(k, 'ID') || t(k, 'UID'), id:t(k, 'UID'), alt:[t(k, 'ID'), t(k, 'UID'), t(k, 'WBS'), t(k, 'OutlineNumber')].filter(Boolean), name:t(k, 'Name'), start:r3Date(t(k, 'ActualStart')) ?? r3Date(t(k, 'Start')), end:r3Date(t(k, 'ActualFinish')) ?? r3Date(t(k, 'Finish')), wbs:t(k, 'OutlineNumber'), pct:+t(k, 'PercentComplete') || 0}));
 }
 
-function r3SchSync() { const p = r3Proj(); if (R3.sch.proj === p) return; const s = r3Get('sch.' + p, null); Object.assign(R3.sch, {proj:p, acts:s?.acts || [], file:s?.file || '', field:r3Get('schf.' + p, ''), manual:r3Get('schm.' + p, {}), date:null, link:null}); }
+/* the schedule is kept per project in the library database (collection schedules), like model check rules and rates.
+   A schedule only on this device (older versions) is copied up the first time the project opens. */
+function r3SchSync() {
+  const p = r3Proj(), d = r3DbDoc('schedules'), ready = !db || R3.dbLoaded?.schedules; if (R3.sch.proj === p && (d ? d.updatedAt === R3.sch.at : R3.sch.checked === ready)) return;
+  let s = d; if (!s) { const old = r3Get('sch.' + p, null); s = old ? {file:old.file || '', acts:old.acts || [], field:old.field ?? r3Get('schf.' + p, ''), manual:old.manual || r3Get('schm.' + p, {})} : null; if (s?.acts.length && db && ready) r3SchSave(s); }
+  R3.sch.checked = ready; // copy up only once the project's schedules have arrived, so a newer shared one is never overwritten
+  const same = R3.sch.proj === p && R3.sch.file === (s?.file || '') && R3.sch.acts.length === (s?.acts || []).length;
+  Object.assign(R3.sch, {proj:p, at:s?.updatedAt || null, acts:s?.acts || [], file:s?.file || '', field:s?.field || '', manual:s?.manual || {}, link:null}); if (!same) R3.sch.date = null;
+}
+
+const R3SCH_MAX = 700000; // bytes of activities kept in one database document
+
+function r3SchSave(c) {
+  c = c || {file:R3.sch.file, acts:R3.sch.acts, field:R3.sch.field, manual:R3.sch.manual};
+  let acts = c.acts.slice(0, 20000).map(a => ({code:a.code ?? '', id:a.id ?? '', ...(a.alt?.length ? {alt:a.alt} : {}), name:a.name || '', start:a.start ?? null, end:a.end ?? null, wbs:a.wbs || '', pct:a.pct || 0}));
+  if (JSON.stringify(acts).length > R3SCH_MAX) { toast('This schedule is too big to share; only the first activities are kept for the project'); while (acts.length && JSON.stringify(acts).length > R3SCH_MAX) acts = acts.slice(0, Math.floor(acts.length * 0.8)); }
+  return r3DbSave('schedules', 'sch', {file:c.file || '', acts, field:c.field || '', manual:c.manual || {}}).then(d => { R3.sch.at = d.updatedAt; return d; });
+}
 
 function r3SchLink() { // element key → activity
   r3SchSync();
@@ -114,7 +131,7 @@ const r3D = t => t == null ? '' : new Date(t).toISOString().slice(0, 10);
 function schedHtml() {
   r3SchSync();
   const A = R3.sch.acts, rg = r3SchRange(), link = A.length ? (R3.sch.link || r3SchLink()) : new Map(), flds = fieldList();
-  let h = '<h3>Schedule</h3><p class="mute" style="margin:0 0 6px">Load a Primavera (.xer or P6 .xml) or Microsoft Project (.xml) schedule, link activities to elements, then move through the dates. Kept on this device for this project.</p>' +
+  let h = '<h3>Schedule</h3><p class="mute" style="margin:0 0 6px">Load a Primavera (.xer or P6 .xml) or Microsoft Project (.xml) schedule, link activities to elements, then move through the dates. Saved with the project, so everyone on it sees the same schedule and links.</p>' +
     '<div class="r3row"><label class="ic" style="cursor:pointer">Load schedule<input id="r3schf" type="file" accept=".xer,.xml" hidden></label>' + (A.length ? '<span class="mute">' + esc(R3.sch.file) + ' · ' + A.length + ' activities</span>' : '') + '</div>';
   if (!A.length) return h;
   h += '<h3>Link</h3><div class="r3row"><label class="mute" style="flex:1 1 100%">Property holding the activity ID or name <input id="r3schfld" list="r3schfl" value="' + esc(R3.sch.field) + '" placeholder="e.g. Identity Data.Phase or Pset.ActivityID"></label><datalist id="r3schfl">' + flds.slice(0, 1500).map(f => '<option value="' + esc(f) + '">').join('') + '</datalist></div>' +
@@ -135,16 +152,16 @@ function wire_analyse_schedule_2() {
     const t = e.target;
     if (t.id === 'r3schf' && t.files?.[0]) { const fl = t.files[0];
       try { const tx = await fl.text(); let acts; if (/\.xer$/i.test(fl.name) || tx.startsWith('ERMHDR')) acts = parseXer(tx); else { const doc = new DOMParser().parseFromString(tx, 'application/xml'); if (doc.getElementsByTagName('parsererror').length) throw new Error('not valid XML'); acts = parseSchedXml(doc); }
-        if (!acts.length) throw new Error('no activities found'); R3.sch.acts = acts; R3.sch.file = fl.name; R3.sch.link = null; R3.sch.date = null; r3Put('sch.' + r3Proj(), {file:fl.name, acts:acts.slice(0, 20000)}); toast(acts.length + ' activities loaded'); r3Rerender('sched');
+        if (!acts.length) throw new Error('no activities found'); R3.sch.acts = acts; R3.sch.file = fl.name; R3.sch.link = null; R3.sch.date = null; r3SchSave(); toast(acts.length + ' activities loaded'); r3Rerender('sched');
       } catch (err) { toast('Could not read that schedule: ' + err.message); } t.value = ''; }
-    else if (t.id === 'r3schfld') { R3.sch.field = t.value.trim(); r3Put('schf.' + r3Proj(), R3.sch.field); R3.sch.link = null; if (R3.sch.on) { r3SchLink(); r3SchApply(); } r3Rerender('sched'); }
+    else if (t.id === 'r3schfld') { R3.sch.field = t.value.trim(); r3SchSave(); R3.sch.link = null; if (R3.sch.on) { r3SchLink(); r3SchApply(); } r3Rerender('sched'); }
     else if (t.id === 'r3schdi' && t.value) { R3.sch.date = Date.parse(t.value + 'T12:00:00Z'); r3SchApply(); r3Rerender('sched'); }
   });
   $('p-more').addEventListener('input', e => { if (e.target.id === 'r3schd') { R3.sch.date = +e.target.value * 864e5 + 432e5; const di = $('r3schdi'); if (di) di.value = r3D(R3.sch.date); r3SchApply(); clearTimeout(R3.sch.rt); R3.sch.rt = setTimeout(() => r3Rerender('sched'), 250); } });
   $('p-more').addEventListener('click', e => {
     const t = e.target.closest('[data-r3sch]'); if (!t) return; const a = t.dataset.r3sch;
     if (a === 'assign' || a === 'unassign') { const act = R3.sch.acts[+$('r3scha').value]; let n = 0; for (const k of sel) { const g = entryOf(k).GlobalId; if (!g) continue; if (a === 'assign' && act) R3.sch.manual[g] = act.code || act.id; else delete R3.sch.manual[g]; n++; }
-      r3Put('schm.' + r3Proj(), R3.sch.manual); R3.sch.link = null; toast(n + ' element(s) ' + (a === 'assign' ? 'linked' : 'unlinked')); if (R3.sch.on) { r3SchLink(); r3SchApply(); } }
+      r3SchSave(); R3.sch.link = null; toast(n + ' element(s) ' + (a === 'assign' ? 'linked' : 'unlinked')); if (R3.sch.on) { r3SchLink(); r3SchApply(); } }
     else if (a === 'show') { if (typeof seqStop === 'function' && seqSt) seqStop(); R3.sch.on = true; r3SchLink(); r3SchApply(); }
     else if (a === 'off') { r3SchStop(); R3.sch.on = false; r3ClearColours(true); }
     else if (a === 'play') { if (R3.sch.play) r3SchStop(); else { const rg = r3SchRange(); if (!rg) return; if (!R3.sch.on) { R3.sch.on = true; r3SchLink(); } if (R3.sch.date >= rg[1]) R3.sch.date = rg[0];

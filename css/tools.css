@@ -624,6 +624,13 @@ body.navmoving.lg:not(.navglasskeep) :is(.side,.bar,.stb,.fwin,#dkR,#dkB,.dkfly)
 .ldall{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:8px;font-size:12px}.ldall .prog{display:block}.ldall b{font-weight:600}
 .ldbtns{display:flex;justify-content:flex-end;gap:6px;margin-top:8px;pointer-events:auto}.veil.lderr #vt{color:var(--bad,#c0392b)}
 .prog.ind i{width:35%!important;animation:ldind 1.2s ease-in-out infinite}@keyframes ldind{0%{margin-left:-35%}100%{margin-left:100%}}
+/* Library: model status, coordination sets, Trash (library/status.js, coordination.js, trash.js) */
+.stpill{display:inline-block;font-size:10.5px;font-weight:600;line-height:1;padding:3px 6px;border-radius:999px;margin-left:6px;vertical-align:middle;border:1px solid currentColor;white-space:nowrap}
+.st-wip{color:#b7791f}.st-shared{color:#2b6cb0}.st-published{color:#2f855a}.st-archived{color:var(--mute)}
+.strow,.cocls{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}.strow button,.cocls button{min-height:28px;padding:0 11px;font-size:12.5px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink)}
+.strow button.on,.cocls button.on{background:var(--acc);border-color:var(--acc);color:#fff}.stlog{font-size:11.5px;margin:2px 0 6px}.stnote{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.comods{display:flex;flex-direction:column;gap:2px;max-height:180px;overflow:auto;margin-bottom:4px}.fh .conew{margin-left:auto;font-size:12px;font-weight:500}.fh:has(.conew){display:flex;align-items:center;gap:6px}
+.item.trash .op{cursor:default}.item.trash .ic{font-size:12px;width:auto;padding:0 8px}.trashrow .fop{color:var(--mute)}
 body.lg .veil.ldcard>div{background:linear-gradient(135deg,var(--gl-a),var(--gl-b) 55%,var(--gl-c));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 /* snap list as a dropdown box */
 .mksnapd.snapdd{flex:1;min-width:0;position:relative}
@@ -944,3 +951,13 @@ body.glass:not(.lg) :is(.side,.bar,.stb,#rail){background:color-mix(in srgb,var(
 body.glass:not(.lg):not(.phone){background:var(--lgbehind,var(--bg))!important}
 body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 @media (prefers-reduced-transparency:reduce){body.glass:not(.lg) .stage #cv,body.glass:not(.lg) .stage #pins{top:var(--barh)!important;height:calc(100% - var(--barh))!important;left:0!important;width:100%!important}body.glass:not(.lg) :is(.side,.bar,.stb,#rail){background:var(--panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
+/* ---------- comments: issue type, priority, due and stamps (comments/issues.js) ---------- */
+.isstags{display:inline-flex;gap:3px;flex-wrap:wrap;margin-left:6px;vertical-align:middle}
+.isst{font:600 10.5px/1.5 system-ui,sans-serif;padding:0 6px;border-radius:8px;background:var(--line);color:var(--ink);white-space:nowrap}
+.isst.t-rfi{background:#dbeafe;color:#1d4ed8}.isst.t-clash{background:#fee2e2;color:#b91c1c}.isst.t-note{background:#ecfccb;color:#3f6212}
+.isst.p-high{background:#ffedd5;color:#c2410c}.isst.p-critical{background:#e11d48;color:#fff}.isst.p-low{background:#f1f5f9;color:#64748b}
+.isst.late{background:#e11d48;color:#fff}
+.issstamp{font-weight:700;letter-spacing:.02em;border:2px solid var(--line);border-radius:7px;padding:1px 7px}
+.issstamp.on{background:var(--acc,#2563eb);color:#fff}
+.issrow{gap:8px;align-items:center}

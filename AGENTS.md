@@ -62,11 +62,21 @@ The artifact also serves `lib/three.module.min.js`, `lib/OrbitControls.js`, `lib
 `lib/web-ifc.wasm`. Third-party and unchanged: never edit, read or publish them.
 
 ## Data (lives in the artifact's database, not in this repo)
-Collections: projects, models, comments, views, sets, looks, sheets, coords, checks, rates, ifcsettings, tests.
+Collections: projects, models, comments, views, sets, looks, sheets, coords, checks, rates, ifcsettings, tests, schedules, clashtests, clashes
+(a new collection needs a db rule in the artifact declaration before it works live).
 `tests` is the in-app checklist: `{order, round, area, cat, check, how, result: todo|pass|partly|fail, note, reply?,
 stage?, ui?}`. `cat` is the fix category (see `ISSUES.md`). Issues the user reports with the picker carry `ui`
 (selector, panel path, rect, label) and, from Round 32, `ctx` (tool, file, element id, screenshot asset): read those
 first, they point at the exact element and file.
+
+Clashes (`js/analyse/clash.js`, read its header comment for the full shape):
+- `clashtests/<project>` = `{tests:[{id, name, a, b, kind, tol, gap, ignore:{system, type, touching}, group:[...]}]}`; a / b are stable refs
+  (`md:<model doc id or file name>`, `s:<set id>`, `vis`, `sel`, `find`).
+- `clashes/<project>__<test id>` (`quick` without a saved test) = `{test, items:{<clash id>: rec}, runs:[{at, models, counts}]}`, rec =
+  `{id, a:{model, guid, name, cls}, b:{…}, kind, d, level, system, st: new|active|reviewed|approved|resolved, pri: low|normal|high|critical,
+  who, by, at, first, last, cmt}`. Clash ids are model + GlobalId pairs, so they survive new versions.
+- To build issues from clash groups use `clashGroups()` → `[{key, label, ids, clashes:[rec]}]` for the current test, grouping and list filter,
+  `clashComment(row)` for one found clash (row from `clashRes.rows`), and `ckSet(ids, {st|pri|who})` to update records.
 
 ## One look for similar things
 - Lists with folders build each folder header with `fdHead({name, count, shut, attrs, fold, tools})` from `js/ui/folders.js`

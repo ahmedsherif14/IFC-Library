@@ -16,8 +16,23 @@ function wire_library_backup() {
         sel.innerHTML = '<option value="">All projects (' + names.length + ')</option>' + names.map(n => '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
       });
       $('xpgo').onclick = () => xpRun($('xpproj').value, $('xpall').checked, $('xpfiles').checked);
+      /* model cache in this browser (model/model-cache.js): size, on/off, clear */
+      const c = document.createElement('div'); c.className = 'mcsec';
+      c.innerHTML = '<strong>Model cache in this browser</strong><p class="mute">Models you opened before open without downloading or rebuilding. Only on this computer; the IFC in the library stays the original.</p>' +
+        '<label class="chk"><input type="checkbox" id="mcon"> Keep opened models in the cache</label><div class="row"><span class="mute" id="mcstat">…</span><button id="mcclear">Clear cache</button></div>';
+      s.appendChild(c);
+      $('mcon').checked = mcOn(); $('mcon').onchange = async e => { if (!e.target.checked) await mcClear(); mcSetOn(e.target.checked); mcUI(); };
+      $('mcclear').onclick = async () => { $('mcclear').disabled = true; await mcClear(); $('mcclear').disabled = false; mcUI(); toast('Model cache cleared'); };
+      c.addEventListener('pointerenter', mcUI); mcUI();
     }
   }
+}
+
+/* the cache line in Settings › Backup */
+async function mcUI() {
+  const el = $('mcstat'); if (!el) return;
+  if (!mcOn()) { el.textContent = 'Off'; return; }
+  const st = await mcStats(); el.textContent = !st ? 'Not available in this browser' : st.n ? plural(st.n, 'model version') + ' · ' + fmtSize(st.bytes) : 'Empty';
 }
 
 /* every project folder the Library shows, including ones that hold only sheets or viewpoints */

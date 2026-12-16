@@ -79,7 +79,7 @@ function computeLooks() {
     }
     for (const [k, e, m] of items) {
       let r = null;
-      if (hasMe) r = (e.Material && me['Material:' + e.Material]) || (e.Type && me['Type:' + e.Type]) || me['Class:' + m.userData.cls] || null;
+      if (hasMe) r = (e.Material && me['Material:' + e.Material]) || (e.Type && me['Type:' + e.Type]) || me['Class:' + m.userData.cls] || me['Class:' + clsOld(m.userData.cls)] || null;
       if (r) r = {c:r.color, o:r.opacity ?? 1};
       if (prof) {
         let hit = false;

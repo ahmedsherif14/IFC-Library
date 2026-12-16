@@ -146,7 +146,7 @@ function matRows(L, id, ix) {
 function treeLabel(L, n) {
   const l = lineOf(L, n.expressID) || {}, ok = v => { v = String(v ?? '').trim(); return /[A-Za-z0-9\u00C0-\uFFFF]/.test(v) ? v : ''; }, nm = ok(val(l.Name)), cls = prettyClass(n.type); if (nm !== '') return nm;
   let ix = null; try { ix = buildIndex(L).get(n.expressID); } catch {}
-  return ok(val(l.LongName)) || ok(ix?.Type) || ok(val(l.ObjectType)) || (ok(val(l.Tag)) ? clsNice(cls) + ' ' + val(l.Tag) : '') || clsNice(cls) + ' #' + n.expressID;
+  return ok(val(l.LongName)) || ok(ix?.Type) || ok(val(l.ObjectType)) || (ok(val(l.Tag)) ? prettyClass(cls) + ' ' + val(l.Tag) : '') || prettyClass(cls) + ' #' + n.expressID;
 }
 
 /* Properties with several items selected: the values they share, "varies" where they differ (the item list is in the Selection tab) */
@@ -173,7 +173,7 @@ async function renderProps() {
     for (const [f2, o] of F) { if (o.v === '' || o.v == null) { if (o.same) continue; } const r = o.same && o.cnt === n ? [f2.includes('.') ? f2.slice(f2.indexOf('.') + 1) : f2, o.v, f2] : [f2.includes('.') ? f2.slice(f2.indexOf('.') + 1) : f2, '‹varies›', null];
       if (ATTRS.includes(f2)) attrs.push(r); else { const g = f2.slice(0, f2.indexOf('.')) || 'Properties'; (groups.get(g) || groups.set(g, []).get(g)).push(r); } }
     let h = '<h3>' + sel.size + ' items selected</h3>' + selBtns() + '<p class="mute" style="margin:0 0 6px">Values they all share; ‹varies› where they differ. The list of items is in the <a href="#" data-gosel>Selection</a> tab.' + (sel.size > keys.length ? ' Based on the first ' + keys.length + '.' : '') + '</p>' +
-      kv(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, m]) => [clsNice(c), m])) + '<h3>Common</h3>' + kv(attrs);
+      kv(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, m]) => [prettyClass(c), m])) + '<h3>Common</h3>' + kv(attrs);
     for (const [g, rows] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) h += '<h3>' + esc(g) + '</h3>' + kv(rows);
     if (tok === propsToken) { p.innerHTML = h; if (typeof propFilter === 'function') propFilter(); }
     return;
@@ -185,11 +185,11 @@ async function renderProps() {
     catch (err) { console.warn('properties', err); if (tok !== propsToken) return; }
   }
   try {
-    const line = lineOf(L, id), attrs = [['Model', labelOf(L) + (L.role === 'base' ? ' (removed in V' + compare?.head.n + ')' : ''), L.role === 'view' ? 'Model' : null], ['Class', clsNice(ifcClass(L, id)), 'Class'], ['Express ID', id, null]];
+    const line = lineOf(L, id), attrs = [['Model', labelOf(L) + (L.role === 'base' ? ' (removed in V' + compare?.head.n + ')' : ''), L.role === 'view' ? 'Model' : null], ['Class', prettyClass(ifcClass(L, id)), 'Class'], ['Express ID', id, null]];
     for (const k of ['Name','GlobalId','Description','ObjectType','Tag','PredefinedType']) { const v = val(line[k]); if (v !== '') attrs.push([k, v, k]); }
     for (const [k, v] of attrRows(line, ['Name','GlobalId','Description','ObjectType','Tag','PredefinedType'])) attrs.push([k, v]);
     let ix = null; try { ix = buildIndex(L).get(id); } catch {}
-    if (ix?.Storey) attrs.push(['Storey', ix.Storey, 'Storey']); if (ix?.Type) attrs.push(['Type', ix.Type, 'Type']);
+    if (ix?.Storey) attrs.push(['Storey', ix.Storey, 'Storey']); attrs.push(...locRows(L, id)); if (ix?.Type) attrs.push(['Type', ix.Type, 'Type']);
     const mats = matRows(L, id, ix), cref = [...(L.clsRef?.get(id) || []), ...(ix?.typeId ? L.clsRef?.get(ix.typeId) || [] : [])];
     const key = keyOf(L, id);
     if (compare && L === compare.head) attrs.push(['Compare', compare.add.has(key) ? 'Added in V' + L.n : compare.mod.has(key) ? 'Changed since V' + compare.base.n : 'Unchanged']);

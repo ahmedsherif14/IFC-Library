@@ -28,8 +28,8 @@ function wire_comments_comments() {
     if (t.dataset.esave && c && ensureDb()) {
       const k = 'e' + c.id, text = (drafts[k] ?? c.text).trim(); t.disabled = true;
       try {
-        const images = await uploadDraftImgs(k), upd = {text, images, editedAt:nowISO()};
-        if ($('edsel-' + c.id)?.checked) { const cL = cmtModel(c) || active; const ids = [...sel].map(parseKey).filter(x => x.L === cL).map(x => x.id); upd.elements = ids.slice(0, 500).map(id => { const l = lineOf(cL, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(cL, id)}; }); upd.elementCount = ids.length; upd.version = cL.n; }
+        const images = await uploadDraftImgs(k), upd = {text, images, ...issRead('ie' + c.id + '-'), editedAt:nowISO()};
+        if ($('edsel-' + c.id)?.checked) { const cL = cmtModel(c) || active; const ids = [...sel].map(parseKey).filter(x => x.L === cL).map(x => x.id); upd.elements = ids.slice(0, 500).map(id => { const l = lineOf(cL, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(cL, id)}; }); upd.elementCount = ids.length; upd.version = cL.n; const lo = cmtLocFor(cL, ids); if (lo) upd.loc = lo; }
         if ($('edmk-' + c.id)?.checked) { upd.markups = markupData(); upd.camera = {pos:camera.position.toArray(), target:controls.target.toArray(), ortho}; }
         if ($('edsk-' + c.id)?.checked) upd.sketch = skData(); else if ($('edskx-' + c.id)?.checked) upd.sketch = null;
         const removed = (c.images || []).filter(i => !images.some(x => x.assetId === i.assetId));
@@ -54,7 +54,7 @@ function wire_comments_comments() {
       const open = comments.filter(c => statusOf(c) === 'open');
       const multi = new Set(open.map(c => c.modelId)).size > 1;
       const txt = 'IFC Library review — ' + (multi ? 'models: ' + [...new Set(open.map(c => '"' + (c.modelName || '') + '" (library id: ' + c.modelId + ')'))].join(', ') : '"' + active.doc.name + '" V' + active.n + ' (project: ' + (active.doc.project || UNSORTED) + ', library id: ' + active.doc.id + ')') + '\nPlease apply these open comments, save the result as a new version of ' + (multi ? 'each model' : 'this model') + ', and mark each comment as resolved (pending my review):\n' +
-        open.map(c => { const th = threadOf(c); return '\n#' + c.n + (multi ? ' on "' + (c.modelName || '') + '"' : '') + ': ' + c.text + (c.sketch?.strokes?.length ? '\n   (has a markup drawing on its saved view)' : '') + ((c.images || []).length ? '\n   (' + c.images.length + ' image(s) attached in the library)' : '') + (th.length ? '\n   Thread: ' + th.map(m => (m.by === 'claude' ? 'Claude' : 'Me') + ': ' + m.text).join(' | ') : '') + '\n   Elements: ' + (c.elements || []).slice(0, 40).map(x => (x.name || x.cls) + ' [' + x.cls + '] GUID ' + x.guid).join('; ') + ((c.elementCount || 0) > 40 ? ' … (' + c.elementCount + ' total in the library)' : ''); }).join('\n');
+        open.map(c => { const th = threadOf(c); return '\n#' + c.n + (multi ? ' on "' + (c.modelName || '') + '"' : '') + ': ' + c.text + (c.sketch?.strokes?.length ? '\n   (has a markup drawing on its saved view)' : '') + (cmtLocText(c) ? '\n   Location: ' + cmtLocText(c) : '') + '\n   ' + issText(c) + (c.assignee ? ', assigned to ' + c.assignee : '') + ((c.images || []).length ? '\n   (' + c.images.length + ' image(s) attached in the library)' : '') + (th.length ? '\n   Thread: ' + th.map(m => (m.by === 'claude' ? 'Claude' : 'Me') + ': ' + m.text).join(' | ') : '') + '\n   Elements: ' + (c.elements || []).slice(0, 40).map(x => (x.name || x.cls) + ' [' + x.cls + '] GUID ' + x.guid).join('; ') + ((c.elementCount || 0) > 40 ? ' … (' + c.elementCount + ' total in the library)' : ''); }).join('\n');
       try { await navigator.clipboard.writeText(txt); toast('Copied — paste it into any chat'); } catch { const o = $('cout'); o.hidden = false; o.value = txt; o.select(); toast('Select and copy the text below'); }
     } else if (t.dataset.go && c) showComment(c);
     else if (t.dataset.ver) { const vL = (c && cmtModel(c)) || active; if (vL) switchVersion(vL, +t.dataset.ver); }
@@ -75,7 +75,7 @@ function subscribeComments() {
   subFor = id; unsubC?.(); unsubC = null; comments = []; renderComments(); computeAnchors();
   if (!db || !id) return;
   const per = new Map(), order = new Map(ids.map((x, i) => [x, i])), uns = [];
-  const merge = () => { comments = [...per.values()].flat().sort((a,b) => (order.get(a.modelId) ?? 0) - (order.get(b.modelId) ?? 0) || (a.n||0) - (b.n||0)); renderComments(); computeAnchors(); };
+  const merge = () => { comments = [...per.values()].flat().sort((a,b) => (order.get(a.modelId) ?? 0) - (order.get(b.modelId) ?? 0) || (a.n||0) - (b.n||0)); renderComments(); computeAnchors(); cmtLocFill(); issClashSync(); };
   for (const mid of ids) uns.push(db.collection('comments').where('modelId', '==', mid).onSnapshot(s => { per.set(mid, s.docs.map(x => ({id:x.id, ...x.data()}))); merge(); },
     err => { $('p-cmts').innerHTML = '<p class="mute">Could not load comments: ' + esc(err.message) + '</p>'; }));
   unsubC = () => uns.forEach(u => u?.());
@@ -98,7 +98,8 @@ function compose() {
     '<textarea id="ctext" rows="4" placeholder="What should change? Paste screenshots straight in here."></textarea><div class="thumbs thumbs-drop" id="cimgs"></div>' +
     '<div class="row"><label class="f" for="cimgf" style="text-decoration:underline;cursor:pointer;font-size:14px">Add images</label><input id="cimgf" type="file" accept="image/*" multiple hidden><button id="csnap">Snapshot view</button></div>' +
     (skN ? '<label class="cls"><input type="checkbox" id="csk" checked><span>Include the markup drawn on the view (' + skN + ' mark' + (skN === 1 ? '' : 's') + ')</span></label>' : '') +
-    '<div class="row" style="margin-top:6px"><span class="mute">Assign to</span><select id="casg" style="width:auto"><option value="">Nobody yet</option>' + team.map(p => '<option>' + esc(p) + '</option>').join('') + '</select></div>' +
+    '<div data-iproj="' + esc(L.doc.project || UNSORTED) + '">' + issFieldsHtml('ci', null, L.doc.project) + '</div>' +
+    '<div class="row" style="margin-top:6px"><span class="mute">Assign to</span><select id="casg" style="width:auto">' + issAsgOptions('', L.doc.project) + '</select></div>' +
     '<div class="row" style="margin-top:8px"><button id="csave" class="on">Save comment</button><button id="cno">Cancel</button></div>';
   $('ctext').focus();
   const drawImgs = () => { $('cimgs').innerHTML = pendingImgs.map((p,i) => '<div class="t"><img src="' + p.url + '" alt="Attachment ' + (i+1) + '" data-big="' + i + '"><button data-rm="' + i + '" aria-label="Remove image">✕</button></div>').join(''); };
@@ -120,7 +121,7 @@ function compose() {
       const els = ids.slice(0, 500).map(id => { const l = lineOf(L, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(L, id)}; });
       const n = cmtNextN(L.doc.id);
       await db.doc('comments/' + uid('c-')).set({modelId:L.doc.id, modelName:L.doc.name || '', project:L.doc.project || UNSORTED, version:L.n, fileName:L.ver.fileName || '', n, text, status:'open', images, elements:els, elementCount:ids.length,
-        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...($('csk')?.checked ? {sketch:skData()} : {}), ...($('casg')?.value ? {assignee:$('casg').value} : {}), createdAt:nowISO()});
+        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...(cmtLocFor(L, ids) ? {loc:cmtLocFor(L, ids)} : {}), ...($('csk')?.checked ? {sketch:skData()} : {}), ...($('casg')?.value ? issAsgVal($('casg').value) : {}), ...issRead('ci'), createdAt:nowISO()});
       composing = false; pendingImgs.forEach(p => URL.revokeObjectURL(p.url)); pendingImgs = []; renderProps(); tab('cmts'); toast('Comment #' + n + ' saved');
     } catch (err) { $('csave').disabled = false; toast('Could not save: ' + err.message); }
   };
@@ -148,6 +149,43 @@ async function uploadDraftImgs(key) { const out = []; for (const p of draftImgs[
 function clearDraft(key) { (draftImgs[key] || []).forEach(p => p.blob && URL.revokeObjectURL(p.url)); delete draftImgs[key]; delete drafts[key]; }
 
 function lightbox(src) { $('lbimg').src = src; $('lb').showModal(); }
+
+/* level and rooms of a comment's items (model/rooms.js locOf): the most common level, the rooms they touch (up to 8);
+   null while the rooms are still being worked out */
+function cmtLocFor(L, ids) {
+  if (!L?.loc?.ready || typeof locOf !== 'function') return null;
+  const lv = new Map(), rooms = new Set();
+  for (const id of ids.slice(0, 2000)) { const o = locOf(L, id); if (!o) continue; if (o.level) lv.set(o.level, (lv.get(o.level) || 0) + 1); for (const r of o.rooms) rooms.add(r); }
+  return {level:[...lv].sort((a, b) => b[1] - a[1])[0]?.[0] || '', rooms:[...rooms].slice(0, 8)};
+}
+
+const cmtLocText = c => c?.loc ? [c.loc.level, ...(c.loc.rooms || []).slice(0, 3)].filter(Boolean).join(' · ') + ((c.loc.rooms || []).length > 3 ? ' +' + (c.loc.rooms.length - 3) : '') : '';
+
+/* a sheet pin's point in the model (as its pin is placed), tried a little above the sheet's plane too; null when outside every room */
+function cmtLocSheet(c) {
+  const sh = sheetDocs.find(x => x.id === c.sheet?.id); if (!sh?.align || typeof locAtPoint !== 'function' || !anchor) return null;
+  const p = new THREE.Vector3(c.sheet.x, -c.sheet.y, 0).applyMatrix4(sheetWorld(sh.align, 0.05));
+  for (const dy of [0, 0.5, 1.2, -0.5]) { const r = locAtPoint(p.clone().add(new THREE.Vector3(0, dy, 0))); if (r) return {level:r.level, rooms:r.rooms.slice(0, 8)}; }
+  return null;
+}
+
+/* older comments: once a model's rooms are known, store level and rooms on its comments that have none (once per session) */
+const cmtLocTried = new Set();
+
+async function cmtLocFill() {
+  if (!db || !allCmts?.length) return;
+  for (const c of allCmts) {
+    if (c.loc || cmtLocTried.has(c.id)) continue;
+    const L = cmtModel(c); if (!L?.loc?.ready) continue;
+    let lo = null;
+    if ((c.elements || []).length) {
+      const G = guidMap(L), ids = c.elements.map(x => G.get(x.guid)?.key).filter(Boolean).map(k => parseKey(k).id); if (ids.length) lo = cmtLocFor(L, ids);
+    } else if (c.sheet) lo = cmtLocSheet(c);   /* a pin on a PDF sheet: the room its point falls in */
+    else continue;
+    cmtLocTried.add(c.id); if (!lo) continue;
+    try { await db.doc('comments/' + c.id).update({loc:lo}); } catch (err) { console.warn('comment location', err.message); return; }
+  }
+}
 
 /* the next comment number on one model (numbers count per model, also when several models are open) */
 const cmtNextN = mid => Math.max(nextN(mid), comments.filter(c => c.modelId === mid).reduce((m, c) => Math.max(m, c.n || 0), 0) + 1);
@@ -182,11 +220,12 @@ function renderComments() {
       '<div class="row"><select id="cfil" aria-label="Filter comments" style="flex:1 1 120px">' + opt('active','Open + to review') + opt('open','Open') + opt('review','To review') + opt('closed','Closed') + opt('all','All') + '</select><button id="ccopy"' + (comments.some(c => statusOf(c) === 'open') ? '' : ' disabled') + '>Copy for Claude</button></div>' +
       (list.length ? list.map(c => {
         const s = statusOf(c), id = esc(c.id), imgs = (c.images || []).filter(i => safeId(i.assetId)), th = threadOf(c);
-        let h = '<div class="cm ' + s + '" id="cm-' + id + '"><div class="hd"><span class="no">' + (c.n||'?') + '</span><span>' + (cmtMulti() ? '<b>' + esc(c.modelName || '') + '</b> · ' : '') + esc(fmtDate(c.createdAt)) + (c.version ? ' · on V' + c.version : '') + ' · ' + (c.elementCount || c.elements?.length || 0) + ' el.' + ((c.markups || []).length ? ' · ' + c.markups.length + ' meas.' : '') + (c.sketch?.strokes?.length ? ' · markup' : '') + (c.editedAt ? ' · edited' : '') + (c.assignee ? ' · → ' + esc(c.assignee) : '') + (c.sheet ? ' · on sheet ' + esc(c.sheet.number || c.sheet.name || '') : '') + '</span><span class="st ' + s + '" style="margin-left:auto">' + (s === 'review' ? 'To review' : ST[s]) + '</span></div>';
+        let h = '<div class="cm ' + s + '" id="cm-' + id + '"><div class="hd"><span class="no">' + (c.n||'?') + '</span><span>' + (cmtMulti() ? '<b>' + esc(c.modelName || '') + '</b> · ' : '') + esc(fmtDate(c.createdAt)) + (c.version ? ' · on V' + c.version : '') + ' · ' + (c.elementCount || c.elements?.length || 0) + ' el.' + ((c.markups || []).length ? ' · ' + c.markups.length + ' meas.' : '') + (c.sketch?.strokes?.length ? ' · markup' : '') + (c.editedAt ? ' · edited' : '') + (c.assignee ? ' · → ' + esc(c.assignee) : '') + (c.sheet ? ' · on sheet ' + esc(c.sheet.number || c.sheet.name || '') : '') + '</span><span class="st ' + s + '" style="margin-left:auto">' + (s === 'review' ? 'To review' : ST[s]) + '</span></div>' + (cmtLocText(c) || issTags(c) ? '<div class="mute cmloc" style="font-size:12px;margin:3px 0 0 26px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">' + (issTags(c) ? '<span class="isstags" style="margin:0">' + issTags(c) + '</span>' : '') + (cmtLocText(c) ? '<span title="Level and rooms of its items">' + esc(cmtLocText(c)) + '</span>' : '') + '</div>' : '');
         if (cEdit === c.id) {
           const k = 'e' + c.id; if (!draftImgs[k]) draftImgs[k] = imgs.map(i => ({assetId:i.assetId, name:i.name}));
           const selN = [...sel].filter(x => parseKey(x).L === (cmtModel(c) || active)).length;
           h += '<textarea id="ed-' + id + '" data-draft="' + k + '" rows="4">' + esc(drafts[k] ?? c.text) + '</textarea>' + imgPickerHtml(k) +
+            issFieldsHtml('ie' + id + '-', c, c.project) +
             '<label class="cls"><input type="checkbox" id="edsel-' + id + '"' + (selN ? '' : ' disabled') + '><span>Replace elements with current selection' + (selN ? ' (' + selN + ')' : ' — select elements first') + '</span></label>' +
             '<label class="cls"><input type="checkbox" id="edmk-' + id + '"><span>Replace measurements and camera with the current ones (' + markups.length + ' meas.)</span></label>' +
             (R3.sk.strokes.length && !R3.sk.hiddenByMove ? '<label class="cls"><input type="checkbox" id="edsk-' + id + '"><span>Replace the markup with the one drawn on the view (' + R3.sk.strokes.length + ' mark' + (R3.sk.strokes.length === 1 ? '' : 's') + ')</span></label>' : '') +
