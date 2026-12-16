@@ -1,8 +1,6 @@
 'use strict';
 /* sheets/pdf.js: PDF rendering and sheet maths */
 
-let sheetMatrix = sheetMatrix_0;
-
 /* ================= PDF sheets: overlay drawings on the model, Revizto style =================
    sheets/<id>: {name, number, project, versions:[{n, assetId, fileName, rev, page, w, h, sizeBytes, addedAt}],
      align:{kind:'plan'|'vert', O,U,V,N:[x,y,z] in IFC coordinates (metres, Y up), c:[a,b], t:[tx,ty],
@@ -131,12 +129,9 @@ function sheetMatrix_0(al, lift = 0) { // sheet (x, −y, 0) → IFC coordinates
   return new THREE.Matrix4().makeBasis(e1, e2, e3).setPosition(V(al.O).addScaledVector(U, tx).addScaledVector(Vv, ty).addScaledVector(N, lift));
 }
 
-function sheetMatrix_1(al, lift = 0) {
-  if (!al?.A) return _sheetMatrix0(al, lift);
+function sheetMatrix(al, lift = 0) {
+  if (!al?.A) return sheetMatrix_0(al, lift);
   const U = V(al.U), Vv = V(al.V), N = V(al.N), [a, b, c, d] = al.A, [tx, ty] = al.t, k = Math.sqrt(Math.abs(a*d - b*c));
   return new THREE.Matrix4().makeBasis(U.clone().multiplyScalar(a).addScaledVector(Vv, c), U.clone().multiplyScalar(b).addScaledVector(Vv, d), N.clone().multiplyScalar(k)).setPosition(V(al.O).addScaledVector(U, tx).addScaledVector(Vv, ty).addScaledVector(N, lift));
 }
 
-function wire_sheets_pdf_2() {
-  sheetMatrix = sheetMatrix_1;
-}

@@ -1,8 +1,6 @@
 'use strict';
 /* library/list.js: library: projects, models, versions, upload, rename, move */
 
-let renderList = renderList_0;
-
 /* ================= library: projects + models + versions ================= */
 let db, assets, downloads, docs, projDocs, editing, folded;
 
@@ -14,7 +12,7 @@ function wire_library_list() {
   projDocs = [];
   editing = null;
   folded = new Set(store.get('folded', []));
-  $('q').oninput = renderList;
+  $('q').oninput = renderList_0;
   $('uptarget').onchange = () => store.set('uptarget', $('uptarget').value);
   $('list').addEventListener('click', async e => {
     const t = e.target, grp = t.closest('.grp'), it = t.closest('.item'), ed = t.closest('.edit'), vr = t.closest('.vrow');
@@ -164,7 +162,7 @@ function wire_library_list_2() {
   libProj = store.get('libProj', null);
   shAll = store.get('shAll', false);
   svAll = store.get('svAll', false);
-  renderList = renderList_1;
+  
   $('list').addEventListener('click', e => {
     const t = e.target, b = t.closest('button'); if (!b) return;
     const grp = t.closest('[data-p]'), fr = t.closest('[data-sheet]'), sv = t.closest('[data-v]');
@@ -254,18 +252,8 @@ let _renameProject0;
 
 async function renameProject(old, nn) { await _renameProject0(old, nn); if (libProj === old) { libProj = projectNames().find(p => p.toLowerCase() === nn.toLowerCase()) || nn; store.set('libProj', libProj); renderList(); } }
 
-let _svh0;
-
-function wire_library_list_3() {
-  _svh0 = savedViewsHtml;
-}
-
 /* the add-IFC box shows only inside a project folder */
-function renderList_2() { const f = renderList_1; f(); document.body.classList.toggle('inproj', !!libProj); }
-
-function wire_library_list_4() {
-  renderList = renderList_2;
-}
+function renderList() { const f = renderList_1; f(); document.body.classList.toggle('inproj', !!libProj); }
 
 function route(force) { const r = route_0;
   const id = location.hash.slice(1);

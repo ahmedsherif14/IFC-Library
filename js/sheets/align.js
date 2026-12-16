@@ -9,7 +9,6 @@ let algc, algx;
 function wire_sheets_align() {
   algc = $('algcv');
   algx = algc.getContext('2d');
-  _sheetMatrix0 = sheetMatrix;
 }
 
 const algPairs = () => ALG.slots.map((sl, i) => ({...sl, i})).filter(sl => sl.s && sl.m);
@@ -67,7 +66,6 @@ function solveAlignN(kind, sPts, mPts, nrm, R, fix) {
 }
 
 /* a stretched sheet: sheet (x, −y) → U·(A z) + V·(A z) */
-let _sheetMatrix0;
 
 /* model point → where the current fit puts it on the sheet */
 function algToSheet(r, P) {

@@ -1,12 +1,6 @@
 'use strict';
 /* sections/planes.js: section planes: add, apply, gizmo */
 
-let applyPlanes = applyPlanes_0;
-
-let planeGizmo = planeGizmo_0;
-
-let renderSections = renderSections_0;
-
 let activePlanes = [];
 
 const clipped = p => activePlanes.some(pl => pl.distanceToPoint(p) < -1e-4);
@@ -75,17 +69,9 @@ function addSection_1(kind, n, d, name, extra) {
   makeSec(kind, n, d, name, {box:extra.box, axis:extra.axis}); applyPlanes(); $('secpanel').classList.add('open');
 }
 
-function planeGizmo_1(s) { if (!s.box) return _planeGizmo0(s); const g = new THREE.Group(); scene.add(g); return g; }
+function planeGizmo_1(s) { if (!s.box) return planeGizmo_0(s); const g = new THREE.Group(); scene.add(g); return g; }
 
-function wire_sections_planes_2() {
-  planeGizmo = planeGizmo_1;
-}
-
-function applyPlanes_1() { _applyPlanes0(); drawSecHandles(); }
-
-function wire_sections_planes_3() {
-  applyPlanes = applyPlanes_1;
-}
+function applyPlanes_1() { applyPlanes_0(); drawSecHandles(); }
 
 function renderSections_1() {
   const on = sections.filter(s => s.on).length, seen = new Set(), rows = [];
@@ -103,22 +89,13 @@ function renderSections_1() {
   $('secshow').checked = showPlanes;
 }
 
-function wire_sections_planes_4() {
-  renderSections = renderSections_1;
-}
-
 function wire_sections_planes_5() {
   $('secpanel').addEventListener('change', e => { const row = e.target.closest('[data-box]'); if (row && e.target.dataset.bx === 'on') { boxFaces(row.dataset.box).forEach(s => s.on = e.target.checked); applyPlanes(); } });
 }
 
 function applyPlanes_2() { const ap = applyPlanes_1; secColors(); ap(); }
 
-function wire_sections_planes_6() {
-  applyPlanes = applyPlanes_2;
-  planeGizmo = planeGizmo_2;
-}
-
-function planeGizmo_2(s) { const pg = planeGizmo_1; const g = pg(s); if (s.color && !s.box) g.traverse(o => { if (o.isLine) o.material = secMat(s.color, 'line'); else if (o.isMesh) o.material = secMat(s.color, 'fill'); }); return g; }
+function planeGizmo(s) { const pg = planeGizmo_1; const g = pg(s); if (s.color && !s.box) g.traverse(o => { if (o.isLine) o.material = secMat(s.color, 'line'); else if (o.isMesh) o.material = secMat(s.color, 'fill'); }); return g; }
 
 function renderSections_2() {
   secColors();
@@ -148,7 +125,7 @@ const SX_RI_P = {
 const sxRi = k => SVG(k === 'look' ? ICN.look : SX_RI_P[k]);   // look: the toolbar's own Look at icon   // built on use: SVG comes from ui/toolbar.js, which loads later
 
 function wire_sections_planes_7() {
-  renderSections = renderSections_2;
+  
   $('secpanel').addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.sa === 'col') { const s = sections.find(x => x.id === +t.closest('.secrow')?.dataset.s); if (s) { s.color = t.value; applyPlanes(); } }
@@ -160,15 +137,7 @@ function addSection_2(...a) { const f = addSection_1; const r = f(...a); if (!vi
 
 function applyPlanes_3() { const f = applyPlanes_2; f(); for (const m of r3Mats) { m.clippingPlanes = activePlanes; m.needsUpdate = true; } redraw(); }
 
-function wire_sections_planes_8() {
-  applyPlanes = applyPlanes_3;
-}
-
 function renderSections_3(...a) { const f = renderSections_2; const r = f(...a); try { sxUI(); } catch {} return r; }
-
-function wire_sections_planes_9() {
-  renderSections = renderSections_3;
-}
 
 function addSection(...a) {
   /* a face picked from a plane's right-click menu re-aligns that plane instead of adding one */
@@ -176,20 +145,12 @@ function addSection(...a) {
   if (g && a[0] === 'face' && sections.includes(g)) { let n = new THREE.Vector3(...a[1]).normalize(), d = a[2]; if (n.dot(g.n) < 0) { n.negate(); d = -d; } g.n.copy(n); g.d = d; g.rot = {x:0, y:0, z:0}; sxBox = null; sxAct = g.id; sxApply(g); setTimeout(() => toast(g.name + ' now lies on that face'), 0); return; }
   const f = addSection_2; const r = f(...a); const t = sections[sections.length - 1]; if (t?.box) { sxBox = t.box; } else { sxBox = null; sxAct = t?.id ?? null; } try { renderSections(); drawSecHandles(); } catch {} return r; }
 
-function applyPlanes_4(...a) { const f = applyPlanes_3; const r = f(...a); if (sxSolo) sxSoloApply(); return r; }
-
-function wire_sections_planes_10() {
-  applyPlanes = applyPlanes_4;
-}
+function applyPlanes(...a) { const f = applyPlanes_3; const r = f(...a); if (sxSolo) sxSoloApply(); return r; }
 
 function renderSections_4(...a) { const f = renderSections_3;
   const r = f(...a), cur = sxCur();
   for (const row of $('seclist').querySelectorAll('.secrow')) { const on = row.dataset.box ? row.dataset.box === sxBox : !sxBox && cur && +row.dataset.s === cur.id; row.classList.toggle('cur', !!on); row.title = on ? 'Selected: the tools above work on this one' : 'Click to select it'; }
   return r;
-}
-
-function wire_sections_planes_11() {
-  renderSections = renderSections_4;
 }
 
 /* list rows: click anywhere to select; double-click the name to rename */
@@ -202,16 +163,9 @@ function renderSections_5(...a) { const f = renderSections_4;
   return r;
 }
 
-function wire_sections_planes_12() {
-  renderSections = renderSections_5;
-}
-
 function wire_sections_planes_13() {
   renderSections();
 }
 
-function renderSections_6(...a) { const f = renderSections_5; const r = f(...a); sxTbSync(); return r; }
+function renderSections(...a) { const f = renderSections_5; const r = f(...a); sxTbSync(); return r; }
 
-function wire_sections_planes_14() {
-  renderSections = renderSections_6;
-}

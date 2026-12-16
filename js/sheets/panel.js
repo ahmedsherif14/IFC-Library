@@ -1,8 +1,6 @@
 'use strict';
 /* sheets/panel.js: Sheets panel: list, sort, group, Info tab */
 
-let renderSheets = renderSheets_0;
-
 /* ---------- upload ---------- */
 async function guessNumber(page, vp) {
   try {
@@ -107,7 +105,7 @@ let _renderSheets0;
 
 function wire_sheets_panel() {
   _renderSheets0 = renderSheets;
-  renderSheets = renderSheets_1;
+  
 }
 
 function renderSheets_1() {
@@ -129,10 +127,6 @@ function wire_sheets_panel_2() {
 
 function renderSheets_2() { const f = renderSheets_1; f(); renderRib(); }
 
-function wire_sheets_panel_3() {
-  renderSheets = renderSheets_2;
-}
-
 /* ---------- sheets library: search, sort, group (project, folder, discipline, status), folders, collapsible groups ---------- */
 let shq, shOpt, shClosed;
 
@@ -140,7 +134,7 @@ function wire_sheets_panel_4() {
   shq = '';
   shOpt = {sort:'number', group:'project', ...store.get('shOpt', {})};
   shClosed = new Set(store.get('shClosed', []));
-  renderSheets = renderSheets_3;
+  
   $('p-sheets').addEventListener('input', e => { if (e.target.id === 'shq') { shq = e.target.value; renderSheets(); } });
   $('p-sheets').addEventListener('change', e => {
     if (e.target.id === 'shsort') { shOpt.sort = e.target.value; store.set('shOpt', shOpt); renderSheets(); }
@@ -225,7 +219,7 @@ let shTab;
 
 function wire_sheets_panel_6() {
   shTab = store.get('shTab', 'disp');
-  renderSheets = renderSheets_4;
+  
   document.addEventListener('click', e => {
     const b = e.target.closest('.shtabs [data-sht]'); if (!b) return; e.stopPropagation();
     shTab = b.dataset.sht; store.set('shTab', shTab); const c = b.closest('.shctl'); c.dataset.sht = shTab; c.querySelectorAll('.shtabs [data-sht]').forEach(x => x.classList.toggle('on', x === b));
@@ -286,7 +280,7 @@ let SH_DISC_OPTS;
 
 function wire_sheets_panel_7() {
   SH_DISC_OPTS = [['', 'Auto (from the sheet number)'], ...Object.entries(DISC).filter(([k], i, a) => a.findIndex(x => x[1] === DISC[k]) === i)];
-  renderSheets = renderSheets_5;
+  
   $('p-sheets').addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.sa === 'edit') { /* ⋯ opens the sheet on its Info tab */
@@ -429,10 +423,10 @@ function wire_sheets_folders() {
   p.addEventListener('dragover', e => { if (!shDragId || shOpt.group !== 'folder') return; e.preventDefault(); p.querySelectorAll('.mkdrop').forEach(x => x.classList.remove('mkdrop')); (e.target.closest('[data-shf]') || p.querySelector('.shlib'))?.classList.add('mkdrop'); });
   p.addEventListener('drop', e => { if (!shDragId || shOpt.group !== 'folder') return; e.preventDefault(); const s = sheetDocs.find(x => x.id === shDragId), fd = e.target.closest('[data-shf]')?.dataset.shf || ''; shDragId = null; if (!s || (s.folder || '') === fd) return renderSheets();
     saveSheet(s, {folder:fd}); toast(fd ? 'Moved to “' + fd + '”' : 'Taken out of the folder'); });
-  renderSheets = renderSheets_6;
+  
 }
 
-function renderSheets_6(...a) { const f = renderSheets_5;
+function renderSheets(...a) { const f = renderSheets_5;
   const r = f(...a); const p = $('p-sheets'); if (!p || p.hidden) return r;
   try {
     const add = p.querySelector('.shaddic'); if (add && !$('shnewf')) add.insertAdjacentHTML('afterend', '<button class="ic shaddic" id="shnewf" title="New folder (or right-click the list)" aria-label="New folder">' + SVG(SHI.newf) + '</button>');

@@ -3,7 +3,6 @@
 
 let rdButtons = rdButtons_0;
 
-let rdUI = rdUI_0;
 
 /* ================= docking: drop guides instead of the dashed line, split either way, pin windows to the right ================= */
 /* tab groups: a tab dropped on an edge of a group splits it, top/bottom or left/right */
@@ -194,10 +193,10 @@ function wire_ui_dock_guides_5() {
   rdApply();
 }
 
-function rdUI_1() { rdock.hidden = true; }
+function rdUI() { rdock.hidden = true; }
 
 function wire_ui_dock_guides_6() {
-  rdUI = rdUI_1;
+  
   rdButtons = rdButtons_1;
 }
 

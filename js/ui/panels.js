@@ -1,17 +1,7 @@
 'use strict';
 /* ui/panels.js: floating panels, side panel position, status bar */
 
-let pPlace = pPlace_0;
-
 let pStrip = pStrip_0;
-
-let pApply = pApply_0;
-
-let renderPnl = renderPnl_0;
-
-let sfApply = sfApply_0;
-
-let ptApply = ptApply_0;
 
 function wire_ui_panels() {
   for (const [g, ps] of Object.entries(TOOLG)) for (const [k, l] of ps) TOOLOF[k] = [g, l];
@@ -187,7 +177,7 @@ function renderPnl_0() {
 function pSet_1(k, mode, at) { const f = pSet_0; if (mode === 'hide' && pMode(k) !== 'hide') pLay[k] = {...(pLay[k] || {}), was: pMode(k)}; return f(k, mode, at); }
 
 function wire_ui_panels_11() {
-  pApply();
+  pApply_0();
 }
 
 /* ---------- the whole side panel can float over the 3D view as a window, and dock back ---------- */
@@ -229,7 +219,7 @@ function renderPnl_1() { const f = renderPnl_0; f(); if (pnlPop.hidden || docume
   pnlPop.querySelector('.pnlhd').insertAdjacentHTML('afterend', '<div class="pnlrow" data-sfrow><span style="flex:1">Whole side panel</span><div class="seg2"><button data-sf="0"' + (on ? '' : ' class="on"') + '>Left</button><button data-sf="1"' + (on ? ' class="on"' : '') + '>Float</button></div></div>'); }
 
 function wire_ui_panels_13() {
-  renderPnl = renderPnl_1;
+  
   pnlPop.addEventListener('click', e => { const b = e.target.closest('[data-sf]'); if (b) sfSet(b.dataset.sf === '1'); });
   sfApply();
   sidePos = store.get('sidepos', 'left');
@@ -284,10 +274,6 @@ function ptSet(on) { pTabs = !!on; store.set('ptabs', pTabs); ptApply(); if (on)
 
 function pSet_2(k, mode, at) { const f = pSet_1; const r = f(k, mode, at); ptApply(); if (k === 'props' && mode === 'dock' && ptActive()) tab('props'); return r; }
 
-function wire_ui_panels_14() {
-  pApply = pApply_1;
-}
-
 function pApply_1() { const f = pApply_0; f(); ptApply(); }
 
 function wire_ui_panels_15() {
@@ -311,11 +297,11 @@ function wire_ui_panels_15() {
     addEventListener('pointermove', hint);
     addEventListener('pointerup', ev => { removeEventListener('pointermove', hint); const p = hint(ev); delete document.body.dataset.sidehint; if (p) spSet(p); }, {once: true});
   });
-  renderPnl = renderPnl_2;
+  
   pnlPop.addEventListener('click', e => { const b = e.target.closest('[data-spos]'), t = e.target.closest('[data-ptabs]'); if (b) spSet(b.dataset.spos); if (t) ptSet(t.dataset.ptabs === '1'); });
-  sfApply = sfApply_1;
+  
   spApply();
-  ptApply();
+  ptApply_0();
 }
 
 /* View › Panels: where the side panel sits, and which layout it uses */
@@ -325,7 +311,7 @@ function renderPnl_2() { const f = renderPnl_1; f(); if (pnlPop.hidden || docume
     '<div class="pnlrow pnlwide"><span>Layout</span><div class="seg2"><button data-ptabs="0"' + (pTabs ? '' : ' class="on"') + ' title="Tabs on top, Properties as its own panel">Panels</button><button data-ptabs="1"' + (pTabs ? ' class="on"' : '') + ' title="One tall panel; Properties is one of the tabs">Tabs</button></div></div>';
   if (row) row.outerHTML = html; else pnlPop.querySelector('.pnlhd').insertAdjacentHTML('afterend', html); }
 
-function sfApply_1() { const f = sfApply_0; f(); spApply(); }
+function sfApply() { const f = sfApply_0; f(); spApply(); }
 
 function wire_ui_panels_16() {
   setDlg.className = 'setdlg';
@@ -353,10 +339,6 @@ function wire_ui_panels_17() {
 
 function renderPnl_3() { const f = renderPnl_2; f(); if (!pnlPop.hidden && !pnlPop.querySelector('[data-pmore]')) pnlPop.insertAdjacentHTML('beforeend', '<button data-pmore>All settings…</button>'); }
 
-function wire_ui_panels_18() {
-  renderPnl = renderPnl_3;
-}
-
 function wire_ui_panels_19() {
   /* ---------- Properties: a search box that filters the rows, and a right-click menu on any property (like Navisworks) ---------- */
   { const bx = document.createElement('div'); bx.className = 'propq'; bx.innerHTML = '<input id="propq" type="search" placeholder="Search properties" aria-label="Search properties"><span class="mute" id="propqn"></span>';
@@ -372,25 +354,17 @@ function pRefresh(p) { const f = pRefresh_0; if (p.k === 'selection') return ren
 function pSet_3(k, mode, at) { const f = pSet_2; const r = f(k, mode, at); if (mode === 'dock' && ZK.includes(k)) { if (!zoneOf(k)) Z.A.push(k); zSave(); zShow(k); } else zApply(); return r; }
 
 function wire_ui_panels_23() {
-  pApply = pApply_2;
+  
   pStrip = pStrip_1;
 }
 
-function pApply_2(...a) { const f = pApply_1; const r = f(...a); zApply(); return r; }
+function pApply(...a) { const f = pApply_1; const r = f(...a); zApply(); return r; }
 
 function pStrip_1(...a) { const f = pStrip_0; const r = f(...a); zApply(); return r; }
 
-function ptApply_1(...a) { const f = ptApply_0; const r = f(...a); zApply(); return r; }
-
-function wire_ui_panels_24() {
-  ptApply = ptApply_1;
-}
+function ptApply(...a) { const f = ptApply_0; const r = f(...a); zApply(); return r; }
 
 function renderPnl_4() { const f = renderPnl_3; f(); if (pnlPop.hidden) return; pnlPop.querySelector('p.mute')?.insertAdjacentHTML('beforebegin', '<div class="pnlui"><b>On the 3D view</b>' + uiRows() + '</div>'); }
-
-function wire_ui_panels_25() {
-  renderPnl = renderPnl_4;
-}
 
 /* docking or hiding a pinned window unpins it; a window made again goes back to the dock */
 function pSet_4(k, mode, ...a) { const f = pSet_3; if (mode !== 'float' && RD.includes('fw:' + k)) rdPin('fw:' + k, false); return f(k, mode, ...a); }
@@ -402,10 +376,6 @@ function wire_ui_panels_27() {
 }
 
 function pPlace_1(p) { const f = pPlace_0; const r = f(p); if (p.tool) { const h = $('tw-' + p.k); if (pMode(p.k) !== 'hide') h.hidden = false; twSync(p.k); } return r; }
-
-function wire_ui_panels_28() {
-  pPlace = pPlace_1;
-}
 
 /* letting go of any window over the side panel docks it in the group under the pointer (top or bottom), not just its old one */
 let fwLast = null;
@@ -419,7 +389,7 @@ function pSet_5(k, mode, ...a) { const f = pSet_4;
 }
 
 function wire_ui_panels_29() {
-  renderPnl = renderPnl_5;
+  
   for (const T of TOOLW) { twWas.set(T.k, !!T.on()); pPlace(pOf(T.k)); }
   pStrip();
 }
@@ -430,24 +400,16 @@ function wire_ui_panels_29() {
 function renderPnl_5(...a) { const f = renderPnl_4; const r = f(...a); pnlPop.querySelectorAll('[data-pk]').forEach(row => { if (twOf(row.dataset.pk)) row.classList.add('pnltool'); }); return r; }
 
 /* the older placing code assumes every panel and its old home are in the page: make sure they are, before it runs */
-function pPlace_2(p) { const f = pPlace_1; try { dkSafe(); } catch {} return f(p); }
-
-function wire_ui_panels_30() {
-  pPlace = pPlace_2;
-}
+function pPlace(p) { const f = pPlace_1; try { dkSafe(); } catch {} return f(p); }
 
 /* ================= View › Panels: where each panel lives (side, right, bottom, floating), and Reset ================= */
-function renderPnl_6(...a) { const f = renderPnl_5;
+function renderPnl(...a) { const f = renderPnl_5;
   const r = f(...a); if (pnlPop.hidden || dkLegacy()) return r;
   pnlPop.querySelectorAll('[data-pk]').forEach(row => { const k = row.dataset.pk, seg = row.querySelector('.seg2'); if (!seg) return;
     const m = pMode(k), cur = m === 'float' ? 'float' : m === 'dock' ? (dkFind(k)?.s || 'L') : '';
     seg.innerHTML = [['L', 'Side'], ['R', 'Right'], ['B', 'Bottom'], ['float', 'Float']].map(([v, l]) => '<button data-pm2="' + v + '"' + (cur === v ? ' class="on"' : '') + '>' + l + '</button>').join(''); });
   const note = pnlPop.querySelector('p.mute'); if (note) note.textContent = 'Or drag a tab: onto another strip, a group\'s edge to split it, the right or bottom of the 3D view to dock there, or the 3D view to float it.';
   return r;
-}
-
-function wire_ui_panels_31() {
-  renderPnl = renderPnl_6;
 }
 
 /* a tool that is switched on always shows up: in its tab (sliding out if the side panel is folded), or as a window kept on screen */

@@ -1,8 +1,6 @@
 'use strict';
 /* library/views.js: saved views (like NWF) */
 
-let savedViewsHtml = savedViewsHtml_0;
-
 /* ================= saved views (like NWF: models follow their latest version unless pinned) ================= */
 let savedViews = [];
 
@@ -134,13 +132,9 @@ function captureView_1() { const cvw = captureView_0;
 function savedViewsHtml_1() {
   const cp = curProj(), all = savedViews, mine = cp ? all.filter(inProj(cp)) : all, filt = cp && !svAll && mine.length < all.length;
   if (filt) savedViews = mine;
-  let h; try { h = _svh0(); } finally { savedViews = all; }
+  let h; try { h = savedViewsHtml_0(); } finally { savedViews = all; }
   if (cp && mine.length < all.length) h = h.replace('</h3>', '</h3><div class="scopebar">' + (svAll ? 'Views from all projects' : 'Views in <b>' + esc(cp) + '</b>') + '<button class="ic" data-scope="sv">' + (svAll ? 'Only this project' : 'Show all projects') + '</button></div>');
   return h;
-}
-
-function wire_library_views_2() {
-  savedViewsHtml = savedViewsHtml_1;
 }
 
 /* ---------- saved views keep plane colours, names and sheet links ---------- */
@@ -164,10 +158,6 @@ function savedViewsHtml_2() {
     if (editing === 'v:' + v.id) h += '<div class="edit" data-forv="' + esc(v.id) + '"><label for="vn">Viewpoint name</label><input id="vn" value="' + esc(v.name) + '"><div class="row"><button data-vsave>Save</button><button class="danger" data-vdel>Delete viewpoint</button><button data-cancel>Cancel</button></div><span class="mute">To change what it shows: open it, adjust, then Save viewpoint → Update.</span></div>';
   }
   return h;
-}
-
-function wire_library_views_3() {
-  savedViewsHtml = savedViewsHtml_2;
 }
 
 /* the toolbar Viewpoint button and every other "save viewpoint" entry save at once */
@@ -201,10 +191,6 @@ function savedViewsHtml_3() {
   return h;
 }
 
-function wire_library_views_4() {
-  savedViewsHtml = savedViewsHtml_3;
-}
-
 /* rename / move / delete a viewpoint (adds the folder choice) */
 async function viewEditClick(e, t) { const f = viewEditClick_0;
   if (!t.closest('[data-vsave]') || !$('vfold')) return f(e, t);
@@ -212,10 +198,6 @@ async function viewEditClick(e, t) { const f = viewEditClick_0;
   try { await db.doc('views/' + v.id).update({name: $('vn').value.trim() || v.name, folder: $('vfold').value}); editing = null; toast('Saved'); renderView(); } catch (err) { toast(err.message); }
 }
 
-function savedViewsHtml_4() { const f = savedViewsHtml_3; return f().replace(/(<div class="vpf[^"]*" data-vf="[^"]*"><button class="op" data-vftog><b>[^<]*<\/b>)<span>[^<]*<\/span>/g, '$1'); }
-
-function wire_library_views_5() {
-  savedViewsHtml = savedViewsHtml_4;
-}
+function savedViewsHtml() { const f = savedViewsHtml_3; return f().replace(/(<div class="vpf[^"]*" data-vf="[^"]*"><button class="op" data-vftog><b>[^<]*<\/b>)<span>[^<]*<\/span>/g, '$1'); }
 
 function captureView() { const f = captureView_2; const v = f(); if (R3.sk.strokes.length && !R3.sk.hiddenByMove) v.sketch = {strokes:R3.sk.strokes.slice(0, 400).map(s => ({...s, pts:s.pts.slice(0, 2000).map(p => [+p[0].toFixed(4), +p[1].toFixed(4)])})), cam:R3.sk.cam || r3SkCam(), aspect:+(stage.clientWidth / Math.max(1, stage.clientHeight)).toFixed(4)}; else v.sketch = null; return v; }

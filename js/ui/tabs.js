@@ -3,8 +3,6 @@
 
 let tab = tab_0;
 
-let sideTabsUI = sideTabsUI_0;
-
 /* ================= tabs + resizers ================= */
 const tabs = ['models','view','tree','find','cmts','sheets','look','more'];
 
@@ -75,7 +73,7 @@ function sideTabsUI_0() {
 }
 
 function wire_ui_tabs_4() {
-  sideTabsUI();
+  sideTabsUI_0();
 }
 
 function wire_ui_tabs_5() {
@@ -109,7 +107,7 @@ function tab_4(n) { const f = tab_3;
 
 function wire_ui_tabs_7() {
   tab = tab_4;
-  sideTabsUI = sideTabsUI_1;
+  
 }
 
 function sideTabsUI_1() { const f = sideTabsUI_0; f(); pStrip(); }
@@ -175,8 +173,5 @@ function wire_ui_tabs_10() {
   tab = tab_6;
 }
 
-function sideTabsUI_2(...a) { const f = sideTabsUI_1; const r = f(...a); zApply(); return r; }
+function sideTabsUI(...a) { const f = sideTabsUI_1; const r = f(...a); zApply(); return r; }
 
-function wire_ui_tabs_11() {
-  sideTabsUI = sideTabsUI_2;
-}

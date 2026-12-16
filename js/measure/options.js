@@ -1,7 +1,6 @@
 'use strict';
 /* measure/options.js: measurement options: snap list, grid lock, XYZ legs */
 
-let mkGridUI = mkGridUI_0;
 
 function wire_measure_options() {
   /* ================= measurement options: labelled rows, one Grid button ================= */
@@ -38,10 +37,10 @@ function mkOptsTidy() {
   (lock || opt.firstChild).after(d);
 }
 
-function mkGridUI_1(...a) { const f = mkGridUI_0; const r = f(...a); const g = $('mkgrid'); if (g) { g.textContent = axLock === 'gp' ? 'Along grid ∥' : axLock === 'gn' ? 'Across grid ⊥' : 'Grid ∥'; g.title = 'Lock the dimension along the nearest grid line; click again for across it, then off. (Snapping points onto grid lines is the “Grid lines” box under Snap to.)'; } return r; }
+function mkGridUI(...a) { const f = mkGridUI_0; const r = f(...a); const g = $('mkgrid'); if (g) { g.textContent = axLock === 'gp' ? 'Along grid ∥' : axLock === 'gn' ? 'Across grid ⊥' : 'Grid ∥'; g.title = 'Lock the dimension along the nearest grid line; click again for across it, then off. (Snapping points onto grid lines is the “Grid lines” box under Snap to.)'; } return r; }
 
 function wire_measure_options_2() {
-  mkGridUI = mkGridUI_1;
+  
   document.addEventListener('change', e => { const k = e.target.dataset?.snp; if (!k) return; snapOpt[k] = e.target.checked; store.set('snapOpt', snapOpt); toast((e.target.checked ? 'Snapping to ' : 'Not snapping to ') + {v:'corners', e:'edges', f:'faces'}[k]); });
   mkOptsTidy();
   mkGridUI();

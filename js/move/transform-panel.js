@@ -94,7 +94,7 @@ function wire_move_transform_panel_2() {
     ribGroup('items', tbBtn('it-rsel', I.rs, 'Reset selected', 'Put the selected items back where the file has them') + tbBtn('it-rall', I.rs, 'Reset all', 'Undo every on-screen change'), 'Reset');
     ribGroup('items', '<div class="axsel1">' + axSeg('items') + '</div>' + tbBtn('it-axes', '<path d="M4 20V4M4 20h16M4 20l11-11"/>', 'Project axes', 'Turn the project axes or place a project origin'), 'Axes');
     const mvb = $('mv'); if (mvb && mvb.closest('[data-rib="review"]')) mvb.style.display = 'none';
-    setRib(ribTab); axUI();
+    setRib_2(ribTab); axUI();
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('#it-move,#it-rot,#it-sc,#it-rsel,#it-rall,#it-axes'); if (!b) return;
