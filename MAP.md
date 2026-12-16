@@ -76,6 +76,7 @@ How the files are built:
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `core/boot.js` | 3.8 | boot: connects to the library storage and starts listening | r3Boot |
+| `core/errors.js` | 6 | unexpected errors: toast with Copy details, `errLog` (Copy for Claude adds it); stored layout/settings versioning | errNote, errText, errToast, stateMigrate, stateResetAll |
 | `core/files.js` | 3.8 | small helpers: save file, CSV, copy text, scopes | saveFile, copyText, evalSet, scopeOptions, scopeKeys |
 | `core/hooks.js` | 4.2 | hooks run after scene changes and when comments load | extrasAfterScene, extrasComments, applyViewExtras, viewExtras |
 | `core/keys.js` | 5.2 | keyboard: arrow-key nudges, Esc back to Select, your own shortcuts | nudgeSel, navKey |
@@ -203,3 +204,8 @@ How the files are built:
 | `ui/tool-windows.js` | 6.0 | tool windows (Measurements, Sections, Move, Axes, Compare, Transform, Sheet layers, Test checklist): open, close, size to content. New tool panels go in `TOOLW` so they move, pin and dock like the rest | twSync |
 | `ui/toolbar.js` | 14 | toolbar ribbon, tool groups, mode bar | barH, renderRib, endModes, keepBelowBar |
 | `ui/zones.js` | 15.3 | tab strips and zones (older docking layer the tree builds on) | zList, zLabel, zRefresh, zReset, zMenu |
+
+## tools/ (not loaded by the app)
+| File | What |
+|---|---|
+| `tools/smoke.mjs` | headless smoke test of the whole app; run before every publish (see AGENTS.md) |

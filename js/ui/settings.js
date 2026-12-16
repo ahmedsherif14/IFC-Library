@@ -84,6 +84,9 @@ function wire_ui_settings_7() {
     if (e.target.id === 'kfind' && (e.key === 'ArrowDown' || e.key === 'Enter')) { e.preventDefault(); e.stopPropagation(); const sel = $('kcmd'); if (sel.selectedIndex < 0 && sel.options.length) sel.selectedIndex = 0; (e.key === 'Enter' ? $('kkey') : sel).focus(); }
     else if (e.target.id === 'kcmd' && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); $('kkey').focus(); }
   });
+  /* Reset all: a second click within 4 s confirms, so a stray click cannot wipe the layout */
+  setDlg.addEventListener('click', e => { const b = e.target.closest('button[data-sset="resetall"]'); if (!b) return;
+    if (b.dataset.armed) return stateResetAll(); b.dataset.armed = '1'; b.textContent = 'Click again to reset'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Reset all…'; b.classList.remove('danger'); } }, 4000); });
   setDlg.addEventListener('click', e => {
     if (e.target.id === 'kadd') { const id = $('kcmd').value, k = $('kkey').value; if (!id || !k) return toast('Choose a command and press the keys'); keymap[k] = id; store.set('keymap', keymap); renderSet(); toast(k + ' added'); }
     const d = e.target.closest('[data-kdel]'); if (d) { delete keymap[d.dataset.kdel]; store.set('keymap', keymap); renderSet(); }
@@ -115,7 +118,8 @@ function renderSet() {
     sRow('Side panel', sSeg('sidepos', [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom'], ['float', 'Float']], fl ? 'float' : sidePos), 'Where the side panel sits. A floating panel can also be dragged to a screen edge to dock there.') +
     sRow('Tabs', '<span class="mute">Drag any tab along its strip, onto the other strip, or onto the 3D view to float it. Right-click a tab or use ⋯ for more.</span>') +
     PANELS.map(p => { const m = pMode(p.k); return sRow(esc(p.t), sSeg('pnl:' + p.k, [['dock', 'Side'], ['float', 'Float'], ['hide', 'Hidden']], m)); }).join('') +
-    sRow('Reset layout', '<button data-sset="preset">Reset</button>', 'Puts every panel back in the side panel.');
+    sRow('Reset layout', '<button data-sset="preset">Reset</button>', 'Puts every panel back in the side panel.') +
+    sRow('Reset everything on this device', '<button data-sset="resetall">Reset all…</button>', 'Layout, settings and shortcuts kept in this browser go back to the defaults. Your library, models and comments are not touched.');
   else if (setSec === 'units') h = '<h3>Units and measuring</h3>' +
     sRow('Units', '<select data-sset="units">' + [['ftin', 'ft-in'], ['in', 'inches'], ['mm', 'mm'], ['m', 'm']].map(([v, l]) => '<option value="' + v + '"' + (v === units ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>', 'Used for measurements and dimensions.') +
     sRow('Precision', '<select data-sset="prec">' + PREC[units].map(([v, l]) => '<option value="' + v + '"' + (v === precs[units] ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>', 'Rounding for the units above.');

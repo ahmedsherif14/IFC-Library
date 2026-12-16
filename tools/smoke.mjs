@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+/* tools/smoke.mjs: headless smoke test of the whole app. Run it before every publish:
+
+     node tools/smoke.mjs [--ifc path/to/model.ifc] [--keep]
+
+   It serves this repo on a local port (lib/ comes from npm into tools/.lib the first time; lib/ is never in the repo),
+   opens the app in headless Chromium with an IFC model opened from disk (no library storage needed), then clicks every
+   ribbon tab, every side tab, every Settings section, each side panel position, Float / Hidden / Side for every panel
+   and tool window, the folded rail with each fly-out, glass modes and phone mode, and checks that nothing is off screen
+   in a small window. It fails (exit code 1) on any page error, console error or entry in the app's own error log.
+   Needs Node 18+ and Playwright (`require('playwright')`). --keep leaves the browser state screenshots in /tmp/smoke-*.png. */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import {execSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2), arg = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const KEEP = args.includes('--keep');
+const DEFAULT_IFC = ['/mnt/project-files/Moved chats/IFC file navigation interface-2e375df6/CHL_Copings_CO-4_CO-6_IFC4_Rev03.ifc', path.join(ROOT, 'tools/sample.ifc')];
+const IFC = arg('--ifc') || DEFAULT_IFC.find(f => fs.existsSync(f)) || null;
+
+/* ---------- lib/: three, OrbitControls, web-ifc, fflate from npm, cached in tools/.lib ---------- */
+function ensureLib() {
+  const dir = path.join(ROOT, 'tools/.lib'), want = ['three.module.min.js', 'three.core.js', 'OrbitControls.js', 'web-ifc-api.js', 'web-ifc.wasm', 'fflate.js'];
+  if (want.every(f => fs.existsSync(path.join(dir, f)))) return dir;
+  fs.mkdirSync(dir, {recursive: true});
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ifclib-'));
+  for (const p of ['three', 'web-ifc@0.0.81', 'fflate']) execSync('npm pack -q ' + p, {cwd: tmp, stdio: 'ignore'});
+  for (const f of fs.readdirSync(tmp).filter(f => f.endsWith('.tgz'))) { const d = path.join(tmp, f.replace(/\.tgz$/, '')); fs.mkdirSync(d); execSync('tar xzf "' + path.join(tmp, f) + '" -C "' + d + '"'); }
+  const pk = n => path.join(tmp, fs.readdirSync(tmp).find(f => f.startsWith(n) && !f.endsWith('.tgz')), 'package');
+  const cp = (a, b) => fs.copyFileSync(a, path.join(dir, b));
+  cp(path.join(pk('three-'), 'build/three.module.js'), 'three.module.min.js');
+  cp(path.join(pk('three-'), 'build/three.core.js'), 'three.core.js');
+  cp(path.join(pk('three-'), 'examples/jsm/controls/OrbitControls.js'), 'OrbitControls.js');
+  cp(path.join(pk('web-ifc-'), 'web-ifc-api.js'), 'web-ifc-api.js');
+  cp(path.join(pk('web-ifc-'), 'web-ifc.wasm'), 'web-ifc.wasm');
+  cp(path.join(pk('fflate-'), 'umd/index.js'), 'fflate.js');
+  return dir;
+}
+
+/* ---------- a tiny static server: repo files, lib/ from the cache ---------- */
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png'};
+function serve(libDir) {
+  return new Promise(res => {
+    const srv = http.createServer((q, r) => {
+      let u = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (u === '/') u = '/index.html';
+      const f = u.startsWith('/lib/') ? path.join(libDir, u.slice(5)) : path.join(ROOT, u);
+      if (!f.startsWith(ROOT) && !f.startsWith(libDir)) { r.writeHead(403); return r.end(); }
+      fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'}); r.end(b); });
+    });
+    srv.listen(0, '127.0.0.1', () => res(srv));
+  });
+}
+
+/* ---------- the run ---------- */
+const {chromium} = require('playwright');
+const libDir = ensureLib(), srv = await serve(libDir), url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
+const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']});
+const page = await browser.newPage({viewport: {width: 1600, height: 900}});
+const problems = [], log = [];
+page.on('pageerror', e => problems.push('page error: ' + e.message));
+page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) problems.push('console error: ' + m.text().slice(0, 300)); });
+const wait = ms => page.waitForTimeout(ms);
+async function step(name, fn, arg) {
+  const n = problems.length;
+  try { const r = await page.evaluate(fn, arg); log.push((problems.length > n ? '✗ ' : '✓ ') + name + (r ? '  ' + (typeof r === 'string' ? r : JSON.stringify(r)).slice(0, 160) : '')); }
+  catch (e) { problems.push(name + ': ' + e.message.split('\n')[0]); log.push('✗ ' + name); }
+  await wait(200);
+}
+
+await page.goto(url); await wait(3000);
+if (IFC) { await page.setInputFiles('#file', IFC); await page.waitForFunction(() => /elements/.test(document.querySelector('.stb')?.textContent || ''), null, {timeout: 60000}).catch(() => problems.push('model did not open: ' + IFC)); await wait(800); log.push('✓ opened ' + path.basename(IFC)); }
+else log.push('! no IFC given (--ifc), testing without a model');
+
+await step('ribbon tabs', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const out = []; for (const b of document.querySelectorAll('.ribtabs button[data-rib-t]')) { b.click(); await w(80); out.push(b.dataset.ribT); } return out.length + ' tabs'; });
+await step('side tabs', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); let n = 0; for (const b of document.querySelectorAll('.side button[data-dkt]')) { if (!b.offsetParent) continue; b.click(); await w(80); n++; } return n + ' tabs'; });
+await step('open Settings', async () => { document.querySelector('.ribset')?.click(); await new Promise(r => setTimeout(r, 200)); return document.querySelector('.setdlg')?.hidden === false ? '' : 'NOT OPEN'; });
+await step('Settings sections', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const bad = []; let n = 0; for (const b of document.querySelectorAll('.setnav button')) { b.click(); await w(120); n++; const p = document.querySelector('.setdlg .setpane'); if (p.scrollWidth > p.clientWidth + 2) bad.push(b.dataset.ssec + ' scrolls sideways'); } if (bad.length) throw new Error(bad.join(', ')); return n + ' sections'; });
+await step('side panel positions', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); document.querySelector('[data-ssec="panels"]').click(); await w(150); for (const v of ['right', 'top', 'bottom', 'float', 'left']) { document.querySelector('[data-sset="sidepos"][data-v="' + v + '"]')?.click(); await w(250); const s = document.querySelector('.side').getBoundingClientRect(); if (s.width < 50 || s.height < 50) throw new Error(v + ': side panel collapsed'); } });
+await step('Float / Hidden / Side for every panel and tool window', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const ks = [...new Set([...document.querySelectorAll('[data-sset^="pnl:"]')].map(b => b.dataset.sset))], off = [];
+  for (const k of ks) { for (const v of ['float', 'hide', 'dock']) { document.querySelector('[data-sset="' + k + '"][data-v="' + v + '"]')?.click(); await w(100); }
+    if (document.querySelector('[data-sset="' + k + '"].on')?.dataset.v !== 'dock') off.push(k); }
+  if (off.length) throw new Error('did not come back to Side: ' + off.join(', ')); return ks.length + ' panels'; });
+await step('rail on and off', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); document.querySelector('[data-ux="rail"][data-v="1"]')?.click(); await w(250); const a = document.body.classList.contains('rail'); document.querySelector('[data-ux="rail"][data-v="0"]')?.click(); await w(250); if (!a || document.body.classList.contains('rail')) throw new Error('rail did not switch'); });
+await step('glass modes', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); document.querySelector('[data-ssec="look"]').click(); await w(150); for (const v of ['liquid', 'frost', 'off']) { document.querySelector('[data-ux="glass"][data-v="' + v + '"]')?.click(); await w(200); } });
+await step('phone mode on and off', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); document.querySelector('[data-ssec="general"]').click(); await w(150); document.querySelector('[data-sset="phone"]').click(); await w(400); const a = document.body.classList.contains('phone'); document.querySelector('[data-sset="phone"]').click(); await w(400); if (!a || document.body.classList.contains('phone')) throw new Error('phone mode did not switch'); });
+await step('Esc closes Settings', async () => { document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); await new Promise(r => setTimeout(r, 200)); const d = document.querySelector('.setdlg'); if (!d.hidden) { document.querySelector('[data-setdone]')?.click(); throw new Error('Esc did not close Settings'); } });
+await step('folded rail: every fly-out opens below the toolbar', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); window.__sideSize?.('min'); await w(300); const bar = document.getElementById('bar').getBoundingClientRect().bottom, bad = []; let n = 0;
+  for (const b of document.querySelectorAll('.dkrail button[data-dkr]')) { b.click(); await w(120); n++; const f = document.getElementById('dkFly'); if (f.hidden) continue; if (f.getBoundingClientRect().top < bar - 1) bad.push(b.dataset.dkr + ' under toolbar'); if (!f.querySelector('.dkflbody').children.length) bad.push(b.dataset.dkr + ' empty'); }
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); window.__sideSize?.('normal'); await w(300); if (bad.length) throw new Error(bad.join(', ')); return n + ' tabs'; });
+await step('toolbar tool windows', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); for (const id of ['frbtn', 'mv']) { document.getElementById(id)?.click(); await w(500); document.getElementById(id)?.click(); await w(300); } });
+await step('H / I / R / Esc with nothing selected', async () => { for (const k of ['h', 'i', 'r', 'Escape']) document.dispatchEvent(new KeyboardEvent('keydown', {key: k, bubbles: true})); });
+await page.setViewportSize({width: 1024, height: 640}); await wait(500);
+await step('small window: nothing off screen', async () => { const out = []; for (const e of document.querySelectorAll('.bar, .side, .stb, .fwin:not([hidden]), .cube')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1)) out.push((e.id || e.className).toString().slice(0, 20)); } if (out.length) throw new Error('off screen: ' + out.join(', ')); });
+if (KEEP) await page.screenshot({path: '/tmp/smoke-small.png'});
+await page.setViewportSize({width: 1600, height: 900}); await wait(300);
+const appErrors = await page.evaluate(() => window.__ifcErrors?.() || '');
+if (appErrors) problems.push('app error log:\n' + appErrors);
+if (KEEP) await page.screenshot({path: '/tmp/smoke-end.png'});
+await browser.close(); srv.close();
+
+console.log(log.join('\n'));
+if (problems.length) { console.log('\nFAILED, ' + problems.length + ' problem(s):\n- ' + [...new Set(problems)].join('\n- ')); process.exit(1); }
+console.log('\nPASSED');
