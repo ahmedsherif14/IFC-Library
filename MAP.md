@@ -18,7 +18,8 @@ How the files are built:
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `analyse/clash.js` | 22 | clash detection: triangle tests, trades, clash list, show / comment a clash | worldTris, triSide, triInterval, trisCross, pointInside, minGap, clashPair, clashComment, r3Trade, showClash, r3ShowAllClashes, runClash |
+| `analyse/clash.js` | 22 | clash detection: triangle tests, trades, clash list, show / comment a clash | worldTris, runClash (sends the triangles to clash-worker.js), saved tests (ckTests, ckSaveTest, ckPick), records (ckMerge, ckSet, ckLoadState, ckSaveState), groups (ckGroups, clashGroups), clashHtml, ckCsv |
+| `analyse/clash-worker.js` | 11 | clash triangle tests in a Web Worker (module file, not in PARTS): BVH per item, hard / inside / clearance, progress batches; also importable on the page as a fallback | buildBvh, trisCross, ptTri, segSeg, triTriDist, pointInside, pairWalk, clashPair, runClashPairs |
 | `analyse/cobie.js` | 11.5 | COBie export and the xlsx writer | makeXlsx, r3Cobie |
 | `analyse/cost.js` | 7.1 | cost estimate from quantities and rates | r3CostSave, r3RateFor, r3CostCalc, costHtml |
 | `analyse/explode.js` | 3.3 | exploded view | xplHtml, explode |
