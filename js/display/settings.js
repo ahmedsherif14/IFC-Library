@@ -80,8 +80,8 @@ function wire_display_settings_4() {
   });
   dspPop.addEventListener('input', e => { const k = e.target.dataset.dk; if (!k) return; const t = e.target; if (t.type === 'range') { const v = +t.value/100; dspSet(k, v); const sp = t.nextElementSibling; if (sp) sp.textContent = t.value + '%'; } else if (t.type === 'color') dspSet(k, t.value); });
   dspPop.addEventListener('change', e => { const k = e.target.dataset.dk; if (!k) return; const t = e.target; if (t.type === 'checkbox') dspSet(k, t.checked); else if (t.tagName === 'SELECT') dspSet(k, t.value); else return; renderDsp(); });
-  addEventListener('pointerdown', e => { if (!dspPop.hidden && !dspPop.contains(e.target) && !e.target.closest('#dspbtn')) { dspPop.hidden = true; $('dspbtn').classList.remove('on'); } }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !dspPop.hidden) { dspPop.hidden = true; $('dspbtn').classList.remove('on'); e.stopImmediatePropagation(); } }, true);
+  addEventListener('pointerdown', e => { if (!dspIn && !dspPop.hidden && !dspPop.contains(e.target) && !e.target.closest('#dspbtn')) { dspPop.hidden = true; $('dspbtn').classList.remove('on'); } }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !dspIn && !dspPop.hidden) { dspPop.hidden = true; $('dspbtn').classList.remove('on'); e.stopImmediatePropagation(); } }, true);
   addEventListener('resize', () => { if (!dspPop.hidden) placeDsp(); });
   applyBg();
   applyLight();
@@ -237,4 +237,20 @@ function wire_display_settings_10() {
 
 /* ================= Settings ================= */
 /* display options: background, shading, lighting, glass. Grids live in View › Grids, keys in Settings › Keyboard shortcuts */
-function renderDsp(...a) { return renderDsp_1(...a); }
+function renderDsp(...a) { const r = renderDsp_1(...a); if (dspIn) dspAsRows(); return r; }
+
+/* inside Settings › Appearance each display group becomes a normal Settings row (name and note on the left, controls on the right),
+   so it reads as part of the tab; Glass is already a row of its own there, so the Panels group is left out */
+function dspAsRows() {
+  for (const sec of [...dspPop.querySelectorAll(':scope > .dsps')]) {
+    const t = sec.querySelector(':scope > b')?.textContent?.trim() || '';
+    if (t === 'Panels') { sec.remove(); continue; }
+    sec.querySelector(':scope > b')?.remove();
+    const notes = [...sec.querySelectorAll(':scope > span.mute')];
+    const row = document.createElement('div'); row.className = 'setrow dsprow';
+    const l = document.createElement('div'); l.innerHTML = '<div class="setl">' + esc(t) + '</div>';
+    if (notes.length) { const n = document.createElement('div'); n.className = 'mute setn'; n.textContent = notes.map(x => x.textContent).join(' '); l.append(n); notes.forEach(x => x.remove()); }
+    const c = document.createElement('div'); c.className = 'setc dspc'; while (sec.firstChild) c.append(sec.firstChild);
+    row.append(l, c); sec.replaceWith(row);
+  }
+}

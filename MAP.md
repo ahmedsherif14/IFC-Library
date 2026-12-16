@@ -43,8 +43,8 @@ How the files are built:
 | `camera/frame.js` | 10.9 | working frame: turned X, Y, Z axes for views and sections · layered: `setFrame`, `renderFramePanel` | stopFramePick, framePickClick |
 | `camera/project-axes.js` | 6.2 | global or project axes, project origin | setAxSys, fileToWorld, orgDraw, orgSet, axUI |
 | `camera/projection.js` | 3.7 | perspective / orthographic camera | orthoDepth, castRay, orthoFrame, setOrtho, setProj, autoProj, toggleOrtho, orthoWheel |
-| `camera/navmodes.js` | 8.9 | Home > Navigate holds every navigation tool: Select, Orbit, Pan, Look, Walk (moved from View), Fly, More ▾ (zoom, zoom window, look at, focus) | navSet, navSync, navLook, navZoom, navZoomWindow |
-| `camera/walk.js` | 14 | walk / fly mode (Enscape style): body collision with sliding, keyboard-picture guide over the view (H), Walk group in the toolbar while walking (eye height, speed, gravity, collision, guide, stop); keys ignored only in text boxes · layered: `startWalk` | walkBlocked, walkMove, walkEye, walkGuide, walkRib, walkUnfocus, stopWalk, walkTick, startWalk |
+| `camera/navmodes.js` | 8.9 | Home > Navigate holds every navigation tool: Select, Orbit, Pan, Look, Walk (moved from View; Space switches Walk ⇄ Fly), More ▾ (zoom, zoom window, look at, focus) | navSet, navSync, navLook, navZoom, navZoomWindow |
+| `camera/walk.js` | 14 | walk / fly mode (Enscape style): body collision with sliding, keyboard-picture guide over the view (H), Walk group in the toolbar while walking (eye height, speed, Walk | Fly switch, collision, guide, stop); keys ignored only in text boxes · layered: `startWalk` | walkBlocked, walkMove, walkEye, walkFly, walkGuide, walkRib, walkUnfocus, stopWalk, walkTick, startWalk |
 
 ## colours/
 
