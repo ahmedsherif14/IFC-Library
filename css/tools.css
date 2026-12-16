@@ -896,3 +896,11 @@ body:not(.phone) .pane p.mute,body:not(.phone) .pane>.mute{font-size:12px}
 .item.sv .vpmk em{position:absolute;right:-2px;top:-3px;font:600 9px/1 system-ui;font-style:normal;background:#e11d48;color:#fff;border-radius:7px;padding:1px 3px}
 #mkbar[hidden]{display:none}
 .tb.on:hover:not(:disabled){background:var(--ink);opacity:.9}
+
+/* ================= Tool windows: the same compact controls as the side tabs and Measurements ================= */
+body:not(.phone) .twhost :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), select, textarea){font-size:12.5px;padding:4px 8px;min-height:30px;border-radius:7px}
+body:not(.phone) .twhost button:not(.ic):not(.mkb):not(.mkft):not(.vpop):not(.op):not(.csw){font-size:12.5px;padding:4px 10px;min-height:30px;border-radius:7px}
+.cmpbox{font-size:12.5px}.cmpbox .row{display:flex;gap:6px;flex-wrap:wrap}
+.cmpnow b{font-weight:600}.cmpcnt{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px}.cmpcnt span{display:inline-flex;align-items:center;gap:5px}.cmpcnt i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.cmpbox .seg2 button{font-size:12px;min-height:28px}
+.cmpbox .cxrows{max-height:none}

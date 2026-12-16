@@ -16,10 +16,10 @@ function renderCmp() {
   let h = '<div class="aphd"><b>Compare versions</b><button class="ic" data-cmp="close" title="Close">✕</button></div>';
   if (!ls.length) { cmpPanel.innerHTML = h + '<span class="mute">Open a coordination model or a model from the Library first.</span>'; return; }
   if (compare) {
-    cmpPanel.innerHTML = h + '<span class="mute">' + esc(compare.head.doc.name || '') + ': V' + compare.head.n + ' against V' + compare.base.n + '</span>' +
-      '<div class="row"><button data-cs="add">Select ' + compare.add.size + ' added</button><button data-cs="mod">Select ' + compare.mod.size + ' changed</button><button data-cs="del">Select ' + compare.del.size + ' removed</button></div>' +
-      '<label class="chk"><input type="checkbox" id="cmpdel"' + (compare.showDel ? ' checked' : '') + '> Show removed elements in red</label>' +
-      '<div class="row"><button data-cmp="end" class="on">End compare</button></div><span class="mute">Changed means the same GlobalId with different geometry, Name, ObjectType or Tag.</span>';
+    /* while comparing, this part only says what is compared; showing and selecting live on the Compare toolbar (one place, always in sync) */
+    cmpPanel.innerHTML = h + '<div class="cmpnow"><b>' + esc(compare.head.doc.name || '') + '</b> <span class="mute">V' + compare.head.n + ' against V' + compare.base.n + '</span></div>' +
+      '<div class="cmpcnt"><span><i class="cx-added"></i>' + compare.add.size + ' added</span><span><i class="cx-changed"></i>' + compare.mod.size + ' changed</span><span><i class="cx-removed"></i>' + compare.del.size + ' removed</span></div>' +
+      '<div class="row"><button data-cmpt2="list">Changes list</button><button data-cmp="end">End compare</button></div><span class="mute">Show, hide and select added, changed or removed items with the Compare toolbar. Changed means the same GlobalId with different geometry, Name, ObjectType or Tag.</span>';
     return;
   }
   const L = ls.find(x => x.doc.id === cmpPick) || (active && ls.includes(active) ? active : ls[0]); cmpPick = L.doc.id;
@@ -47,7 +47,11 @@ function cmpShow() {
   for (const b of toolsEl.querySelectorAll('[data-tool="cmp"]')) b.classList.toggle('on', on && cmpTab === 'pick');
   $('cx-list')?.classList.toggle('on', on && cmpTab === 'list'); $('cx-diff')?.classList.toggle('on', on && cmpTab === 'diff');
   if (on) { if (cmpTab === 'pick') renderCmp(); else if (cmpTab === 'list') renderCxList(); else renderCxDiff(); }
+  if (on && cmpShown !== cmpTab + !!compare) { cmpShown = cmpTab + !!compare; try { fwFitOf(cmpBox); } catch {} }   // the window fits each part when it is shown
+  if (!on) cmpShown = '';
 }
+
+let cmpShown = '';
 
 /* a ribbon button opens its part of the window, or closes the window when that part is already showing */
 const cmpToggle = part => cmpOpen(cmpBox.hidden || cmpTab !== part, part);
@@ -129,7 +133,7 @@ function wire_compare_tab_5() {
   cmpBox = document.createElement('div'); cmpBox.className = 'svpanel cmpbox'; cmpBox.id = 'cmpbox'; cmpBox.hidden = true;
   cmpBox.innerHTML = '<div class="seg2 cmptabs">' + [['pick', 'Versions'], ['list', 'Changes'], ['diff', 'Properties']].map(([k, l]) => '<button type="button" data-cmpt="' + k + '">' + l + '</button>').join('') + '</div>';
   $('svpanel').after(cmpBox); cmpBox.append(cmpPanel, cxList, cxDiff); cmpPanel.hidden = cxList.hidden = cxDiff.hidden = false;
-  cmpBox.addEventListener('click', e => { const b = e.target.closest('[data-cmpt]'); if (b && !b.disabled) { cmpTab = b.dataset.cmpt; cmpShow(); } });
+  cmpBox.addEventListener('click', e => { const b = e.target.closest('[data-cmpt],[data-cmpt2]'); if (b?.dataset.cmpt2) { cmpTab = b.dataset.cmpt2; return cmpShow(); } if (b && !b.disabled) { cmpTab = b.dataset.cmpt; cmpShow(); } });
 }
 
 function cxRows() {
