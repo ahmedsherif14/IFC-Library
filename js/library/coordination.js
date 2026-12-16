@@ -34,13 +34,14 @@ async function ensureCoord(name) {
 /* open a coordination model: replace what is on screen with its models */
 const openCoord = c => guarded(async () => {
   exitCompare(true); [...views].forEach(unloadModel); hidden.clear(); isoSet = null; sel.clear(); setMarkups([]); currentView = null; currentCoord = c.id;
-  const missing = [];
+  const missing = [], failed = [];
   { const nL = (c.models || []).filter(m => docs.some(x => x.id === m.modelId)).length; ldMulti = nL > 1 ? {i:0, n:nL} : null; }
   try {
-  for (const m of c.models || []) { const d = docs.find(x => x.id === m.modelId); if (!d) { missing.push(m.modelId); continue; } const L = await ldStep(() => loadModel(d, m.pin ?? undefined)); if (!active) active = L; }
+  for (const m of c.models || []) { const d = docs.find(x => x.id === m.modelId); if (!d) { missing.push(m.modelId); continue; } try { const L = await ldStep(() => loadModel(d, m.pin ?? undefined)); if (!active) active = L; } catch (err) { failed.push(d.name || 'model'); console.warn(err); } }
   } finally { ldMulti = null; }
+  if (!views.length && failed.length) throw new Error('none of its models could be loaded');
   afterSceneChange(true); tab('view');
-  toast('Opened ' + c.name + (missing.length ? ': ' + plural(missing.length, 'model') + ' no longer in the library' : ''));
+  toast('Opened ' + c.name + (missing.length ? ': ' + plural(missing.length, 'model') + ' no longer in the library' : '') + (failed.length ? (missing.length ? '; ' : ': ') + 'could not load ' + failed.join(', ') : ''));
 });
 
 /* Library rows */

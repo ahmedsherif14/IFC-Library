@@ -20,7 +20,10 @@ function wire_library_backup() {
   }
 }
 
-function xpProjects() { return [...new Set([...projDocs.map(p => p.name), ...docs.map(d => d.project || UNSORTED)])].filter(Boolean).sort((a, b) => a.localeCompare(b)); }
+/* every project folder the Library shows, including ones that hold only sheets or viewpoints */
+function xpProjects() { return [...new Set([...libNames(), ...coordDocs.map(c => c.project || UNSORTED)])].filter(Boolean).sort((a, b) => a.localeCompare(b)); }
+
+const xpIn = P => x => (x.project || UNSORTED) === P;
 
 let xpBusy = false;
 
@@ -43,8 +46,8 @@ async function xpRun(only, allVers, withFiles) {
       const dir = root + '/' + fnSafe(P);
       for (const d of docs.filter(x => (x.project || UNSORTED) === P)) { const vs = d.versions || []; for (const v of allVers ? vs : vs.slice(-1)) if (v?.assetId) jobs.push({kind: 'ifc', P, dir, d, v}); }
       if (withFiles) {
-        for (const s of sheetDocs.filter(x => x.project === P)) { const vs = s.versions || []; for (const v of allVers ? vs : vs.slice(-1)) if (v?.assetId) jobs.push({kind: 'pdf', dir, s, v}); }
-        for (const c of allCmts.filter(x => x.project === P)) for (const im of [...(c.images || []), ...(c.thread || []).flatMap(m => m.images || [])]) if (im?.assetId) jobs.push({kind: 'img', dir, c, im});
+        for (const s of sheetDocs.filter(xpIn(P))) { const vs = s.versions || []; for (const v of allVers ? vs : vs.slice(-1)) if (v?.assetId) jobs.push({kind: 'pdf', dir, s, v}); }
+        for (const c of allCmts.filter(xpIn(P))) for (const im of [...(c.images || []), ...(c.thread || []).flatMap(m => m.images || [])]) if (im?.assetId) jobs.push({kind: 'img', dir, c, im});
       }
     }
     let n = 0;
@@ -68,7 +71,7 @@ async function xpRun(only, allVers, withFiles) {
     say('Adding records', 0.98); await tick();
     for (const P of projects) {
       const pick = l => l.filter(x => (x.project || UNSORTED) === P);
-      json(root + '/' + fnSafe(P) + '/records.json', {project: projDocs.find(p => p.name === P) || {name: P}, models: pick(docs), comments: pick(allCmts), views: savedViews.filter(v => v.project === P), sets: sets.filter(s => s.project === P), sheets: sheetDocs.filter(s => s.project === P), coords: coordDocs.filter(c => c.project === P)});
+      json(root + '/' + fnSafe(P) + '/records.json', {project: projDocs.find(p => p.name === P) || {name: P}, models: pick(docs), comments: pick(allCmts), views: savedViews.filter(xpIn(P)), sets: sets.filter(xpIn(P)), sheets: sheetDocs.filter(xpIn(P)), coords: coordDocs.filter(xpIn(P))});
     }
     json(root + '/tests.json', tests); json(root + '/colour-profiles.json', lookDocs);
     add(root + '/README.txt', F.strToU8('IFC Library backup, ' + stamp + '\n\n' + (only ? 'Project: ' + only : 'All projects') + (allVers ? ', all versions' : ', latest versions') + '.\n' +

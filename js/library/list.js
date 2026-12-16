@@ -18,7 +18,6 @@ function wire_library_list() {
     const t = e.target, grp = t.closest('.grp'), it = t.closest('.item'), ed = t.closest('.edit'), vr = t.closest('.vrow');
     if (grp && t.closest('[data-fold]')) { const p = grp.dataset.p; folded.has(p) ? folded.delete(p) : folded.add(p); store.set('folded', [...folded]); return renderList(); }
     if (grp && t.closest('[data-pedit]')) { editing = editing === 'p:' + grp.dataset.p ? null : 'p:' + grp.dataset.p; return renderList(); }
-    if (false && it && t.closest('[data-vopen]')) { if (location.hash.slice(1) === it.dataset.v) route(true); else location.hash = it.dataset.v; return; }
     if (it && t.closest('[data-vedit]')) { editing = editing === 'v:' + it.dataset.v ? null : 'v:' + it.dataset.v; return renderList(); }
     if (ed?.dataset.forv) {
       const v = savedViews.find(x => x.id === ed.dataset.forv);
@@ -145,6 +144,9 @@ function projStats(p) {
   return {ms:docs.filter(f), ss:sheetDocs.filter(f), vs:savedViews.filter(f), open:cs.filter(c => statusOf(c) === 'open').length, rev:cs.filter(c => statusOf(c) === 'review').length};
 }
 
+/* everything that keeps a project folder alive; a project can be deleted only when this is 0 */
+const projTotal = (p, st = projStats(p)) => st.ms.length + st.ss.length + st.vs.length + coordDocs.filter(inProj(p)).length;
+
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
 function setLibProj(p) { libProj = p; store.set('libProj', p); editing = null; $('q').value = ''; renderList(); renderSheets(); renderView(); }
@@ -156,7 +158,7 @@ function modelRow(d, names) {
 }
 
 function projEdit(p, total) {
-  return '<div class="edit"><label for="pn">Project name</label><input id="pn" value="' + esc(p) + '"><div class="row"><button data-psave>Save</button>' + (total ? '' : '<button class="danger" data-pdel>Delete project</button>') + '<button data-cancel>Cancel</button></div>' + (total ? '<span class="mute">Move or delete its models to be able to delete it.</span>' : '') + '</div>';
+  return '<div class="edit"><label for="pn">Project name</label><input id="pn" value="' + esc(p) + '"><div class="row"><button data-psave>Save</button>' + (total ? '' : '<button class="danger" data-pdel>Delete project</button>') + '<button data-cancel>Cancel</button></div>' + (total ? '<span class="mute">Move or delete its models, sheets, coordination models and viewpoints to be able to delete it.</span>' : '') + '</div>';
 }
 
 async function renameProject(old, nn) {
@@ -194,7 +196,7 @@ function renderList() {
         if (!ps.length && !ms.length && !cs.length) h = '<p class="mute">Nothing matches.</p>';
       } else {
         for (const p of names) {
-          const st = projStats(p), total = st.ms.length, bits = [plural(st.ms.length, 'model'), st.ss.length ? plural(st.ss.length, 'sheet') : '', coordDocs.filter(inProj(p)).length ? plural(coordDocs.filter(inProj(p)).length, 'coordination model') : '', st.open ? st.open + ' open' : ''].filter(Boolean).join(' · ');
+          const st = projStats(p), total = projTotal(p, st), bits = [plural(st.ms.length, 'model'), st.ss.length ? plural(st.ss.length, 'sheet') : '', coordDocs.filter(inProj(p)).length ? plural(coordDocs.filter(inProj(p)).length, 'coordination model') : '', st.open ? st.open + ' open' : ''].filter(Boolean).join(' · ');
           h += '<div class="grp fold' + (active?.doc.project === p ? ' cur' : '') + '" data-p="' + esc(p) + '"><button class="fop" data-enter title="Open the project">' + FOLDERI + '<span class="fn"><b>' + esc(p) + '</b><span>' + esc(bits) + '</span></span></button><button class="ic" data-pedit title="Rename or delete project">⋯</button></div>';
           if (editing === 'p:' + p) h += projEdit(p, total);
         }
@@ -204,7 +206,7 @@ function renderList() {
     } else {
       const p = libProj, st = projStats(p), ms = st.ms.filter(match);
       h += '<div class="crumb grp" data-p="' + esc(p) + '"><button class="ic" data-up title="Back to all projects">‹ Projects</button><span class="mute">/</span><b class="nm">' + esc(p) + '</b><button class="ic" data-pedit title="Rename or delete project">⋯</button></div>';
-      if (editing === 'p:' + p) h += projEdit(p, st.ms.length);
+      if (editing === 'p:' + p) h += projEdit(p, projTotal(p, st));
       const cosAll = coordDocs.filter(inProj(p)), cos = cosAll.filter(c => !q || (c.name || '').toLowerCase().includes(q));
       h += libFiltHtml(cosAll.length, st.ms.length);
       if (libFilt.co) h += '<h3 class="fh">Coordination models <em>' + cosAll.length + '</em></h3>' + (cos.map(coRow).join('') || '<p class="mute">' + (q && cosAll.length ? 'No coordination models match.' : 'None yet. Open a model, add others in the Models tab, then save them as a coordination model.') + '</p>');
@@ -218,6 +220,7 @@ function renderList() {
 
 function route(force) {
   const id = location.hash.slice(1); if (!id || (!force && id === lastRouted)) return;
+  if (busy) { routeWait = true; return toast('Opens when the current model has loaded'); }
   if (id.startsWith('cm-')) { const c = coordDocs.find(x => x.id === id); if (c) { lastRouted = id; openCoord(c); } return; }
   if (id.startsWith('v-')) { const v = savedViews.find(x => x.id === id); if (v) { lastRouted = id; openSavedView(v); } return; }
   if (id.startsWith('c-')) { const c = allCmts.find(x => x.id === id); if (c && docs.some(d => d.id === c.modelId)) { lastRouted = id; openComment(c); } return; }

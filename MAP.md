@@ -57,11 +57,11 @@ How the files are built:
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `comments/bcf.js` | 12 | BCF import / export | hashGuid, imgToBytes, exportBcf, importBcf |
-| `comments/comments.js` | 22.9 | comments: compose, thread, pins, images | subscribeComments, compose, threadOf, imgPickerHtml, addDraftImgs, uploadDraftImgs, clearDraft, lightbox, keysForComment, drawPins |
+| `comments/comments.js` | 22.9 | comments: compose, thread, pins, images; numbers count per model | subscribeComments, compose, cmtNextN, threadOf, imgPickerHtml, addDraftImgs, uploadDraftImgs, clearDraft, lightbox, keysForComment, drawPins |
 | `comments/dashboard.js` | 18.3 | comments dashboard, assignees, links, HTML / CSV export | renderMore, dashFilter, dashListHtml, dashHtml, openComment, tryPendingCmt, openSelection, selectionLink, asgSelect, exportCsv |
-| `comments/report.js` | 11.1 | issue report PDF | wrapText, makePdf, issueReport, r3PdfLine, r3WrapCanvas, pdfLayout |
-| `comments/markup-bar.js` | 9.5 | markups on viewpoints: draw bar over the 3D view (pen, arrow, cloud, text typed in place, colours), Save to viewpoint (`views.sketch`), Markup button on each viewpoint row, markup carried by comments (`comments.sketch`) | skData, skShow, mkbOpen, mkbClose, mkbOpenView, mkbSave, mkbRemove, mkbRender, mkbTxtAt, vpMkBtn |
-| `comments/sketch.js` | 8 | sketch markups on the view (strokes, drawing canvas, Sketch panel in Review) | r3SkCam, r3SkSameCam, r3SkPaint, r3SkDraw, r3SkSetTool, r3SkPng, sketchHtml |
+| `comments/report.js` | 11.1 | issue report PDF; cmtShot = picture of a comment's saved view with its markup (report + BCF snapshot) | wrapText, makePdf, issueReport, cmtShot, r3PdfLine, r3WrapCanvas, pdfLayout |
+| `comments/markup-bar.js` | 9.5 | markups on viewpoints: draw bar over the 3D view (pen, arrow, cloud, text typed in place, colours), Save to viewpoint (`views.sketch`), Markup button on each viewpoint row, markup carried by comments (`comments.sketch`). `mkbBody` builds the controls the bar and Review > Sketch share; every button is `data-mkb`, run by `mkbAct` | skData, skShow, mkbAct, mkbBody, mkbCurView, mkbOpen, mkbClose, mkbOpenView, mkbSave, mkbRemove, mkbRender, mkbTxtAt, vpMkBtn |
+| `comments/sketch.js` | 8 | sketch markups on the view (strokes, drawing canvas, Sketch panel in Review: the Markup bar's controls in the side panel) | r3SkCam, r3SkBack, r3SkSameCam, r3SkPaint, r3SkDraw, r3SkSetTool, r3SkPng, sketchHtml |
 
 ## compare/
 
@@ -97,9 +97,9 @@ How the files are built:
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `library/backup.js` | 6.9 | backup zip download | xpProjects, xpRun |
+| `library/backup.js` | 6.9 | backup zip download | xpProjects, xpIn, xpRun |
 | `library/coordination.js` | 7.6 | coordination models | coLoaded, coCurModels, coHash, curCoord, coDefaultName, ensureCoord, svCoNote, coRow, coHeadHtml, migrateViews |
-| `library/list.js` | 25.6 | library: projects, models, versions, upload, rename, move | editForm, moveModel, createProject, download, projStats, setLibProj, modelRow, projEdit, renameProject, route, libFiltHtml |
+| `library/list.js` | 25.6 | library: projects, models, versions, upload, rename, move | editForm, moveModel, createProject, download, projStats, projTotal, setLibProj, modelRow, projEdit, renameProject, route, libFiltHtml |
 | `library/share.js` | 1.5 | share panel | shareHtml |
 | `library/viewpoints.js` | 16 | Viewpoints tab: folders and rows on the same classes as the Measurements list (`mkfold`, `mkft`, `mkfin`, `mkrow`), ⋯ menus (`vpMenu`, `vpFolderMenu`), quick save, update | vpFolders, vpTarget, vpNextName, vpQuickSave, vpUpdate, vpSetFolders, vpNewFolder, vpRenameFolder, vpDeleteFolder, vpMove, countVis, vpUse, vpExtras, vpSaved, … |
 | `library/views.js` | 19.7 | saved views (like NWF) | saveView, sameModelsAs, uploadIfc, addVersion, addFile, openSavePanel, viewEditClick, captureView |
@@ -126,7 +126,7 @@ How the files are built:
 | `model/load.js` | 12.6 | web-ifc loading, open / switch version | b64ToBytes, bytesToB64, unpackIfc, readIfcFile, fetchAsset, loadModel, unloadModel, rebuildClasses, renderHeader, guarded |
 | `model/properties.js` | 19.3 | Properties panel, property filter, IFC property sets | pset, propFilter, pctxShow, pctxMain, pcMatch, pcSaveSet, decStep, propText, propRows, attrRows, matRows, treeLabel |
 | `model/transform.js` | 15.6 | model transform (move / rotate saved on the model), length and angle input | parseNum, parseTerm, smartLen, parseAng, xfParts, xfFromParts, openXf, closeXf, setXf, ensureXfUi, xfUiChange, xfApplyNumbers, xfUiClick, xfClick, … |
-| `model/tree.js` | 5.7 | classes and the model tree | renderClasses, treeNode, renderTree, revealSoon, openTreeNode, revealInTree |
+| `model/tree.js` | 5.7 | classes and the model tree | clsNice, renderClasses, treeNode, renderTree, treeTags, revealSoon, openTreeNode, revealInTree |
 
 ## move/
 
