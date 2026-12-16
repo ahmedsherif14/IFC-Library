@@ -159,7 +159,7 @@ function vpIcons(v) {
 function vpRow_1(v) {
   return '<div class="mkrow vprow' + (currentView?.id === v.id ? ' sel' : '') + '" data-v="' + esc(v.id) + '" draggable="true">' +
     '<button class="vpop" data-vopen title="Open viewpoint"><span class="mkico">' + VIEWICON + '</span><span class="mktx"><b>' + esc(v.name) + '</b></span></button>' +
-    vpIcons(v) + '<button class="ic mkb" data-vedit title="Rename, move or delete viewpoint" aria-label="More">⋯</button></div>';
+    vpIcons(v) + '<button class="ic" data-vedit title="Rename, move or delete viewpoint" aria-label="More">⋯</button></div>';
 }
 
 /* ⋯ on a viewpoint or a folder: a small menu, like the one on a measurement */

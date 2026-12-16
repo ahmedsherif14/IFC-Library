@@ -851,3 +851,7 @@ body.phone .twhost>.tstbox{height:auto}
 .twhost.twoff>.cmpbox{display:none!important}
 #secpanel .sxsel>span{flex:none}
 .cmpbox .cxt th:first-child,.cmpbox .cxt td:first-child{word-break:normal;overflow-wrap:anywhere;min-width:84px}
+#p-vp .mkrow>[data-vedit]{flex:none;min-height:26px;min-width:26px;padding:2px;display:grid;place-items:center;color:var(--mute)}
+/* the Markup button on a viewpoint row (markup bar, PR 2) keeps its look in the compact row */
+#p-vp .vprow .vpmk{position:relative;opacity:.55;flex:none}#p-vp .vprow .vpmk:hover,#p-vp .vprow .vpmk.has{opacity:1}#p-vp .vprow .vpmk.has{color:#e11d48}
+#p-vp .vprow .vpmk em{position:absolute;right:-2px;top:-3px;font:600 9px/1 system-ui;font-style:normal;background:#e11d48;color:#fff;border-radius:7px;padding:1px 3px}
