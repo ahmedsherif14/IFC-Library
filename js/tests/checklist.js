@@ -200,5 +200,5 @@ function tBrief(t) {
 function tCopy(list) {
   if (!list.length) return toast('Nothing open to copy with this filter');
   const head = 'IFC Library checklist, ' + list.length + ' item(s)' + (tCat ? ' in ' + tCat : '') + '. Repo ahmedsherif14/ifc-library, files per category in ISSUES.md.';
-  copyText([head, ...list.map(tBrief)].join('\n\n'), 'Copied ' + list.length + ' item(s) for Claude');
+  copyText([head, ...list.map(tBrief), ...(errLog.length ? [errText()] : [])].join('\n\n'), 'Copied ' + list.length + ' item(s) for Claude');
 }
