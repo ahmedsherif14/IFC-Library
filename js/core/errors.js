@@ -59,6 +59,8 @@ const STATE_SHAPE = {
   units: v => ['ftin', 'in', 'mm', 'm'].includes(v),
   theme: v => ['system', 'light', 'dark'].includes(v),
   uiSize: v => ['compact', 'normal', 'large'].includes(v),
+  qa: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
+  ribHide: v => Array.isArray(v) && v.every(x => typeof x === 'string'),
   workspaces: v => v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(w => w && typeof w === 'object' && w.keys && typeof w.keys === 'object'),
 };
 

@@ -122,6 +122,22 @@ await step('Settings search, theme and UI size', async () => { const w = ms => n
   q('[data-ssec="look"]').click(); await w(200); const out = [];
   for (const [k, v] of [['theme', 'light'], ['theme', 'dark'], ['uiSize', 'compact'], ['uiSize', 'large'], ['theme', 'system'], ['uiSize', 'normal']]) { q('[data-thm="' + k + '"][data-v="' + v + '"]').click(); await w(150); out.push(v + ':' + (document.documentElement.dataset.theme || '-') + '/' + (document.body.classList.contains('ui-compact') ? 'c' : document.body.classList.contains('ui-large') ? 'l' : 'n')); }
   q('[data-setdone]')?.click(); await w(150); return out.join(' '); });
+await step('Quick Access, ribbon tabs, layout undo, tour', async () => { const w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), out = [];
+  q('#m-orb').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 300, clientY: 80})); await w(150);
+  const add = q('.qamenu:not([hidden]) [data-qam]'); if (!add) throw new Error('no Quick Access menu'); add.click(); await w(200);
+  const cp = q('.qagrp:not([hidden]) [data-qa="m-orb"]'); if (!cp) throw new Error('not in Quick Access'); cp.click(); await w(150); if (!q('#m-orb').classList.contains('on')) throw new Error('Quick Access copy did not run Orbit'); q('#m-sel').click(); out.push('qa');
+  q('.ribset').click(); await w(200); q('[data-ssec="panels"]').click(); await w(150);
+  const rb = q('[data-ribshow="view"]'); rb.checked = false; rb.dispatchEvent(new Event('change', {bubbles: true})); await w(150); if (!q('[data-rib-t="view"]').hidden) throw new Error('View tab not hidden');
+  rb.checked = true; rb.dispatchEvent(new Event('change', {bubbles: true})); await w(150); if (q('[data-rib-t="view"]').hidden) throw new Error('View tab not back'); out.push('tabs');
+  const mode = () => q('[data-sset="pnl:library"].on')?.dataset.v, a = mode(); await w(1700);
+  q('[data-sset="pnl:library"][data-v="' + (a === 'float' ? 'dock' : 'float') + '"]').click(); await w(1800); const b = mode();
+  q('[data-setdone]')?.click(); await w(200);
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: 'z', ctrlKey: true, bubbles: true})); await w(600);
+  q('.ribset').click(); await w(200); q('[data-ssec="panels"]').click(); await w(150); const c = mode(); q('[data-setdone]')?.click(); await w(150);
+  if (c !== a) throw new Error('Ctrl+Z did not undo the layout: ' + a + ' → ' + b + ' → ' + c); out.push('undo ' + a + '→' + b + '→' + c);
+  window.__ifcTour(); await w(200); let n = 0; while (!q('.tourcard').hidden && n < 8) { q('.tourcard [data-tour="next"]').click(); await w(120); n++; } if (!q('.tourcard').hidden) throw new Error('tour did not end'); out.push('tour ' + n);
+  q('#m-orb').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 300, clientY: 80})); await w(150); q('.qamenu:not([hidden]) [data-qam]').click(); await w(150);
+  return out.join(', '); });
 await step('folded rail: every fly-out opens below the toolbar', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); window.__sideSize?.('min'); await w(300); const bar = document.getElementById('bar').getBoundingClientRect().bottom, bad = []; let n = 0;
   for (const b of document.querySelectorAll('.dkrail button[data-dkr]')) { b.click(); await w(120); n++; const f = document.getElementById('dkFly'); if (f.hidden) continue; if (f.getBoundingClientRect().top < bar - 1) bad.push(b.dataset.dkr + ' under toolbar'); if (!f.querySelector('.dkflbody').children.length) bad.push(b.dataset.dkr + ' empty'); }
   document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); window.__sideSize?.('normal'); await w(300); if (bad.length) throw new Error(bad.join(', ')); return n + ' tabs'; });

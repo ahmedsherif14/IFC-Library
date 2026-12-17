@@ -8,32 +8,41 @@ let wsAll;
 
 const wsNames = () => Object.keys(wsAll).sort((a, b) => a.localeCompare(b));
 
-function wsSave(name) {
-  name = String(name || '').trim().slice(0, 40); if (!name) return toast('Type a name for the workspace');
+/* the layout now, as stored keys (the in-memory layout is the truth: some parts only store on change) */
+function wsKeys() {
   const keys = {}; for (const k of WS_KEYS) { const v = store.get(k, undefined); if (v !== undefined) keys[k] = v; }
-  /* the in-memory layout is the truth (some parts only store on change) */
   keys.dock3 = JSON.parse(JSON.stringify(D)); keys.zones2 = JSON.parse(JSON.stringify(Z)); keys.panels = JSON.parse(JSON.stringify(pLay));
   keys.rdock = [...RD]; keys.dkPins = [...dkPins]; keys.uiHide = [...uiHide]; keys.sidepos = sidePos; keys.sidefloat = {...sfl};
-  wsAll[name] = {ver: STATE_VER, at: nowISO(), keys}; store.set('workspaces', wsAll); store.set('wsCur', name); toast('Workspace "' + name + '" saved');
+  return keys;
+}
+
+function wsSave(name) {
+  name = String(name || '').trim().slice(0, 40); if (!name) return toast('Type a name for the workspace');
+  wsAll[name] = {ver: STATE_VER, at: nowISO(), keys: wsKeys()}; store.set('workspaces', wsAll); store.set('wsCur', name); toast('Workspace "' + name + '" saved');
+}
+
+/* put a stored layout back in place; throws when a part cannot be applied */
+function wsSetKeys(keys) {
+  for (const [k, v] of Object.entries(keys)) store.set(k, v);
+  if (keys.dock3) { D = JSON.parse(JSON.stringify(keys.dock3)); for (const s of ['L', 'R', 'B']) D[s] = dkFix(D[s]); dkSave(); }
+  if (keys.zones2) Z = JSON.parse(JSON.stringify(keys.zones2));
+  if (keys.panels) pLay = JSON.parse(JSON.stringify(keys.panels));
+  if (keys.rdock) RD = [...keys.rdock];
+  if (keys.dkPins) { dkPins.clear(); keys.dkPins.forEach(k => dkPins.add(k)); }
+  if (keys.uiHide) { uiHide = new Set(keys.uiHide); uiApply(); }
+  if (keys.sidefloat) sfl = {...keys.sidefloat};
+  if (keys.sidepos) sidePos = keys.sidepos;
+  if (keys.sideSize) window.__sideSize?.(keys.sideSize);
+  document.querySelectorAll('.fwin').forEach(f => { f.hidden = true; });
+  spApply(); sfApply(); dkSig = {}; pApply(); try { rdApply(); zDirApply(); } catch {}
 }
 
 function wsApply(name) {
   const w = wsAll[name]; if (!w) return;
   /* a workspace from an older layout version: keep only the keys that still have a valid shape */
   const keys = {}; for (const [k, v] of Object.entries(w.keys || {})) if (WS_KEYS.includes(k) && (!STATE_SHAPE[k] || (() => { try { return STATE_SHAPE[k](v); } catch { return false; } })())) keys[k] = v;
-  for (const [k, v] of Object.entries(keys)) store.set(k, v);
   try {
-    if (keys.dock3) { D = JSON.parse(JSON.stringify(keys.dock3)); for (const s of ['L', 'R', 'B']) D[s] = dkFix(D[s]); dkSave(); }
-    if (keys.zones2) Z = JSON.parse(JSON.stringify(keys.zones2));
-    if (keys.panels) pLay = JSON.parse(JSON.stringify(keys.panels));
-    if (keys.rdock) RD = [...keys.rdock];
-    if (keys.dkPins) { dkPins.clear(); keys.dkPins.forEach(k => dkPins.add(k)); }
-    if (keys.uiHide) { uiHide = new Set(keys.uiHide); uiApply(); }
-    if (keys.sidefloat) sfl = {...keys.sidefloat};
-    if (keys.sidepos) sidePos = keys.sidepos;
-    if (keys.sideSize) window.__sideSize?.(keys.sideSize);
-    document.querySelectorAll('.fwin').forEach(f => { f.hidden = true; });
-    spApply(); sfApply(); dkSig = {}; pApply(); try { rdApply(); zDirApply(); } catch {}
+    wsSetKeys(keys);
     store.set('wsCur', name); toast('Workspace "' + name + '"');
   } catch (err) { errNote('workspace', err); toast('Could not switch in place; reloading to apply "' + name + '"'); store.set('wsCur', name); setTimeout(() => location.reload(), 900); }
   if (!setDlg.hidden) renderSet();
@@ -46,6 +55,26 @@ function wsRow() {
   return sRow('Workspaces', '<div class="row wsrow">' + (names.length ? '<select id="wssel" aria-label="Saved workspaces">' + names.map(n => '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select><button data-ws="use">Switch</button><button data-ws="del" aria-label="Delete the chosen workspace">Delete</button>' : '') +
     '<input id="wsname" placeholder="Name, e.g. Review" aria-label="Workspace name" value="' + esc(cur) + '"><button data-ws="save">Save layout</button></div>',
     'Saves where every panel and tool window sits, under a name. Switch between them here or with Ctrl+K. Kept in this browser.');
+}
+
+/* ---------- undo for layout changes: docking, floating, hiding, moving and resizing panels and tool windows ----------
+   A watcher compares the layout every 0.8 s (not while a button is held) and adds one undo step per change;
+   changes within 3 s of each other (a drag, a window fitting itself) join the same step. Switching tabs is not a change. */
+const LU = {sig: '', keys: null, step: null, t: 0, down: false};
+/* not a layout change: which tab is showing, generated ids, and window sizes (tool windows fit themselves to their content) */
+const luSig = k => JSON.stringify(k, (key, v) => ['act', 'actA', 'actB', 'id', 'w', 'h'].includes(key) ? undefined : v);
+
+function luSync() { const k = wsKeys(); LU.keys = k; LU.sig = luSig(k); }
+
+function luApply(keys) { try { wsSetKeys(keys); } catch (err) { errNote('layout undo', err); } luSync(); if (!setDlg.hidden) renderSet(); }
+
+function luTick() {
+  if (LU.down || UND.busy || !LU.keys) return;
+  const k = wsKeys(), sig = luSig(k); if (sig === LU.sig) return;
+  const prev = LU.keys, now = performance.now();
+  if (LU.step?._lu && now - LU.t < 3000 && UND.st[UND.st.length - 1] === LU.step) LU.step._lu.next = k;   // same gesture: move the step's end
+  else { const st = {prev, next: k}; pushUndo('layout', () => luApply(st.prev), () => luApply(st.next)); LU.step = UND.st[UND.st.length - 1] || null; if (LU.step) LU.step._lu = st; }
+  LU.keys = k; LU.sig = sig; LU.t = now;
 }
 
 /* ---------- status bar: selection, units, active tool, snap ---------- */
@@ -89,6 +118,8 @@ function wire_ui_workspace() {
     else if (b.dataset.ws === 'del' && pick) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Delete?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 4000); return; } wsDelete(pick); renderSet(); }
   });
   setDlg.addEventListener('keydown', e => { if (e.target.id === 'wsname' && e.key === 'Enter') { e.preventDefault(); wsSave(e.target.value); renderSet(); } });
+  /* layout undo */
+  setTimeout(luSync, 1500); addEventListener('pointerdown', () => { LU.down = true; }, true); addEventListener('pointerup', () => { LU.down = false; }, true); addEventListener('pointercancel', () => { LU.down = false; }, true); setInterval(luTick, 800);
   /* status bar */
   const sb = $('stb'); if (sb) { stxEl = document.createElement('div'); stxEl.className = 'stx'; stxEl.setAttribute('aria-live', 'polite'); stxEl.setAttribute('aria-label', 'Status'); sb.appendChild(stxEl); setInterval(stxTick, 400); stxTick(); }
   /* accessibility: label icon buttons now and whenever new ones appear */
