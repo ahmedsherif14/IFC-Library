@@ -32,22 +32,26 @@ const axMig = new Set();
 
 function axWrite(p, rec) { p.axes = rec; if (!db) return; db.doc('projects/' + p.id).update({axes:rec, updatedAt:nowISO()}).catch(() => {}); }
 
+/* a model opened from a file (not in the library) has no id: its axes live in memory until it is closed */
+const axMem = {};
+
 function axRec(did) {
-  const loc = {frame:did ? store.get('frame.' + did, null) : null, origin:did ? store.get('origin.' + did, null) : null, crs:did ? store.get('crs.' + did, null) : null};
+  if (!did) return {frame:axMem.frame || null, origin:axMem.origin || null, crs:axMem.crs || null, sys:axMem.sys || null};
+  const loc = {frame:did ? store.get('frame.' + did, null) : null, origin:did ? store.get('origin.' + did, null) : null, crs:did ? store.get('crs.' + did, null) : null, sys:did ? store.get('sys.' + did, null) : null};
   const p = axPDoc(); if (!p) return loc;
-  if (p.axes) return {frame:p.axes.frame || null, origin:p.axes.origin || null, crs:p.axes.crs || null};
+  if (p.axes) return {frame:p.axes.frame || null, origin:p.axes.origin || null, crs:p.axes.crs || null, sys:p.axes.sys || null};
   const f = loc.frame; if (did && !axMig.has(p.id) && ((f && (f.rx || f.ry || f.rz)) || loc.origin)) { axMig.add(p.id); axWrite(p, loc); }
   return loc;
 }
 
-function axPut(part, v) { const did = active?.doc?.id; if (!did) return; store.set(part + '.' + did, v); const p = axPDoc(); if (p) axWrite(p, {...axRec(did), [part]:v}); }
+function axPut(part, v) { const did = active?.doc?.id; if (!did) { if (views.length) axMem[part] = v; return; } store.set(part + '.' + did, v); const p = axPDoc(); if (p) axWrite(p, {...axRec(did), [part]:v}); }
 
 const axFrameOf = did => (did && axRec(did).frame) || {rx:0, ry:0, rz:0};
 
 /* the project origin: a point the project coordinates are measured from (the file's own origin stays as it is) */
 const orgKey = () => active?.doc?.id ? 'origin.' + active.doc.id : null;
 
-const orgOf = () => active?.doc?.id ? axRec(active.doc.id).origin : null;
+const orgOf = () => views.length ? axRec(active?.doc?.id).origin : null;
 
 function fileToWorld(f) { const L = active || views.find(v => v.role === 'view'); const M = anchor ? anchor.clone().multiply(xfMatrix(L?.doc)) : new THREE.Matrix4(); return new THREE.Vector3(f[0], f[2], -f[1]).applyMatrix4(M); }
 
@@ -71,14 +75,15 @@ function wire_camera_project_axes_2() {
 
 function orgDraw() {
   clearGroup(orgG); const o = orgOf(); orgG.visible = !!o && axSys === 'project' && views.length > 0; if (!orgG.visible) return redraw();
-  const O = fileToWorld(o), s = 1.2;
-  for (const [a, c] of [['x', '#e5484d'], ['y', '#2f9e44'], ['z', '#2563eb']]) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([O, O.clone().addScaledVector(fAxis(a), s)]), new THREE.LineBasicMaterial({color:new THREE.Color(c), depthTest:false})); l.renderOrder = 999; orgG.add(l); }
+  const O = fileToWorld(o), ax = new THREE.Group(); ax.position.copy(O); ax.userData.orgAx = true; orgG.add(ax);
+  for (const [a, c] of [['x', '#e5484d'], ['y', '#2f9e44'], ['z', '#2563eb']]) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), fAxis(a)]), new THREE.LineBasicMaterial({color:new THREE.Color(c), depthTest:false})); l.renderOrder = 999; ax.add(l); }
+  axTick(true);
   const L = labelSprite('Project origin', false, '#0f172a'); L.position.copy(O); orgG.add(L); redraw();
 }
 
 let orgPick = false;
 
-function orgSet(f, msg) { const k = orgKey(); if (!k) return; const was = orgOf(); if (JSON.stringify(was) !== JSON.stringify(f || null)) { pushUndo(f ? 'Move project origin' : 'Reset project origin', () => orgSet(was), () => orgSet(f)); if (!UND.busy && axRec(active?.doc?.id).crs) axPut('crs', null); } axPut('origin', f ? f.map(v => +(+v).toFixed(6)) : null); if (axSys !== 'project') setAxSys('project', true); orgDraw(); renderMarkups(); if (!$('frpanel').hidden) renderFramePanel(); if (msg) toast(msg); }
+function orgSet(f, msg) { if (!views.length) return; const was = orgOf(); if (JSON.stringify(was) !== JSON.stringify(f || null)) { pushUndo(f ? 'Move project origin' : 'Reset project origin', () => orgSet(was), () => orgSet(f)); if (!UND.busy && axRec(active?.doc?.id).crs) axPut('crs', null); } axPut('origin', f ? f.map(v => +(+v).toFixed(6)) : null); if (axSys !== 'project') setAxSys('project', true); orgDraw(); renderMarkups(); if (!$('frpanel').hidden) renderFramePanel(); if (msg) toast(msg); }
 
 /* the switch: on the toolbar (View and Items tabs), on the on-screen tag, and in the panel */
 const axSeg = id => '<div class="seg2 axseg" data-axseg="' + id + '" title="Which axes the workspace follows"><button data-axs="global">Global</button><button data-axs="project">Project</button></div>';
@@ -141,6 +146,67 @@ function axFromIfc() {
 
 function wire_camera_project_axes_5() {
   $('frpanel').addEventListener('click', e => { if (e.target.id === 'axifc') axFromIfc(); });
+}
+
+/* ================= named coordinate systems (saved with the project), coordinates readout, north arrow ================= */
+const axSysList = () => axRec(active?.doc?.id).sys || [];
+
+function axSysSave(name) {
+  name = String(name || '').trim(); if (!name) return toast('Type a name for this coordinate system');
+  const cur = axRec(active?.doc?.id), list = axSysList().filter(s => s.name !== name);
+  list.push({name, frame:{...(projFrame || F0)}, origin:orgOf(), crs:cur.crs || null}); list.sort((a, b) => a.name.localeCompare(b.name));
+  axPut('sys', list); renderFramePanel(); toast('Saved “' + name + '”');
+}
+
+function axSysUse(name) {
+  const s = axSysList().find(x => x.name === name); if (!s) return;
+  const was = {frame:{...(projFrame || F0)}, origin:orgOf(), crs:axRec(active?.doc?.id).crs};
+  const apply = r => { UND.busy = true; try { axPut('crs', r.crs || null); setFrame(r.frame || F0); orgSet(r.origin || null); } finally { UND.busy = false; } };
+  apply(s); pushUndo('Use ' + name, () => apply(was), () => apply(s)); toast('Using “' + name + '”');
+}
+
+function axSysDel(name) { axPut('sys', axSysList().filter(s => s.name !== name)); renderFramePanel(); toast('Removed “' + name + '”'); }
+
+/* hover the model with the window open: the point in project (or global) coordinates; click pins it with Copy */
+let axHov = null, axPin = null;
+const axFmt = v => v.map((x, i) => 'XYZ'[i] + ' ' + fmtLen(x, true)).join('   ');
+
+function axCoordAt(x, y, pin) {
+  const s = snapAt(x, y) || (h => h && {p:h.point})(pick(x, y)), el = $('axcoord'); if (!el) return;
+  if (!s) { if (!pin) el.textContent = axPin ? axFmt(axPin) : 'Hover the model'; return; }
+  const v = fileXYZ(s.p); if (pin) { axPin = v; $('axcopy') && ($('axcopy').disabled = false); }
+  el.textContent = axFmt(v);
+}
+
+/* the loop: north arrow direction and the origin marker size follow the camera */
+let axLastS = 0;
+function axTick(force) {
+  const ax = orgG.children.find(c => c.userData.orgAx);
+  if (ax && orgG.visible) { const s = Math.max(0.05, 0.06 * (camera.isOrthographicCamera ? (camera.top - camera.bottom) / camera.zoom : camera.position.distanceTo(ax.position))); if (force || Math.abs(s - axLastS) > axLastS * 0.04) { ax.scale.setScalar(s); axLastS = s; redraw(); } }
+  const n = $('axnorth'); if (!n) return;
+  const pf = projFrame || F0, show = axSys === 'project' && views.length > 0 && !!pf.rz && !$('cube')?.hidden;
+  n.hidden = !show; if (!show) return;
+  const crs = axRec(active?.doc?.id).crs, a = crs ? pf.rz * Math.PI/180 : 0, N = IFC2W(-Math.sin(a), Math.cos(a), 0);
+  const t = controls.target.clone(), p0 = t.clone().project(camera), p1 = t.clone().add(N).project(camera), ang = Math.atan2(p1.x - p0.x, p1.y - p0.y) * 180/Math.PI;
+  n.firstChild.style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
+  n.title = crs ? 'North (' + crs.name + ')' : 'File north (+Y). The project axes are turned ' + pf.rz + '°';
+}
+
+function wire_camera_project_axes_6() {
+  $('cube')?.insertAdjacentHTML('beforeend', '<div id="axnorth" hidden style="position:absolute;left:-30px;top:52px;width:26px;height:26px;pointer-events:auto;cursor:help"><svg viewBox="0 0 26 26" style="width:26px;height:26px;display:block"><circle cx="13" cy="13" r="12" fill="var(--panel)" stroke="var(--line)"/><path d="M13 3l5 13-5-3-5 3z" fill="#e5484d"/><text x="13" y="24" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor">N</text></svg></div>');
+  const loop = () => { try { axTick(); } catch {} requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  let raf = 0, down = null;
+  cv.addEventListener('pointermove', e => { if ($('frpanel').hidden || orgPick || lpk) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => axCoordAt(e.clientX, e.clientY, false)); });
+  cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+  cv.addEventListener('pointerup', e => { if ($('frpanel').hidden || orgPick || lpk || !down || e.button !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return; axCoordAt(e.clientX, e.clientY, true); });
+  $('frpanel').addEventListener('click', e => {
+    const id = e.target.id;
+    if (id === 'axcopy' && axPin) { const t = axFmt(axPin); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Copied ' + t), () => { const el = $('axcoord'); getSelection().selectAllChildren(el); toast('Press Ctrl+C to copy'); }); }
+    else if (id === 'axsyssave') axSysSave($('axsysname').value);
+    else if (id === 'axsysdel') { const v = $('axsyspick').value; if (v) axSysDel(v); }
+  });
+  $('frpanel').addEventListener('change', e => { if (e.target.id === 'axsyspick' && e.target.value) axSysUse(e.target.value); });
+  $('frpanel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'axsysname') axSysSave(e.target.value); });
 }
 
 const AXC2 = {x:'#e5484d', y:'#2f9e44', z:'#2563eb'};

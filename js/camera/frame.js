@@ -74,7 +74,7 @@ const AXFIG = {
 
 function renderFramePanel() {
   const p = $('frpanel'); if (!p) return;
-  const crs = active?.doc?.id ? axRec(active.doc.id).crs : null, pf = projFrame || F0, turned = !!(pf.rx || pf.ry || pf.rz), o = orgOf(), m = store.get('axMeth', 'lines') === 'angles' ? 'angles' : 'lines';
+  const esc = t => String(t).replace(/[<&"]/g, c => ({'<':'&lt;', '&':'&amp;', '"':'&quot;'})[c]), sysl = axRec(active?.doc?.id).sys || [], crs = axRec(active?.doc?.id).crs, pf = projFrame || F0, turned = !!(pf.rx || pf.ry || pf.rz), o = orgOf(), m = store.get('axMeth', 'lines') === 'angles' ? 'angles' : 'lines';
   const ang = [['frz', 'rz', 'About Z (plan)'], ['frx', 'rx', 'Tilt about X'], ['fry', 'ry', 'Tilt about Y']];
   const dir = turned ? 'Turned ' + [pf.rz ? 'Z ' + pf.rz + '°' : '', pf.rx ? 'X ' + pf.rx + '°' : '', pf.ry ? 'Y ' + pf.ry + '°' : ''].filter(Boolean).join(' · ') : 'Same as global';
   const body = m === 'lines'
@@ -83,6 +83,7 @@ function renderFramePanel() {
   p.innerHTML = '<b>Project axes</b>' +
     '<div class="axnote">You are editing the <b>project</b> axes. The global (shared / file) axes and origin never change.</div>' +
     '<div class="axsw"><span>Workspace follows</span>' + axSeg('panel') + '</div>' +
+    '<div class="row axsys"><select id="axsyspick" aria-label="Saved coordinate systems" title="Saved coordinate systems of this project: pick one to use it"><option value="">' + (sysl.length ? 'Saved systems (' + sysl.length + ')…' : 'No saved systems') + '</option>' + sysl.map(s => '<option>' + esc(s.name) + '</option>').join('') + '</select>' + (sysl.length ? '<button id="axsysdel" title="Remove the system chosen in the list">✕</button>' : '') + '<input id="axsysname" placeholder="Name" aria-label="Name for the current system" style="flex:1;min-width:70px"><button id="axsyssave" title="Save the current direction and origin under this name, with the project">Save</button></div>' +
     '<div class="row axifc"><button id="axifc" title="Read the survey point (IfcMapConversion) or true north and site elevation from the file and set the project axes from them">From the IFC file</button><span class="mute">' + (crs ? crs.name.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;') : 'Survey point and true north') + '</span></div>' +
     '<section class="axsec"><div class="axhd"><b>Direction</b><span class="axst">' + dir + '</span>' + (turned ? '<button id="frrst" class="axrst" title="Reset the project direction to match the global axes">Reset</button>' : '') + '</div>' +
       '<div class="seg2 axmeth" role="tablist" aria-label="Method">' + [['lines', 'Pick 2 edges'], ['angles', 'Type angles']].map(([k, t]) => '<button data-axm="' + k + '"' + (k === m ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
@@ -90,7 +91,8 @@ function renderFramePanel() {
     '<section class="axsec"><div class="axhd"><b>Project origin</b><span class="axst">' + (o ? 'Own origin' : 'At the file origin') + '</span>' + (o ? '<button id="orgrst" class="axrst" title="Put the project origin back at the file’s own origin">Reset</button>' : '') + '</div>' +
       '<div class="axfig">' + AXFIG.origin + '<div class="axbody"><span class="mute">Type X, Y, Z (file coordinates) or pick a point. Points and elevations measure from it; the global origin stays.</span>' +
       '<div class="frgrid frang orgxyz">' + ['X', 'Y', 'Z'].map((a, i) => '<label><span style="font-weight:600">' + a + '</span><span class="frin"><input type="text" inputmode="decimal" style="width:110px" id="org' + a.toLowerCase() + '" value="' + fmtLen(o ? o[i] : 0, true).replace('−', '-') + '"></span></label>').join('') + '</div>' +
-      '<div class="row"><button id="orgpick">Pick a point</button></div></div></div></section>';
+      '<div class="row"><button id="orgpick">Pick a point</button></div></div></div></section>' +
+    '<section class="axsec"><div class="axhd"><b>Coordinates</b><span class="axst">' + (axSys === 'project' ? 'Project' : 'Global') + '</span><button id="axcopy" class="axrst"' + (axPin ? '' : ' disabled') + ' title="Copy the clicked point">Copy</button></div><span class="mute">Hover the model to read a point; click to keep it.</span><code id="axcoord" style="font-size:12px;user-select:text">' + (axPin ? axFmt(axPin) : 'Hover the model') + '</code></section>';
   axUI();
 }
 
