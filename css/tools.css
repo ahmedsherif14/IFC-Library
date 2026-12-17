@@ -794,6 +794,8 @@ body .setdsp .dsppop.dspin{display:block!important;gap:0!important}
 #p-look :is(input:not([type=checkbox]):not([type=range]),select,button:not(.lksw)){font-size:12px;min-height:26px;padding:2px 6px}
 .lkrest{display:flex;gap:4px;align-items:center;margin:0}.lkrest select{width:auto}
 .lkft{border-top:1px solid var(--line);padding-top:5px}
+.lghd{display:flex;align-items:center;gap:5px;margin:6px 0 2px;font-size:12px}.lghd select{width:auto!important}.lghd input{width:52px!important;flex:none}
+.lgline{display:flex;align-items:center}.lgline .lgrow{flex:1;min-width:0}.lgline .mkb{opacity:0}.lgline:hover .mkb{opacity:.8}
 #p-look .lked input[type=checkbox]{flex:none;width:14px!important;height:14px;min-height:0!important;margin:0}
 #p-look select.lktr{width:62px!important;flex:none}#p-look .lkcond select,#p-look .lkcond input{width:100%!important}
 #p-look .lked label.chk,#p-look .lked .lkrest{display:flex!important;flex-direction:row;align-items:center;gap:4px;width:auto;margin:0;white-space:nowrap;font-size:12px}

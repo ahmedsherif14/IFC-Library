@@ -74,8 +74,19 @@ function computeLooks() {
       const cnt = new Map(), keys = new Map();
       for (const [k, e] of items) { const v = getV(e, k, prof.colorBy); if (v === '' || v == null) continue; const s = String(v); cnt.set(s, (cnt.get(s) || 0) + 1); (keys.get(s) || keys.set(s, []).get(s)).push(k); }
       const vals = [...cnt.keys()].sort((a, b) => a.localeCompare(b, undefined, {numeric:true}));
-      pal = new Map(vals.map((v, i) => [v, PAL(i)]));
-      legend = {field:prof.colorBy, rows:vals.map(v => ({v, c:pal.get(v), n:cnt.get(v), keys:keys.get(v)}))};
+      const nums = vals.map(lkNum), grad = LK_GRAD[store.get('lkGrad', 'bluered')];
+      if (grad && vals.length > 1 && nums.every(x => x != null)) {
+        let lo = Math.min(...nums), hi = Math.max(...nums); const gmin = store.get('lkGmin', ''), gmax = store.get('lkGmax', '');
+        if (gmin !== '' && isFinite(+gmin)) lo = +gmin; if (gmax !== '' && isFinite(+gmax)) hi = +gmax; const span = hi - lo || 1;
+        pal = new Map(vals.map((v, i) => [v, lkRamp(grad, (nums[i] - lo) / span)]));
+        const B = Math.min(8, vals.length), rows = Array.from({length:B}, (_, b) => ({a:lo + span*b/B, z:lo + span*(b + 1)/B, n:0, keys:[]}));
+        vals.forEach((v, i) => { const b = Math.max(0, Math.min(B - 1, Math.floor((nums[i] - lo) / span * B))); rows[b].n += cnt.get(v); rows[b].keys.push(...keys.get(v)); });
+        const f = x => +x.toPrecision(4);
+        legend = {field:prof.colorBy, numeric:true, rows:rows.filter(r => r.n).map(r => ({v:f(r.a) + ' – ' + f(r.z), c:lkRamp(grad, ((r.a + r.z)/2 - lo) / span), n:r.n, keys:r.keys}))};
+      } else {
+        pal = new Map(vals.map((v, i) => [v, PAL(i)]));
+        legend = {field:prof.colorBy, numeric:nums.every(x => x != null) && vals.length > 1, rows:vals.map(v => ({v, c:pal.get(v), n:cnt.get(v), keys:keys.get(v)}))};
+      }
     }
     for (const [k, e, m] of items) {
       let r = null;
@@ -107,11 +118,24 @@ function lookMat(k) {
 
 function fileColour(m) { const c = m.geometry.attributes.color; return c ? '#' + new THREE.Color().setRGB(c.getX(0), c.getY(0), c.getZ(0)).getHexString() : '#cccccc'; }
 
+/* number properties: gradient presets (colour stops), min / max kept per user */
+const LK_GRAD = {bluered:['#2f6fbf', '#f5f5f5', '#e5484d'], greenred:['#30a46c', '#ffd60a', '#e5484d'], viridis:['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'], heat:['#ffffcc', '#fd8d3c', '#800026']};
+const LK_GRADN = {bluered:'Blue → red', greenred:'Green → red', viridis:'Viridis', heat:'Heat', off:'Categories'};
+
+const lkNum = v => { const s = String(v).trim(); if (!/^[-+]?(\d|\.\d)/.test(s)) return null; const x = parseFloat(s); return isFinite(x) ? x : null; };
+
+function lkRamp(stops, t) {
+  t = Math.max(0, Math.min(1, t || 0)); const p = t * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(p));
+  return '#' + new THREE.Color(stops[i]).lerp(new THREE.Color(stops[i + 1]), p - i).getHexString();
+}
+
 function legendHtml() {
   if (!legend) return '';
-  const rows = legend.rows;
-  return '<div class="mute" style="font-weight:600;margin:6px 0 2px">' + esc(legend.field) + ' · ' + rows.length + '</div>' +
-    rows.slice(0, 60).map((r, i) => '<button class="lgrow" data-lg="' + i + '"><i style="background:' + r.c + '"></i><span>' + esc(r.v) + '</span><span class="mute">' + r.n + '</span></button>').join('') + (rows.length > 60 ? '<p class="mute">…and ' + (rows.length - 60) + ' more</p>' : '');
+  const rows = legend.rows, g = store.get('lkGrad', 'bluered');
+  return '<div class="lghd"><b>' + esc(legend.field) + '</b><span class="mute">' + rows.length + '</span>' +
+    (legend.numeric ? '<span class="lkfill"></span><select id="lkgrad" title="Colours for a number property">' + Object.keys(LK_GRADN).map(k => '<option value="' + k + '"' + (k === g ? ' selected' : '') + '>' + LK_GRADN[k] + '</option>').join('') + '</select>' +
+      (g !== 'off' ? '<input id="lkgmin" placeholder="min" value="' + esc(store.get('lkGmin', '')) + '" title="Lowest value (blank: from the model)"><input id="lkgmax" placeholder="max" value="' + esc(store.get('lkGmax', '')) + '" title="Highest value (blank: from the model)">' : '') : '') + '</div>' +
+    rows.slice(0, 60).map((r, i) => '<div class="lgline"><button class="lgrow" data-lg="' + i + '" title="Select these items (Ctrl+click adds)"><i style="background:' + r.c + '"></i><span>' + esc(r.v) + '</span><span class="mute">' + r.n + '</span></button><button class="ic mkb" data-lgiso="' + i + '" title="Isolate these items">◎</button></div>').join('') + (rows.length > 60 ? '<p class="mute">…and ' + (rows.length - 60) + ' more</p>' : '');
 }
 
 const LK_OPS = ['=','≠','contains','not contains','starts with','>','<','≥','≤','exists','missing'];
@@ -187,6 +211,8 @@ function wire_colours_profiles() {
   $('p-look').addEventListener('change', e => {
     const t = e.target, row = t.closest('.mtrow'), rr = t.closest('.lkrule');
     if (t.id === 'lksel') return setLook(t.value);
+    if (t.id === 'lkgrad') { store.set('lkGrad', t.value); return scheduleLooks(); }
+    if (t.id === 'lkgmin' || t.id === 'lkgmax') { store.set(t.id === 'lkgmin' ? 'lkGmin' : 'lkGmax', t.value.trim()); return scheduleLooks(); }
     if (t.id === 'mton') { matOn = t.checked; store.set('matOn', matOn); return scheduleLooks(); }
     if (row) return saveMatEdits();
     if (lkDraft && (t.dataset.d || t.closest('.lkrow,.lkrb'))) { readDraft(); if (t.dataset.ck === 'op' || t.dataset.ck === 'f' || ['set', 'join', 'on'].includes(t.dataset.rk)) renderLooks(); }
@@ -198,6 +224,7 @@ function wire_colours_profiles() {
   });
   $('p-look').addEventListener('click', async e => {
     const t = e.target, lg = t.closest('[data-lg]'), mrow = t.closest('.mtrow'), rr = t.closest('.lkrule');
+    const li = t.closest('[data-lgiso]'); if (li && legend) { const r = legend.rows[+li.dataset.lgiso]; if (r) { setSel(r.keys); $('iso')?.click(); } return; }
     if (lg && legend) { const r = legend.rows[+lg.dataset.lg]; if (r) { setSel(r.keys, e.ctrlKey || e.metaKey ? 'add' : 'replace'); fitSel(); } return; }
     if (t.dataset.mby) { matBy = t.dataset.mby; store.set('matBy', matBy); return renderLooks(); }
     if (mrow && t.closest('[data-mtrm]')) { const me = {...(matEdits() || {})}; delete me[mrow.dataset.mk]; matLocal = {project:projOf(), by:me}; saveMatEdits(); scheduleLooks(); return renderLooks(); }
