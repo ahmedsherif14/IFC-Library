@@ -165,6 +165,7 @@ function pivotFor(x, y) {
 }
 
 function orbitBy(p, yaw, pitch) {
+  if (orbitFlat) pitch = 0;   // Home > More ▾ > Orbit sideways only (camera/flythrough.js)
   camera.updateMatrixWorld();
   const qy = new THREE.Quaternion().setFromAxisAngle(UP, yaw), r = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
   const both = new THREE.Quaternion().setFromAxisAngle(r, pitch).premultiply(qy);

@@ -210,6 +210,18 @@ function wire_camera_walk_storey() {
   cv.addEventListener('dblclick', walkTeleport, true);
 }
 
+/* gamepad while walking: left stick moves, right stick looks, triggers go down / up (fly), A switches Walk ⇄ Fly, B stops */
+function walkGamepad(dt) {
+  const out = {f:0, s:0, u:0}, gp = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.axes.length >= 4); if (!gp) return out;
+  const dz = v => Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85, ax = gp.axes.map(dz), btn = i => !!gp.buttons[i]?.pressed, val = i => gp.buttons[i]?.value || 0;
+  out.f = -ax[1]; out.s = ax[0]; out.u = (val(7) > 0.1 ? val(7) : 0) - (val(6) > 0.1 ? val(6) : 0);
+  walk.yaw -= ax[2] * 2.2 * dt; walk.pitch = Math.max(-1.45, Math.min(1.45, walk.pitch - ax[3] * 1.6 * dt));
+  const was = walk.gpb || {}, now = {a:btn(0), b:btn(1)}; walk.gpb = now;
+  if (now.a && !was.a) walkFly(walkOpt.grav); if (now.b && !was.b) setTimeout(stopWalk);
+  if (!walk.gpSeen) { walk.gpSeen = true; toast('Gamepad: left stick moves, right stick looks, triggers down / up, A walk ⇄ fly, B stops'); }
+  return out;
+}
+
 function walkTick(now) {
   if (!walk) return; const dt = Math.min(0.1, (now - walk.t)/1000); walk.t = now;
   const k = walk.keys, p = walk.pad, mul = k.has('shift') ? 3 : k.has('control') ? 0.3 : 1, sp = walkOpt.speed * walkScale() * mul, EH = walkOpt.eye || EYE_H;
@@ -218,6 +230,7 @@ function walkTick(now) {
   if (k.has('d')) s += 1; if (k.has('a')) s -= 1;
   if (k.has('arrowleft') || p.has('l')) walk.yaw += 1.6 * dt; if (k.has('arrowright') || p.has('r')) walk.yaw -= 1.6 * dt;
   if (k.has('e') || p.has('u')) u += 1; if (k.has('q') || p.has('d')) u -= 1;
+  const gp = walkGamepad(dt); f += gp.f; s += gp.s; u += gp.u;
   const fwd = new THREE.Vector3(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw)), right = new THREE.Vector3(-fwd.z, 0, fwd.x), pos = camera.position.clone();
   if (!walkOpt.grav) fwd.set(-Math.sin(walk.yaw)*Math.cos(walk.pitch), Math.sin(walk.pitch), -Math.cos(walk.yaw)*Math.cos(walk.pitch));
   const tv = fwd.multiplyScalar(f).addScaledVector(right, s); if (tv.lengthSq() > 1) tv.normalize(); tv.multiplyScalar(sp);

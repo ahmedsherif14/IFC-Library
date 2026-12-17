@@ -38,6 +38,9 @@ function navMenuOpen() {
     '<button data-nv="' + k + '" class="' + (navMode === k && !walk ? 'on' : '') + '" title="' + esc(t) + '"><b>' + esc(l) + '</b><span>' + esc(t) + '</span></button>').join('') +
     (sel.size ? '<button data-nv2="pivsel"><b>Lock pivot at the selection</b><span>Orbit turns round the centre of what is selected</span></button>' : '') +
     (pivLock ? '<button data-nv2="pivoff"><b>Unlock pivot</b><span>Orbit goes back to the point under the cursor</span></button>' : '') +
+    '<hr><button data-nv2="tour"><b>' + (ftour ? 'Stop the flythrough' : 'Fly through viewpoints') + '</b><span>' + (ftour ? 'Or press Esc, or click the view' : 'Glides smoothly through this model\'s saved viewpoints in order (' + tourViews().length + ')') + '</span></button>' +
+    '<button data-nv2="spin" class="' + (spin ? 'on' : '') + '"><b>' + (spin ? 'Stop turntable' : 'Turntable') + '</b><span>Turns slowly round the model, like a showroom turntable. Any click or key stops it</span></button>' +
+    '<button data-nv2="flat" class="' + (orbitFlat ? 'on' : '') + '"><b>Orbit sideways only' + (orbitFlat ? ' ✓' : '') + '</b><span>Orbit turns left and right but never tips the view up or down</span></button>' +
     '<hr><button data-nv2="qr"><b>QR code to this place</b><span>A code that opens the app at this viewpoint or model on a phone</span></button>' +
     (xrOK ? '<button data-nv2="vr"><b>' + (xrSess ? 'Leave VR' : 'Enter VR') + '</b><span>See the model in a VR headset, standing here</span></button>' : '') +
     '<hr><h4>Camera slots <small>Ctrl+1…9 saves, 1…9 goes back</small></h4><div class="camslots">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => { const f = !!camSlots()[i]; return '<button data-slot="' + i + '" class="' + (f ? 'on' : '') + '" title="' + (f ? 'Go to camera ' + i + ' (Shift+click saves over it, right-click clears)' : 'Save this camera as ' + i) + '">' + i + '</button>'; }).join('') + '</div>' +
@@ -89,7 +92,7 @@ function wire_camera_navmodes() {
   $('m-look').onclick = () => navSet('look');
   navMenu = popNew('navmenu', {keep: '#m-nav'});
   $('m-nav').onclick = e => { e.stopPropagation(); if (navMenu.hidden) navMenuOpen(); else popClose(navMenu); };
-  navMenu.addEventListener('click', e => { const b2 = e.target.closest('[data-nv2]'); if (b2) { popClose(navMenu); if (b2.dataset.nv2 === 'qr') qrHere(); else if (b2.dataset.nv2 === 'vr') xrEnter(); else if (b2.dataset.nv2 === 'pivoff') pivSet(null); else { const bx = boxOf([...sel].filter(k => meshByKey.get(k)?.visible)); if (!bx.isEmpty()) pivSet(bx.getCenter(new THREE.Vector3())); } return; } const b = e.target.closest('[data-nv]'); if (!b) return; popClose(navMenu); navSet(b.dataset.nv); });
+  navMenu.addEventListener('click', e => { const b2 = e.target.closest('[data-nv2]'); if (b2) { popClose(navMenu); if (b2.dataset.nv2 === 'qr') qrHere(); else if (b2.dataset.nv2 === 'vr') xrEnter(); else if (b2.dataset.nv2 === 'pivoff') pivSet(null); else if (b2.dataset.nv2 === 'tour') tourPlay(); else if (b2.dataset.nv2 === 'spin') spinToggle(); else if (b2.dataset.nv2 === 'flat') orbitFlatSet(!orbitFlat); else { const bx = boxOf([...sel].filter(k => meshByKey.get(k)?.visible)); if (!bx.isEmpty()) pivSet(bx.getCenter(new THREE.Vector3())); } return; } const b = e.target.closest('[data-nv]'); if (!b) return; popClose(navMenu); navSet(b.dataset.nv); });
   for (const k of ['sel', 'orb', 'pan']) $('m-' + k).addEventListener('click', () => { if (walk) stopWalk(); setTimeout(navSync); });
 
   /* left button in the extra modes: handled here before select / orbit see it */
