@@ -92,7 +92,7 @@ function applyPlanes() {
   drawSecHandles();
   for (const m of r3Mats) { m.clippingPlanes = activePlanes; m.needsUpdate = true; } redraw();
   if (sxSolo) sxSoloApply();
-  sxSave();
+  sxSave(); sxUSoon();
 }
 
 function wire_sections_planes_13() {
@@ -187,7 +187,7 @@ function sxRestore(list) {
     }
     sxBox = null; sxAct = sections.find(x => !x.box)?.id ?? null;
   } finally { sxRestoring = false; }
-  applyPlanes();
+  sxUQuiet = true; try { applyPlanes(); } finally { sxUQuiet = false; }
 }
 
 function wire_sections_store() {
@@ -201,6 +201,65 @@ function wire_sections_store() {
     if (Array.isArray(saved) && saved.length) { sxRestore(saved); toast('Sections restored for this model (' + saved.filter(x => !x.box).length + ' planes' + (saved.some(x => x.box) ? ' and a box' : '') + ')'); }
     else sxSave();
   }, 600);
-  $('secpanel').addEventListener('change', () => sxSave());
-  $('secpanel').addEventListener('focusout', () => sxSave());
+  $('secpanel').addEventListener('change', () => { sxSave(); sxUSoon(); });   // names, sliders: changes that skip applyPlanes
+  $('secpanel').addEventListener('focusout', () => { sxSave(); sxUSoon(); });
+}
+
+/* ---------- undo: each change to the planes or the box is one named step ("Move Top 1", "Add section box") ----------
+   applyPlanes() ends every change, so it compares the planes with the last step and names what changed. A drag holds
+   the timed snapshot (UND.busy, as move/gizmo.js does) so the whole drag is one step. Undo puts back the full list,
+   rotation totals and the selected row included; the shared snapshot only knows planes, so it joins this step. */
+let sxUBase = null, sxUT = 0, sxUHeld = false, sxUQuiet = false;
+
+function sxUHold(on) {
+  if (on) { if (!UND.busy) { UND.busy = true; sxUHeld = true; } }
+  else if (sxUHeld) { UND.busy = false; sxUHeld = false; }
+}
+
+function sxUState() {
+  const b = sxBox, a = sections.findIndex(x => x.id === sxAct);
+  return {list:sxPack(), act:a, box:b ? sections.findIndex(x => x.box === b) : -1};
+}
+
+function sxUSoon() {
+  const quiet = sxUQuiet || sxRestoring || viewExtrasPending || (UND.busy && !sxUHeld) || !views.length;
+  clearTimeout(sxUT);
+  if (quiet) { sxUBase = null; sxUT = setTimeout(() => { sxUBase = sxUState(); }, 0); return; }
+  if (sxUHeld) return;   // a drag: noted when it ends
+  sxUT = setTimeout(sxUNote, 0);
+}
+
+function sxUNote() {
+  const now = sxUState(), was = sxUBase; sxUBase = now;
+  if (!was || UND.busy) return;
+  const label = sxULabel(was.list, now.list); if (!label) return;
+  try { pushUndo(label, () => sxUApply(was), () => sxUApply(now)); } catch (e) { console.warn('sections undo', e); }
+}
+
+function sxUApply(st) {
+  sxRestore(st.list);
+  const t = sections[st.act], bx = sections[st.box];
+  sxBox = bx?.box || null; sxAct = t ? t.id : (sections.find(x => !x.box)?.id ?? null);
+  try { sxUI(); renderSections(); drawSecHandles(); } catch {}
+  clearTimeout(sxUT); sxUBase = sxUState();
+}
+
+function sxULabel(a, b) {
+  const same = (p, q) => p.every((v, i) => Math.abs(v - q[i]) < 1e-6);
+  if (b.length > a.length) { const add = b.slice(a.length); return add.some(x => x.box) ? 'Add section box' : add.length > 1 ? 'Add ' + add.length + ' planes' : 'Add ' + add[0].name; }
+  if (b.length < a.length) {
+    if (!b.length) return 'Clear sections';
+    const gone = a.filter(x => !b.some(y => y.name === x.name && y.box === x.box && y.axis === x.axis));
+    return gone.some(x => x.box) ? 'Delete section box' : 'Delete ' + (gone[0]?.name || 'plane');
+  }
+  const ch = a.map((x, i) => [x, b[i]]).filter(([x, y]) => JSON.stringify(x) !== JSON.stringify(y));
+  if (!ch.length) return null;
+  const boxOnly = ch.every(([x]) => x.box) && new Set(ch.map(([x]) => x.box)).size === 1, [x, y] = ch[0], who = boxOnly ? 'section box' : x.name;
+  if (ch.length > 1 && !boxOnly) return ch.every(([p, q]) => p.on !== q.on) ? 'Turn ' + ch.length + ' sections ' + (y.on ? 'on' : 'off') : 'Change ' + ch.length + ' sections';
+  if (x.on !== y.on) return 'Turn ' + who + (y.on ? ' on' : ' off');
+  if (x.color !== y.color) return 'Colour ' + who;
+  if (x.name !== y.name) return 'Rename ' + x.name + ' to ' + y.name;
+  if (same(x.n, y.n.map(v => -v)) && Math.abs(x.d + y.d) < 1e-6) return 'Flip ' + who;
+  if (same(x.n, y.n)) return boxOnly ? (ch.length > 1 ? 'Fit section box' : 'Move section box face') : 'Move ' + who;
+  return 'Turn ' + who;
 }

@@ -90,7 +90,7 @@ function wire_sections_handles_5() {
     const R = rayAt(e.clientX, e.clientY), s = h.s;
     if (h.kind === 'move') { const t0 = lineParam(R, h.p, s.n); if (t0 == null) return toast('Turn the view a little to drag this handle'); secDrag = {h, id:e.pointerId, t0, d0:s.d, n:s.n.clone(), p:h.p.clone()}; }
     else { const c = h.c.clone(), v = R.direction.y ? R.origin.clone().addScaledVector(R.direction, (c.y - R.origin.y) / R.direction.y).sub(c) : null; if (!v) return; secDrag = {h, id:e.pointerId, c, n0:s.n.clone(), a0:Math.atan2(-v.z, v.x)}; }
-    controls.enabled = false; cv.style.cursor = 'grabbing'; try { cv.setPointerCapture(e.pointerId); } catch {}
+    controls.enabled = false; cv.style.cursor = 'grabbing'; try { cv.setPointerCapture(e.pointerId); } catch {} sxUHold(true);
   }, true);
   addEventListener('pointermove', e => {
     if (secDrag && e.pointerId === secDrag.id) {
@@ -118,7 +118,7 @@ function wire_sections_handles_5() {
   addEventListener('pointercancel', endSecDrag, true);
 }
 
-const endSecDrag = e => { if (!secDrag || e.pointerId !== secDrag.id) return; secDrag = null; controls.enabled = true; cv.style.cursor = ''; applyPlanes(); };
+const endSecDrag = e => { if (!secDrag || e.pointerId !== secDrag.id) return; secDrag = null; controls.enabled = true; cv.style.cursor = ''; sxUHold(false); applyPlanes(); };
 
 function wire_sections_handles_6() {
   $('secpanel').addEventListener('click', e => {
