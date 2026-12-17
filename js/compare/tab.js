@@ -107,7 +107,7 @@ function wire_compare_tab_4() {
   /* ================= Compare tab: what to show, select, list of changes, property differences, copy for Claude ================= */
   { const g0 = toolsEl.querySelector('.tgp[data-rib="compare"]');
     ribGroup('compare', '<label class="cxk" title="Show added items (green)"><input type="checkbox" id="cx-add" checked><i style="background:#22b45a"></i>Added</label><label class="cxk" title="Show changed items (orange)"><input type="checkbox" id="cx-mod" checked><i style="background:#f59e0b"></i>Changed</label>' +
-      '<label class="cxk" title="Show removed items (red)"><input type="checkbox" id="cx-del" checked><i style="background:#e11d48"></i>Removed</label><label class="tsel"><select id="cx-unch" aria-label="Unchanged items"><option value="ghost">Faded</option><option value="normal">Normal colours</option><option value="hide">Hidden</option></select><span>Unchanged</span></label>', 'Show');
+      '<label class="cxk" title="Show removed items (red)"><input type="checkbox" id="cx-del" checked><i style="background:#e11d48"></i>Removed</label><label class="cxk" title="Show a pale copy where moved or resized items were"><input type="checkbox" id="cx-gh" checked><i style="background:#64748b;opacity:.5"></i>Old position</label><label class="tsel"><select id="cx-unch" aria-label="Unchanged items"><option value="ghost">Faded</option><option value="normal">Normal colours</option><option value="hide">Hidden</option></select><span>Unchanged</span></label>', 'Show');
     ribGroup('compare', tbBtn('cx-sadd', 'all', 'Added', 'Select the added items') + tbBtn('cx-smod', 'all', 'Changed', 'Select the changed items') + tbBtn('cx-sdel', 'all', 'Removed', 'Select the removed items') + tbBtn('cx-fit', 'fit', 'Fit changes', 'Zoom to everything that changed'), 'Select');
     ribGroup('compare', tbBtn('cx-list', 'list', 'Changes', 'List every change; click one to zoom to it') + tbBtn('cx-diff', 'diff', 'Properties', 'For the selected item: what is different between the two versions') + tbBtn('cx-csv', 'csv', 'CSV', 'Download the list of changes') + tbBtn('cx-copy', 'copy', 'Copy', 'Copy a summary of the changes to paste for Claude') + tbBtn('cx-rep', 'M3 5h18v14H3zM3 10h18M9 5v14', 'Report', 'Open every change in a table: sort, filter, save as CSV or Excel') + tbBtn('cx-cmt', 'M4 5h16v11H9l-5 4z', 'Comment', 'Comment on the selected change, filled in with what changed') + tbBtn('cx-end', 'M18 6L6 18M6 6l12 12', 'End', 'End the comparison'), 'Review');
     if (g0) g0.querySelector('.rbb').textContent = 'Pick versions…';
@@ -117,13 +117,15 @@ function wire_compare_tab_4() {
 const cxF = () => compare ? (compare.fl ||= {add:true, mod:true, unch:'ghost'}) : null;
 
 function cxUI() {
-  const on = !!compare; for (const id of ['cx-add', 'cx-mod', 'cx-del', 'cx-unch', 'cx-sadd', 'cx-smod', 'cx-sdel', 'cx-fit', 'cx-list', 'cx-diff', 'cx-csv', 'cx-copy', 'cx-rep', 'cx-cmt', 'cx-end']) { const el = $(id); if (el) el.disabled = !on; }
-  if (on) { const fl = cxF(); $('cx-add').checked = fl.add; $('cx-mod').checked = fl.mod; $('cx-del').checked = compare.showDel; $('cx-unch').value = fl.unch; }
+  const on = !!compare; for (const id of ['cx-add', 'cx-mod', 'cx-del', 'cx-gh', 'cx-unch', 'cx-sadd', 'cx-smod', 'cx-sdel', 'cx-fit', 'cx-list', 'cx-diff', 'cx-csv', 'cx-copy', 'cx-rep', 'cx-cmt', 'cx-end']) { const el = $(id); if (el) el.disabled = !on; }
+  if (on) { const fl = cxF(); $('cx-add').checked = fl.add; $('cx-mod').checked = fl.mod; $('cx-del').checked = compare.showDel; $('cx-gh').checked = fl.ghost !== false; $('cx-unch').value = fl.unch; }
   cmpShow();
 }
 
 function wire_compare_tab_5() {
   for (const k of ['add', 'mod']) $('cx-' + k).onchange = e => { cxF()[k] = e.target.checked; applyVis(); };
+  cxGrp = store.get('cmp.grp', '');
+  $('cx-gh').onchange = e => { if (!compare) return; cxF().ghost = e.target.checked; applyVis(); paint(); };
   $('cx-del').onchange = e => { if (compare) { compare.showDel = e.target.checked; applyVis(); } };
   $('cx-unch').onchange = e => { cxF().unch = e.target.value; applyVis(); paint(); };
   for (const [id, k] of [['cx-sadd', 'add'], ['cx-smod', 'mod'], ['cx-sdel', 'del']]) $(id).onclick = () => { if (!compare) return; if (k === 'del' && !compare.showDel) { compare.showDel = true; applyVis(); } setSel([...compare[k]]); if (compare[k].size) fitSel(); toast(compare[k].size + ' selected'); };
@@ -143,9 +145,11 @@ function wire_compare_tab_5() {
   cxList.addEventListener('click', e => {
     if (e.target.closest('[data-cxx]')) return cmpOpen(false);
     const f = e.target.closest('[data-cxf]'); if (f) { cxFilt = f.dataset.cxf; return renderCxList(); }
+    const gh = e.target.closest('[data-cxg]'); if (gh) { const g = gh.dataset.cxg; cxShut.has(g) ? cxShut.delete(g) : cxShut.add(g); return renderCxList(); }
     const r = e.target.closest('.cxr'); if (r) { const k = r.dataset.k; if (compare.del.has(k) && !compare.showDel) { compare.showDel = true; applyVis(); cxUI(); } setSel([k]); fitSel(); if (!cxDiff.hidden) renderCxDiff(); }
   });
   cxList.addEventListener('input', e => { if (e.target.id === 'cxq') { cxQ = e.target.value.trim().toLowerCase(); renderCxList(); } });
+  cxList.addEventListener('change', e => { if (e.target.id === 'cxgrp') { cxGrp = e.target.value; store.set('cmp.grp', cxGrp); cxShut.clear(); renderCxList(); } });
   $('cx-list').onclick = () => cmpToggle('list');
   cxDiff.addEventListener('click', e => { if (e.target.closest('[data-cxd]')) cmpOpen(false); if (e.target.closest('[data-cxc]')) cmpComment([...sel][0]); });
   $('cx-rep').onclick = () => cmpReport();
@@ -183,17 +187,39 @@ let cxDiff;
 
 let cxFilt = 'all', cxQ = '';
 
+/* the groups a row belongs to: its class, its storey, or each property that changed on it */
+function cxGroupsOf(r) {
+  if (cxGrp === 'cls') return [r.cls];
+  const L = r.st === 'removed' ? compare.base : compare.head, id = parseKey(r.k).id;
+  if (cxGrp === 'storey') { let e = null; try { e = buildIndex(L).get(id); } catch {} return [e?.Storey || '(no storey)']; }
+  if (r.st !== 'changed') return ['(' + (r.st === 'reid' ? 'new GUID' : r.st) + ')'];
+  const ps = (compare.pdiff?.get(r.k)?.d || []).map(([p]) => p), why = (r.why || '').split(', ').filter(w => ['shape', 'moved', 'size'].includes(w));
+  return [...why.map(w => '(' + w + ')'), ...ps].length ? [...why.map(w => '(' + w + ')'), ...ps] : ['(other)'];
+}
+
+const cxRowHtml = r => '<div class="cxr" data-k="' + esc(r.k) + '"><i class="cx-' + r.st + '"></i><span>' + esc(r.name) + '<small class="mute">' + esc(r.cls) + (r.why ? ' · ' + esc(r.why) : '') + '</small></span></div>';
+
 function renderCxList() {
   if (cxList.hidden || !compare) return; const rows = cxRows(), n = s => rows.filter(r => r.st === s).length;
   const vis = rows.filter(r => (cxFilt === 'all' || r.st === cxFilt) && (!cxQ || (r.name + ' ' + r.cls + ' ' + r.g).toLowerCase().includes(cxQ)));
   const ae = document.activeElement?.id === 'cxq';
+  let body;
+  if (cxGrp) {
+    /* grouped: each group has a bar (green added, orange changed, red removed, grey new GUID) sized against the biggest group, so the headers read as a small chart */
+    const G = new Map(); for (const r of vis) for (const g of cxGroupsOf(r)) { const x = G.get(g) || G.set(g, {rows:[], c:{added:0, changed:0, removed:0, reid:0}}).get(g); x.rows.push(r); x.c[r.st]++; }
+    const gs = [...G].sort((a, b) => b[1].rows.length - a[1].rows.length || String(a[0]).localeCompare(String(b[0]))), max = Math.max(1, ...gs.map(([, x]) => x.rows.length)); let left = 800;
+    body = gs.map(([g, x]) => { const shut = cxShut.has(g), rs = shut ? [] : x.rows.slice(0, Math.max(0, left)); left -= rs.length;
+      return '<div class="cxg" data-cxg="' + esc(g) + '"><span class="cxga">' + (shut ? '▸' : '▾') + '</span><b>' + esc(g) + '</b><span class="cxbar">' + ['added', 'changed', 'removed', 'reid'].map(st => x.c[st] ? '<i class="cx-' + st + '" style="width:' + (100 * x.c[st] / max).toFixed(1) + '%"></i>' : '').join('') + '</span><span class="mute">' + x.rows.length + '</span></div>' + rs.map(cxRowHtml).join(''); }).join('');
+  } else body = vis.slice(0, 800).map(cxRowHtml).join('');
   cxList.innerHTML = '<div class="aphd"><b>Changes · V' + compare.head.n + ' vs ' + esc(cmpV(compare.base)) + '</b><button class="ic" data-cxx title="Close">✕</button></div>' +
     '<div class="seg2">' + [['all', 'All ' + rows.length], ['added', 'Added ' + n('added')], ['changed', 'Changed ' + n('changed')], ['removed', 'Removed ' + n('removed')], ...(n('reid') ? [['reid', 'New GUID ' + n('reid')]] : [])].map(([v, l]) => '<button data-cxf="' + v + '"' + (cxFilt === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
-    '<input id="cxq" placeholder="Filter by name, class or GUID" value="' + esc(cxQ) + '" style="width:100%;margin:6px 0">' +
-    '<div class="cxrows">' + vis.slice(0, 800).map(r => '<div class="cxr" data-k="' + esc(r.k) + '"><i class="cx-' + r.st + '"></i><span>' + esc(r.name) + '<small class="mute">' + esc(r.cls) + (r.why ? ' · ' + esc(r.why) : '') + '</small></span></div>').join('') + (vis.length > 800 ? '<p class="mute">First 800 shown.</p>' : '') + (vis.length ? '' : '<p class="mute">Nothing here.</p>') + '</div>';
+    '<div class="row" style="margin:6px 0;flex-wrap:nowrap"><input id="cxq" placeholder="Filter by name, class or GUID" value="' + esc(cxQ) + '" style="flex:1;min-width:140px"><select id="cxgrp" title="Group the changes" style="width:auto"><option value="">No groups</option><option value="cls"' + (cxGrp === 'cls' ? ' selected' : '') + '>By class</option><option value="storey"' + (cxGrp === 'storey' ? ' selected' : '') + '>By storey</option><option value="prop"' + (cxGrp === 'prop' ? ' selected' : '') + '>By property</option></select></div>' +
+    '<div class="cxrows">' + body + (vis.length > 800 ? '<p class="mute">First 800 shown.</p>' : '') + (vis.length ? '' : '<p class="mute">Nothing here.</p>') + '</div>';
   if (ae) { const q = $('cxq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   else cmpRefit();
 }
+
+let cxGrp = '', cxShut = new Set();   // cxGrp is read from storage at start-up (wire_compare_tab_5)
 
 /* the window grows or shrinks with what its part shows (a new selection, a filter), unless it was resized by hand */
 const cmpRefit = () => { try { const w = cmpBox?.closest('.fwin'); if (w) fwFit(w, true); } catch {} };

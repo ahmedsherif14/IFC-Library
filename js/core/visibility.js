@@ -232,9 +232,7 @@ function applyVis() {
   }
   computeAnchors(); if (wantEdges()) refreshEdges(); redraw();
   if (moreSec === 'cost') { clearTimeout(R3.cost.rt); R3.cost.rt = setTimeout(() => r3Rerender('cost'), 300); }
-  const fl = cxF(); if (!fl) return; /* compare filters */
-  for (const m of compare.head.meshes.values()) { const k = m.userData.key; if (!m.visible) continue; if ((compare.add.has(k) && !fl.add) || (compare.mod.has(k) && !fl.mod) || (!compare.add.has(k) && !compare.mod.has(k) && fl.unch === 'hide')) m.visible = false; }
-  redraw();
+  cmpVis(); /* compare filters and old-position ghosts (compare/compare.js) */
 }
 
 function paint() {
@@ -249,7 +247,7 @@ function paint() {
   const over = r3Over.size || r3Ghost; /* colour overrides and grey-out from the analyse tools */
   if (over) for (const L of views) for (const m of L.meshes.values()) { const k = m.userData.key, o = r3Over.get(k); if (o) m.material = o; else if (r3Ghost && !sel.has(k)) m.material = matGhost; }
   r3ChipUi(); if (over) redraw();
-  const fl = cxF(); if (fl?.unch === 'normal') { for (const m of compare.head.meshes.values()) { const k = m.userData.key; if (!sel.has(k) && !compare.add.has(k) && !compare.mod.has(k)) m.material = lookMat(k) || baseMat(m); } redraw(); }
+  cmpPaint(); /* compare: unchanged in normal colours, old-position ghosts (compare/compare.js) */
 }
 
 function setSel(keys, how = 'replace') {
