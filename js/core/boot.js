@@ -28,7 +28,7 @@ function wire_core_boot() {
       clearTimeout(timer);
       docs = trashSplit(snap.docs.map(s => ({id:s.id, ...s.data()})), 'm').sort((a,b) => String(b.updatedAt || b.addedAt || '').localeCompare(String(a.updatedAt || a.addedAt || '')));
       if (!snap.metadata?.fromCache) { modelsLoaded = true; ensureProjects(); }
-      for (const L of views) { const d = docs.find(x => x.id === L.doc.id); if (d) { L.doc = d; if (JSON.stringify(d.transform?.m || null) !== L.xfKey && XF.L?.doc.id !== d.id) applyXf(L, xfMatrix(d)); } }
+      for (const L of views) { const d = docs.find(x => x.id === L.doc.id); if (d) { L.doc = d; if (JSON.stringify(d.transform?.m || null) !== L.xfKey && XF.L?.doc.id !== d.id && ![...(XF.links?.values() || [])].some(x => x.L.doc.id === d.id)) applyXf(L, xfMatrix(d)); } }
       if (active) renderHeader(); renderList(); renderView(); route();
     }, err => { clearTimeout(timer); $('count').textContent = 'Could not load the library: ' + err.message; });
   })();

@@ -17,7 +17,7 @@ function wire_model_transform() {
    // IFC (x,y,z) -> viewer (x, z, -y)
 let C_INV;
 
-const XF = {L:null, m:null, saved:null, pick:null, pts:[], angle:0, base:null};
+const XF = {L:null, m:null, saved:null, pick:null, pts:[], angle:0, base:null, links:new Map()};   // links: other models moved together, k → {L, saved, m}
 
 const xfGroup = new THREE.Group();
 
@@ -85,21 +85,42 @@ const worldToModel = (W, m) => anchor.clone().invert().multiply(W).multiply(anch
 
 function openXf(L) {
   if (XF.L && XF.L !== L) closeXf(true);
-  XF.L = L; XF.saved = xfMatrix(L.doc); XF.m = XF.saved.clone(); XF.pick = null; XF.pts = []; XF.angle = 0; XF.base = null;
+  XF.L = L; XF.saved = xfMatrix(L.doc); XF.m = XF.saved.clone(); XF.pick = null; XF.pts = []; XF.angle = 0; XF.base = null; XF.links = new Map();
   ensureXfUi(); $('xfp').hidden = false; renderXf(); xfDraw();
 }
 
 function closeXf(revert) {
   if (!XF.L) return;
   if (revert && !XF.m.equals(XF.saved)) applyXf(XF.L, XF.saved);
-  XF.L = null; XF.pick = null; XF.pts = []; cv.classList.remove('picking'); xfDraw(); if ($('xfp')) $('xfp').hidden = true; renderView();
+  for (const x of XF.links.values()) if (revert && !x.m.equals(x.saved)) applyXf(x.L, x.saved);
+  XF.links = new Map(); XF.L = null; XF.pick = null; XF.pts = []; cv.classList.remove('picking'); xfDraw(); if ($('xfp')) $('xfp').hidden = true; renderView();
 }
 
+/* one change of the open model; the ticked models get the same move / turn (the change, not the absolute values), all as one undo step */
 function setXf(m) {
-  const L = XF.L, prev = XF.m ? XF.m.clone() : new THREE.Matrix4(), next = m.clone(), put = M => { if (XF.L === L) { XF.m = M.clone(); applyXf(L, XF.m); try { renderXf(); } catch {} } else applyXf(L, M); };
-  XF.m = m; applyXf(L, m); renderXf();
-  if (L && !prev.equals(next)) try { pushUndo('Model transform: ' + (L.doc?.name || 'model'), () => put(prev), () => put(next)); } catch {}
+  const prev = XF.m ? XF.m.clone() : new THREE.Matrix4(), D = m.clone().multiply(prev.clone().invert()), lm = new Map();
+  for (const [k, x] of XF.links) lm.set(k, D.clone().multiply(x.m));
+  xfSetAll(m, lm);
 }
+
+/* set the open model to m and each ticked model to lm.get(k) (missing = unchanged) as one named undo step */
+function xfSetAll(m, lm, label) {
+  const L = XF.L; if (!L) return;
+  const before = {m:XF.m.clone(), l:new Map([...XF.links].map(([k, x]) => [k, x.m.clone()]))}, after = {m:m.clone(), l:new Map([...XF.links].map(([k, x]) => [k, (lm.get(k) || x.m).clone()]))};
+  const put = S => {
+    if (XF.L === L) { XF.m = S.m.clone(); applyXf(L, XF.m); } else applyXf(L, S.m);
+    for (const [k, M] of S.l) { const x = XF.L === L ? XF.links.get(k) : null; if (x) { x.m = M.clone(); applyXf(x.L, x.m); } else { const V = views.find(v => v.k === k); if (V) applyXf(V, M); } }
+    try { renderXf(); } catch {}
+  };
+  const same = before.m.equals(after.m) && [...before.l].every(([k, M]) => M.equals(after.l.get(k)));
+  put(after);
+  if (!same) try { pushUndo(label || 'Model transform: ' + (L.doc?.name || 'model') + (XF.links.size ? ' + ' + plural(XF.links.size, 'model') : ''), () => put(before), () => put(after)); } catch {}
+}
+
+const xfDirty = () => XF.L && (!XF.m.equals(XF.saved) || [...XF.links.values()].some(x => !x.m.equals(x.saved)));
+
+/* other open models (one row per model, not per version) that can move with this one */
+const xfOthers = () => { const seen = new Set([XF.L?.doc.id]); return views.filter(v => v.role === 'view' && v.doc?.id && !seen.has(v.doc.id) && seen.add(v.doc.id)); };
 
 function ensureXfUi() {
   if ($('xfp')) return;
@@ -108,6 +129,10 @@ function ensureXfUi() {
   document.head.appendChild(st);
   const p = document.createElement('div'); p.id = 'xfp'; p.className = 'svpanel xfpanel'; p.hidden = true; stage.appendChild(p);
   p.addEventListener('click', xfUiClick); p.addEventListener('change', xfUiChange);
+  p.addEventListener('change', e => { const k = e.target.dataset?.xfl; if (k == null) return; const V = views.find(v => v.k === +k); if (!V || !XF.L) return;
+    if (e.target.checked) { const s = xfMatrix(V.doc); XF.links.set(V.k, {L:V, saved:s, m:s.clone()}); }
+    else { const x = XF.links.get(V.k); if (x && !x.m.equals(x.saved)) { applyXf(V, x.saved); toast(V.doc.name + ' is back where it was saved'); } XF.links.delete(V.k); }
+    renderXf(); });
   p.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.dataset?.kind) { xfUiChange(e); xfApplyNumbers(); } else if (e.target.id === 'xfang') { xfUiChange(e); $('xfrot')?.click(); } });
 }
 
@@ -130,13 +155,17 @@ async function xfUiClick(e) {
   if (t.id === 'xfnum') return xfApplyNumbers();
   if (t.id === 'xfpa' || t.id === 'xf3p') { setMeasure?.(null); XF.pick = XF.pick === (t.id === 'xfpa' ? 'pa' : '3p') ? null : (t.id === 'xfpa' ? 'pa' : '3p'); XF.pts = []; if (t.id === 'xfpa') XF.base = null; cv.classList.toggle('picking', !!XF.pick); xfDraw(); renderXf(); return; }
   if (t.id === 'xfrot' && XF.base) { const a = (XF.angle || 0)*Math.PI/180, q = XF.base; const W = new THREE.Matrix4().makeTranslation(q.x, q.y, q.z).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeTranslation(-q.x, -q.y, -q.z)); setXf(worldToModel(W, XF.m)); return; }
-  if (t.id === 'xfundo') return setXf(XF.saved.clone());
-  if (t.id === 'xfreset') return setXf(new THREE.Matrix4());
+  if (t.id === 'xfundo') return xfSetAll(XF.saved.clone(), new Map([...XF.links].map(([k, x]) => [k, x.saved.clone()])), 'Model transform: undo unsaved changes');
+  if (t.id === 'xfreset') return xfSetAll(new THREE.Matrix4(), new Map([...XF.links].map(([k]) => [k, new THREE.Matrix4()])), 'Model transform: reset to original');
+  if (t.id === 'xfcopy') { if (!XF.links.size) return toast('Tick the models to copy to first'); xfSetAll(XF.m.clone(), new Map([...XF.links].map(([k]) => [k, XF.m.clone()])), 'Copy transform of ' + XF.L.doc.name + ' to ' + plural(XF.links.size, 'model')); return toast('Copied to ' + plural(XF.links.size, 'model') + '. Save transform keeps it.'); }
   if (t.id === 'xfsave') {
     if (!ensureDb() || !XF.L.doc.id) return;
-    const id = XF.L.doc.id, ident = XF.m.equals(new THREE.Matrix4());
-    try { await db.doc('models/' + id).update({transform: ident ? null : {m:XF.m.toArray(), updatedAt:nowISO()}, updatedAt:nowISO()}); XF.saved = XF.m.clone(); XF.L.xfKey = JSON.stringify(ident ? null : XF.m.toArray()); toast('Transform saved for ' + XF.L.doc.name); renderXf(); renderView(); }
-    catch (err) { toast('Could not save: ' + err.message); }
+    const all = [{L:XF.L, m:XF.m, set:M => { XF.saved = M; }}, ...[...XF.links.values()].filter(x => !x.m.equals(x.saved) && x.L.doc.id).map(x => ({L:x.L, m:x.m, set:M => { x.saved = M; }}))];
+    let n = 0;
+    try {
+      for (const a of all) { const ident = a.m.equals(new THREE.Matrix4()); await db.doc('models/' + a.L.doc.id).update({transform: ident ? null : {m:a.m.toArray(), updatedAt:nowISO()}, updatedAt:nowISO()}); a.set(a.m.clone()); a.L.xfKey = JSON.stringify(ident ? null : a.m.toArray()); n++; }
+      toast(n > 1 ? 'Transform saved for ' + plural(n, 'model') : 'Transform saved for ' + XF.L.doc.name); renderXf(); renderView();
+    } catch (err) { toast('Could not save' + (n ? ' (' + n + ' saved)' : '') + ': ' + err.message); renderXf(); }
   }
 }
 
@@ -167,13 +196,16 @@ function xfDraw() {
 
 function renderXf() {
   const p = $('xfp'); if (!p || !XF.L) return;
-  const o = xfParts(XF.m), u = unitLabel(), dirty = !XF.m.equals(XF.saved), n = (k, v, lab) => { const ang = k[0] === 'r'; return '<label for="xf-' + k + '">' + lab + '</label><input id="xf-' + k + '" data-kind="' + (ang ? 'ang' : 'len') + '" type="text" autocomplete="off" spellcheck="false" value="' + esc(ang ? fmtAng(v) : fmtLen(v, true)) + '" title="' + (ang ? 'Degrees, e.g. 45, -12.5, 30d 15m' : 'e.g. 10&#39;-6 1/2&quot;, 6&quot;, 1/4&quot;, 3.5m, 350mm, 10&#39; + 6&quot;') + '">'; };
+  const o = xfParts(XF.m), u = unitLabel(), dirty = xfDirty(), n = (k, v, lab) => { const ang = k[0] === 'r'; return '<label for="xf-' + k + '">' + lab + '</label><input id="xf-' + k + '" data-kind="' + (ang ? 'ang' : 'len') + '" type="text" autocomplete="off" spellcheck="false" value="' + esc(ang ? fmtAng(v) : fmtLen(v, true)) + '" title="' + (ang ? 'Degrees, e.g. 45, -12.5, 30d 15m' : 'e.g. 10&#39;-6 1/2&quot;, 6&quot;, 1/4&quot;, 3.5m, 350mm, 10&#39; + 6&quot;') + '">'; };
   const stepTxt = XF.pick === 'pa' ? (XF.pts.length === 0 ? 'Click the <b>base point</b> on ' + esc(XF.L.doc.name) : 'Click the <b>destination point</b> (any model)')
     : XF.pick === '3p' ? (XF.pts.length < 3 ? 'Click <b>source point ' + (XF.pts.length + 1) + ' of 3</b> on ' + esc(XF.L.doc.name) : 'Click <b>target point ' + (XF.pts.length - 2) + ' of 3</b> (where source point ' + (XF.pts.length - 2) + ' should go)') : '';
   p.classList.toggle('mini', !!XF.pick);
   if (XF.pick) { p.innerHTML = '<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="steps">' + stepTxt + '</span><button id="' + (XF.pick === 'pa' ? 'xfpa' : 'xf3p') + '" title="Stop picking">Cancel</button></div>'; return; }
   p.innerHTML = '<div class="row" style="justify-content:space-between"><h4>' + esc(XF.L.doc.name) + '</h4><button class="ic" id="xfx" title="Close (undo unsaved changes)">✕</button></div>' +
     '<span class="mute">Applies to every version of this model and to every view. Rigid only — no scale. Original file unchanged.</span>' +
+    (xfOthers().length ? '<div class="sec2"><b>Move together with</b> <span class="mute">ticked models get the same move and turn, in one undo step, and are saved with this one</span><div class="row" style="flex-wrap:wrap;gap:4px 12px">' +
+      xfOthers().map(v => { const x = XF.links.get(v.k); return '<label class="chk" title="Unticking puts it back where it was saved"><input type="checkbox" data-xfl="' + v.k + '"' + (x ? ' checked' : '') + '> ' + esc(v.doc.name) + (x && !x.m.equals(x.saved) ? ' •' : '') + '</label>'; }).join('') +
+      '</div><div class="row"><button id="xfcopy"' + (XF.links.size ? '' : ' disabled') + ' title="Give the ticked models exactly this model’s transform">Copy this transform to ticked</button></div></div>' : '') +
     '<div class="sec2"><b>Numeric (IFC axes)</b> <span class="mute">type like Revit: 10&#39;-6 1/2&quot;, 6&quot;, 3.5m, 350mm, 10&#39; + 6&quot; · plain numbers = ' + u + '</span><div class="g">' + n('x', o.x, 'Move X') + n('rz', o.rz, 'Rotate Z') + n('y', o.y, 'Move Y') + n('rx', o.rx, 'Rotate X') + n('z', o.z, 'Move Z') + n('ry', o.ry, 'Rotate Y') + '</div><div class="row"><button id="xfnum">Apply numbers</button><span class="mute">Rotation is about the project origin, like Navisworks.</span></div></div>' +
     '<div class="sec2"><b>Point + angle</b> <span class="mute">(like Forma coordination)</span><div class="row"><button id="xfpa"' + (XF.pick === 'pa' ? ' class="on"' : '') + '>Pick base → destination</button><label for="xfang">Angle</label><input id="xfang" type="text" autocomplete="off" value="' + fmtAng(XF.angle) + '" style="width:90px"><button id="xfrot"' + (XF.base ? '' : ' disabled') + ' title="Rotate about the destination point, in plan">Rotate</button></div></div>' +
     '<div class="sec2"><b>3-point align</b> <span class="mute">(no scale: point 1 lands exactly, 1→2 sets the direction, 3 sets the plane)</span><div class="row"><button id="xf3p"' + (XF.pick === '3p' ? ' class="on"' : '') + '>Pick 3 source + 3 target points</button></div></div>' +
