@@ -38,7 +38,7 @@ async function addSheets(f, target) {
     for (const pg of pages) {
       const same = pg.no && sheetDocs.find(s => (s.project || UNSORTED) === project && s.number && s.number.toLowerCase() === pg.no.toLowerCase());
       if (same) { const vs = versionsOf(same); await db.doc('sheets/' + same.id).update({versions:[...vs, {n:vs[vs.length-1].n + 1, ...base, page:pg.i, w:pg.w, h:pg.h}], updatedAt:nowISO()}); delete sheetVerPick[same.id]; revs++; }
-      else { await db.doc('sheets/' + uid('s-')).set({name:pg.no || stem + (pages.length > 1 ? ' p' + pg.i : ''), number:pg.no || '', project, versions:[{n:1, ...base, page:pg.i, w:pg.w, h:pg.h}], align:null, crop:null, show:{opacity:0.85, mode:'red', top:true}, addedAt:base.addedAt, updatedAt:base.addedAt}); made++; }
+      else { await db.doc('sheets/' + uid('s-')).set({name:pg.no || stem + (pages.length > 1 ? ' p' + pg.i : ''), number:pg.no || '', project, versions:[{n:1, ...base, page:pg.i, w:pg.w, h:pg.h}], align:null, crop:null, show:{opacity:0.85, mode:'red', top:true}, addedAt:base.addedAt, updatedAt:base.addedAt, ...shIndexFor(project, pg.no)}); made++; }
     }
     msg.textContent = '';
     toast([made ? made + ' new sheet' + (made === 1 ? '' : 's') : '', revs ? revs + ' new revision' + (revs === 1 ? '' : 's') + ' (alignment kept)' : ''].filter(Boolean).join(', ') + ' in ' + project + (pdf.numPages > 200 ? ' — only the first 200 pages were added' : ''));
@@ -283,6 +283,7 @@ function renderSheets() {
   shSlim(p);
   try { shInfoLayout(p); } catch (e) { console.error('sheets info', e); }
   shFolderIcons(p);
+  shExtrasUI(p);
   shBulkUI(p);
 }
 

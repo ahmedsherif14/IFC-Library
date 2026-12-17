@@ -1128,3 +1128,8 @@ body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
 .sschip button.ic{border:0;background:none;min-height:24px;margin:0;padding:0 8px;font-size:12px;font-weight:400;border-radius:0}
 .sschip .sst{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sschip button.ssx{padding:0 6px;color:var(--mute)}.sschip button.ic:hover{background:var(--line)}
+
+/* Sheets: thumbnails in the list (sheets/extras.js) */
+.shrow .op .shthumb{width:28px;height:22px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:3px}
+.shrow .op .shthumb.wait{background:linear-gradient(90deg,var(--line),transparent,var(--line));opacity:.5}
+.shrow .op .shthumb.none{visibility:hidden}

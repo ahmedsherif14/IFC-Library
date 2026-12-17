@@ -200,6 +200,7 @@ How the files are built:
 | `sheets/takeoff.js` | 9 | takeoff on a PDF in the 2D panel: Length (polyline), Area, Count kept as `sheets/<id>.takeoff`; list in the Measure tab; table export | toValue, toFinish, toBarHtml, toDraw, toListHtml, toTable, toMenu |
 | `sheets/tags.js` | 4 | click a tag or label on a sheet in the 2D panel to select the elements it names (Tag, Mark, Reference, Number, room names) | sheetText, sheetTagIndex, sheetTagPick |
 | `sheets/bulk.js` | 5 | pick several sheets (Ctrl/Shift+click, right-click › Pick) and set revision, move to folder, show, delete with undo | wire_sheets_bulk, shBulkUI, shBulkRev, shBulkFold, shBulkDel |
+| `sheets/extras.js` | 6 | sheet index CSV (number, name, discipline, folder) on the project (`sheetIndex`) applied to sheets and new uploads; list thumbnails (kept on the device); 3D view with sheets as A3 PDF | shIndexImport, shIndexFor, shExtrasUI, shThumbRun, shViewPdf, shPdfBuild |
 
 ## tests/
 
