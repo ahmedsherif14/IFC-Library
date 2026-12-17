@@ -35,7 +35,11 @@ function navSet(k) {
 
 function navMenuOpen() {
   navMenu.innerHTML = '<h4>More navigation</h4>' + NAVX.slice(1).map(([k, l, t]) =>
-    '<button data-nv="' + k + '" class="' + (navMode === k && !walk ? 'on' : '') + '" title="' + esc(t) + '"><b>' + esc(l) + '</b><span>' + esc(t) + '</span></button>').join('');
+    '<button data-nv="' + k + '" class="' + (navMode === k && !walk ? 'on' : '') + '" title="' + esc(t) + '"><b>' + esc(l) + '</b><span>' + esc(t) + '</span></button>').join('') +
+    (sel.size ? '<button data-nv2="pivsel"><b>Lock pivot at the selection</b><span>Orbit turns round the centre of what is selected</span></button>' : '') +
+    (pivLock ? '<button data-nv2="pivoff"><b>Unlock pivot</b><span>Orbit goes back to the point under the cursor</span></button>' : '') +
+    '<hr><button data-nv2="qr"><b>QR code to this place</b><span>A code that opens the app at this viewpoint or model on a phone</span></button>' +
+    (xrOK ? '<button data-nv2="vr"><b>' + (xrSess ? 'Leave VR' : 'Enter VR') + '</b><span>See the model in a VR headset, standing here</span></button>' : '');
   popUnder(navMenu, $('m-nav'));
 }
 
@@ -81,7 +85,7 @@ function wire_camera_navmodes() {
   $('m-look').onclick = () => navSet('look');
   navMenu = popNew('navmenu', {keep: '#m-nav'});
   $('m-nav').onclick = e => { e.stopPropagation(); if (navMenu.hidden) navMenuOpen(); else popClose(navMenu); };
-  navMenu.addEventListener('click', e => { const b2 = e.target.closest('[data-nv2]'); if (b2) { popClose(navMenu); if (b2.dataset.nv2 === 'pivoff') pivSet(null); else { const bx = boxOf([...sel].filter(k => meshByKey.get(k)?.visible)); if (!bx.isEmpty()) pivSet(bx.getCenter(new THREE.Vector3())); } return; } const b = e.target.closest('[data-nv]'); if (!b) return; popClose(navMenu); navSet(b.dataset.nv); });
+  navMenu.addEventListener('click', e => { const b2 = e.target.closest('[data-nv2]'); if (b2) { popClose(navMenu); if (b2.dataset.nv2 === 'qr') qrHere(); else if (b2.dataset.nv2 === 'vr') xrEnter(); else if (b2.dataset.nv2 === 'pivoff') pivSet(null); else { const bx = boxOf([...sel].filter(k => meshByKey.get(k)?.visible)); if (!bx.isEmpty()) pivSet(bx.getCenter(new THREE.Vector3())); } return; } const b = e.target.closest('[data-nv]'); if (!b) return; popClose(navMenu); navSet(b.dataset.nv); });
   for (const k of ['sel', 'orb', 'pan']) $('m-' + k).addEventListener('click', () => { if (walk) stopWalk(); setTimeout(navSync); });
 
   /* left button in the extra modes: handled here before select / orbit see it */

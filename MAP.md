@@ -43,6 +43,7 @@ How the files are built:
 | `camera/project-axes.js` | 6.2 | global or project axes, project origin | setAxSys, fileToWorld, orgDraw, orgSet, axUI |
 | `camera/projection.js` | 3.7 | perspective / orthographic camera | orthoDepth, castRay, orthoFrame, setOrtho, setProj, autoProj, toggleOrtho, orthoWheel |
 | `camera/navmodes.js` | 8.9 | Home > Navigate holds every navigation tool: Select, Orbit, Pan, Look, Walk (moved from View; Space switches Walk ⇄ Fly), More ▾ (zoom, zoom window, look at, focus, lock pivot, set Front from a face) | navSet, navSync, navLook, navZoom, navZoomWindow, pivSet, frontFromFace |
+| `camera/xr.js` | 11 | QR code to a viewpoint or model (built-in encoder, opens APP_URL#id), Enter VR (WebXR, only when supported), phone look-around while walking (device orientation) | qrEncode, qrShow, qrHere, xrEnter, ornToggle |
 | `camera/walk.js` | 14 | walk / fly mode (Enscape style): body collision with sliding, keyboard-picture guide over the view (H), Walk group in the toolbar while walking (eye height, speed, Walk | Fly switch, collision, guide, stop); keys ignored only in text boxes | walkBlocked, walkMove, walkEye, walkFly, walkGuide, walkRib, walkUnfocus, stopWalk, walkTick, startWalk |
 
 ## colours/

@@ -1020,3 +1020,6 @@ body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-f
 .pmbar .toseg{flex:none;border-color:transparent}.pmbar .toseg button{min-height:26px;padding:2px 10px}.pmbar select{color:var(--ink);background:var(--panel)}.pmbar #tofold,.pmbar #tofoldn{width:auto;max-width:150px}
 .tolist{display:grid;gap:2px;margin:6px 0 4px}.tolist .mkrow{display:flex;align-items:center;gap:6px;padding:2px 2px 2px 4px;min-height:30px;border-radius:6px;cursor:pointer}
 .tolist .mkrow:hover{background:color-mix(in srgb,var(--line) 45%,transparent)}.tolist .mkico svg{width:16px;height:16px}
+/* QR code window (camera/xr.js) */
+.qrpop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);padding:12px 14px;width:min(340px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px}.qrpop[hidden]{display:none}
+.qrhd{display:flex;align-items:center;gap:8px}.qrhd b{flex:1;overflow-wrap:anywhere}.qrimg{width:100%;height:auto;image-rendering:pixelated;border-radius:6px}.qrpop p{margin:0;font-size:12px}.qrpop .row{gap:6px;flex-wrap:wrap}
