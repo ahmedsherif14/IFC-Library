@@ -101,6 +101,8 @@ body.side-min:not(.phone):not(.sp-top):not(.sp-bottom) #zones .zone+#zsplit+.zon
 .mkfin{padding-left:12px;border-left:2px solid var(--line);margin:0 0 4px 9px}
 /* tree names are never squeezed away */
 .tree .nm{flex:1 1 auto;min-width:3.5em}.tree .ty{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
+/* tree: eye per row, hidden rows dimmed, search matches */
+.tree .teye{display:inline-flex;align-items:center;justify-content:center;opacity:0;transition:opacity .12s}.tree .teye svg{width:14px;height:14px}.tree li>div:hover>.teye,.tree .teye.off{opacity:1}.tree li>div.hid>.nm,.tree li>div.hid>.ty{opacity:.5}.tree li>div.hit>.nm{font-weight:600;color:var(--acc)}@media (hover:none){.tree .teye{opacity:1}}
 /* selection + sets panels */
 .selcls{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.selcls button{font-size:12px;min-height:26px;padding:2px 8px;border-radius:999px}.selcls em{font-style:normal;color:var(--mute);margin-left:3px}
 .zselrow{display:flex;align-items:center;gap:6px;padding:3px 2px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}.zselrow:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}.zselrow>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zselrow .mute{font-size:11px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}.zselrow .ic{flex:none;min-height:22px;padding:0 5px}
