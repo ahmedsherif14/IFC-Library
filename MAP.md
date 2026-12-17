@@ -139,6 +139,7 @@ How the files are built:
 | `measure/chain-slope.js` | 5 | Aligned (chained dimensions projected on one line, segments + total) and Slope (2 points) and Face slope, arrow down the slope, units %/°/1:n tools | chainStations, chainBuild, slopeOf, slopeBuild, slopeFace, chainFinish |
 | `measure/ifc-qty.js` | 1 | IFC quantity beside Face area / Volume of one element (mkIfcQ via r3ItemQty) | mkIfcQ |
 | `measure/pick-tools.js` | 5 | Shortest picks whole elements (or uses 2 selected), face highlight for Face area / Face slope, point crosshair and elevation arrow symbols, polyline segment labels on/off | shortClick, shortDo, faceHighlight, mkPtSymbol |
+| `measure/groups.js` | 2 | Measure tab tool groups (Distance, Angle & slope, Point, Area & volume): last-used tool in front, caret opens the rest | wire_measure_groups, MKGROUPS |
 | `measure/tools.js` | 12 | measuring tools: shortest, point, elevation, polyline, area, radius, volume | polyArea, upLabel, triWorld, uniqPts, segSeg, shortestBetween, faceArea, cylFit, circle3, mxFinish |
 | `measure/autosave.js` | 1 | measurements and folders kept per set of open models in db `measures` (2 s poll, restores on open unless a view is open) | mkAutoId, mkAutoOpen, mkAutoTick |
 

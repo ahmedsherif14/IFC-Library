@@ -81,6 +81,7 @@ const PARTS = [
   'measure/chain-slope.js',
   'measure/ifc-qty.js',
   'measure/pick-tools.js',
+  'measure/groups.js',
   'model/batching.js',
   'model/ifc-settings.js',
   'model/in-view.js',

@@ -385,6 +385,7 @@ wire_measure_clearance();
 wire_measure_chain_slope();
 wire_measure_ifc_qty();
 wire_measure_pick_tools();
+wire_measure_groups();
 wire_ui_appearance();
 wire_ui_workspace();
 wire_ui_quick();
