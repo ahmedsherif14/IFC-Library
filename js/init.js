@@ -344,6 +344,7 @@ wire_sections_cut_2();
 wire_sections_panel_9();
 wire_sections_panel_10();
 wire_sections_cutview_2();
+wire_sections_sweep();
 wire_move_gizmo_3();
 wire_core_util_10();
 wire_sheets_panel_6();

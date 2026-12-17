@@ -138,7 +138,7 @@ function wire_sections_panel_4() {
       '<div class="sxh">General settings</div>' +
       '<div class="sxw-o"><label><input type="checkbox" id="sxw-solo"> Only the selected one cuts</label><label><input type="checkbox" id="sxw-hsel"> Handles on the selected one only</label></div>' +
       '<details class="sxw-cut"><summary>Cut faces</summary>' +
-        '<div class="trrow"><b>Fill</b><select id="sxw-cut" aria-label="Cut fill"><option value="off">Off</option><option value="lines">Lines only</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option></select><input type="color" id="sxw-cc" aria-label="Fill colour" title="Fill colour"></div>' +
+        '<div class="trrow"><b>Fill</b><select id="sxw-cut" aria-label="Cut fill"><option value="off">Off</option><option value="lines">Lines only</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option><option value="elem">By element colour</option></select><input type="color" id="sxw-cc" aria-label="Fill colour" title="Fill colour"></div>' +
         '<div class="trrow sxhrow"><b>Hatch</b><input type="color" id="sxw-cl" aria-label="Hatch line colour" title="Hatch line colour"><select id="sxw-sp" aria-label="Hatch spacing"><option value="5">Fine</option><option value="8">Medium</option><option value="13">Coarse</option></select></div>' +
         '<div class="trrow"><b>Cut lines</b><label class="sxolon" title="Outline every cut"><input type="checkbox" id="sxw-ol"> Show</label><input type="color" id="sxw-olc" aria-label="Cut line colour" title="Cut line colour"><select id="sxw-olw" aria-label="Cut line weight" title="Cut line weight"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option></select></div>' +
       '</details>' +
@@ -282,7 +282,7 @@ function sxTurn(s, k, deg) {
 }
 
 /* Cut faces: colour boxes show only where they do something */
-function sxCutUI() { const m = CUT.mode, w = document.querySelector('#secpanel .sxw-cut'); if (!w) return; $('sxw-cc').hidden = m === 'off' || m === 'lines'; w.querySelector('.sxhrow').hidden = m !== 'hatch' && m !== 'cross'; const ol = m === 'lines' || !!CUT.ol; $('sxw-ol').checked = ol; $('sxw-ol').disabled = m === 'lines'; $('sxw-olc').disabled = $('sxw-olw').disabled = !ol; }
+function sxCutUI() { const m = CUT.mode, w = document.querySelector('#secpanel .sxw-cut'); if (!w) return; $('sxw-cc').hidden = m === 'off' || m === 'lines' || m === 'elem'; w.querySelector('.sxhrow').hidden = m !== 'hatch' && m !== 'cross'; const ol = m === 'lines' || !!CUT.ol; $('sxw-ol').checked = ol; $('sxw-ol').disabled = m === 'lines'; $('sxw-olc').disabled = $('sxw-olw').disabled = !ol; }
 
 /* the six sides, in the order the add menu lists them */
 const SX_ADD = [['top', 'Top (plan)', 'Plan cut from above'], ['bottom', 'Bottom', 'Cut from below'], ['front', 'Front', 'Cut from the front'], ['back', 'Back', 'Cut from the back'], ['left', 'Left', 'Cut from the left side'], ['side', 'Right', 'Cut from the right side']];
@@ -398,7 +398,7 @@ function wire_sections_panel_9() {
     ribGroup('section', tbBtn('sx-optb', '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', 'Options', 'Planes, handles and cut fill') , 'More');
     const pop = popNew('sxpop', {keep: '#sx-optb'});
     pop.innerHTML = '<h4>Planes</h4>' + chk('secshow', 'Show planes and handles', 'Draw the plane outlines and handles') + chk('sxw-solo', 'Only the selected one cuts', 'Only the selected plane or box cuts the model') + chk('sxw-hsel', 'Handles on the selected one only', 'Handles show on the selected plane only') +
-      '<h4>Cut faces</h4><label class="sxtb">Fill <select data-sxt="sxw-cut"><option value="off">Off</option><option value="lines">Lines only</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option></select></label><label class="sxtb">Spacing <select data-sxt="sxw-sp"><option value="5">Fine</option><option value="8">Medium</option><option value="13">Coarse</option></select></label>';
+      '<h4>Cut faces</h4><label class="sxtb">Fill <select data-sxt="sxw-cut"><option value="off">Off</option><option value="lines">Lines only</option><option value="solid">Solid</option><option value="hatch">Hatch</option><option value="cross">Crosshatch</option><option value="elem">By element colour</option></select></label><label class="sxtb">Spacing <select data-sxt="sxw-sp"><option value="5">Fine</option><option value="8">Medium</option><option value="13">Coarse</option></select></label>';
     $('sx-optb').onclick = e => { e.stopPropagation(); popToggle(pop, $('sx-optb'), sxTbSync); };
     setRib(ribTab, true); }
   document.addEventListener('change', e => {

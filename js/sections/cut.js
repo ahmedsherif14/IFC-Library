@@ -43,7 +43,8 @@ function drawCuts(draw) {
   const ac = renderer.autoClear, ov = scene.overrideMaterial, size = Math.max(secSize(), 1) * 3, step = Math.max(secSize(), 1) / 160;
   renderer.autoClear = false;
   try {
-    for (const s of secs) {
+    if (CUT.mode === 'elem') { cutFillSync(secs, planes); draw(cutFillScene, camera); }
+    else for (const s of secs) {
       renderer.clearStencil();
       cutBack.clippingPlanes = cutFront.clippingPlanes = [s.plane];
       scene.overrideMaterial = cutBack; draw(scene, cutCam);
@@ -131,4 +132,76 @@ function cutLook() {
   const pr = renderer.getPixelRatio();
   HU.uHM.value = CUT.mode === 'hatch' ? 1 : CUT.mode === 'cross' ? 2 : 0; HU.uSp.value = (+CUT.sp || 8) * pr; HU.uLw.value = Math.max(1, pr); HU.uLn.value.copy(hex3(CUT.line));
   cutCapMat.needsUpdate = true; redraw();
+}
+
+/* ================= cut fill in each element's colour (Fill › By element colour) =================
+   The stencil caps above fill every cut with one colour. Here each cut element's outline is built on the CPU instead:
+   its triangles meeting the plane (secSegs in measure/snap-engine.js) are chained into closed loops, holes found by
+   containment, triangulated, and filled with the colour the element shows now, so a Colours profile carries into the cut.
+   Rebuilt only when the planes, the visible elements or their materials change. */
+let cutFillScene = null, cutFillSig = '';
+const cutFillMats = new Map();
+
+function cutElemColour(m) {
+  const mt = Array.isArray(m.material) ? m.material[0] : m.material;
+  if (mt?.vertexColors && m.geometry.attributes.color) { const c = m.geometry.attributes.color; return new THREE.Color().setRGB(c.getX(0), c.getY(0), c.getZ(0)).getHex(); }
+  return mt?.color ? mt.color.getHex() : 0xcfd5dc;
+}
+
+function cutLoops(S, u, v, tol) {   // segments (6 floats each, world) → closed 2D loops on the plane
+  const key = (x, y) => Math.round(x / tol) + ',' + Math.round(y / tol), adj = new Map(), pts = [];
+  for (let i = 0; i < S.length; i += 6) {
+    const a = [S[i]*u.x + S[i+1]*u.y + S[i+2]*u.z, S[i]*v.x + S[i+1]*v.y + S[i+2]*v.z], b = [S[i+3]*u.x + S[i+4]*u.y + S[i+5]*u.z, S[i+3]*v.x + S[i+4]*v.y + S[i+5]*v.z];
+    const ka = key(...a), kb = key(...b); if (ka === kb) continue;
+    if (!adj.has(ka)) { adj.set(ka, []); pts[ka] = a; } if (!adj.has(kb)) { adj.set(kb, []); pts[kb] = b; }
+    adj.get(ka).push(kb); adj.get(kb).push(ka);
+  }
+  const used = new Set(), loops = [], ek = (p, q) => p < q ? p + '|' + q : q + '|' + p;
+  for (const [k0, nb0] of adj) for (const k1 of nb0) {
+    if (used.has(ek(k0, k1))) continue;
+    const loop = [pts[k0]]; let prev = k0, cur = k1; used.add(ek(k0, k1));
+    for (let n = 0; n < 100000 && cur !== k0; n++) {
+      loop.push(pts[cur]); const nx = adj.get(cur).find(k => k !== prev && !used.has(ek(cur, k))); if (nx == null) break;
+      used.add(ek(cur, nx)); prev = cur; cur = nx;
+    }
+    if (cur === k0 && loop.length > 2) loops.push(loop);
+  }
+  return loops;
+}
+
+const cutArea = L => { let a = 0; for (let i = 0, j = L.length - 1; i < L.length; j = i++) a += (L[j][0] - L[i][0]) * (L[j][1] + L[i][1]); return a / 2; };
+const cutInside = (p, L) => { let c = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) if ((L[i][1] > p[1]) !== (L[j][1] > p[1]) && p[0] < (L[j][0] - L[i][0]) * (p[1] - L[i][1]) / (L[j][1] - L[i][1]) + L[i][0]) c = !c; return c; };
+
+function cutFillSync(secs, planes) {
+  if (!cutFillScene) cutFillScene = new THREE.Scene();
+  const ms = [...meshByKey.values()].filter(m => m.visible && m.userData.wb);
+  const sig = secs.map(s => s.n.toArray().join(',') + ':' + s.d).join('|') + '#' + ms.length + '#' + ms.reduce((t, m) => t + ((Array.isArray(m.material) ? m.material[0] : m.material)?.id || 0), 0) + '#' + planes.length;
+  if (sig === cutFillSig) return; cutFillSig = sig;
+  for (const o of [...cutFillScene.children]) { cutFillScene.remove(o); o.geometry.dispose(); o.material.dispose(); }
+  const tol = Math.max(secSize(), 1) * 1e-6, eps = Math.max(secSize(), 1) * 2e-5;
+  for (const s of secs) {
+    const {u, v} = cvBasis(s.n), byCol = new Map(), others = planes.filter(p => p !== s.plane);
+    for (const m of ms) {
+      const wb = m.userData.wb, c = wb.getCenter(new THREE.Vector3()), r = wb.getSize(new THREE.Vector3()).length() / 2; if (Math.abs(s.n.dot(c) - s.d) > r) continue;
+      const S = secSegs(m, s.plane); if (!S.length) continue;
+      const loops = cutLoops(S, u, v, tol); if (!loops.length) continue;
+      /* even-odd: a loop inside an odd number of others is a hole of the smallest one holding it */
+      const info = loops.map(L => ({L, a:Math.abs(cutArea(L))})).sort((p, q) => q.a - p.a);
+      for (const it of info) { const hold = info.filter(o => o !== it && o.a > it.a && cutInside(it.L[0], o.L)); it.depth = hold.length; it.par = hold.sort((p, q) => p.a - q.a)[0] || null; }
+      const tris = byCol.get(cutElemColour(m)) || []; byCol.set(cutElemColour(m), tris);
+      for (const it of info) {
+        if (it.depth % 2) continue;
+        const holes = info.filter(h => h.par === it && h.depth % 2).map(h => h.L.map(p => new THREE.Vector2(...p)));
+        const cont = it.L.map(p => new THREE.Vector2(...p)); let fs; try { fs = THREE.ShapeUtils.triangulateShape(cont, holes); } catch { continue; }
+        const all = cont.concat(...holes);
+        for (const f of fs) for (const i of f) { const p = all[i]; tris.push(u.x*p.x + v.x*p.y - s.n.x*eps + s.n.x*s.d, u.y*p.x + v.y*p.y - s.n.y*eps + s.n.y*s.d, u.z*p.x + v.z*p.y - s.n.z*eps + s.n.z*s.d); }
+      }
+    }
+    for (const [col, tris] of byCol) {
+      if (!tris.length) continue;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
+      let mt = cutFillMats.get(col); if (!mt) { mt = new THREE.MeshBasicMaterial({color:col, side:THREE.DoubleSide}); cutFillMats.set(col, mt); }
+      const msh = new THREE.Mesh(g, mt.clone()); msh.material.clippingPlanes = others; msh.raycast = () => {}; cutFillScene.add(msh);
+    }
+  }
 }
