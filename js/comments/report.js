@@ -42,31 +42,77 @@ function makePdf(pages, imgs) { // pages: [{ops:[string], imgs:[index]}], imgs: 
 
 let rptBusy = false;
 
+/* report options (Share and hand over): cover page, one issue per page, group by person or level */
+const RPT_GROUP = [['', 'No grouping'], ['who', 'By person'], ['level', 'By level'], ['status', 'By status']];
+
+const rptOpt = () => ({cover:true, page1:false, group:'', ...(dash.rpt || {})});
+
+const rptKey = (c, g) => g === 'who' ? c.assignee || 'Unassigned' : g === 'level' ? c.loc?.level || 'No level' : g === 'status' ? ({open:'Open', review:'To review', closed:'Closed'})[statusOf(c)] : '';
+
+/* counts by a field, biggest first: [[label, n]] */
+const rptCount = (list, f) => { const m = new Map(); for (const c of list) { const k = f(c); m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))); };
+
+function rptFilters() {
+  const f = [dash.status === 'all' ? '' : dash.status === 'active' ? 'Open and to review' : ({open:'Open', review:'To review', closed:'Closed'})[dash.status], dash.who === '-' ? 'Unassigned' : dash.who ? 'Assigned to ' + dash.who : '',
+    dash.level === '-' ? 'No level' : dash.level ? 'Level ' + dash.level : '', dash.room ? 'Room ' + dash.room : '', dash.type ? issLabel(ISS_TYPES, dash.type) : '', dash.pri === 'late' ? 'Overdue' : dash.pri ? issLabel(ISS_PRI, dash.pri) + ' priority' : '', dash.trade ? dash.trade : '', dash.q ? 'Search “' + dash.q + '”' : ''];
+  return f.filter(Boolean).join(' · ');
+}
+
+function rptCover(D, list, o) {
+  const counts = ['open', 'review', 'closed'].map(s => list.filter(c => statusOf(c) === s).length), late = list.filter(issOverdue).length;
+  D.space(120); D.text('Issue report', 30, {bold:true, gap:10});
+  D.text((dash.project || 'All projects') + (dash.model ? ' · ' + (docs.find(d => d.id === dash.model)?.name || '') : ''), 14, {gap:6});
+  D.text(new Date().toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}), 11, {grey:true, gap:4});
+  if (rptFilters()) D.text('Showing: ' + rptFilters(), 10, {grey:true});
+  D.space(18); D.rule();
+  D.text(list.length + ' issues: ' + counts[0] + ' open, ' + counts[1] + ' to review, ' + counts[2] + ' closed' + (late ? ', ' + late + ' overdue' : ''), 12, {bold:true, gap:8});
+  const block = (title, rows) => { if (!rows.length) return; D.space(6); D.text(title, 11, {bold:true, gap:4}); for (const [k, n] of rows.slice(0, 14)) D.text(k + ': ' + n, 10, {indent:12}); if (rows.length > 14) D.text('and ' + (rows.length - 14) + ' more', 9, {grey:true, indent:12}); };
+  block('By person', rptCount(list, c => c.assignee || 'Unassigned'));
+  block('By priority', rptCount(list, c => issLabel(ISS_PRI, issPriOf(c))));
+  block('By type', rptCount(list, c => issLabel(ISS_TYPES, issTypeOf(c))));
+  block('By level', rptCount(list, c => c.loc?.level || 'No level'));
+  D.page();
+}
+
 async function issueReport(list) {
   if (!list.length) return toast('No comments in this list'); if (rptBusy) return; rptBusy = true;
-  const msg = $('bcfmsg'), say = t => { if (msg) msg.textContent = t; };
+  const msg = $('bcfmsg'), say = t => { if (msg) msg.textContent = t; }, o = rptOpt();
   const cam0 = {p:camera.position.clone(), t:controls.target.clone()}, sel0 = [...sel];
-  list = [...list].sort((a, b) => String(a.project || '').localeCompare(String(b.project || '')) || String(a.modelName || '').localeCompare(String(b.modelName || '')) || (a.n || 0) - (b.n || 0));
+  list = [...list].sort((a, b) => (o.group ? rptKey(a, o.group).localeCompare(rptKey(b, o.group), undefined, {numeric:true}) : 0) || String(a.project || '').localeCompare(String(b.project || '')) || String(a.modelName || '').localeCompare(String(b.modelName || '')) || (a.n || 0) - (b.n || 0));
   try {
     const D = pdfLayout(), counts = ['open', 'review', 'closed'].map(s => list.filter(c => statusOf(c) === s).length);
-    D.text('Issue report', 20, {bold:true, gap:6}); D.text((dash.project || 'All projects') + (dash.model ? ' · ' + (docs.find(d => d.id === dash.model)?.name || '') : '') + ' · ' + new Date().toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}), 10, {grey:true});
-    D.text(list.length + ' issues: ' + counts[0] + ' open, ' + counts[1] + ' to review, ' + counts[2] + ' closed', 10, {grey:true}); D.space(6);
+    if (o.cover) rptCover(D, list, o);
+    else { D.text('Issue report', 20, {bold:true, gap:6}); D.text((dash.project || 'All projects') + (dash.model ? ' · ' + (docs.find(d => d.id === dash.model)?.name || '') : '') + ' · ' + new Date().toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}), 10, {grey:true});
+      D.text(list.length + ' issues: ' + counts[0] + ' open, ' + counts[1] + ' to review, ' + counts[2] + ' closed', 10, {grey:true}); D.space(6); }
+    let grp = null;
     for (let i = 0; i < list.length; i++) {
       const c = list[i], s = statusOf(c); say('Building page for #' + (c.n || '?') + ' (' + (i+1) + ' of ' + list.length + ')…');
-      D.rule(); D.text('#' + (c.n || '?') + '  ' + (c.text || '').split('\n')[0].slice(0, 160), 13, {bold:true, gap:4});
+      if (o.page1 && i) D.page();
+      if (o.group && rptKey(c, o.group) !== grp) { grp = rptKey(c, o.group); if (!o.page1 && i) D.space(8); D.text(grp + ' (' + list.filter(x => rptKey(x, o.group) === grp).length + ')', 15, {bold:true, gap:6}); }
+      if (!o.page1 || !(o.group && list.findIndex(x => rptKey(x, o.group) === grp) === i)) D.rule();
+      D.text('#' + (c.n || '?') + '  ' + (c.text || '').split('\n')[0].slice(0, 160), 13, {bold:true, gap:4});
       D.text([s === 'review' ? 'To review' : ST[s], (c.modelName || '') + (c.version ? ' V' + c.version : ''), c.project || '', fmtDate(c.createdAt), issText(c), c.assignee ? 'Assigned to ' + c.assignee + (c.assigneeCo ? ' (company)' : '') : '', cmtLocText(c), c.sheet ? 'On sheet ' + (c.sheet.number || c.sheet.name || '') : ''].filter(Boolean).join(' · '), 9, {grey:true});
       if ((c.text || '').includes('\n')) D.text(c.text.split('\n').slice(1).join('\n'), 10);
-      let pics = 0;
-      for (const im of (c.images || []).filter(x => safeId(x.assetId)).slice(0, 3)) { try { D.image(await imgToBytes('/_blob/' + im.assetId, 'image/jpeg', 1400, 0.82), 280); pics++; } catch {} }
-      if (!pics) { try { const b = await cmtShot(c); if (b) { const u = URL.createObjectURL(b); D.image(await imgToBytes(u, 'image/jpeg', 1400, 0.82), 280); URL.revokeObjectURL(u); } } catch {} }
+      let pics = 0; const ph = o.page1 ? 400 : 280;
+      for (const im of (c.images || []).filter(x => safeId(x.assetId)).slice(0, 3)) { try { D.image(await imgToBytes('/_blob/' + im.assetId, 'image/jpeg', 1400, 0.82), ph); pics++; } catch {} }
+      if (!pics) { try { const b = await cmtShot(c); if (b) { const u = URL.createObjectURL(b); D.image(await imgToBytes(u, 'image/jpeg', 1400, 0.82), ph); URL.revokeObjectURL(u); } } catch {} }
       const els = c.elements || []; if (els.length) D.text('Elements (' + (c.elementCount || els.length) + '): ' + els.slice(0, 12).map(e => (e.name || e.cls) + ' [' + e.cls + ']').join('; ') + (els.length > 12 ? ' …' : ''), 8, {grey:true});
-      const th = threadOf(c); if (th.length) { D.space(2); for (const m of th) D.text((m.by === 'claude' ? 'Claude' + (m.v ? ' (V' + m.v + ')' : '') : 'Reviewer') + (m.at ? ', ' + fmtDate(m.at) : '') + ': ' + m.text, 9, {indent:12}); }
+      const th = threadOf(c); if (th.length) { D.space(2); for (const m of th) D.text((m.by === 'claude' ? 'Claude' + (m.v ? ' (V' + m.v + ')' : '') : m.by === 'rule' ? 'Automation' : 'Reviewer') + (m.at ? ', ' + fmtDate(m.at) : '') + ': ' + m.text, 9, {indent:12}); }
       D.space(6);
     }
-    const bytes = D.done(), name = 'Issue_report_' + fnSafe(dash.project || 'all') + '_' + today() + '.pdf';
+    const who = dash.who && dash.who !== '-' ? '_' + fnSafe(dash.who) : '', bytes = D.done(), name = 'Issue_report_' + fnSafe(dash.project || 'all') + who + '_' + today() + '.pdf';
     if (await saveFile(name, bytes, 'application/pdf')) say('Saved ' + name + ' (' + list.length + ' issues)'); else say('');
   } catch (err) { say(''); toast('Could not build the report: ' + err.message); }
   finally { rptBusy = false; setSel(sel0); flyTo(cam0.p, cam0.t, 0); }
+}
+
+/* the report options row under Share and hand over */
+function rptOptHtml(people) {
+  const o = rptOpt(), op = (v, t, cur) => '<option value="' + esc(v) + '"' + (v === (cur || '') ? ' selected' : '') + '>' + esc(t) + '</option>';
+  return '<div class="rptopt"><div class="mute">Report options</div><div class="row"><select data-rpt="who" aria-label="Report for" title="Report on one person\'s issues (the same as Assigned to above)">' + op('', 'Everyone', dash.who) + op('-', 'Unassigned', dash.who) + people.map(p => op(p, p, dash.who)).join('') + '</select>' +
+    '<select data-rpt="group" aria-label="Group the report">' + RPT_GROUP.map(([v, t]) => op(v, t, o.group)).join('') + '</select></div><div class="row">' +
+    '<label><input type="checkbox" data-rpt="cover"' + (o.cover ? ' checked' : '') + '><span>Cover page</span></label>' +
+    '<label><input type="checkbox" data-rpt="page1"' + (o.page1 ? ' checked' : '') + '><span>One issue per page</span></label></div></div>';
 }
 
 /* a picture of a comment's saved view, with its markup drawn on top: the comment's model must be the open one
@@ -117,5 +163,5 @@ function pdfLayout() {
   const space = h => { y -= h; if (pg && y < M) newPage(); };
   const rule = () => { need(8); y -= 6; pg.ops.push('0.85 G 0.6 w ' + M + ' ' + y.toFixed(1) + ' m ' + (M + W) + ' ' + y.toFixed(1) + ' l S'); y -= 4; };
   const image = (im, maxH = 300) => { const k = Math.min(W / im.w, maxH / im.h, 1), w = im.w * k, h = im.h * k; need(h + 6); y -= h + 4; const id = imgs.push(im) - 1; pg.imgs.push(id); pg.ops.push('q ' + w.toFixed(1) + ' 0 0 ' + h.toFixed(1) + ' ' + M + ' ' + y.toFixed(1) + ' cm /Im' + id + ' Do Q'); y -= 2; };
-  newPage(); return {text, space, rule, image, done:() => makePdf(pages, imgs)};
+  newPage(); return {text, space, rule, image, page:() => { if (pg.ops.length) newPage(); }, done:() => makePdf(pages, imgs)};
 }

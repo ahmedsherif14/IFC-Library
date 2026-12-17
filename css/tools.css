@@ -931,6 +931,8 @@ body:not(.phone) .pane p.mute,body:not(.phone) .pane>.mute{font-size:12px}
 .mkbset [data-mkbw]{width:80px;flex:none;margin-left:6px}
 .mkbpanel{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card,transparent)}
 .mkbtxt{position:absolute;z-index:8;width:220px!important;max-width:40%;box-sizing:border-box;font:600 15px system-ui,sans-serif;padding:3px 6px;border:1px dashed currentColor;border-radius:6px;background:#fffe;min-width:140px}
+#r3sk.draw.pick{cursor:default}
+.rptopt{margin-top:6px}.rptopt>.mute{font-size:12px;margin-bottom:3px}.rptopt select{flex:1 1 120px;min-width:0}.rptopt .row{justify-content:flex-start}.rptopt label{flex:none!important;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-right:12px;white-space:nowrap}.rptopt label input{margin:0;width:auto!important;flex:none}.rptopt label span{flex:none}
 .item.sv .vpmk{position:relative;opacity:.55}.item.sv .vpmk:hover,.item.sv .vpmk.has{opacity:1}.item.sv .vpmk.has{color:#e11d48}
 .item.sv .vpmk em{position:absolute;right:-2px;top:-3px;font:600 9px/1 system-ui;font-style:normal;background:#e11d48;color:#fff;border-radius:7px;padding:1px 3px}
 #mkbar[hidden]{display:none}

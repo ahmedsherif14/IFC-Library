@@ -121,7 +121,7 @@ function compose() {
       const els = ids.slice(0, 500).map(id => { const l = lineOf(L, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(L, id)}; });
       const n = cmtNextN(L.doc.id);
       await db.doc('comments/' + uid('c-')).set({modelId:L.doc.id, modelName:L.doc.name || '', project:L.doc.project || UNSORTED, version:L.n, fileName:L.ver.fileName || '', n, text, status:'open', images, elements:els, elementCount:ids.length,
-        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...(sections.length ? {sections:sxPack()} : {}), ...(cmtLocFor(L, ids) ? {loc:cmtLocFor(L, ids)} : {}), ...($('csk')?.checked ? {sketch:skData()} : {}), ...($('casg')?.value ? issAsgVal($('casg').value) : {}), ...issRead('ci'), createdAt:nowISO()});
+        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...(sections.length ? {sections:sxPack()} : {}), ...(cmtLocFor(L, ids) ? {loc:cmtLocFor(L, ids)} : {}), ...cmtVisFor(L), ...($('csk')?.checked ? {sketch:skData()} : {}), ...($('casg')?.value ? issAsgVal($('casg').value) : {}), ...issRead('ci'), createdAt:nowISO()});
       composing = false; pendingImgs.forEach(p => URL.revokeObjectURL(p.url)); pendingImgs = []; renderProps(); tab('cmts'); toast('Comment #' + n + ' saved');
     } catch (err) { $('csave').disabled = false; toast('Could not save: ' + err.message); }
   };
@@ -276,7 +276,7 @@ function showComment(c) {
   else {
     if (c.markups?.length) { setMarkups(c.markups); toast('Showing the measurements saved with comment #' + c.n); }
     if (Array.isArray(c.sections) && c.sections.length) sxViewApply(c.sections);   /* the section set saved with it (or read from BCF) */
-    setSel(keysForComment(c));
+    cmtVisShow(c); setSel(keysForComment(c));
     if (c.camera?.pos && c.camera.ortho != null) { if (projMode === 'auto') setOrtho(c.camera.ortho); else setProj(c.camera.ortho ? 'ortho' : 'persp', true); }
     if (c.camera?.pos) flyTo(new THREE.Vector3(...c.camera.pos), new THREE.Vector3(...c.camera.target)); else fitSel();
     tab('cmts'); $('cm-' + c.id)?.scrollIntoView({block:'nearest'});
@@ -284,3 +284,20 @@ function showComment(c) {
   if (!skShow(c.sketch, 'comment #' + (c.n || '?')) && /^comment #/.test(R3.sk.fromView || '')) { R3.sk.strokes = []; R3.sk.fromView = null; R3.sk.hiddenByMove = false; r3SkDraw(); r3Rerender('sketch'); }
 }
 
+
+/* what was hidden or isolated in the comment's model when it was written (GlobalIds), so the view opens the same way and BCF gets its visibility exceptions */
+function cmtVisFor(L) {
+  const g = set => { const out = []; for (const k of set) { const {L:M, id} = parseKey(k); if (M !== L) continue; const x = val(lineOf(L, id).GlobalId); if (x) out.push(x); if (out.length >= 3000) break; } return out; };
+  const h = g(hidden), iso = isoSet ? g(isoSet) : null;
+  return h.length || iso ? {vis:{hidden:h, iso}} : {};
+}
+
+function cmtVisShow(c) {
+  const L = cmtModel(c); if (!L || (!c.vis && !cmtVisShow.on)) return;
+  for (const k of [...hidden]) if (parseKey(k).L === L) hidden.delete(k);
+  if (isoSet && [...isoSet].some(k => parseKey(k).L === L)) isoSet = null;
+  cmtVisShow.on = !!c.vis;
+  if (c.vis) { const G = guidMap(L), keys = gs => (gs || []).map(x => G.get(x)?.key).filter(Boolean);
+    for (const k of keys(c.vis.hidden)) hidden.add(k); if (c.vis.iso) isoSet = new Set(keys(c.vis.iso)); }
+  applyVis();
+}
