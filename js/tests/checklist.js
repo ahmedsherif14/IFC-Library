@@ -46,6 +46,7 @@ function wire_tests_checklist() {
     if (b.dataset.tf) { tFilter = b.dataset.tf; store.set('testsFilter', tFilter); return tRender(); }
     const it = b.closest('.tstit'); if (!it) return; const t = tests.find(x => x.id === it.dataset.tid); if (!t) return;
     if (b.dataset.tcp != null) return tCopy([t]);
+    if (b.dataset.tprio != null) { const o = ['', 'high', 'med', 'low'], n = o[(o.indexOf(t.prio || '') + 1) % o.length]; t.prio = n; tRender(); tWrite(t.id, {prio: n}); return; }
     if (b.classList.contains('tstaddn')) { tOpenNotes.add(t.id); tRender(); tWin.querySelector('.tstit[data-tid="' + CSS.escape(t.id) + '"] .tstnote')?.focus(); return; }
     if (b.classList.contains('tstdone')) { tHold.delete(t.id); tOpenNotes.delete(t.id); const ta = it.querySelector('.tstnote'); if (ta && (t.note || '') !== ta.value) { t.note = ta.value; tWrite(t.id, {note: ta.value}); } return tRender(); }
     if (b.dataset.tarch != null) { if (!tHold.has(t.id)) tHold.set(t.id, tSt(t)); t.archived = !t.archived; tRender(); tWrite(t.id, t.archived ? {archived: true, archivedAt: nowISO()} : {archived: false}); return; }
@@ -143,7 +144,7 @@ function tRender() {
   { const nb = tWin.querySelector('.tstnewbtn'); nb.classList.toggle('on', tNewOnly); nb.textContent = 'New only' + (nNew ? ' · ' + nNew : ''); tWin.querySelector('.tstseenbtn').hidden = !nNew; }
   const show = tests.filter(t => tShows(t, tFilter) && tInCat(t) && tMatch(t) && (!tNewOnly || tNew(t)));
   if (!['status', 'round', 'cat'].includes(tGrpBy)) tGrpBy = 'status';
-  if (tGrpBy === 'status') show.sort((a, b) => T_STN[tSt(a)] - T_STN[tSt(b)]);   // stable: keeps the round order inside each status
+  if (tGrpBy === 'status') show.sort((a, b) => T_STN[tSt(a)] - T_STN[tSt(b)] || tPrioN(a) - tPrioN(b));   // stable: keeps the round order inside each status
   else if (tGrpBy === 'cat') show.sort((a, b) => (tKey(a) === '(none)') - (tKey(b) === '(none)') || tKey(a).localeCompare(tKey(b)));
   else { const first = {}; show.forEach((t, i) => { const k = tKey(t); if (!(k in first)) first[k] = i; }); show.sort((a, b) => first[tKey(a)] - first[tKey(b)]); }   // rounds in list order, kept together
   tShown = show; for (const id of [...tSel]) if (!show.some(t => t.id === id)) tSel.delete(id);
@@ -158,9 +159,9 @@ function tRender() {
     }
     if (folded) continue;
     const r = tRes(t), noteOpen = tOpenNotes.has(t.id) || !!t.note || st === 'fix';
-    h += '<div class="tstit r-' + r + ' st-' + st + '" tabindex="0" data-tid="' + esc(t.id) + '"><div class="tsttop"><div class="tsttx"><div class="tsttags"><input type="checkbox" class="tstchk" title="Select for a bulk result"' + (tSel.has(t.id) ? ' checked' : '') + '>' + (tNew(t) ? '<span class="tstnew" title="Claude added or changed this since you last tested it">New</span>' : '') + '<span class="tststage">' + T_ST[T_STN[st]][1] + '</span>' + (t.reopen ? '<span class="tstreopen" title="Failed again after a fix ' + t.reopen + ' time(s)">↺ ' + t.reopen + '</span>' : '') +
+    h += '<div class="tstit r-' + r + ' st-' + st + '" tabindex="0" data-tid="' + esc(t.id) + '"><div class="tsttop"><div class="tsttx"><div class="tsttags"><input type="checkbox" class="tstchk" title="Select for a bulk result"' + (tSel.has(t.id) ? ' checked' : '') + '>' + (tNew(t) ? '<span class="tstnew" title="Claude added or changed this since you last tested it">New</span>' : '') + '<span class="tststage">' + T_ST[T_STN[st]][1] + '</span>' + '<button class="tstprio' + (t.prio ? ' p-' + esc(t.prio) : '') + '" data-tprio title="Priority: click to change (High, Medium, Low, none)">' + (T_PRIO[t.prio] || '⚑') + '</button>' + (t.reopen ? '<span class="tstreopen" title="Failed again after a fix ' + t.reopen + ' time(s)">↺ ' + t.reopen + '</span>' : '') +
       (tCatOf(t) ? '<span class="tstarea tstcat" title="Fix category' + (t.area && t.area !== tCatOf(t) ? ' (area: ' + esc(t.area) + ')' : '') + '">' + esc(tCatOf(t)) + '</span>' : '') + (tGrpBy !== 'round' && t.round ? '<span class="tstround">' + esc(String(t.round).split(':')[0]) + '</span>' : '') + '</div><b>' + esc(t.check) + '</b>' +
-      (t.how ? '<div class="tsthow">' + esc(t.how) + '</div>' : '') + (t.reply ? '<div class="tstrep"><b>Claude:</b> ' + esc(t.reply) + '</div>' : '') + '</div><div class="tstres">' +
+      (t.how ? '<div class="tsthow">' + esc(t.how) + '</div>' : '') + (t.reply || t.commit || t.version ? '<div class="tstrep"><b>Claude:</b> ' + tLinks(t.reply || '') + tFixedIn(t) + '</div>' : '') + '</div><div class="tstres">' +
       T_RES.map(([k, ic, l]) => '<button data-tr="' + k + '" class="' + k + (r === k ? ' on' : '') + '" title="' + l + (r === k ? ' (your result)' : '') + '">' + ic + '</button>').join('') + '<button data-tcp class="tcp" title="Copy this item as a short brief for Claude">⧉</button><button data-tarch class="tarch' + (t.archived ? ' on' : '') + '" title="' + (t.archived ? 'Unarchive: bring it back' : 'Archive: put it aside (not needed or not now). Not the same as fixed') + '">' + (t.archived ? '↩' : '🗄') + '</button></div></div>' +
       (tHold.has(t.id) && tStage(t) !== st ? '<div class="tstpend"><span>Your result: <b>' + ({pass:'Pass', partly:'Partly', fail:'Fail', todo:'none'}[r]) + '</b>' + (t.archived ? ' · archived' : '') + '. Moves to “' + T_ST[T_STN[tStage(t)]][1] + '” when you are done.</span><button class="tstdone">Done</button></div>' : '') + (noteOpen ? '<textarea class="tstnote" rows="2" placeholder="What went wrong? (Claude reads this)">' + esc(t.note || '') + '</textarea>' : '<button class="tstaddn">+ note</button>') + '</div>';
   }
@@ -212,7 +213,8 @@ function tBrief(t) {
   if (t.reopen) L.push('Reopened ' + t.reopen + ' time(s): failed again after a fix');
   if (t.note) L.push('Note: ' + t.note.replace(/\s*\n+\s*/g, ' / '));
   if (t.how && t.by !== 'you') L.push('Expected: ' + t.how);
-  if (t.reply) L.push('Last fix: ' + t.reply);
+  if (t.prio) L.push('Priority: ' + T_PRIO[t.prio]);
+  if (t.reply) L.push('Last fix: ' + t.reply + (t.commit ? ' (commit ' + t.commit + ')' : '') + (t.version ? ' (live ' + t.version + ')' : ''));
   if (u) L.push('Where: ' + [u.path, u.label].filter(Boolean).join(' › ') + (u.sel ? ' | ' + u.sel : '') + (u.view?.p ? ' | 3D point ' + u.view.p.join(', ') : ''));
   if (c?.files?.length) L.push('Likely files: ' + c.files.join(', '));
   if (c?.html) L.push('Element: ' + c.html);
@@ -306,3 +308,13 @@ function tCopyByCat() {
   const out = cats.map(c => '===== ' + c + ': ' + by[c].length + ' open item(s). Repo ahmedsherif14/ifc-library, this category\'s files in ISSUES.md =====\n\n' + by[c].map(tBrief).join('\n\n'));
   copyText(out.join('\n\n\n'), 'Copied ' + open.length + ' item(s) in ' + cats.length + ' categories');
 }
+
+/* ---------- 17 Dec P3: priority and links in Claude's replies ---------- */
+const T_PRIO = {high: 'High', med: 'Medium', low: 'Low'};
+const tPrioN = t => ({high: 0, med: 1, low: 2}[t.prio] ?? 3);
+const T_REPO = 'https://github.com/ahmedsherif14/IFC-Library/commit/';
+/* commit hashes in a reply link to GitHub; app versions (1797471624-548d) show as a chip */
+const tLinks = txt => esc(txt).replace(/\b(\d{10}-[0-9a-f]{4})\b/g, '<span class="tstver" title="App version with this fix">$1</span>')
+  .replace(/(^|[\s(])((?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40})(?=$|[\s),.;])/g, '$1<a href="' + T_REPO + '$2" target="_blank" rel="noopener" title="Open this commit on GitHub">$2</a>');
+const tFixedIn = t => (t.commit && !String(t.reply || '').includes(t.commit) ? ' <a href="' + T_REPO + esc(t.commit) + '" target="_blank" rel="noopener">commit ' + esc(String(t.commit).slice(0, 7)) + '</a>' : '') +
+  (t.version && !String(t.reply || '').includes(t.version) ? ' <span class="tstver">live ' + esc(t.version) + '</span>' : '');

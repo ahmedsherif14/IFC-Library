@@ -31,6 +31,8 @@ function wire_tests_issues() {
     else if (b.dataset.tiunpick != null) { tiDraft.ui = null; tiFormRender(); }
     else if (b.id === 'ticancel') { tiDraft = null; tiFormRender(); }
     else if (b.id === 'tisave') tiSave();
+    else if (b.dataset.tidupok != null) { tiDraft.dupOk = true; tiSave(); }
+    else if (b.dataset.tidupadd != null) tiAddToDup();
   });
   tiForm.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'tit') { e.preventDefault(); tiSave(); } });
   /* ---------- the Tests window: "+ Issue" button, a 📍 on items that point somewhere, "Your issue" tag ---------- */
@@ -149,11 +151,14 @@ function tiStart() { tiDraft = {ui:null}; if (tWin.hidden) tShow(true); tiFormRe
 
 async function tiSave() {
   const check = $('tit').value.trim(); if (!check) { $('tit').focus(); return toast('Say what is wrong in one line'); }
-  if (!db) return toast('Library storage is not reachable');
   const now = nowISO(), order = tests.reduce((m, t) => Math.max(m, t.order ?? 0), 0) + 1, id = 'ti-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   $('tisave').disabled = true;
   const ctx = tiDraft.ctxP ? await tiDraft.ctxP.catch(() => null) : null;
-  const doc = {by:'you', kind:'issue', cat:(tiDraft.catSet ? $('ticat').value : ctx?.cat || $('ticat').value) || 'General', ...(ctx ? {ctx} : {}), order, round:'Your issues', area:$('tiarea').value.trim() || (tiDraft.ui ? tiGuessArea(tiDraft.ui) : '') || 'General', check, how:'', note:$('tidet').value.trim(), result:$('tires').value, createdAt:now, updatedAt:now, ...(tiDraft.ui ? {ui:tiDraft.ui} : {})};
+  /* 17 Dec: warn before adding what looks like an issue already in the list */
+  if (!tiDraft.dupOk) { const d = tiDupOf(check, $('tidet').value, ctx, tiDraft.ui); if (d) { $('tisave').disabled = false; return tiDupShow(d); } }
+  if (!db) { $('tisave').disabled = false; return toast('Library storage is not reachable'); }
+  const prio = $('tiprio')?.value || '';
+  const doc = {...(prio ? {prio} : {}), by:'you', kind:'issue', cat:(tiDraft.catSet ? $('ticat').value : ctx?.cat || $('ticat').value) || 'General', ...(ctx ? {ctx} : {}), order, round:'Your issues', area:$('tiarea').value.trim() || (tiDraft.ui ? tiGuessArea(tiDraft.ui) : '') || 'General', check, how:'', note:$('tidet').value.trim(), result:$('tires').value, createdAt:now, updatedAt:now, ...(tiDraft.ui ? {ui:tiDraft.ui} : {})};
   try { await db.doc('tests/' + id).set(doc); tiDraft = null; tiFormRender(); tFilter = 'all'; store.set('testsFilter', 'all'); tRender(); toast('Issue added to the checklist'); }
   catch (err) { $('tisave').disabled = false; toast('Could not save: ' + err.message); }
 }
@@ -175,11 +180,12 @@ function tiFormRender() {
     (d.ui ? '<button class="tiloc" data-tigo title="Show it">📍 ' + esc((d.ui.path ? d.ui.path + ' › ' : '') + d.ui.label) + '</button><button class="ic" data-tiunpick title="Remove the place">✕</button>' : '<span class="mute">optional</span>') + '</div>' +
     '<div class="tirow"><input id="tiarea" list="tiareas" placeholder="Area (e.g. Sections)" style="flex:1"><datalist id="tiareas">' + tiAreas().map(a => '<option value="' + esc(a) + '">').join('') + '</datalist>' +
     '<select id="ticat" title="Fix category (guessed from the files that build what you pointed at)">' + T_CATS.map(([c]) => '<option>' + esc(c) + '</option>').join('') + '</select>' +
+    '<select id="tiprio" title="Priority"><option value="">Priority</option><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select>' +
     '<select id="tires" title="How bad is it?"><option value="fail">Broken</option><option value="partly">Partly works</option><option value="todo">Idea / to check</option></select></div>' +
-    '<div class="tirow"><button id="tisave" class="on">Add to checklist</button><button id="ticancel">Cancel</button></div>';
+    '<div class="tidup" hidden></div><div class="tirow"><button id="tisave" class="on">Add to checklist</button><button id="ticancel">Cancel</button></div>';
   tiForm.hidden = false;
   $('tit').value = keep.tit ?? d.check ?? ''; $('tidet').value = keep.tidet ?? d.note ?? ''; $('tiarea').value = keep.tiarea ?? d.area ?? (d.ui ? tiGuessArea(d.ui) : '');
-  if (d.res) $('tires').value = d.res;
+  if (d.res) $('tires').value = d.res; if (d.prio) $('tiprio').value = d.prio; $('tiprio').onchange = e => { d.prio = e.target.value; };
   $('ticat').value = d.cat || (T_CATS.some(([c]) => c === tCat) ? tCat : 'General');
   if (d.ctxP && !d.cat) d.ctxP.then(c => { if (tiDraft === d && c?.cat && !d.catSet) { d.cat = c.cat; if ($('ticat')) $('ticat').value = c.cat; } });
   $('ticat').onchange = e => { d.cat = e.target.value; d.catSet = true; };
@@ -211,6 +217,7 @@ const TI_PLAIN = /^(on|ic|row|mute|danger|show|hidden|sel|active|open|small|tiny
 
 async function tiContext(el) {
   const ctx = {};
+  const shotP = el === cv ? null : tiPanelShot(el);   // drawn from the page as it is now, before anything moves
   try {
     /* what to look for: ids and distinctive classes of the element and a few of its parents, nearest weighs most */
     const keys = []; let e = el, w = 12;
@@ -239,6 +246,7 @@ async function tiContext(el) {
       const b = await captureCanvas('image/jpeg', 0.6);
       if (b && b.size < 900000) { const a = await assets.upload(b); ctx.shot = a.id; }
     }
+    if (!ctx.shot && shotP && assets) { const b = await shotP.catch(() => null); if (b && b.size < 900000) { const a = await assets.upload(b); ctx.shot = a.id; ctx.shotOf = 'panel'; } }
   } catch (err) { console.warn('issue context', err); }
   return ctx;
 }
@@ -257,4 +265,62 @@ function tiCatHint(el) {
   const segs = (tiPath(el) || '').split(' › ').reverse();
   for (const sg of segs) for (const [rx, c] of TI_HINTS) if (rx.test(sg)) return c;
   return '';
+}
+
+/* ---------- 17 Dec: duplicate warning and panel screenshots ---------- */
+const tiWords = s => new Set(String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(the|and|for|not|with|when|that|this|does|doesn|from|but|are|was|can|its|you|have)$/.test(w)));
+
+/* the closest open item: same picked element, or most of the same words */
+function tiDupOf(check, note, ctx, ui) {
+  const a = tiWords(check + ' ' + note); let best = null, bs = 0;
+  for (const t of tests) {
+    if (t.archived || tStage(t) === 'pass') continue;
+    let sc = 0;
+    if (ctx?.id && t.ctx?.id === ctx.id) sc += 0.4;
+    if (ui?.sel && t.ui?.sel === ui.sel) sc += 0.3;
+    const b = tiWords((t.check || '') + ' ' + (t.note || '')); if (a.size && b.size) { let n = 0; for (const w of a) if (b.has(w)) n++; sc += n / Math.min(a.size, b.size) * (n >= 2 ? 0.8 : 0.3); }
+    if (sc > bs) { bs = sc; best = t; }
+  }
+  return bs >= 0.55 ? best : null;
+}
+
+function tiDupShow(t) {
+  tiDraft.dupId = t.id; const el = tiForm.querySelector('.tidup'); el.hidden = false;
+  el.innerHTML = '⚠ This looks like <b>' + esc(t.check || t.id) + '</b> <span class="mute">(' + esc(T_ST[T_STN[tStage(t)]][1]) + (tCatOf(t) ? ', ' + esc(tCatOf(t)) : '') + ')</span>' +
+    '<div class="tirow"><button data-tidupadd class="on">Add my text to that item</button><button data-tidupok>Save as new anyway</button></div>';
+}
+
+function tiAddToDup() {
+  const t = tests.find(x => x.id === tiDraft.dupId); if (!t) { tiDraft.dupOk = true; return tiSave(); }
+  const add = [$('tit').value.trim(), $('tidet').value.trim()].filter(Boolean).join(': '), res = $('tires').value;
+  const note = (t.note ? t.note + '\n' : '') + 'Again (' + nowISO().slice(0, 10) + '): ' + add;
+  const w = {note}; if (res !== 'todo') Object.assign(w, tResData(t, res));
+  t.note = note; if (w.result) t.result = w.result; tWrite(t.id, w);
+  tiDraft = null; tiFormRender(); tRender(); toast('Added to the existing item');
+}
+
+/* a picture of the panel or window around what you picked, drawn by the browser from the page's own HTML and CSS
+   (SVG foreignObject); the picked element gets a red outline. Web fonts and pictures from other sites may be missing. */
+let tiCssP = null;
+function tiPanelShot(el) {
+  const box = el.closest('.fwin, .twhost, .zone, .dkR, .side, .rib, .ribbon, header, [role=dialog], .menu, .popmenu') || el;
+  const r = box.getBoundingClientRect(); if (r.width < 8 || r.height < 8) return Promise.resolve(null);
+  const W = Math.min(Math.ceil(r.width), 1400), H = Math.min(Math.ceil(r.height), 1000);
+  el.setAttribute('data-tishot', ''); const c = box.cloneNode(true); el.removeAttribute('data-tishot');
+  c.querySelectorAll('canvas, video, iframe, script').forEach(x => x.remove());
+  { const src = box.querySelectorAll('input, select, textarea'), dst = c.querySelectorAll('input, select, textarea'); src.forEach((s, i) => { const d = dst[i]; if (!d) return; if (s.type === 'checkbox' || s.type === 'radio') { if (s.checked) d.setAttribute('checked', ''); } else if (s.tagName === 'TEXTAREA') d.textContent = s.value; else if (s.tagName === 'SELECT') d.querySelectorAll('option')[s.selectedIndex]?.setAttribute('selected', ''); else d.setAttribute('value', s.value); }); }
+  c.style.cssText += ';position:static;left:0;top:0;transform:none;margin:0;width:' + r.width + 'px;height:' + r.height + 'px;opacity:1';
+  const cs = getComputedStyle(document.documentElement), vars = []; for (let i = 0; i < cs.length; i++) { const k = cs[i]; if (k.startsWith('--')) vars.push(k + ':' + cs.getPropertyValue(k)); }
+  const bcs = getComputedStyle(document.body);
+  tiCssP ||= Promise.resolve([...document.styleSheets].map(sh => { try { return [...sh.cssRules].map(x => x.cssText).filter(t => !/@font-face|url\(/.test(t)).join('\n'); } catch { return ''; } }).join('\n'));
+  const html = new XMLSerializer().serializeToString(c);
+  return tiCssP.then(css => new Promise(res => {
+    const wrap = '<div xmlns="http://www.w3.org/1999/xhtml" class="' + esc(document.body.className) + '" style="' + esc(vars.join(';')) + ';font:' + esc(bcs.font) + ';color:' + bcs.color + ';background:' + bcs.backgroundColor + ';width:' + W + 'px;height:' + H + 'px;overflow:hidden"><style>' +
+      css.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '\n[data-tishot]{outline:3px solid #e11 !important;outline-offset:1px}</style>' + html + '</div>';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><foreignObject width="100%" height="100%">' + wrap + '</foreignObject></svg>';
+    const img = new Image(), k = Math.min(1, 900 / W);
+    img.onload = () => { try { const cvs = document.createElement('canvas'); cvs.width = Math.round(W * k); cvs.height = Math.round(H * k); const g = cvs.getContext('2d'); g.fillStyle = bcs.backgroundColor || '#fff'; g.fillRect(0, 0, cvs.width, cvs.height); g.scale(k, k); g.drawImage(img, 0, 0); cvs.toBlob(b => res(b), 'image/jpeg', 0.75); } catch { res(null); } };
+    img.onerror = () => res(null);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }));
 }

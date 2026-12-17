@@ -1142,3 +1142,10 @@ body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
 .cxg{display:grid;grid-template-columns:12px minmax(60px,auto) 1fr auto;gap:6px;align-items:center;padding:4px 2px;margin-top:4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:12.5px}
 .cxg b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cxbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--line) 50%,transparent)}.cxbar i{display:block;height:100%}.cx-reid{background:#64748b}
 .r3pg .tlcnt{display:flex;gap:2px;align-items:center;font-size:10px;opacity:.85;margin-top:1px}.r3pg .tlcnt i{width:6px;height:6px;border-radius:1px;display:inline-block;margin-left:3px}.r3pg button{display:inline-flex;flex-direction:column;align-items:center}
+
+/* 17 Dec P3: checklist priority, reply links, duplicate warning */
+.tstbox .tstprio{min-height:0;height:16px;padding:0 5px;font-size:10.5px;line-height:14px;border-radius:8px;opacity:.45}
+.tstbox .tstprio.p-high{background:#d0453a;color:#fff;opacity:1}.tstbox .tstprio.p-med{background:#e0a020;color:#fff;opacity:1}.tstbox .tstprio.p-low{background:#8a94a6;color:#fff;opacity:1}
+.tstbox .tstver{font-size:10.5px;padding:0 5px;border-radius:8px;background:color-mix(in srgb,#2e9b57 15%,transparent);white-space:nowrap}
+.tstrep a{color:var(--acc,#2f7ae5);font-family:ui-monospace,monospace;font-size:11px}
+.tiform .tidup{border:1px solid #e0a020;background:color-mix(in srgb,#e0a020 12%,transparent);border-radius:8px;padding:6px 8px;font-size:12px}
