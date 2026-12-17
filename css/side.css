@@ -87,3 +87,11 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);c
 #askdlg .askout{padding:10px 14px;overflow:auto;white-space:pre-wrap;font-size:13.5px;min-height:2.5em}
 #askdlg .askout:empty{display:none}
 #askdlg .palhint{padding:6px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute)}
+/* status bar live part and workspaces, ui/workspace.js */
+.stb .stx{margin-left:auto;display:flex;gap:12px;align-items:center;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;min-width:0}
+.stb .stx span+span{padding-left:12px;border-left:1px solid var(--line)}
+body.phone .stb .stx span:nth-child(n+3){display:none}
+.wsrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.wsrow select,.wsrow input{width:auto;flex:1 1 120px;min-width:0}
+/* keyboard focus is always visible, also where a tool styles its buttons */
+button:focus-visible,summary:focus-visible,a:focus-visible,[tabindex]:focus-visible,select:focus-visible,input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px solid var(--acc)!important;outline-offset:1px}
