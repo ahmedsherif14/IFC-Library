@@ -443,6 +443,12 @@ function pcStHtml(c) { if (!c.stations?.length) return ''; const at = PC.st, P =
     '<p class="mute" style="margin:2px 0 4px">Drag to look around (Look mode). ' + (c.stations.some(x => x.pano) ? 'Panoramas come from the E57 file and are not kept when the cloud is saved for other devices.' : 'This file has no panoramas.') + '</p>'; }
 
 /* ---------- per element: CSV and BCF issues for the worst ---------- */
+/* for the clash tool's "Scan vs model" test: elements off the scan by tol (m), running the deviation check first when needed */
+async function pcScanClashEls(tol, stopped, msg) {
+  const c = R3.ov?.cloud; if (!c) throw new Error('Load a point cloud first (Analyse › Site overlay › Point cloud)');
+  let d = c.dev; if (!d || d.busy || d.stale || d.scan || !d.els?.length || Math.abs(d.tol - tol) > 1e-6) { R3.ov.tol = tol; msg('Checking the point cloud against the model…'); await r3CloudDeviation(); d = c.dev; if (!d || d.busy || stopped()) return null; }
+  return {cloud:c.name, tol, els:(d.els || []).filter(e => pcElBand(e, tol) > 0)}; }
+
 function pcElCsv() {
   const c = R3.ov.cloud, d = c?.dev; if (!d?.els?.length) return; const B = ['within', 'near', 'out'];
   const rows = [['Element', 'IFC class', 'GUID', 'Model', 'Points', 'Mean (m)', 'Max (m)', 'Within tolerance %', 'Band', 'Tolerance (m)', 'Cloud']];
