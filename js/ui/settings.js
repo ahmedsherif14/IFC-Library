@@ -130,7 +130,7 @@ function renderSet() {
     sRow('Snap when aligning sheets', sChk('snap', snapOn), 'Snaps to PDF lines, points and intersections.');
   else if (setSec === 'keys') { const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''), C = mac ? '⌘' : 'Ctrl+';
     h = '<h3>Keyboard shortcuts</h3><table class="setkeys">' + [[C + 'H', 'Hide selected'], [C + 'I', 'Isolate selected'], [C + 'Shift+H', 'Unhide all'], ['H / I / R', 'Hide, isolate, reset (single keys)'], ['Click', 'Select'], ['Ctrl+click', 'Add to selection'], ['Shift+click', 'Remove from selection'], ['Drag a box', 'Select many'], ['Esc', 'Close this window']].map(([a, b]) => '<tr><td><kbd>' + esc(a) + '</kbd></td><td>' + esc(b) + '</td></tr>').join('') + '</table>'; }
-  else if (setSec === 'look') h = '<h3>Appearance</h3>' +
+  else if (setSec === 'look') h = '<h3>Appearance</h3>' + themeRows() +
     sRow('Glass', '<div class="seg2">' + [['off', 'Off'], ['frost', 'Frosted'], ['liquid', 'Liquid glass']].map(([v, l]) => '<button data-ux="glass" data-v="' + v + '"' + (glassMode() === v ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>', 'Off: solid panels. Frosted: the model shows softly blurred behind the toolbar, side panel, windows and status bar. Liquid glass: clearer see-through glass with a bright edge.') +
     sRow('Model behind the side panel', '<input type="checkbox" class="setchk" data-ux="behind"' + (document.body.classList.contains('sidefloat') ? ' checked' : '') + '>', 'The side panel floats over the 3D view (it can still be dragged and resized). Best with glass on.');
   else if (setSec === 'backup') h = '<h3>Backup</h3><p class="mute">Download a zip of the library: IFC files per project and model, PDF sheets, comment pictures and records.json.</p>';

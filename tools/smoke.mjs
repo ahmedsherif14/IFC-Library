@@ -111,6 +111,17 @@ await step('workspaces: save two layouts and switch back', async () => { const w
 await step('status bar and icon-button labels', async () => { const t = document.querySelector('.stb .stx')?.textContent || ''; if (!/selected/i.test(t)) throw new Error('status bar: "' + t + '"');
   const bad = [...document.querySelectorAll('button')].filter(b => b.offsetParent && !/[\p{L}\p{N}]/u.test(b.textContent || '') && !b.getAttribute('aria-label') && !b.getAttribute('aria-labelledby')).map(b => b.id || b.className || b.outerHTML.slice(0, 40));
   if (bad.length) throw new Error(bad.length + ' icon buttons without a name: ' + bad.slice(0, 6).join(', ')); return t; });
+await step('Settings search, theme and UI size', async () => { const w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), vis = e => e && !e.hidden && e.offsetParent;
+  q('.ribset')?.click(); await w(200); const box = q('#setq'); if (!box) throw new Error('no search box');
+  const type = async t => { box.value = t; box.dispatchEvent(new Event('input')); await w(250); };
+  await type('glass'); const navs = [...document.querySelectorAll('.setnav button[data-ssec]')].filter(vis).map(b => b.dataset.ssec);
+  if (!navs.includes('look') || navs.length > 3) throw new Error('glass → sections ' + navs.join(','));
+  const rows = [...document.querySelectorAll('.setpane .setrow')].filter(vis).map(r => r.querySelector('.setl')?.textContent); if (!rows.some(r => /glass/i.test(r)) || rows.length > 4) throw new Error('glass → rows ' + rows.join(' | '));
+  await type('zzqqxx'); if (!q('.setqnone')) throw new Error('no "nothing matches" note'); await type('');
+  if ([...document.querySelectorAll('.setnav button[data-ssec]')].some(b => b.hidden)) throw new Error('clearing did not bring sections back');
+  q('[data-ssec="look"]').click(); await w(200); const out = [];
+  for (const [k, v] of [['theme', 'light'], ['theme', 'dark'], ['uiSize', 'compact'], ['uiSize', 'large'], ['theme', 'system'], ['uiSize', 'normal']]) { q('[data-thm="' + k + '"][data-v="' + v + '"]').click(); await w(150); out.push(v + ':' + (document.documentElement.dataset.theme || '-') + '/' + (document.body.classList.contains('ui-compact') ? 'c' : document.body.classList.contains('ui-large') ? 'l' : 'n')); }
+  q('[data-setdone]')?.click(); await w(150); return out.join(' '); });
 await step('folded rail: every fly-out opens below the toolbar', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); window.__sideSize?.('min'); await w(300); const bar = document.getElementById('bar').getBoundingClientRect().bottom, bad = []; let n = 0;
   for (const b of document.querySelectorAll('.dkrail button[data-dkr]')) { b.click(); await w(120); n++; const f = document.getElementById('dkFly'); if (f.hidden) continue; if (f.getBoundingClientRect().top < bar - 1) bad.push(b.dataset.dkr + ' under toolbar'); if (!f.querySelector('.dkflbody').children.length) bad.push(b.dataset.dkr + ' empty'); }
   document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); window.__sideSize?.('normal'); await w(300); if (bad.length) throw new Error(bad.join(', ')); return n + ' tabs'; });
