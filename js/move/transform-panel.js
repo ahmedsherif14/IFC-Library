@@ -119,6 +119,7 @@ function wire_move_transform_panel_3() {
     try { trUniLayout(p); } catch (e) { console.warn('transform layout', e); }
     try { trFill(p, keep, ae && ae.dataset?.trv); } catch (e) { console.warn('transform values', e); }
     try { trExtras(p); } catch (e) { console.warn('transform extras', e); }
+    try { trPresetsUI(p); } catch (e) { console.warn('transform presets', e); }
     return r;
   }; }
   mvp = $('mvpanel');
@@ -215,11 +216,12 @@ function trPre(k, D) {
 const trAbout = (piv, M) => new THREE.Matrix4().makeTranslation(piv.x, piv.y, piv.z).multiply(M).multiply(new THREE.Matrix4().makeTranslation(-piv.x, -piv.y, -piv.z));
 
 /* set the typed totals of one tab on every selected item */
-function trApply(tab) {
+function trApply(tab, given) {
   const p = $('mvpanel'), keys = trKeys(); if (!keys.length) return;
   const box = a => tab === 'move' ? $('mv' + a) : p.querySelector('[data-trs="' + tab + '"] input[data-' + (tab === 'rot' ? 'rot' : 'sc') + '="' + a + '"]');
   const parse = {move:parseLen, rot:trNum, sc:trNum}[tab], want = [null, null, null];
-  for (const [i, a] of ['x', 'y', 'z'].entries()) {
+  if (given) given.forEach((v, i) => { want[i] = v; });
+  else for (const [i, a] of ['x', 'y', 'z'].entries()) {
     const inp = box(a); if (!inp) continue; const v = inp.value.trim(); if (!v || v === (inp.dataset.cur || '')) continue;
     const n = parse(v); if (!isFinite(n)) return toast('Could not read “' + v + '”' + (tab === 'move' ? '; try 450 mm or 2\'-3"' : ''));
     if (tab === 'sc' && n <= 0) return toast('Use factors above 0, for example 1.5 or 0.5');
@@ -299,4 +301,54 @@ function wire_move_transform_panel_5() {
     try { tab('more:clash'); ckPick(id); await runClash(); } catch (err) { toast('Could not run the clash test: ' + err.message); }
   });
   try { new MutationObserver(() => trGhostUpd()).observe(mvp, {attributes:true, attributeFilter:['hidden']}); } catch {}
+}
+
+/* ================= transform presets: the totals of one item (move, turn, scale in the chosen axes), applied to other selections
+   as one undo step. Kept in this browser (store 'trPresets'). And the change report as a table (CSV from the table window). ================= */
+const trPresets = () => { const a = store.get('trPresets', []); return Array.isArray(a) ? a : []; };
+
+function trPresetsUI(p) {
+  p.querySelector('.trpre')?.remove();
+  const list = trPresets(), n = gzKeys().length, sysL = {file:'Global', proj:'Project', local:'Each item'};
+  const h = '<div class="mvopts trpre"><span class="mute">Presets</span>' +
+    (list.length ? '<select data-trpsel style="max-width:170px">' + list.map((x, i) => '<option value="' + i + '">' + esc(x.name) + ' · ' + (sysL[x.sys] || '') + '</option>').join('') + '</select><button data-trpgo' + (n ? '' : ' disabled') + ' title="Give the selected items these move, turn and scale totals">Apply</button><button data-trpdel title="Delete this preset">✕</button>' : '') +
+    '<input data-trpname placeholder="New preset name" style="width:130px;flex:none"><button data-trpsave' + (n ? '' : ' disabled') + ' title="Save the totals of the first selected item, in the axes chosen above">Save</button></div>' +
+    (moves.size ? '<div class="row trrep"><button data-trtable title="All transformed items in a table you can sort and export as CSV">Report table / CSV</button></div>' : '');
+  (p.querySelector('.trclash') || p.querySelector('.trreset'))?.insertAdjacentHTML('afterend', h);
+}
+
+function trPresetApply(x) {
+  const keys = trKeys(); if (!keys.length) return;
+  if (x.sys && x.sys !== mvOpt.sys) { mvOpt.sys = x.sys; store.set('mvOpt', mvOpt); }
+  trHold(true);
+  try { trApply('rot', x.r); trApply('sc', x.s); trApply('move', x.t); }
+  finally { trHold(false); }
+  trFlush('Preset “' + x.name + '” on ' + plural(keys.length, 'item')); renderMovePanel();
+  toast('Preset “' + x.name + '” applied to ' + plural(keys.length, 'item'));
+}
+
+function trReportTable() {
+  const list = [...moves.keys()].map(moveReport).filter(Boolean); if (!list.length) return toast('Nothing was transformed');
+  const head = ['Name', 'Class', 'GUID', 'Model', 'ΔX (mm)', 'ΔY (mm)', 'ΔZ (mm)', 'Turn about Z (°)', 'Other turns', 'Scale'];
+  const rows = list.map(r => [r.name, r.cls, r.guid, r.L?.doc?.name || '', r.dX, r.dY, r.dZ, r.rotZ,
+    (r.rots || []).map(x => (+x.deg.toFixed(3)) + '° about (' + x.axis.join(', ') + ')').join('; '),
+    (r.sc || []).map(s => '×' + s.f.join(' / ×')).join('; ')]);
+  tableAoa('transforms', 'Transformed items (' + list.length + ')', [head, ...rows], 'Transforms');
+}
+
+function wire_move_transform_panel_6() {
+  mvp.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.trtable != null) return trReportTable();
+    if (t.dataset.trpsave != null) {
+      const k = gzKeys()[0]; if (!k) return toast('Select an item first');
+      const name = (mvp.querySelector('[data-trpname]')?.value || '').trim() || 'Preset ' + (trPresets().length + 1), st = trState(k), r6 = v => +(+v).toFixed(6);
+      const list = trPresets().filter(x => x.name !== name); list.push({name, sys:mvOpt.sys, t:st.t.map(r6), r:st.r.map(r6), s:st.s.map(r6)}); store.set('trPresets', list);
+      toast('Preset “' + name + '” saved'); return renderMovePanel();
+    }
+    const i = +(mvp.querySelector('[data-trpsel]')?.value ?? -1), x = trPresets()[i];
+    if (t.dataset.trpgo != null && x) return trPresetApply(x);
+    if (t.dataset.trpdel != null && x) { store.set('trPresets', trPresets().filter((_, j) => j !== i)); toast('Preset “' + x.name + '” deleted'); return renderMovePanel(); }
+  });
+  mvp.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.trpname != null) { e.preventDefault(); e.stopPropagation(); mvp.querySelector('[data-trpsave]')?.click(); } }, true);
 }
