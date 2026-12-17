@@ -4,7 +4,7 @@
    alignment uses, so a new revision lines up with the old one as the 3D overlay does. A small nudge (saved on the sheet as
    revOff["a-b"] = [dx, dy] in points) fixes a revision whose drawing moved on the page.
    Colours: old only = red, new only = blue, on both (within 1 px) = grey. Overlay mode fades between them; Swipe shows the
-   old revision left of the line and the new one right of it. */
+   old revision left of the line and the new one right of it. Auto-align finds the nudge from the long lines (grids) of both. */
 const RC = {s:null, a:0, b:0, mode:'fade', t:0.5, sx:0.5, z:1, ox:0, oy:0, off:[0, 0], ink:null, out:null, job:0, drag:null, sc:1};
 
 const RC_OLD = [225, 29, 72], RC_NEW = [37, 99, 235], RC_BOTH = [120, 128, 140];
@@ -16,7 +16,7 @@ function rcEnsure() {
     '<label class="rcsw rcold">Old <select id="rca" aria-label="Old revision"></select></label><label class="rcsw rcnew">New <select id="rcb" aria-label="New revision"></select></label>' +
     '<div class="seg2" role="group" aria-label="Mode"><button id="rcm-fade" class="on">Overlay</button><button id="rcm-swipe">Swipe</button></div>' +
     '<label class="rcsl"><span id="rcsll">Old ↔ New</span><input id="rct" type="range" min="0" max="100" value="50"></label>' +
-    '<span class="rcnud" title="Nudge the new revision if its drawing moved on the page (Shift = 10×). Saved with the sheet."><button data-rn="-1,0" aria-label="Nudge left">←</button><button data-rn="0,-1" aria-label="Nudge up">↑</button><button data-rn="0,1" aria-label="Nudge down">↓</button><button data-rn="1,0" aria-label="Nudge right">→</button><button data-rn="0,0" id="rcz" title="Back to the sheet alignment">Reset</button></span>' +
+    '<span class="rcnud" title="Nudge the new revision if its drawing moved on the page (Shift = 10×). Saved with the sheet."><button data-rn="-1,0" aria-label="Nudge left">←</button><button data-rn="0,-1" aria-label="Nudge up">↑</button><button data-rn="0,1" aria-label="Nudge down">↓</button><button data-rn="1,0" aria-label="Nudge right">→</button><button data-rn="0,0" id="rcz" title="Back to the sheet alignment">Reset</button><button id="rcauto" title="Line the new revision up with the old one using their grid lines and other long lines">Auto-align</button></span>' +
     '<span class="mute" id="rcmsg"></span><button id="rcfit" title="Fit to window">Fit</button><button id="rcx" class="ic" aria-label="Close">✕</button></div>' +
     '<div class="rcleg"><i style="background:rgb(' + RC_OLD + ')"></i>Only in old<i style="background:rgb(' + RC_NEW + ')"></i>Only in new<i style="background:rgb(' + RC_BOTH + ')"></i>On both</div>' +
     '<div class="rcwrap" id="rcwrap"><canvas id="rccv"></canvas></div>';
@@ -25,6 +25,7 @@ function rcEnsure() {
   $('rcx').onclick = () => d.close();
   d.addEventListener('close', () => { RC.ink = null; RC.out = null; RC.job++; });
   $('rcfit').onclick = rcFit;
+  $('rcauto').onclick = rcAuto;
   $('rca').onchange = () => { RC.a = +$('rca').value; rcLoad(); };
   $('rcb').onchange = () => { RC.b = +$('rcb').value; rcLoad(); };
   $('rcm-fade').onclick = () => rcSetMode('fade'); $('rcm-swipe').onclick = () => rcSetMode('swipe');
@@ -124,4 +125,38 @@ function rcDraw() {
   if (!RC.out || !RC.ink) return;
   x.imageSmoothingEnabled = RC.z < 1; x.setTransform(d*RC.z, 0, 0, d*RC.z, d*RC.ox, d*RC.oy); x.drawImage(RC.out, 0, 0);
   if (RC.mode === 'swipe') { x.setTransform(d, 0, 0, d, 0, 0); const sx = RC.ox + RC.sx * RC.ink.w * RC.z; x.strokeStyle = '#0f172a'; x.lineWidth = 1.5; x.setLineDash([6, 4]); x.beginPath(); x.moveTo(sx, 0); x.lineTo(sx, r.height); x.stroke(); }
+}
+
+/* long-line profiles of an ink mask inside a crop: per row, the ink of horizontal runs at least minL long (gaps up to gap px
+   are bridged, so dashed and chain grid lines count); per column the same for vertical runs */
+function rcProfiles(M, box, minL, gap) {
+  const {m, w} = M, [x0, y0, x1, y1] = box, rows = new Float32Array(M.h), cols = new Float32Array(w);
+  for (let y = y0; y < y1; y++) { let st = -1, last = -1, n = 0;
+    for (let x = x0; x <= x1; x++) { const on = x < x1 && m[y*w + x] > 90;
+      if (on) { if (st < 0 || x - last > gap) { if (st >= 0 && last - st >= minL) rows[y] += n; st = x; n = 0; } last = x; n++; }
+      else if (x === x1 && st >= 0 && last - st >= minL) rows[y] += n; } }
+  for (let x = x0; x < x1; x++) { let st = -1, last = -1, n = 0;
+    for (let y = y0; y <= y1; y++) { const on = y < y1 && m[y*w + x] > 90;
+      if (on) { if (st < 0 || y - last > gap) { if (st >= 0 && last - st >= minL) cols[x] += n; st = y; n = 0; } last = y; n++; }
+      else if (y === y1 && st >= 0 && last - st >= minL) cols[x] += n; } }
+  return {rows, cols};
+}
+
+/* the shift d (pixels) that best lays profile b over profile a: a[i] ≈ b[i − d] */
+function rcBestShift(a, b, R) {
+  let best = 0, bs = -1, tot = 0; for (let i = 0; i < a.length; i++) tot += a[i];
+  for (let d = -R; d <= R; d++) { let sc = 0; for (let i = Math.max(0, d); i < Math.min(a.length, b.length + d); i++) sc += a[i] * b[i - d];
+    sc *= 1 - Math.abs(d) / (R * 20); if (sc > bs) { bs = sc; best = d; } }
+  return {d:best, score:bs, tot};
+}
+
+function rcAuto() {
+  const I = RC.ink; if (!I || RC.a === RC.b) return;
+  const A = I.a, B = I.b, w = Math.min(A.w, B.w), h = Math.min(A.h, B.h), mx = Math.round(w * 0.03), my = Math.round(h * 0.03);
+  const box = [mx, my, w - mx, h - my], minL = Math.round(Math.min(w, h) * 0.2), gap = Math.max(3, Math.round(Math.min(w, h) * 0.012));
+  const pa = rcProfiles(A, box, minL, gap), pb = rcProfiles(B, box, minL, gap);
+  const sx = rcBestShift(pa.cols, pb.cols, Math.round(w * 0.1)), sy = rcBestShift(pa.rows, pb.rows, Math.round(h * 0.1));
+  if (!sx.tot || !sy.tot || sx.score <= 0 || sy.score <= 0) return toast('No grid lines or long lines found to line the revisions up. Nudge with the arrows instead.');
+  RC.off = [+(sx.d / RC.sc).toFixed(2), +(sy.d / RC.sc).toFixed(2)]; rcSaveOff(); rcCompose(true);
+  toast(RC.off[0] || RC.off[1] ? 'New revision moved ' + RC.off[0] + ', ' + RC.off[1] + ' pt to match the old one\'s grid lines' : 'The grid lines already match');
 }

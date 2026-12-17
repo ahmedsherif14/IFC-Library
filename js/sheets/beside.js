@@ -44,16 +44,16 @@ async function sbLoad(keep) {
   $('sbmsg').textContent = 'Drawing ' + sheetLabel(s) + '…';
   try {
     const sh = sheetShow(s), a = await sheetPaint(v, r, {maxSide:3200}, sh, true); let img = a.canvas;
-    if (sb.cmp) { const v2 = verOf(s, +sb.cmp), b = await sheetPaint(v2, r, {scale:a.scale}, {...sh, lys:(sh.lys || []).map(x => ({n:x.n, off:x.off}))}, true); img = sbDiff(a.canvas, b.canvas); }
+    if (sb.cmp) { const v2 = verOf(s, +sb.cmp), b = await sheetPaint(v2, r, {scale:a.scale}, {...sh, lys:(sh.lys || []).map(x => ({n:x.n, off:x.off}))}, true); img = sbDiff(a.canvas, b.canvas, ((s.revOff || {})[sb.cmp + '-' + v.n] || [0, 0]).map(o => -o * a.scale)); }
     if (tok !== sbTok) return;
     SB = {img, scale:a.scale, rect:r, v:v.n, z:1, x:0, y:0}; $('sbmsg').textContent = '';
     if (was && was.w === img.width) { Object.assign(SB, {z:was.z, x:was.x, y:was.y}); sbDraw(); } else sbFit();
   } catch (err) { if (tok === sbTok) $('sbmsg').textContent = 'Could not draw this sheet: ' + err.message; }
 }
 
-function sbDiff(nw, old) { // red = only in the older revision, green = new, black = in both
+function sbDiff(nw, old, off = [0, 0]) { // red = only in the older revision, green = new, black = in both; off moves the old one (the revision compare nudge)
   const w = nw.width, h = nw.height, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const o2 = document.createElement('canvas'); o2.width = w; o2.height = h; const ox = o2.getContext('2d', {willReadFrequently:true}); ox.fillStyle = '#fff'; ox.fillRect(0, 0, w, h); ox.drawImage(old, 0, 0);
+  const o2 = document.createElement('canvas'); o2.width = w; o2.height = h; const ox = o2.getContext('2d', {willReadFrequently:true}); ox.fillStyle = '#fff'; ox.fillRect(0, 0, w, h); ox.drawImage(old, off[0], off[1]);
   const A = nw.getContext('2d', {willReadFrequently:true}).getImageData(0, 0, w, h), B = ox.getImageData(0, 0, w, h), x = c.getContext('2d'), out = x.createImageData(w, h), a = A.data, b = B.data, d = out.data;
   for (let i = 0; i < a.length; i += 4) { const na = 1 - (0.299*a[i] + 0.587*a[i+1] + 0.114*a[i+2]) / 255, nb = 1 - (0.299*b[i] + 0.587*b[i+1] + 0.114*b[i+2]) / 255;
     d[i] = 255 * (1 - na); d[i+1] = 255 * (1 - nb); d[i+2] = 255 * (1 - Math.max(na, nb)); d[i+3] = 255; }
@@ -200,7 +200,16 @@ function sbClick(px, py) {
   if (!sb.pin) { let best = null, bd = 14; for (const q of (() => { try { return sbPins(s); } catch { return []; } })()) { const [qx, qy] = sbToPx(q.X, q.Y), d = Math.hypot(qx - px, qy - py); if (d < bd) { bd = d; best = q; } }
     if (best) { if (best.kind === 'cmt') return openComment(best.c); showClash(best.x); return sbDraw(); } }
   if (sb.pin) { sbPinAt = [X, Y]; sbDraw(); return sbForm(); }
-  if (!s.align || !anchor) return toast('Align this sheet first to link it with the 3D view');
+  /* a tag or label first (Tag, Mark, Reference, room number), then what lies under the click on an aligned sheet */
+  sheetTagPick(s, SB.v, X, Y, 3 / (SB.scale * SB.z)).then(r => {
+    if (r?.keys?.length) { setSel(r.keys); fitSel(); return toast('“' + r.label + '”: ' + r.keys.length + ' element' + (r.keys.length === 1 ? '' : 's') + ' selected'); }
+    if (!s.align || !anchor) return toast(r ? (apiLoaded().length ? 'No element in the open models is tagged “' + r.label + '”' : 'Open a model to find “' + r.label + '” in it') : 'Click a tag or label to find it in the model, or align this sheet to link any spot with the 3D view');
+    sbRayPick(s, X, Y);
+  });
+}
+
+/* what lies under a sheet point in the model (aligned sheets) */
+function sbRayPick(s, X, Y) {
   const W = sheetWorldL(s), P = new THREE.Vector3(X, -Y, 0).applyMatrix4(W), N = new THREE.Vector3(0, 0, 1).transformDirection(W).normalize();
   const list = [...meshByKey.values()].filter(m => m.visible), dn = N.clone().negate();
   let h = null; for (const [up, far] of [[1.2, 2.4], [60, 120]]) { ray.set(P.clone().addScaledVector(N, up), dn); ray.far = far; h = ray.intersectObjects(list, false).find(q => !clipped(q.point)); if (h) break; }

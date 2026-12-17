@@ -283,6 +283,7 @@ function renderSheets() {
   shSlim(p);
   try { shInfoLayout(p); } catch (e) { console.error('sheets info', e); }
   shFolderIcons(p);
+  shBulkUI(p);
 }
 
 function shInfoLayout(p) {
@@ -389,10 +390,11 @@ function shSheetMenu(s, x, y) {
   const fs = shFoldersHere();
   const m = shPopAt(x, y, '<h4>' + esc(sheetLabel(s)) + '</h4><b class="mute" style="display:block;font-size:11.5px;margin:2px 8px">Move to folder</b>' +
     fs.map(fd => '<button data-shm="mv" data-f="' + esc(fd) + '">' + (s.folder === fd ? '✓ ' : '') + esc(fd) + '</button>').join('') +
-    (s.folder ? '<button data-shm="mv" data-f="">Out of the folder</button>' : '') + '<button data-shm="newf">＋ New folder…</button>' + (versionsOf(s).length > 1 ? '<hr><button data-shm="rev">Compare revisions…</button>' : ''));
+    (s.folder ? '<button data-shm="mv" data-f="">Out of the folder</button>' : '') + '<button data-shm="newf">＋ New folder…</button><hr><button data-shm="pick">' + (shPick?.has(s.id) ? 'Unpick' : 'Pick for bulk actions') + '</button>' + (versionsOf(s).length > 1 ? '<hr><button data-shm="rev">Compare revisions…</button>' : ''));
   m.onclick = e => { const b = e.target.closest('[data-shm]'); if (!b) return; m.onclick = null; shPopClose();
     if (b.dataset.shm === 'newf') return shNewFolder(s);
     if (b.dataset.shm === 'rev') return openRevCompare(s);
+    if (b.dataset.shm === 'pick') { shPick.has(s.id) ? shPick.delete(s.id) : shPick.add(s.id); shPickLast = s.id; return shBulkUI($('p-sheets')); }
     if ((s.folder || '') !== b.dataset.f) { saveSheet(s, {folder:b.dataset.f}); shSetEmpty(shFoldersAll()); toast(b.dataset.f ? 'Moved to “' + b.dataset.f + '”' : 'Taken out of the folder'); }
   };
 }

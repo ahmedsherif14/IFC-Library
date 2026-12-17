@@ -190,9 +190,11 @@ How the files are built:
 | `sheets/pdf-measure.js` | 10 | measuring on a PDF, calibration | pmReal, pmGeom, pmStart, pmStop, pmButtons, pmClick, pmBar, pmSetCal, pmDraw |
 | `sheets/pick.js` | 3.3 | pick a point on a sheet | startSheetPick, stopSheetPick, sheetPickClick, sheetPickBanner, sheetPickPreview |
 | `sheets/place.js` | 12.2 | sheets placed in 3D: build, save, go to | saveSheetsOn, dropSheetObj, placeSheet, buildSheetObj, sheets3D, sheetBoxWorld, goToSheet, saveSheetLater, saveSheet |
-| `sheets/revcompare.js` | 8 | compare two revisions of a sheet in 2D: red old only, blue new only, grey both; Overlay or Swipe; nudge saved as `revOff` | openRevCompare, rcLoad, rcMask, rcCompose, rcFit, rcDraw |
+| `sheets/revcompare.js` | 8 | compare two revisions of a sheet in 2D: red old only, blue new only, grey both; Overlay or Swipe; nudge saved as `revOff`; Auto-align from long (grid) lines | openRevCompare, rcLoad, rcMask, rcCompose, rcFit, rcDraw, rcAuto |
 | `sheets/snap.js` | 13.3 | snapping to sheet lines | sheetGeomFrom, sheetGeomIndex, sheetSnap, segX, nearestPt, segsAt, sheetGeom, setSnap, segNearest |
 | `sheets/takeoff.js` | 9 | takeoff on a PDF in the 2D panel: Length (polyline), Area, Count kept as `sheets/<id>.takeoff`; list in the Measure tab; table export | toValue, toFinish, toBarHtml, toDraw, toListHtml, toTable, toMenu |
+| `sheets/tags.js` | 4 | click a tag or label on a sheet in the 2D panel to select the elements it names (Tag, Mark, Reference, Number, room names) | sheetText, sheetTagIndex, sheetTagPick |
+| `sheets/bulk.js` | 5 | pick several sheets (Ctrl/Shift+click, right-click › Pick) and set revision, move to folder, show, delete with undo | wire_sheets_bulk, shBulkUI, shBulkRev, shBulkFold, shBulkDel |
 
 ## tests/
 

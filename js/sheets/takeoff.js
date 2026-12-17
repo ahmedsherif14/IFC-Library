@@ -90,16 +90,28 @@ function toGo(s, t) {
   sbShow(s); setTimeout(() => { if (!SB || sb.id !== s.id) return; const r = $('sbswrap').getBoundingClientRect(); let cx = 0, cy = 0; for (const p of t.pts) { const [px, py] = sbToPx(p[0], p[1]); cx += px; cy += py; } cx /= t.pts.length; cy /= t.pts.length; SB.x += r.width/2 - cx; SB.y += r.height/2 - cy; sbDraw(); }, 400);
 }
 
+/* an issue pinned on the sheet at a takeoff item: the 2D panel's comment form, filled in with the item */
+function toIssue(s, t) {
+  if (!active?.doc.id) return toast('Open the library model this sheet goes with, then make the issue');
+  const c = t.pts.reduce((a, p) => [a[0] + p[0] / t.pts.length, a[1] + p[1] / t.pts.length], [0, 0]);
+  if (PM.pane === 'sb') pmStop();
+  toGo(s, t);
+  const fill = (k = 0) => { if (sb.id !== s.id || !SB) return k < 20 && setTimeout(() => fill(k + 1), 150);
+    sb.pin = true; sbPinAt = c; sbHead(); sbDraw(); sbForm(); const x = $('sbtext'); if (x) { x.value = t.name + ': ' + toText(s, t) + (t.folder ? ' (' + t.folder + ')' : '') + '\n'; x.focus(); } };
+  fill();
+}
+
 function toMenu(s, t, at) {
   toPop ||= popNew('mkpop topop');
   const fs = [...new Set(toItems(s).map(x => x.folder).filter(Boolean))];
-  toPop.innerHTML = '<div class="pophd">' + esc(TO_KIND[t.kind]) + ' · ' + esc(toText(s, t)) + '</div><input data-tom="name" value="' + esc(t.name) + '" aria-label="Name" style="width:100%"><hr>' +
+  toPop.innerHTML = '<div class="pophd"><b>' + esc(TO_KIND[t.kind]) + ' · ' + esc(toText(s, t)) + '</b></div><input data-tom="name" value="' + esc(t.name) + '" aria-label="Name" style="width:100%"><hr>' +
     fs.map(f => '<button data-tom="fold" data-f="' + esc(f) + '">' + (t.folder === f ? '✓ ' : '') + esc(f) + '</button>').join('') + (t.folder ? '<button data-tom="fold" data-f="">Out of the folder</button>' : '') +
-    '<button data-tom="newf">＋ New folder…</button><hr><button data-tom="col">Colour…</button><button data-tom="del" class="danger">Delete</button>';
+    '<button data-tom="newf">＋ New folder…</button><hr><button data-tom="iss" title="Pin an issue on the sheet at this item; it carries the sheet and the spot, also in BCF">Make an issue here…</button><button data-tom="col">Colour…</button><button data-tom="del" class="danger">Delete</button>';
   const upd = patch => toSave(s, toItems(s).map(x => x.id === t.id ? {...x, ...patch} : x));
   toPop.onclick = e => { const b = e.target.closest('button[data-tom]'); if (!b) return; const a = b.dataset.tom;
     if (a === 'fold') { popClose(toPop); upd({folder:b.dataset.f}); }
     else if (a === 'newf') { const i = toPop.querySelector('[data-tom="name"]'); i.value = ''; i.placeholder = 'New folder name, then Enter'; i.dataset.tom = 'newfn'; i.focus(); }
+    else if (a === 'iss') { popClose(toPop); toIssue(s, t); }
     else if (a === 'col') { popClose(toPop); colPick(at, toColOf(t), c => upd({col:c || undefined}), 'Default'); }
     else if (a === 'del') { popClose(toPop); const before = toItems(s); toSave(s, before.filter(x => x.id !== t.id)); pushUndo?.('Delete takeoff', () => toSave(s, before), () => toSave(s, before.filter(x => x.id !== t.id))); toast('Deleted ' + t.name); } };
   toPop.onkeydown = e => { e.stopPropagation(); const i = e.target; if (e.key !== 'Enter' || !i.dataset?.tom) return; const v = i.value.trim().slice(0, 60); popClose(toPop); if (!v) return; if (i.dataset.tom === 'name') upd({name:v}); else upd({folder:v}); };
