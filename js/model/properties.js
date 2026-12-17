@@ -9,7 +9,7 @@ function pset(s) {
   return '<h3>' + esc(val(s.Name) || 'Property set') + '</h3>' + (rows.length ? kv(rows, val(s.Name) || 'Properties') : '<p class="mute">Empty</p>');
 }
 
-const selBtns = () => '<div class="row" style="margin:6px 0 8px"><button data-a="fitsel">Zoom</button><button data-a="hide">Hide</button><button data-a="iso">Isolate</button><button data-a="cmt">Comment</button><button data-ptab title="The selected items as a table, one row each, with their properties as columns">Table</button></div>';
+const selBtns = () => '<div class="row" style="margin:6px 0 8px"><button data-a="fitsel">Zoom</button><button data-a="hide">Hide</button><button data-a="iso">Isolate</button><button data-a="cmt">Comment</button><button data-cpadd title="Add a property of your own to the selected items (kept in the library, not in the IFC file)">＋ Property</button><button data-ptab title="The selected items as a table, one row each, with their properties as columns">Table</button></div>';
 
 let propsToken = 0, composing = false;
 
@@ -203,6 +203,7 @@ async function renderProps() {
     let h = '<h3>' + esc(val(line.Name) || ifcClass(L, id)) + '</h3>' + selBtns() + kv(attrs);
     const sets = await ifc.properties.getPropertySets(L.modelID, id, true);
     let types = []; try { types = await ifc.properties.getTypeProperties(L.modelID, id, true); } catch {}
+    const cps = cpRows(L, id); if (cps.length) h += '<h3>Custom (added in the app)</h3><table class="kv">' + cps.map(r => '<tr><td>' + esc(r.label) + '</td><td>' + esc(r.v) + ' <button class="ic" data-cprm="' + esc(r.cp) + '" title="Remove">✕</button></td></tr>').join('') + '</table>';
     for (const s of sets) h += pset(s);
     if (mats.length) h += '<h3>Material</h3>' + kv(mats);
     if (cref.length) h += '<h3>Classification</h3>' + kv([...new Set(cref)].map((c, i) => [i ? '' : 'Reference', c]));

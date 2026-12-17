@@ -38,7 +38,7 @@ function* ixSteps(L) {
   for (const rid of ids(WebIFC.IFCRELASSOCIATESCLASSIFICATION)) { if (step()) yield; let r; try { r = ifc.GetLine(M, rid, false); } catch { continue; } const c = deep(r.RelatingClassification); if (!c) continue;
     const src = val(c.ReferencedSource?.Name), t = [val(c.Identification) || val(c.ItemReference), val(c.Name)].filter(x => x !== '').join(' ') + (src ? ' (' + src + ')' : '') || val(c.Edition);
     if (t) for (const o of [].concat(r.RelatedObjects || [])) { const oid = o?.expressID ?? o?.value; if (oid != null) clsRef.set(oid, [...(clsRef.get(oid) || []), t]); } }
-  L.idx = idx; L.ixRun = null;
+  L.idx = idx; L.ixRun = null; cpPatch(L);   /* properties added in the app (model/custom-props.js) */
 }
 
 /* after a model loads (and nothing else is loading), index it in slices of a few ms while the page is idle */
