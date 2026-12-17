@@ -106,7 +106,7 @@ function rescaleSprites() { [markGroup, tmpGroup, secHG].forEach(g => g.traverse
 
 function measureValue(mk) {
   const p = mk.pts.map(V);
-  if (mk.type === 'short' || mk.type === 'rad') return p[0].distanceTo(p[1]);
+  if (mk.type === 'short' || mk.type === 'rad' || mk.type === 'clr') return p[0].distanceTo(p[1]);
   if (mk.type === 'poly') return polyLen(p);
   if (mk.type === 'area') return polyArea(p);
   if (mk.type === 'farea' || mk.type === 'vol') return +mk.n || 0;
@@ -133,6 +133,7 @@ function mkShape(mk, light) {
   if (MXF[mk.type]) {
     const lab = (light ? '' : '#' + mk.no + '  ') + MXF[mk.type](mk);
     if (mk.type === 'short') { g.add(seg([p[0], p[1]], lm), dot(p[0]), dot(p[1])); const L = labelSprite(lab + ' shortest', light); L.position.copy(p[0]).lerp(p[1], 0.5); g.add(L); }
+    else if (mk.type === 'clr') { const c = clrCol(mk); g.add(seg([p[0], p[1]], c ? mkLineMat(c) : lm), dot(p[0]), dot(p[1])); const L = labelSprite(lab, light, c || undefined); L.position.copy(p[0]).lerp(p[1], 0.5); g.add(L); }
     else if (mk.type === 'pt' || mk.type === 'elev' || mk.type === 'farea' || mk.type === 'vol') { g.add(dot(p[0], mk.type === 'farea' ? ringTex : dotTex, 8), upLabel(lab, light, p[0], mk.type === 'elev' ? '#2563eb' : undefined)); }
     else if (mk.type === 'poly' || mk.type === 'area') {
       const loop = mk.type === 'area' && p.length > 2 ? [...p, p[0]] : p; g.add(seg(loop, lm)); p.forEach(q => g.add(dot(q)));

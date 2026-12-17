@@ -356,6 +356,7 @@ wire_camera_xr();
 wire_colours_palette_2();
 wire_measure_autosave();
 wire_measure_snap_engine();
+wire_measure_clearance();
 wire_core_api();
 wire_core_boot();
 wire_core_errors_2();

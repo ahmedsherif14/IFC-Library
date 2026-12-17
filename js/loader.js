@@ -73,6 +73,7 @@ const PARTS = [
   'measure/snap-engine.js',
   'measure/tools.js',
   'measure/autosave.js',
+  'measure/clearance.js',
   'model/batching.js',
   'model/ifc-settings.js',
   'model/in-view.js',
