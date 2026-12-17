@@ -78,7 +78,7 @@ function orgDraw() {
 
 let orgPick = false;
 
-function orgSet(f, msg) { const k = orgKey(); if (!k) return; axPut('origin', f ? f.map(v => +(+v).toFixed(6)) : null); if (axSys !== 'project') setAxSys('project', true); orgDraw(); renderMarkups(); if (!$('frpanel').hidden) renderFramePanel(); if (msg) toast(msg); }
+function orgSet(f, msg) { const k = orgKey(); if (!k) return; const was = orgOf(); if (JSON.stringify(was) !== JSON.stringify(f || null)) pushUndo(f ? 'Move project origin' : 'Reset project origin', () => orgSet(was), () => orgSet(f)); axPut('origin', f ? f.map(v => +(+v).toFixed(6)) : null); if (axSys !== 'project') setAxSys('project', true); orgDraw(); renderMarkups(); if (!$('frpanel').hidden) renderFramePanel(); if (msg) toast(msg); }
 
 /* the switch: on the toolbar (View and Items tabs), on the on-screen tag, and in the panel */
 const axSeg = id => '<div class="seg2 axseg" data-axseg="' + id + '" title="Which axes the workspace follows"><button data-axs="global">Global</button><button data-axs="project">Project</button></div>';

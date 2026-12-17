@@ -55,7 +55,8 @@ function wire_camera_frame_3() {
 }
 
 function setFrame(f, save = true) {
-  const nf = {rx:+f?.rx || 0, ry:+f?.ry || 0, rz:+f?.rz || 0};
+  const nf = {rx:+f?.rx || 0, ry:+f?.ry || 0, rz:+f?.rz || 0}, was = {...(projFrame || F0)};
+  if (save && (was.rx !== nf.rx || was.ry !== nf.ry || was.rz !== nf.rz)) pushUndo(nf.rx || nf.ry || nf.rz ? 'Turn project axes' : 'Reset project axes', () => setFrame(was), () => setFrame(nf));
   projFrame = nf;
   if (save && axSys === 'global' && axUserT()) { axSys = 'project'; store.set('axSys', axSys); toast('Switched to Project axes'); }
   if (axSys === 'global') { applyFrame(F0, false); if (save) axPut('frame', nf); }
