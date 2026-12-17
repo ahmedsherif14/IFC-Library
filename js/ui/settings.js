@@ -118,6 +118,7 @@ function renderSet() {
     sRow('Side panel', sSeg('sidepos', [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom'], ['float', 'Float']], fl ? 'float' : sidePos), 'Where the side panel sits. A floating panel can also be dragged to a screen edge to dock there.') +
     sRow('Tabs', '<span class="mute">Drag any tab along its strip, onto the other strip, or onto the 3D view to float it. Right-click a tab or use ⋯ for more.</span>') +
     PANELS.map(p => { const m = pMode(p.k); return sRow(esc(p.t), sSeg('pnl:' + p.k, [['dock', 'Side'], ['float', 'Float'], ['hide', 'Hidden']], m)); }).join('') +
+    wsRow() +
     sRow('Reset layout', '<button data-sset="preset">Reset</button>', 'Puts every panel back in the side panel.') +
     sRow('Reset everything on this device', '<button data-sset="resetall">Reset all…</button>', 'Layout, settings and shortcuts kept in this browser go back to the defaults. Your library, models and comments are not touched.');
   else if (setSec === 'units') h = '<h3>Units and measuring</h3>' +

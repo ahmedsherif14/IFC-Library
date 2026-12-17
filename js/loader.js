@@ -137,6 +137,7 @@ const PARTS = [
   'ui/filterbox.js',
   'ui/tool-windows.js',
   'ui/toolbar.js',
+  'ui/workspace.js',
   'ui/zones.js',
   'init.js',
 ];

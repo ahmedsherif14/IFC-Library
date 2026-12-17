@@ -231,6 +231,7 @@ How the files are built:
 | `ui/filterbox.js` | 1 | one small search box for side lists (Viewpoints, Sets): `fqHtml(k, placeholder)`, `fqOn(k)`, `fqHit(k, ...texts)`, `fqWatch(k, render)`; folders with a match open, Esc empties it | fqHtml, fqOn, fqHit, fqWatch, fqSet |
 | `ui/tool-windows.js` | 6.0 | tool windows (Measurements, Sections, Move, Axes, Compare, Transform, Sheet layers, Test checklist): open, close, size to content. New tool panels go in `TOOLW` so they move, pin and dock like the rest | twSync |
 | `ui/toolbar.js` | 14 | toolbar ribbon, tool groups, mode bar | barH, renderRib, endModes, keepBelowBar |
+| `ui/workspace.js` | 7.2 | named workspaces (Settings › Panels and layout › Workspaces, and Ctrl+K: save/switch the whole panel and tool-window layout in place; stored as `workspaces`, checked by STATE_SHAPE), the status bar's live part (selection, units, active tool, snap) and accessibility basics (icon buttons get aria-label from their title; Esc closes an open drop-down) | wsSave, wsApply, wsRow, stxTick, a11yLabel |
 | `ui/zones.js` | 15.3 | tab strips and zones (older docking layer the tree builds on) | zList, zLabel, zRefresh, zReset, zMenu |
 
 ## tools/ (not loaded by the app)
