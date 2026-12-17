@@ -9,7 +9,7 @@ function pset(s) {
   return '<h3>' + esc(val(s.Name) || 'Property set') + '</h3>' + (rows.length ? kv(rows, val(s.Name) || 'Properties') : '<p class="mute">Empty</p>');
 }
 
-const selBtns = () => '<div class="row" style="margin:6px 0 8px"><button data-a="fitsel">Zoom</button><button data-a="hide">Hide</button><button data-a="iso">Isolate</button><button data-a="cmt">Comment</button></div>';
+const selBtns = () => '<div class="row" style="margin:6px 0 8px"><button data-a="fitsel">Zoom</button><button data-a="hide">Hide</button><button data-a="iso">Isolate</button><button data-a="cmt">Comment</button><button data-ptab title="The selected items as a table, one row each, with their properties as columns">Table</button></div>';
 
 let propsToken = 0, composing = false;
 
@@ -17,7 +17,10 @@ function wire_model_properties() {
   $('p-props').addEventListener('click', e => {
     const sm = e.target.closest('.sim'); if (sm) return findSimilar(sm.dataset.f, sm.dataset.v, e.ctrlKey || e.metaKey);
     const a = e.target.closest('[data-a]')?.dataset.a; if (a && !composing) return $(a).click();
-    const one = e.target.closest('[data-one]'); if (one) { setSel([one.dataset.one]); fitSel(); }
+    const one = e.target.closest("[data-one]"); if (one) { e.preventDefault(); setSel([one.dataset.one]); fitSel(); }
+    if (e.target.closest('[data-ptab]')) return selTable([...sel]);
+    const po = e.target.closest('[data-pc2off]'); if (po) { e.preventDefault(); PC2.off = po.dataset.pc2off === '1'; return renderProps(); }
+    const pc = e.target.closest('[data-pc2]')?.dataset.pc2; if (pc) { e.preventDefault(); return pc === 'copy' ? copyText(pc2Aoa().map(r => r.map(v => String(v ?? '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n'), 'Table copied') : pc === 'table' ? tableAoa('pcompare', 'Compare two items', pc2Aoa(), 'Compare_items') : (PC2.diff = !PC2.diff, renderProps()); }
   });
 }
 
@@ -160,6 +163,10 @@ async function renderProps() {
   if (composing) return;
   if (!views.length) { p.innerHTML = '<p class="mute">Open a model to inspect elements.</p>'; return; }
   if (!sel.size) { p.innerHTML = '<p class="mute">Click an element to see its properties. Ctrl+click adds, Shift+click removes, drag a box to select many (left→right window, right→left crossing).</p>'; return; }
+  if (sel.size === 2 && !PC2.off) { /* two items: side by side */
+    const [ka, kb] = [...sel], A = parseKey(ka), B = parseKey(kb);
+    if (A.L && B.L) { p.innerHTML = '<p class="mute">Loading properties…</p>'; try { const h = await pc2Html(A, B); if (tok === propsToken) { p.innerHTML = h; propFilter(); } return; } catch (err) { console.warn('compare two', err); if (tok !== propsToken) return; } }
+  }
   if (sel.size > 1) { /* what the selected items share */
     const unread = views.filter(L => !L.idx && [...sel].some(k => k.startsWith(L.k + ':'))); /* the first time, reading every property takes a few seconds: say so first */
     if (unread.length) { p.innerHTML = '<h3>' + sel.size + ' items selected</h3><p class="mute">Reading the properties of ' + esc(unread.map(labelOf).join(', ')) + '…</p>'; setTimeout(() => { if (tok !== propsToken) return; unread.forEach(L => { try { buildIndex(L); } catch {} }); if (tok === propsToken) renderProps(); }, 30); return; }
@@ -172,7 +179,7 @@ async function renderProps() {
     const attrs = [], groups = new Map();
     for (const [f2, o] of F) { if (o.v === '' || o.v == null) { if (o.same) continue; } const r = o.same && o.cnt === n ? [f2.includes('.') ? f2.slice(f2.indexOf('.') + 1) : f2, o.v, f2] : [f2.includes('.') ? f2.slice(f2.indexOf('.') + 1) : f2, '‹varies›', null];
       if (ATTRS.includes(f2)) attrs.push(r); else { const g = f2.slice(0, f2.indexOf('.')) || 'Properties'; (groups.get(g) || groups.set(g, []).get(g)).push(r); } }
-    let h = '<h3>' + sel.size + ' items selected</h3>' + selBtns() + '<p class="mute" style="margin:0 0 6px">Values they all share; ‹varies› where they differ. The list of items is in the <a href="#" data-gosel>Selection</a> tab.' + (sel.size > keys.length ? ' Based on the first ' + keys.length + '.' : '') + '</p>' +
+    let h = '<h3>' + sel.size + ' items selected</h3>' + selBtns() + '<p class="mute" style="margin:0 0 6px">Values they all share; ‹varies› where they differ. The list of items is in the <a href="#" data-gosel>Selection</a> tab.' + (sel.size === 2 ? ' <a href="#" data-pc2off="0">Side by side</a>' : '') + (sel.size > keys.length ? ' Based on the first ' + keys.length + '.' : '') + '</p>' +
       kv(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, m]) => [prettyClass(c), m])) + '<h3>Common</h3>' + kv(attrs);
     for (const [g, rows] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) h += '<h3>' + esc(g) + '</h3>' + kv(rows);
     if (tok === propsToken) { p.innerHTML = h; if (typeof propFilter === 'function') propFilter(); }
@@ -201,9 +208,47 @@ async function renderProps() {
     if (cref.length) h += '<h3>Classification</h3>' + kv([...new Set(cref)].map((c, i) => [i ? '' : 'Reference', c]));
     for (const t of types) { h += '<h3>Type: ' + esc(val(t.Name) || prettyClass(t.type)) + '</h3>'; const ta = attrRows(t, ['GlobalId']); if (ta.length) h += kv([['Class', prettyClass(t.type)], ...ta]); for (const s of (t.HasPropertySets || [])) h += pset(s); }
     if (!sets.length && !types.length) h += '<p class="mute">No property sets on this element.</p>';
+    if (typeof relHtml === 'function') h += relHtml(L, id);
     if (tok === propsToken) p.innerHTML = h;
   } catch (err) { if (tok === propsToken) p.innerHTML = '<p class="mute">Could not read properties: ' + esc(err.message) + '</p>'; }
   /* compare: what changed on this item */
   if (!compare || sel.size !== 1 || composing || tok !== propsToken) return; /* a newer render owns the panel */
   cmpMarkProps(p);
+}
+
+/* two selected items side by side: every property of either, units kept with the values, differences marked */
+const PC2 = {diff:false, off:false, aoa:null};
+const pc2Aoa = () => PC2.aoa || [['Property', 'A', 'B']];
+
+async function pc2Html(A, B) {
+  const [ra, rb] = await Promise.all([r3RowsOf(A.L, A.id), r3RowsOf(B.L, B.id)]);
+  const ord = [], M = new Map();
+  const put = (r, i) => { if (r.g === 'Pinned') return; const k = r.g + '\u0000' + (r.f || r.label); let o = M.get(k); if (!o) { o = {g:r.g, label:r.label, f:r.f, v:['', '']}; M.set(k, o); ord.push(o); } if (o.v[i] === '' && r.v !== '' && r.v !== 'null' && r.v !== 'undefined') o.v[i] = r.v; };
+  ra.rows.forEach(r => put(r, 0)); rb.rows.forEach(r => put(r, 1));
+  const nm = (L, id, x) => val(x.line.Name) || prettyClass(ifcClass(L, id));
+  const na = nm(A.L, A.id, ra), nb = nm(B.L, B.id, rb);
+  const groups = new Map(); for (const o of ord) { if (o.v[0] === '' && o.v[1] === '') continue; (groups.get(o.g) || groups.set(o.g, []).get(o.g)).push(o); }
+  const gs = [...groups].sort((a, b) => r3GroupRank(a[0]) - r3GroupRank(b[0]) || a[0].localeCompare(b[0]));
+  const aoa = [['Group', 'Property', na, nb, 'Same']]; let nd = 0;
+  for (const [g, rs] of gs) for (const o of rs) { const same = o.v[0] === o.v[1]; if (!same) nd++; aoa.push([r3PsetTitle(g), o.label, o.v[0], o.v[1], same ? 'yes' : 'no']); }
+  PC2.aoa = aoa;
+  let h = '<h3>2 items side by side</h3>' + selBtns() +
+    '<p class="mute" style="margin:0 0 6px">' + nd + ' propert' + (nd === 1 ? 'y differs' : 'ies differ') + ' (marked). <a href="#" data-pc2="diff">' + (PC2.diff ? 'Show all' : 'Only differences') + '</a> · <a href="#" data-pc2="copy">Copy all as table</a> · <a href="#" data-pc2="table">Open as table</a> · <a href="#" data-pc2off="1">Shared values view</a></p>' +
+    '<table class="kv pc2"><tr><th></th><th><a href="#" data-one="' + esc(keyOf(A.L, A.id)) + '">A · ' + esc(na) + '</a></th><th><a href="#" data-one="' + esc(keyOf(B.L, B.id)) + '">B · ' + esc(nb) + '</a></th></tr>';
+  for (const [g, rs] of gs) { const shown = PC2.diff ? rs.filter(o => o.v[0] !== o.v[1]) : rs; if (!shown.length) continue;
+    h += '<tr class="pc2g"><td colspan="3" title="' + esc(g) + '">' + esc(r3PsetTitle(g)) + '</td></tr>' + shown.map(o => '<tr' + (o.v[0] !== o.v[1] ? ' class="pc2d"' : '') + '><td title="' + esc(o.f || o.label) + '">' + esc(o.label) + '</td><td>' + esc(o.v[0]) + '</td><td>' + esc(o.v[1]) + '</td></tr>').join(''); }
+  return h + '</table>';
+}
+
+/* the selection as a table: the usual attributes, then the properties most of the items have */
+function selTable(keys) {
+  if (!keys.length) return toast('Select some items first');
+  const rows = keys.map(k => { const {L, id} = parseKey(k); if (!L) return null; let e = null; try { e = buildIndex(L).get(id); } catch {} return {key:k, e:e || {props:{}}}; }).filter(Boolean);
+  const cnt = new Map(); for (const r of rows) for (const f of Object.keys(r.e.props || {})) cnt.set(f, (cnt.get(f) || 0) + 1);
+  const common = [...cnt].filter(([, n]) => n >= Math.max(1, rows.length * .5)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 30).map(([f]) => f);
+  const col = f => ({k:f, t:ATTRS.includes(f) ? f : r3Friendly(f.includes('.') ? f.slice(f.indexOf('.') + 1) : f), get:r => { const v = f === 'Class' ? prettyClass(fieldVal(r.e, f)) : fieldVal(r.e, f); return typeof v === 'number' ? v : v ?? ''; }});
+  tableOpen({id:'selection', title:'Selection · ' + rows.length + ' item' + (rows.length === 1 ? '' : 's'), file:'Selection_' + (projOf() || 'items'), rows,
+    cols:[...['Name', 'Class', 'Type', 'Material', 'Storey', 'Model', 'GlobalId'].map(col), ...common.map(col)],
+    colFor:n => fieldList().includes(n) ? col(n) : null, more:() => fieldList().filter(f => !ATTRS.includes(f)),
+    onRow:r => { const m = meshByKey.get(r.key); setSel([r.key]); if (m?.userData.wb) fitBox(m.userData.wb.clone()); }});
 }

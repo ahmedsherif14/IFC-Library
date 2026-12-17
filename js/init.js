@@ -14,6 +14,7 @@ wire_model_in_view();
 wire_model_properties();
 wire_model_tree();
 wire_model_tree_2();
+wire_model_relations();
 wire_measure_markups();
 wire_search_find();
 wire_ui_tabs();
