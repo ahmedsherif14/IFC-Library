@@ -1104,3 +1104,8 @@ body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
 .tstbulk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;margin:4px 0;border:1px solid var(--acc,#2f7ae5);border-radius:8px;font-size:12px}
 .tstbulk button{min-height:24px;font-size:12px;padding:2px 8px}
 .tstfil .tstgrpsel{margin-left:auto;font-size:12px;min-height:26px;width:auto;padding:2px 6px}
+
+/* 17 Dec P2b: checklist keyboard focus, reopen badge, group copy */
+.tstbox .tstit:focus{outline:2px solid var(--acc,#2f7ae5);outline-offset:1px}
+.tstbox .tstreopen{background:#d0453a;color:#fff;border-radius:8px;padding:0 6px;font-size:10.5px;font-weight:600;line-height:16px}
+.tstgrp .tgcp{min-height:20px;padding:0 6px;font-size:11px;margin-left:auto}

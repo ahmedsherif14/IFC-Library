@@ -23,7 +23,7 @@ function wire_tests_checklist() {
   tWin.className = 'tstbox';
   tWin.id = 'tstbox';
   tWin.hidden = true;
-  tWin.innerHTML = '<div class="tsthd"><span class="tstsum mute"></span><button class="ic" data-tcopy title="Copy the open items shown below as a short brief for Claude (paste it in the chat)">⧉ Copy for Claude</button></div>' +
+  tWin.innerHTML = '<div class="tsthd"><span class="tstsum mute"></span><button class="ic" data-tcopy title="Copy the open items shown below as a short brief for Claude (paste it in the chat)">⧉ Copy for Claude</button><button class="ic" data-tcopycat title="Copy every open item, one brief per category (one per fix thread)">⧉ By category</button></div>' +
     '<div class="tstbar"><div class="tstprog"><i></i></div><div class="seg2 tstfil"></div><div class="tstcatrow"><select class="tstcatsel" title="Show one fix category"></select><button class="tstnewbtn" data-tnew title="Show only items Claude added or changed since you last tested them">New only</button><button class="tstseenbtn" data-tseen title="Clear the New badges: count everything shown as seen">Mark seen</button></div>' + fqHtml('tests', 'Search checks, notes, replies, ids') + '</div><div class="tstbulk" hidden></div><div class="tstlist"></div>';
   $('stage').appendChild(tWin);
   tBtn.onclick = () => tShow(tWin.hidden || (typeof pMode === 'function' && pMode('tests') === 'hide'));
@@ -37,6 +37,8 @@ function wire_tests_checklist() {
   tWin.addEventListener('click', e => {
     { const g = e.target.closest('.tstgrp[data-gk]'); if (g && !e.target.closest('input,button')) { const k = g.dataset.gk; tFold.has(k) ? tFold.delete(k) : tFold.add(k); store.set('testsFold', [...tFold]); return tRender(); } }
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tcopycat != null) return tCopyByCat();
+    if (b.dataset.tgcopy != null) { const k = b.closest('.tstgrp').dataset.gk; return tCopy(tests.filter(t => tInCat(t) && tGrpBy + ':' + tKey(t) === k && /fix|retest|test/.test(tStage(t)))); }
     if (b.dataset.tcopy != null) return tCopy(tests.filter(t => tShows(t, tFilter) && tInCat(t) && /fix|retest|test|planned/.test(tSt(t))));
     if (b.dataset.tnew != null) { tNewOnly = !tNewOnly; store.set('testsNewOnly', tNewOnly); return tRender(); }
     if (b.dataset.tseen != null) { for (const t of tests) if (tShows(t, tFilter) && tInCat(t) && tMatch(t)) tMarkSeen(t); tSaveSeen(); return tRender(); }
@@ -49,9 +51,9 @@ function wire_tests_checklist() {
     if (b.dataset.tarch != null) { if (!tHold.has(t.id)) tHold.set(t.id, tSt(t)); t.archived = !t.archived; tRender(); tWrite(t.id, t.archived ? {archived: true, archivedAt: nowISO()} : {archived: false}); return; }
     if (b.dataset.tr) {
       /* clicking your current result again keeps it (it used to clear it, which sent the item back to "Ready to test") and opens the note */
-      if (tRes(t) === b.dataset.tr) { tOpenNotes.add(t.id); tRender(); tWin.querySelector('.tstit[data-tid="' + CSS.escape(t.id) + '"] .tstnote')?.focus(); return; }
-      if (!tHold.has(t.id)) tHold.set(t.id, tSt(t)); const r = b.dataset.tr; t.result = r; if (r === 'fail' || r === 'partly') tOpenNotes.add(t.id); tRender(); tWrite(t.id, {result: r});
-      if (r === 'fail' || r === 'partly') tWin.querySelector('.tstit[data-tid="' + CSS.escape(t.id) + '"] .tstnote')?.focus(); }
+      if (tRes(t) === b.dataset.tr && tStage(t) !== 'retest') { tOpenNotes.add(t.id); tRender(); tWin.querySelector('.tstit[data-tid="' + CSS.escape(t.id) + '"] .tstnote')?.focus(); return; }
+      if (!tHold.has(t.id)) tHold.set(t.id, tSt(t)); const r = b.dataset.tr, w = tResData(t, r); t.result = r; if (r === 'fail' || r === 'partly') tOpenNotes.add(t.id); tRender(); tWrite(t.id, w);
+      if ((r === 'fail' || r === 'partly') && !b.dataset.tkey) tWin.querySelector('.tstit[data-tid="' + CSS.escape(t.id) + '"] .tstnote')?.focus(); }
   });
   tWin.addEventListener('change', e => {
     if (e.target.classList.contains('tstgrpsel')) { tGrpBy = e.target.value; store.set('testsGroupBy', tGrpBy); return tRender(); }
@@ -60,7 +62,7 @@ function wire_tests_checklist() {
   });
   tWin.addEventListener('change', e => { const ta = e.target.closest('.tstnote'); if (!ta) return; const id = ta.closest('.tstit').dataset.tid, t = tests.find(x => x.id === id); if (!t || (t.note || '') === ta.value) return; t.note = ta.value; tWrite(id, {note: ta.value}); });
   /* keys typed in a note must not move the model */
-  tWin.addEventListener('keydown', e => e.stopPropagation());
+  tWin.addEventListener('keydown', e => { e.stopPropagation(); tKeys(e); });
   { const go = () => {
       if (!db) return setTimeout(go, 400);
       db.collection('tests').onSnapshot(s => {
@@ -156,7 +158,7 @@ function tRender() {
     }
     if (folded) continue;
     const r = tRes(t), noteOpen = tOpenNotes.has(t.id) || !!t.note || st === 'fix';
-    h += '<div class="tstit r-' + r + ' st-' + st + '" data-tid="' + esc(t.id) + '"><div class="tsttop"><div class="tsttx"><div class="tsttags"><input type="checkbox" class="tstchk" title="Select for a bulk result"' + (tSel.has(t.id) ? ' checked' : '') + '>' + (tNew(t) ? '<span class="tstnew" title="Claude added or changed this since you last tested it">New</span>' : '') + '<span class="tststage">' + T_ST[T_STN[st]][1] + '</span>' +
+    h += '<div class="tstit r-' + r + ' st-' + st + '" tabindex="0" data-tid="' + esc(t.id) + '"><div class="tsttop"><div class="tsttx"><div class="tsttags"><input type="checkbox" class="tstchk" title="Select for a bulk result"' + (tSel.has(t.id) ? ' checked' : '') + '>' + (tNew(t) ? '<span class="tstnew" title="Claude added or changed this since you last tested it">New</span>' : '') + '<span class="tststage">' + T_ST[T_STN[st]][1] + '</span>' + (t.reopen ? '<span class="tstreopen" title="Failed again after a fix ' + t.reopen + ' time(s)">↺ ' + t.reopen + '</span>' : '') +
       (tCatOf(t) ? '<span class="tstarea tstcat" title="Fix category' + (t.area && t.area !== tCatOf(t) ? ' (area: ' + esc(t.area) + ')' : '') + '">' + esc(tCatOf(t)) + '</span>' : '') + (tGrpBy !== 'round' && t.round ? '<span class="tstround">' + esc(String(t.round).split(':')[0]) + '</span>' : '') + '</div><b>' + esc(t.check) + '</b>' +
       (t.how ? '<div class="tsthow">' + esc(t.how) + '</div>' : '') + (t.reply ? '<div class="tstrep"><b>Claude:</b> ' + esc(t.reply) + '</div>' : '') + '</div><div class="tstres">' +
       T_RES.map(([k, ic, l]) => '<button data-tr="' + k + '" class="' + k + (r === k ? ' on' : '') + '" title="' + l + (r === k ? ' (your result)' : '') + '">' + ic + '</button>').join('') + '<button data-tcp class="tcp" title="Copy this item as a short brief for Claude">⧉</button><button data-tarch class="tarch' + (t.archived ? ' on' : '') + '" title="' + (t.archived ? 'Unarchive: bring it back' : 'Archive: put it aside (not needed or not now). Not the same as fixed') + '">' + (t.archived ? '↩' : '🗄') + '</button></div></div>' +
@@ -207,6 +209,7 @@ function tCatUI() {
 /* a brief Claude can act on without opening the database: id, category, result, your note, where it is and which files */
 function tBrief(t) {
   const u = t.ui, c = t.ctx, L = ['tests/' + t.id + ' [' + (tCatOf(t) || t.area || '?') + '] ' + (t.check || '') + ' (' + ({pass: 'pass', partly: 'partly', fail: 'fail'}[t.result] || 'todo') + ', ' + tStage(t) + ')'];
+  if (t.reopen) L.push('Reopened ' + t.reopen + ' time(s): failed again after a fix');
   if (t.note) L.push('Note: ' + t.note.replace(/\s*\n+\s*/g, ' / '));
   if (t.how && t.by !== 'you') L.push('Expected: ' + t.how);
   if (t.reply) L.push('Last fix: ' + t.reply);
@@ -248,7 +251,7 @@ function tGrpHead(grp, gk, gchk, folded, nShown) {
   const c = {pass: 0, bad: 0, retest: 0}; for (const x of g) { const s = tSt(x); if (s === 'pass') c.pass++; else if (s === 'retest') c.retest++; else if (s === 'fix') c.bad++; }
   const pc = v => (v / n * 100).toFixed(1) + '%';
   return '<div class="tstgrp tstgrp2' + (folded ? ' fold' : '') + '" data-gk="' + esc(gk) + '" title="Click to fold or unfold"><span><i class="tstchev">▾</i>' + gchk + esc(grp) + '</span>' +
-    '<span class="mute">' + c.pass + ' ✓ · ' + c.bad + ' to fix · ' + c.retest + ' retest · ' + g.length + (nShown !== g.length ? ' (' + nShown + ' shown)' : '') + '</span>' +
+    '<button class="ic tgcp" data-tgcopy title="Copy this group\'s open items for Claude">⧉</button><span class="mute">' + c.pass + ' ✓ · ' + c.bad + ' to fix · ' + c.retest + ' retest · ' + g.length + (nShown !== g.length ? ' (' + nShown + ' shown)' : '') + '</span>' +
     '<span class="tstgbar"><i class="p" style="width:' + pc(c.pass) + '"></i><i class="f" style="width:' + pc(c.bad) + '"></i><i class="r" style="width:' + pc(c.retest) + '"></i></span></div>';
 }
 
@@ -263,8 +266,43 @@ function tBulk(k) {
   if (k === 'none') { tSel.clear(); return tRender(); }
   if (k === 'all') { for (const t of tShown) tSel.add(t.id); return tRender(); }
   const list = tests.filter(t => tSel.has(t.id)); if (!list.length) return;
+  const ws = list.map(t => tResData(t, k));
   for (const t of list) { t.result = k; tHold.delete(t.id); tMarkSeen(t); }
   tSaveSeen(); tSel.clear(); tRender();
-  for (const t of list) tWrite(t.id, {result: k});
+  list.forEach((t, i) => tWrite(t.id, ws[i]));
   toast(list.length + ' item(s) marked ' + ({pass: 'Pass', partly: 'Partly', fail: 'Fail'}[k]));
+}
+
+/* ---------- 17 Dec P2b: keyboard, reopen counter, copy per category ---------- */
+/* a fail or partly given while Claude's fix waits for your retest counts as a reopen (t.reopen), shown as ↺ N */
+function tResData(t, r) {
+  const w = {result: r};
+  if ((r === 'fail' || r === 'partly') && tStage(t) === 'retest') { t.reopen = (t.reopen || 0) + 1; w.reopen = t.reopen; }
+  return w;
+}
+
+/* on a focused item: P or 1 pass, A or 2 partly, F or 3 fail, N note, C copy, Up/Down (or K/J) move */
+function tKeys(e) {
+  const it = e.target.closest?.('.tstit'); if (!it || e.target !== it || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), rows = [...tWin.querySelectorAll('.tstit')], i = rows.indexOf(it);
+  const res = {p: 'pass', 1: 'pass', a: 'partly', 2: 'partly', f: 'fail', 3: 'fail'}[k];
+  if (k === 'arrowdown' || k === 'j' || k === 'arrowup' || k === 'k') { e.preventDefault(); const n = rows[i + (k === 'arrowdown' || k === 'j' ? 1 : -1)]; n?.focus(); n?.scrollIntoView({block: 'nearest'}); return; }
+  if (!res && k !== 'n' && k !== 'c') return;
+  e.preventDefault(); const id = it.dataset.tid, nextId = rows[i + 1]?.dataset.tid;
+  if (k === 'c') return it.querySelector('[data-tcp]')?.click();
+  if (k === 'n') { it.querySelector('.tstaddn')?.click(); tWin.querySelector('.tstit[data-tid="' + CSS.escape(id) + '"] .tstnote')?.focus(); return; }
+  const b = it.querySelector('[data-tr="' + res + '"]'); if (!b) return;
+  b.dataset.tkey = '1'; b.click();
+  /* stay on the item (it is held in place until Done); a pass moves on to the next one */
+  const go = res === 'pass' && nextId ? nextId : id;
+  const el = tWin.querySelector('.tstit[data-tid="' + CSS.escape(go) + '"]'); el?.focus(); el?.scrollIntoView({block: 'nearest'});
+}
+
+/* every open item, one block per category, so each block can go to that category's fix thread */
+function tCopyByCat() {
+  const open = tests.filter(t => /fix|retest|test/.test(tStage(t)) && tMatch(t)); if (!open.length) return toast('Nothing open to copy');
+  const by = {}; for (const t of open) (by[tCatOf(t) || '(none)'] ||= []).push(t);
+  const cats = Object.keys(by).sort((a, b) => (a === 'General') - (b === 'General') || a.localeCompare(b));
+  const out = cats.map(c => '===== ' + c + ': ' + by[c].length + ' open item(s). Repo ahmedsherif14/ifc-library, this category\'s files in ISSUES.md =====\n\n' + by[c].map(tBrief).join('\n\n'));
+  copyText(out.join('\n\n\n'), 'Copied ' + open.length + ' item(s) in ' + cats.length + ' categories');
 }
