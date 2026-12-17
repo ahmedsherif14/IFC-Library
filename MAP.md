@@ -82,6 +82,7 @@ How the files are built:
 |---|---|---|---|
 | `core/boot.js` | 3.8 | boot: connects to the library storage and starts listening | r3Boot |
 | `core/errors.js` | 6 | unexpected errors: toast with Copy details, `errLog` (Copy for Claude adds it); stored layout/settings versioning | errNote, errText, errToast, stateMigrate, stateResetAll |
+| `core/api.js` | 12.5 | model data API `window.IFCLIB` (projects, models, versions, loaded models, elements by class/property, comments, issues, clash results, select; `IFCLIB.help()`) and the Review › Ask Claude button (artifact `sample` capability; Claude gets the same functions as tools; hidden when not granted) | wire_core_api, apiElements, apiSummary, apiComments, apiClashes, askRun, askOpen |
 | `core/files.js` | 3.8 | small helpers: save file, CSV, copy text, scopes | saveFile, copyText, evalSet, scopeOptions, scopeKeys |
 | `core/hooks.js` | 4.2 | hooks run after scene changes and when comments load | extrasAfterScene, extrasComments, applyViewExtras, viewExtras |
 | `core/keys.js` | 5.2 | keyboard: arrow-key nudges, Esc back to Select, your own shortcuts | nudgeSel, navKey |

@@ -96,3 +96,9 @@ Clashes (`js/analyse/clash.js`, read its header comment for the full shape):
   `fqWatch(k, render)` in the tool's wire function. Typing keeps the caret and Esc empties the box.
 - Tool panels that open over the 3D view are tool windows (`TOOLW` in `js/ui/tool-windows.js`), never bare `.svpanel` popups,
   so every one moves, pins to the right edge, docks and floats the same way.
+
+## Model data API (window.IFCLIB)
+`js/core/api.js` exposes a read-only API for scripts, the console and Claude: `IFCLIB.help()` lists it
+(projects, models, versions, loaded, summary, elements, element, comments, issues, clashes, selection, select, ask).
+Return plain JSON only. When a tool adds data people would ask about, add a reader here and to `ASK_TOOLS`
+so "Ask Claude" (Review ribbon, needs the artifact's `sample` capability) can use it too.
