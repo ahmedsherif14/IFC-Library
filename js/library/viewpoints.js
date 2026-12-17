@@ -130,11 +130,16 @@ function vpExtras(v, u) {
   return x;
 }
 
+/* colour profile saved with a viewpoint (v.look, from viewExtras): '' = file colours; missing (old viewpoints) = leave colours as they are */
+const vpLookOk = id => id === '' || id.startsWith('p:') || profiles().some(p => p.id === id);
+function vpLookName(id) { return id.startsWith('p:by:') ? byProfile(id).name : (PRESETS.find(p => p.id === id) || profiles().find(p => p.id === id))?.name || 'deleted profile'; }
+function vpApplyLook(id) { if (id == null || !vpLookOk(id)) return; setLook(id, false); lookChosen = true; }
+
 function vpSaved(v, k) {
   if (k === 'camera') return v.camera?.pos ? 'saved' : 'none saved';
   if (k === 'vis') { const n = Object.values(v.hidden || {}).reduce((t, a) => t + a.length, 0); return [n ? n + ' hidden' : '', v.iso ? 'isolated items' : '', (v.classesOff || []).length ? v.classesOff.length + (v.classesOff.length === 1 ? ' class' : ' classes') + ' off' : ''].filter(Boolean).join(', ') || 'everything shown'; }
   if (k === 'sec') return (v.sections || []).length ? plural(v.sections.length, 'section') : 'no sections (opening removes any you have)';
-  if (k === 'look') return [v.appear ? 'scheme: ' + v.appear : '', v.xray ? 'X-ray' : ''].filter(Boolean).join(', ') || 'default colours';
+  if (k === 'look') return [v.look ? 'profile: ' + vpLookName(v.look) : v.look === '' ? 'no colour profile' : '', v.appear ? 'scheme: ' + v.appear : '', v.xray ? 'X-ray' : ''].filter(Boolean).join(', ') || 'default colours';
   if (k === 'meas') return (v.markups || []).length ? plural(v.markups.length, 'measurement') : 'none (opening clears measurements)';
   return '';
 }

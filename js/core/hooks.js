@@ -24,7 +24,7 @@ function applyViewExtras(v) {
   if (v.ortho != null) setOrtho(v.ortho); else if (v.proj) setOrtho(v.proj === 'ortho');
   viewExtrasPending = null; lastFrameDoc = active?.doc.id || null;
   setFrame(v.frame || axFrameOf(lastFrameDoc), false);
-  if (v.look != null) { lookSel = v.look; lookChosen = true; lkDraft = null; scheduleLooks(); }
+  vpApplyLook(v.look);
   if (!v._keepSec) {
     (v.sections || []).forEach((x, i) => { if (x.color && sections[i]) sections[i].color = x.color; });
     shLink.clear(); for (const x of v.sheetLinks || []) { const sec = sections[x.sec]; if (sec) shLink.set(x.sheet, {sec, n0:V(x.n0), d0:x.d0, piv:V(x.piv), B:new THREE.Matrix4().fromArray(x.B)}); }
