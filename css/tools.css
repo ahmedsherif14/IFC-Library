@@ -1156,3 +1156,13 @@ body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
 .tstbox .tstver{font-size:10.5px;padding:0 5px;border-radius:8px;background:color-mix(in srgb,#2e9b57 15%,transparent);white-space:nowrap}
 .tstrep a{color:var(--acc,#2f7ae5);font-family:ui-monospace,monospace;font-size:11px}
 .tiform .tidup{border:1px solid #e0a020;background:color-mix(in srgb,#e0a020 12%,transparent);border-radius:8px;padding:6px 8px;font-size:12px}
+
+/* 17 Dec fix: the global input rule (width:100%, padding) made the checklist checkboxes take a whole row, and the
+   priority flag button took the global button height, stretching every tag pill in the row */
+.tstbox input[type=checkbox].tstchk,.tstbox input[type=checkbox].tstgchk{width:14px!important;height:14px!important;min-height:0!important;padding:0!important;margin:0!important;flex:none;accent-color:var(--acc,#2f7ae5);cursor:pointer;align-self:center}
+.tstbox .tsttags{align-items:center}
+.tstbox .tsttags>*{line-height:16px}
+.tstbox .tsttags .tstprio{min-height:0!important;height:18px!important;min-width:0!important;padding:0 6px!important;line-height:16px;font-size:10.5px;border-radius:99px}
+.tstbox .tstgrp>span:first-child{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.tstbox .tstgrp .tstchev{width:auto}
+.tstbox .tstgrp .tgcp{min-height:0!important;height:20px}
