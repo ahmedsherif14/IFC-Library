@@ -17,7 +17,7 @@ async function mkAutoOpen(id) {
     const d = s?.exists === false ? null : (typeof s?.data === 'function' ? s.data() : null);
     /* a saved view or comment that brought its own measurements wins; otherwise bring back the last ones */
     if (d && !markups.length && !currentView) {
-      mkFolders = Array.isArray(d.folders) ? d.folders : []; Object.assign(mkFolderCol, d.folderCol || {});
+      mkFolders = [...new Set([...mkFolders, ...(Array.isArray(d.folders) ? d.folders : [])])]; Object.assign(mkFolderCol, d.folderCol || {});
       setMarkups(d.markups || []);
       if (markups.length) toast('Brought back ' + markups.length + ' measurement' + (markups.length > 1 ? 's' : '') + ' from last time');
     }

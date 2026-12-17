@@ -136,8 +136,9 @@ How the files are built:
 | `measure/snapping.js` | 12.3 | snapping to corners, real edges, centres, grid lines | gridSnapOn, gScreen, gridSnapPt, rayToGrid, edgeSnap, snapTagAt, realEdges, scrOf, edgeSnapReal, snapAt, snapGlyphAt |
 | `measure/snap-engine.js` | 6 | THE snapping engine: snapAt(x, y) wraps modelSnapAt (model snaps) and adds section cut corners/edges and point-cloud points; SNAP = {at, show, hide, screen} for other tools (Move base/target point, Sheets, axes) | snapAt, SNAP, snapSection, snapCloud, secSegs |
 | `measure/clearance.js` | 6 | Clearance tool: A and B from the selection, optional minimum, shortest gap as a green/red clr measurement; "Each in A" table via tableOpen | clrNearest, clrRun, clrEach, clrCol |
-| `measure/chain-slope.js` | 5 | Chain (chained dimensions projected on one line, segments + total) and Slope (% and ° along working Z; Shift+click a face) tools | chainStations, chainBuild, slopeOf, slopeBuild, slopeFace, chainFinish |
-| `measure/tolerance.js` | 2.5 | IFC quantity beside Face area / Volume of one element (mkIfcQ via r3ItemQty), target ± tolerance on length measurements (⋯ menu › Target; green/red via mkColOf) | mkIfcQ, mkTolCol, mkTolHtml |
+| `measure/chain-slope.js` | 5 | Aligned (chained dimensions projected on one line, segments + total) and Slope (2 points) and Face slope, arrow down the slope, units %/°/1:n tools | chainStations, chainBuild, slopeOf, slopeBuild, slopeFace, chainFinish |
+| `measure/ifc-qty.js` | 1 | IFC quantity beside Face area / Volume of one element (mkIfcQ via r3ItemQty) | mkIfcQ |
+| `measure/pick-tools.js` | 5 | Shortest picks whole elements (or uses 2 selected), face highlight for Face area / Face slope, point crosshair and elevation arrow symbols, polyline segment labels on/off | shortClick, shortDo, faceHighlight, mkPtSymbol |
 | `measure/tools.js` | 12 | measuring tools: shortest, point, elevation, polyline, area, radius, volume | polyArea, upLabel, triWorld, uniqPts, segSeg, shortestBetween, faceArea, cylFit, circle3, mxFinish |
 | `measure/autosave.js` | 1 | measurements and folders kept per set of open models in db `measures` (2 s poll, restores on open unless a view is open) | mkAutoId, mkAutoOpen, mkAutoTick |
 

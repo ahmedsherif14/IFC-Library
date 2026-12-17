@@ -78,7 +78,7 @@ function faceArea(h) {
   if (seed < 0) return 0;
   const seen = new Set([seed]), st = [seed]; let A = 0;
   while (st.length) { const t = st.pop(); A += nrm[t]; for (let k = 0; k < 3; k++) for (const u of byV.get(key(t*9 + k*3)) || []) if (!seen.has(u)) { seen.add(u); st.push(u); } }
-  return A;
+  faceArea.last = {T, seen}; return A;
 }
 
 /* a round element (pipe, round column): main axis by principal direction, radius from the points around it */
@@ -104,7 +104,7 @@ function circle3(a, b, c) {
 
 let mShortA = null;
 
-const MHINT = {short:'Shortest distance: click the first element, then the second.', pt:'Point: click anywhere on the model to read its X, Y, Z.', elev:'Elevation: click a point to read its height (file Z).', poly:'Polyline: click points; double-click or Enter to finish.', area:'Area: click the corners; double-click, Enter or click the first point to close.', farea:'Face area: click a flat face.', rad:'Radius: click a pipe or round element, or click 3 points on a round edge.'};
+const MHINT = {short:'Shortest distance between two elements: click one element, then the other (they light up). Or select two elements first and click Shortest.', pt:'Point: click anywhere on the model to read its X, Y, Z.', elev:'Elevation: click a point to read its height (file Z).', poly:'Polyline: click points; double-click or Enter to finish.', area:'Area: click the corners; double-click, Enter or click the first point to close.', farea:'Face area: hover a flat face (it lights up), click it. If the element has an IFC area in the file, it shows next to the result as (IFC …).', rad:'Radius: click a pipe or round element, or click 3 points on a round edge.'};
 
 function wire_measure_tools_2() {
   { const ms = $('ms-axes') || $('ms-angle'); const ico = {short:'<path d="M4 6h6v12H4zM14 6h6v12h-6z"/><path d="M10 12h4" stroke-dasharray="2 1"/>', pt:'<circle cx="12" cy="12" r="2"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/>', elev:'<path d="M4 20h16M12 4v12M8 8l4-4 4 4"/>', poly:'<path d="M3 18l5-9 5 6 4-9 4 5"/>', area:'<path d="M4 18l3-12 10 2 3 10z"/>', farea:'<path d="M4 7l8-4 8 4-8 4z"/><path d="M4 7v10l8 4V11" opacity=".5"/>', rad:'<circle cx="12" cy="12" r="8"/><path d="M12 12l6-5"/>', vol:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>'};

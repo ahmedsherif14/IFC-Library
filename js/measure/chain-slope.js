@@ -33,13 +33,23 @@ function slopeOf(mk) {
   return {rise, run, pct:run > 1e-9 ? rise / run * 100 : Infinity * Math.sign(rise || 1), deg:Math.atan2(rise, run) * 180 / Math.PI};
 }
 
-const fmtSlope = mk => { const s = slopeOf(mk); if (!s) return ''; return (isFinite(s.pct) ? s.pct.toFixed(2) + ' %' : 'vertical') + '  ' + s.deg.toFixed(2) + '°' + (mk.face ? ' face' : ''); };
+let slopeFmt = 'both';
+
+const fmtSlope = mk => {
+  const s = slopeOf(mk); if (!s) return '';
+  const pct = isFinite(s.pct) ? Math.abs(s.pct).toFixed(2) + ' %' : 'vertical', deg = Math.abs(s.deg).toFixed(2) + '°', ratio = Math.abs(s.rise) > 1e-9 ? '1:' + (s.run / Math.abs(s.rise)).toFixed(s.run / Math.abs(s.rise) < 10 ? 2 : 1) : 'flat';
+  return (slopeFmt === 'pct' ? pct : slopeFmt === 'deg' ? deg : slopeFmt === 'ratio' ? ratio : pct + '  ' + deg) + (mk.face ? ' face' : '');
+};
 
 function slopeBuild(mk, g, light, lab, lm) {
   const p = mk.pts.map(V); if (p.length < 2) return;
   const up = fAxis('z'), rise = p[1].clone().sub(p[0]).dot(up), k = p[0].clone().addScaledVector(up, rise);   // corner of the rise/run triangle
   g.add(seg([p[0], p[1]], lm), dot(p[0]), dot(p[1]));
   for (const pr of [[p[0], k], [k, p[1]]]) { if (pr[0].distanceTo(pr[1]) < 1e-6) continue; const l = seg(pr, light ? mLineLight : mLine); l.userData.guide = true; g.add(l); }
+  /* an arrow along the line, pointing down the slope */
+  if (Math.abs(rise) > 1e-6) { const hi = rise > 0 ? p[1] : p[0], lo = rise > 0 ? p[0] : p[1], d = lo.clone().sub(hi).normalize(), m = hi.clone().lerp(lo, 0.72), a = secWpp(m) * 12;
+    const side = new THREE.Vector3().crossVectors(d, up); if (side.lengthSq() < 1e-8) side.copy(fAxis('x')); side.normalize();
+    const back = m.clone().addScaledVector(d, -a); g.add(seg([back.clone().addScaledVector(side, a * 0.55), m, back.clone().addScaledVector(side, -a * 0.55)], lm)); }
   const L = labelSprite(lab, light); L.position.copy(p[0]).lerp(p[1], 0.5); g.add(L);
 }
 
@@ -55,19 +65,28 @@ function slopeFace(s) {
 }
 
 function wire_measure_chain_slope() {
-  MX.push('chain', 'slope');
-  Object.assign(MNAME, {chain:'Chain', slope:'Slope'});
-  Object.assign(MHINT, {chain:'Chain: click two points for the line, then each point to dimension along it. Double-click or Enter to finish.', slope:'Slope: click two points for their grade (% and °). Shift+click a face for its slope.'});
+  MX.push('chain', 'slope', 'slopef');
+  slopeFmt = store.get('slopeFmt', 'both');
+  Object.assign(MNAME, {chain:'Aligned', slope:'Slope', slopef:'Face slope'});
+  Object.assign(MHINT, {chain:'Aligned dimension (a string, like Revit): click two points to set the dimension line, then each point to dimension along it. Double-click or Enter to finish.', slope:'Slope between two points: click the high and the low point (or any two). An arrow points down the slope.', slopef:'Face slope: hover a face (it lights up) and click it. An arrow points down the slope.'});
   Object.assign(MXF, {chain:mk => fmtLen(chainTotal(mk)) + ' total (' + Math.max(0, mk.pts.length - 1) + ' seg.)', slope:mk => fmtSlope(mk)});
-  Object.assign(MKICO, {chain:'<path d="M3 12h18M3 9v6M9 9v6M14 9v6M21 9v6"/>', slope:'<path d="M3 19h18L3 7z"/><path d="M8 19a5 5 0 0 0-1-3"/>'});
+  Object.assign(MKICO, {chain:'<path d="M3 12h18M3 9v6M9 9v6M14 9v6M21 9v6"/>', slope:'<path d="M3 19h18L3 7z"/><path d="M8 19a5 5 0 0 0-1-3"/>', slopef:'<path d="M3 19h18L3 7z" fill="currentColor" fill-opacity=".25"/><path d="M9 11l5 3"/>'});
   const at = $('ms-rad') || $('ms-area');
   if (at) {
-    at.insertAdjacentHTML('afterend', ['chain', 'slope'].map(k => '<button id="ms-' + k + '" class="tb" title="' + esc(MHINT[k]) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + MKICO[k] + '</svg><span>' + MNAME[k] + '</span></button>').join(''));
-    for (const k of ['chain', 'slope']) $('ms-' + k).onclick = () => setMeasure(measureMode === k ? null : k);
+    at.insertAdjacentHTML('afterend', ['chain', 'slope', 'slopef'].map(k => '<button id="ms-' + k + '" class="tb" title="' + esc(MHINT[k]) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + MKICO[k] + '</svg><span>' + MNAME[k] + '</span></button>').join(''));
+    for (const k of ['chain', 'slope', 'slopef']) $('ms-' + k).onclick = () => setMeasure(measureMode === k ? null : k);
   }
+  slopeUnitsUI();
   cv.addEventListener('pointerdown', e => { slopeShift = e.shiftKey; }, true);
   cv.addEventListener('dblclick', e => { if (measureMode === 'chain') { e.stopImmediatePropagation(); chainFinish(); } }, true);
   addEventListener('keydown', e => { if (e.key === 'Enter' && measureMode === 'chain' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); chainFinish(); } });
+}
+
+function slopeUnitsUI() {
+  const opt = document.querySelector('#mkpanel .mkopts'); if (!opt || $('mkslopefmt')) return;
+  const d = document.createElement('div'); d.className = 'mko';
+  d.innerHTML = '<span class="mkol">Slope</span><select id="mkslopefmt" aria-label="Slope units">' + [['both', '% and °'], ['pct', '%'], ['deg', '°'], ['ratio', '1:n']].map(([v, l]) => '<option value="' + v + '"' + (slopeFmt === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
+  opt.append(d); $('mkslopefmt').onchange = e => { slopeFmt = e.target.value; store.set('slopeFmt', slopeFmt); renderMarkups(); };
 }
 
 function chainFinish() {

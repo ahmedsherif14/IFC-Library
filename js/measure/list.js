@@ -47,7 +47,9 @@ const mkFill = new THREE.MeshBasicMaterial({color: 0xff2e7e, transparent: true, 
 
 const mkFillLight = new THREE.MeshBasicMaterial({color: 0xff2e7e, transparent: true, opacity: 0.09, side: THREE.DoubleSide, depthWrite: false});
 
-function areaFill(pts, light) {
+const mkFillMats = new Map();
+
+function areaFill(pts, light, col) {
   if (pts.length < 3) return null;
   const n = new THREE.Vector3();
   for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; n.x += (a.y - b.y) * (a.z + b.z); n.y += (a.z - b.z) * (a.x + b.x); n.z += (a.x - b.x) * (a.y + b.y); }
@@ -57,7 +59,8 @@ function areaFill(pts, light) {
   let tris; try { tris = THREE.ShapeUtils.triangulateShape(p2, []); } catch { return null; }
   if (!tris.length) return null;
   const geo = new THREE.BufferGeometry().setFromPoints(pts); geo.setIndex(tris.flat());
-  const m = new THREE.Mesh(geo, light ? mkFillLight : mkFill); m.renderOrder = 998; return m;
+  let mat = light ? mkFillLight : mkFill; if (col && !light) { mat = mkFillMats.get(col); if (!mat) { mat = mkFill.clone(); mat.color = new THREE.Color(col); mkFillMats.set(col, mat); } }
+  const m = new THREE.Mesh(geo, mat); m.renderOrder = 998; return m;
 }
 
 function wire_measure_list_5() {
@@ -237,7 +240,7 @@ function mkMenu(m, at) {
     '<label class="mkpl">Name<input data-mm="name" value="' + esc(m.name || '') + '" placeholder="e.g. Slab edge to grid A" maxlength="80"></label>' +
     '<div class="mkpbtns"><button data-mm="iso">' + (isoOne ? 'Show all' : 'Isolate') + '</button><button data-mm="hide">' + (m.hid ? 'Show' : 'Hide') + '</button></div>' +
     '<label class="mkpl">Folder<select data-mm3="fold"><option value="">No folder</option>' + folders.map(f => '<option value="' + esc(f) + '"' + (m.folder === f ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '<option value="\u0001">＋ New folder…</option></select></label>' +
-    mkTolHtml(m) + '<h4>Appearance</h4><div class="mkpcol"><label>Colour <input type="color" data-mm2="col" value="' + esc(m.col || mkColOf(m) || '#ff2e7e') + '"></label>' + (m.col ? '<button data-mm2="nocol" title="Use the folder colour, or the default pink">Reset</button>' : '') + '</div>' +
+    '<h4>Appearance</h4><div class="mkpcol"><label>Colour <input type="color" data-mm2="col" value="' + esc(m.col || mkColOf(m) || '#ff2e7e') + '"></label>' + (m.col ? '<button data-mm2="nocol" title="Use the folder colour, or the default pink">Reset</button>' : '') + '</div>' +
     '<label class="chk mkplab" title="When off, the 3D label shows only the value"><input type="checkbox" data-mm2="lab"' + (m.nolab ? '' : ' checked') + '> Number and name on the 3D label</label><hr>' +
     '<button data-mm="del" class="danger">Delete</button>';
   popUnder(mkPop, at, {right: true});

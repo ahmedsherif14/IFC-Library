@@ -9,12 +9,12 @@ function wire_measure_folders() {
   mkSelLine = new THREE.LineBasicMaterial({color:MKSEL, depthTest:false, transparent:true});
   mkFolderCol = store.get('mkFolderCol', {});
   /* folders are kept per model by measure/autosave.js, not in this browser */
-  mkFolders = []; store.set('mkFolders', []);
+  mkFolders = store.get('mkFolders', []);
 }
 
 let mkFolderCol, mkFolders;
 
-const mkColOf = m => m?.col || mkTolCol(m) || (m?.folder && mkFolderCol[m.folder]) || null;
+const mkColOf = m => m?.col || (m?.folder && mkFolderCol[m.folder]) || null;
 
 const mkLineMats = new Map();
 
@@ -38,7 +38,7 @@ function wire_measure_folders_2() {
     else if (b.dataset.mm2 === 'newf') { mkPopClose(); mkNewFolder([m]); } }, true);
   $('mklist').addEventListener('dragstart', e => { const row = e.target.closest?.('.mkrow'); if (!row) return; mkDragId = +row.dataset.m; e.dataTransfer.setData('text/x-mk', String(mkDragId)); e.dataTransfer.effectAllowed = 'move'; row.classList.add('mkdragging'); });
   $('mklist').addEventListener('dragend', () => { mkDragId = null; $('mklist').querySelectorAll('.mkdragging,.mkdrop').forEach(x => x.classList.remove('mkdragging', 'mkdrop')); });
-  $('mklist').addEventListener('dragover', e => { if (mkDragId == null) return; e.preventDefault(); $('mklist').querySelectorAll('.mkdrop').forEach(x => x.classList.remove('mkdrop')); (e.target.closest('.mkfold') || $('mklist')).classList.add('mkdrop'); });
+  $('mklist').addEventListener('dragover', e => { if (mkDragId == null) return; e.preventDefault(); $('mklist').querySelectorAll('.mkdrop').forEach(x => x.classList.remove('mkdrop')); e.target.closest('.mkfold')?.classList.add('mkdrop'); });
   $('mklist').addEventListener('drop', e => { if (mkDragId == null) return; e.preventDefault(); const m = mkFind(mkDragId), fd = e.target.closest('.mkfold')?.dataset.mf; if (!m) return;
     if (fd) { m.folder = fd; mkFold.delete(fd); mkSaveFold?.(); } else delete m.folder; mkDragId = null; renderMarkups(); toast(fd ? 'Moved to “' + fd + '”' : 'Taken out of the folder'); });
 }

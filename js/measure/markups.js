@@ -138,10 +138,10 @@ function mkShape(mk, light) {
     else if (mk.type === 'chain') chainBuild(mk, g, light, lab, lm);
     else if (mk.type === 'slope') slopeBuild(mk, g, light, lab, lm);
     else if (mk.type === 'clr') { const c = clrCol(mk); g.add(seg([p[0], p[1]], c ? mkLineMat(c) : lm), dot(p[0]), dot(p[1])); const L = labelSprite(lab, light, c || undefined); L.position.copy(p[0]).lerp(p[1], 0.5); g.add(L); }
-    else if (mk.type === 'pt' || mk.type === 'elev' || mk.type === 'farea' || mk.type === 'vol') { g.add(dot(p[0], mk.type === 'farea' ? ringTex : dotTex, 8), upLabel(lab, light, p[0], mk.type === 'elev' ? '#2563eb' : undefined)); }
+    else if (mk.type === 'pt' || mk.type === 'elev' || mk.type === 'farea' || mk.type === 'vol') { if (mk.type === 'pt' || mk.type === 'elev') mkPtSymbol(mk.type, p[0], g, lm); else g.add(dot(p[0], mk.type === 'farea' ? ringTex : dotTex, 8)); g.add(upLabel(lab, light, p[0], mk.type === 'elev' ? '#2563eb' : undefined)); }
     else if (mk.type === 'poly' || mk.type === 'area') {
       const loop = mk.type === 'area' && p.length > 2 ? [...p, p[0]] : p; g.add(seg(loop, lm)); p.forEach(q => g.add(dot(q)));
-      if (!light && mk.type === 'poly') for (let i = 1; i < p.length; i++) { const s = labelSprite(fmtLen(p[i].distanceTo(p[i-1])), true); s.position.copy(p[i-1]).lerp(p[i], 0.5); g.add(s); }
+      if (!light && mk.type === 'poly' && mkPolySeg) for (let i = 1; i < p.length; i++) { const s = labelSprite(fmtLen(p[i].distanceTo(p[i-1])), true); s.position.copy(p[i-1]).lerp(p[i], 0.5); s.userData.px = s.userData.px.map(v => v * 0.72); s.material.opacity = 0.8; spriteScale(s); g.add(s); }
       const at = mk.type === 'area' ? p.reduce((a, q) => a.add(q), new THREE.Vector3()).multiplyScalar(1/p.length) : p[p.length - 1];
       if (p.length > 1) { const L = mk.type === 'area' ? labelSprite(lab, light) : upLabel(lab, light, at); L.position.copy(at); g.add(L); }
     }
@@ -278,16 +278,9 @@ function measureClick(x, y) {
   }
   if (MX.includes(measureMode)) {
     const s = snapAt(x, y);
-    if (measureMode === 'short') {
-      if (!s) return toast('Click an element');
-      const k = s.hit.object.userData.key;
-      if (!mShortA) { mShortA = k; toast('First: ' + (meshByKey.get(k)?.userData.cls || 'element') + ' — now click the second element'); return updatePreview(s); }
-      if (k === mShortA) return toast('Pick a different element');
-      const r = shortestBetween(meshByKey.get(mShortA), meshByKey.get(k)); mShortA = null;
-      if (!r.a) return toast('Could not measure between these');
-      addMarkup({type:'short', pts:[r.a.toArray(), r.b.toArray()]}); if (r.d < 1e-6) toast('They touch or overlap'); return updatePreview(null);
-    }
+    if (measureMode === 'short') return shortClick(x, y);
     if (!s) return toast('Click on the model');
+    if (measureMode === 'slopef') { if (!slopeFace(s)) toast('Click a face'); return updatePreview(s); }
     if (measureMode === 'slope' && slopeShift && !mPts.length) { if (!slopeFace(s)) toast('Shift+click a face'); return updatePreview(s); }
     if (measureMode === 'pt' || measureMode === 'elev') return addMarkup({type:measureMode, pts:[s.p.toArray()]});
     if (measureMode === 'farea') { const a = faceArea(s.hit); if (!a) return toast('No flat face there'); return addMarkup({type:'farea', pts:[s.hit.point.toArray()], n:+a.toFixed(9), ...mkIfcQ(s.hit.object.userData.key, 'area')}); }
@@ -329,7 +322,7 @@ function updatePreview(s) {
       tmpGroup.add(dot(s.p, s.kind === 'face' ? ringTex : dotTex, s.kind === 'vertex' ? 9 : 7));
       if (measureMode === 'pt' || measureMode === 'elev') tmpGroup.add(buildMarkup({type:measureMode, pts:[s.p.toArray()]}, true));
       if (['poly', 'area', 'chain', 'slope'].includes(measureMode) && mPts.length) tmpGroup.add(buildMarkup({type:measureMode, pts:[...mPts, s.p].map(v => v.toArray())}, true));
-      if (measureMode === 'short' && mShortA) { const b = meshByKey.get(mShortA)?.userData.wb; if (b) { const h = new THREE.Box3Helper(b, MC); h.material.depthTest = false; h.renderOrder = 999; tmpGroup.add(h); } }
+      if (measureMode === 'short') shortHover(s); if (measureMode === 'short' && mShortA) { const b = meshByKey.get(mShortA)?.userData.wb; if (b) { const h = new THREE.Box3Helper(b, MC); h.material.depthTest = false; h.renderOrder = 999; tmpGroup.add(h); } }
     }
     for (const p of mPts) tmpGroup.add(dot(p));
   } else if (measureMode && s) {
@@ -365,7 +358,7 @@ function buildMarkup(mk, light) {
     try {
       /* a distance locked to X, Y or Z under other working axes is no longer along the current axis: draw it as a normal distance */
       g = mkShape(mk.ax === 'gp' || mk.ax === 'gn' || !mkAxOk(mk) ? {...mk, ax:undefined} : mk, light);
-      if (mk.type === 'area') { const m = areaFill(mkPts(mk), light); if (m) g.add(m); }
+      if (mk.type === 'area') { const m = areaFill(mkPts(mk), light, light ? null : mk.id === mkSel ? MKSEL : mkColOf(mk)); if (m) g.add(m); }
       if (!light && mk.id != null) g.userData.mid = mk.id;
       if (mk.type === 'angle') angleArc(mk, g, light);
     } finally { mkBuilding = null; }

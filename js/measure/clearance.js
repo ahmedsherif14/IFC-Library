@@ -33,7 +33,20 @@ function clrUI() {
   for (const k of ['go', 'each']) clrBox.querySelector('[data-clr="' + k + '"]').disabled = !clrA.length || !clrB.length;
 }
 
-function clrCard(on) { clrBox.hidden = !on; $('ms-clr')?.classList.toggle('on', on); if (on) { $('mkpanel').classList.add('open'); $('mkpanel').classList.remove('mkcol'); clrUI(); } }
+function clrCard(on) {
+  clrBox.hidden = !on; $('ms-clr')?.classList.toggle('on', on);
+  if (!on) return;
+  $('mkpanel').classList.add('open'); $('mkpanel').classList.remove('mkcol');
+  const ks = clrKeys(); if (ks.length && !clrA.length) clrA = ks;
+  clrUI(); clrStep();
+}
+
+/* what to do next, as a toast and a highlighted step */
+function clrStep() {
+  const st = !clrA.length ? 0 : !clrB.length ? 1 : 3;
+  clrBox.querySelectorAll('ol > li').forEach((li, i) => li.classList.toggle('on', i === st));
+  toast(st === 0 ? 'Clearance step 1: select the A elements (Ctrl+click adds), then press Enter' : st === 1 ? 'A = ' + clrA.length + ' element' + (clrA.length > 1 ? 's' : '') + '. Step 2: select the B elements, then press Enter' : 'Ready: type a minimum if you like, then press Enter to check A ↔ B');
+}
 
 function clrRun() {
   const lim = clrLimit(); toast('Checking clearance…');
@@ -68,15 +81,25 @@ function wire_measure_clearance() {
     '<li><b>A:</b> select elements (or a set), then <button data-clr="a">Use selection</button> <span class="mute" data-clr-n="a"></span></li>' +
     '<li><b>B:</b> select the others, then <button data-clr="b">Use selection</button> <span class="mute" data-clr-n="b"></span></li>' +
     '<li><b>Minimum</b> (optional) <input id="clrlim" placeholder="e.g. 2\'-0&quot; or 600 mm" style="width:130px"></li>' +
-    '<li><button data-clr="go" class="on">Check A ↔ B</button> <button data-clr="each" title="Nearest element of B for every element of A, as a table">Each in A…</button></li></ol>' +
-    '<p class="mute">Green meets the minimum, red is below it. Results stay in the measurement list.</p>';
+    '<li><button data-clr="go" class="on">Check A ↔ B</button> <button data-clr="each" title="Nearest element of B for every element of A, as a table">Each in A…</button> <button data-clr="reset">Start over</button></li></ol>' +
+    '<p class="mute">How: select A, press Enter; select B, press Enter; Enter again checks. Green meets the minimum, red is below it. Results stay in the measurement list.</p>';
   ($('mkpanel').querySelector('.mkvol') || document.querySelector('#mkpanel .mkopts') || $('mklist')).after(clrBox);
   $('ms-clr').onclick = () => clrCard(clrBox.hidden);
-  clrBox.addEventListener('keydown', e => e.stopPropagation());
+  clrBox.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.id === 'clrlim') { e.preventDefault(); if (clrA.length && clrB.length) clrRun(); } });
+  /* Enter moves through the steps while the card is open */
+  addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || clrBox.hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return; e.preventDefault();
+    const ks = clrKeys();
+    if (!clrA.length) { if (!ks.length) return toast('Select the A elements first'); clrA = ks; setSel([]); }
+    else if (!clrB.length) { if (!ks.length) return toast('Select the B elements first'); clrB = ks; }
+    else return clrRun();
+    clrUI(); clrStep();
+  });
   clrBox.addEventListener('click', e => {
     const b = e.target.closest('[data-clr]'); if (!b) return; e.stopPropagation(); const k = b.dataset.clr;
     if (k === 'x') return clrCard(false);
-    if (k === 'a' || k === 'b') { const ks = clrKeys(); if (!ks.length) return toast('Select elements first'); if (k === 'a') clrA = ks; else clrB = ks; return clrUI(); }
+    if (k === 'a' || k === 'b') { const ks = clrKeys(); if (!ks.length) return toast('Select elements first'); if (k === 'a') clrA = ks; else clrB = ks; clrUI(); return clrStep(); }
+    if (k === 'reset') { clrA = []; clrB = []; clrUI(); return clrStep(); }
     if (k === 'go') return clrRun();
     if (k === 'each') return clrEach();
   });
