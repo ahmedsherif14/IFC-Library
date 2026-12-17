@@ -53,7 +53,7 @@ function stopWalk() {
 
 /* ---------- the guide: a keyboard picture over the 3D view; keys light up while you press them ---------- */
 const WKC = [['q', 'Q', 'down'], ['w', 'W', 'forward'], ['e', 'E', 'up'], ['a', 'A', 'left'], ['s', 'S', 'back'], ['d', 'D', 'right']];
-const WMORE = [['⇧ Shift', 'run ×3', 'shift'], ['Ctrl', 'slow ×0.3', 'control'], ['Space', 'walk ⇄ fly', ''], ['+ / −', 'speed', ''], ['← →', 'turn', ''], ['H', 'hide guide', ''], ['Esc', 'stop', '']];
+const WMORE = [['⇧ Shift', 'run ×3', 'shift'], ['Ctrl', 'slow ×0.3', 'control'], ['Space', 'walk ⇄ fly', ''], ['+ / −', 'speed', ''], ['← →', 'turn', ''], ['PgUp / PgDn', 'storey up / down', ''], ['Double-click', 'go to that floor', ''], ['H', 'hide guide', ''], ['Esc', 'stop', '']];
 
 const walkHud = () =>
   '<div class="wguide"><div class="wgh"><b class="wgt"></b><button class="wib" data-wk2="guide" title="Hide the guide (H). Show it again from the Walk group in the toolbar" aria-label="Hide the guide">✕</button></div>' +
@@ -146,6 +146,51 @@ function wire_camera_walk_3() {
   }, true);
 }
 
+/* ================= storeys: PgUp / PgDn jump a level, double-click a floor to go there ================= */
+function walkStoreys() { // → [{name, y}] low to high, levels of every model in view merged when within 0.3 m
+  const all = [];
+  for (const L of r3VL()) { try { for (const s of r3LocInfo(L).storeys) if (isFinite(s.y)) all.push({name:s.name || 'Unnamed level', y:s.y}); } catch (e) {} }
+  all.sort((a, b) => a.y - b.y); const out = [];
+  for (const s of all) { const l = out[out.length - 1]; if (l && s.y - l.y < 0.3) { if (!l.name.split(' / ').includes(s.name)) l.name += ' / ' + s.name; } else out.push({...s}); }
+  return out;
+}
+
+function walkStoreyAt(feet, st) { let i = -1; st.forEach((s, j) => { if (s.y <= feet + 0.3) i = j; }); return i; }
+
+function walkTag(txt) {
+  let t = stage.querySelector('.wstorey'); if (!t) { t = document.createElement('div'); t.className = 'wstorey'; t.setAttribute('role', 'status'); stage.appendChild(t); }
+  t.textContent = txt; t.classList.remove('gone'); clearTimeout(walkTag.t); walkTag.t = setTimeout(() => t.classList.add('gone'), 1800);
+}
+
+/* land on the real floor near height y (slab tops sit a little above or below the storey's level) */
+function walkLand(x, y, z) {
+  const EH = walkOpt.eye || EYE_H, top = new THREE.Vector3(x, y + 0.6, z), near = nearMeshes(top, 3).filter(m => m.userData.wb.min.y < top.y), d = hitDist(top, new THREE.Vector3(0, -1, 0), 1.4, near);
+  camera.position.set(x, (d < Infinity ? top.y - d : y) + EH, z); walk.vy = 0; if (walk.v) walk.v.set(0, 0, 0); redraw();
+}
+
+function walkStorey(dir) {
+  const st = walk.st || (walk.st = walkStoreys());
+  if (!st.length) { toast('This model has no storeys to jump between'); return; }
+  const feet = camera.position.y - (walkOpt.eye || EYE_H), i = walkStoreyAt(feet, st), j = dir < 0 && i >= 0 && feet - st[i].y > 4 ? i : i + dir; // high above a level (flying): PgDn lands on it first
+  if (j < 0 || j >= st.length) { walkTag(dir > 0 ? 'Top storey: ' + st[st.length - 1].name : 'Lowest storey: ' + st[0].name); return; }
+  walkLand(camera.position.x, st[j].y, camera.position.z); walkTag(st[j].name);
+}
+
+function walkTeleport(e) {
+  if (!walk) return; e.preventDefault(); e.stopImmediatePropagation();
+  const h = pick(e.clientX, e.clientY); if (!h) return;
+  const n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null;
+  if (n && n.dot(camera.position.clone().sub(h.point)) < 0) n.negate();
+  if (!n || n.y < 0.5) { toast('Double-click a floor to go there'); return; }
+  camera.position.set(h.point.x, h.point.y + (walkOpt.eye || EYE_H), h.point.z); walk.vy = 0; if (walk.v) walk.v.set(0, 0, 0); redraw();
+  const st = walk.st || (walk.st = walkStoreys()), i = walkStoreyAt(h.point.y, st); walkTag(i >= 0 ? st[i].name : 'Teleported');
+}
+
+function wire_camera_walk_storey() {
+  addEventListener('keydown', e => { if (!walk || walkTyping() || (e.key !== 'PageUp' && e.key !== 'PageDown')) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) walkStorey(e.key === 'PageUp' ? 1 : -1); }, true);
+  cv.addEventListener('dblclick', walkTeleport, true);
+}
+
 function walkTick(now) {
   if (!walk) return; const dt = Math.min(0.1, (now - walk.t)/1000); walk.t = now;
   const k = walk.keys, p = walk.pad, mul = k.has('shift') ? 3 : k.has('control') ? 0.3 : 1, sp = walkOpt.speed * mul, EH = walkOpt.eye || EYE_H;
@@ -182,7 +227,7 @@ function startWalk(fly) {
     if (ortho) setOrtho(false); tween = null;
     if (fly != null) { walkOpt.grav = !fly; walkSave(); }
     const d = controls.target.clone().sub(camera.position).normalize();
-    walk = {yaw:Math.atan2(-d.x, -d.z), pitch:Math.asin(Math.max(-0.99, Math.min(0.99, d.y))), keys:new Set(), vy:0, t:performance.now(), look:null, pad:new Set()};
+    walk = {st:null, yaw:Math.atan2(-d.x, -d.z), pitch:Math.asin(Math.max(-0.99, Math.min(0.99, d.y))), keys:new Set(), vy:0, t:performance.now(), look:null, pad:new Set()};
     camera.near = 0.05; camera.updateProjectionMatrix();
     $('walk').classList.add('on'); $('walkhud').innerHTML = walkHud(); walkHudShow(); stage.classList.add('walking'); document.body.classList.add('walkon'); walkRib(); walkUnfocus();
     walk.raf = requestAnimationFrame(walkTick);

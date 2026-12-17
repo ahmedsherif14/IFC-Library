@@ -1025,3 +1025,6 @@ body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-f
 /* QR code window (camera/xr.js) */
 .qrpop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.3);padding:12px 14px;width:min(340px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px}.qrpop[hidden]{display:none}
 .qrhd{display:flex;align-items:center;gap:8px}.qrhd b{flex:1;overflow-wrap:anywhere}.qrimg{width:100%;height:auto;image-rendering:pixelated;border-radius:6px}.qrpop p{margin:0;font-size:12px}.qrpop .row{gap:6px;flex-wrap:wrap}
+/* walk: storey name after PgUp / PgDn or a double-click teleport */
+.wstorey{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:6;pointer-events:none;padding:8px 18px;border-radius:10px;background:rgba(20,24,32,.78);color:#fff;font-size:20px;font-weight:600;letter-spacing:.02em;box-shadow:0 4px 18px rgba(0,0,0,.25);transition:opacity .4s}
+.wstorey.gone{opacity:0}

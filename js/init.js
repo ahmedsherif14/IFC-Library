@@ -353,6 +353,7 @@ wire_sheets_panel_7();
 wire_camera_navmodes();
 wire_camera_navmodes_2();
 wire_camera_walk_rib();
+wire_camera_walk_storey();
 wire_camera_xr();
 wire_colours_palette_2();
 wire_measure_autosave();
