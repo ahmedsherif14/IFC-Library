@@ -742,6 +742,7 @@ body .setdsp .dsppop.dspin{display:block!important;gap:0!important}
 .cvwrap{position:relative;flex:1;min-height:200px;border:1px solid #e2e8f0;border-radius:6px;overflow:hidden}
 #cv-c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#cv-c:active{cursor:grabbing}
 .cvnote{position:absolute;left:10px;top:8px;right:10px;pointer-events:none}
+.sxsweep input[type=range]{flex:1;min-width:0}#sxw-sl2 b{min-width:52px}#sxw-play{min-width:34px}
 /* add-section cube + list (round 35) */
 .sxc3{display:flex;align-items:center;gap:12px;padding:4px 2px}
 .sxq-sc{width:78px;height:78px;perspective:700px;flex:none;margin:0 6px;cursor:grab;user-select:none;touch-action:none}

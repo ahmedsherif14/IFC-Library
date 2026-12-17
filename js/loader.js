@@ -101,6 +101,7 @@ const PARTS = [
   'sections/handles.js',
   'sections/panel.js',
   'sections/planes.js',
+  'sections/sweep.js',
   'sheets/align.js',
   'sheets/beside.js',
   'sheets/bulk.js',

@@ -165,7 +165,7 @@ const sxStoreKey = () => views.length ? 'secs.' + views.map(L => String(L.doc?.i
 const sxDocId = () => views.length === 1 && views[0].doc?.id && (docs || []).some(d => d.id === views[0].doc.id) ? views[0].doc.id : null;
 
 function sxPack() {
-  return sections.map(x => ({kind:x.kind, name:x.name, n:x.n.toArray(), d:x.d, on:x.on !== false, color:x.color || null, rot:x.rot || null, box:x.box || null, axis:x.axis || null, ...(x.lvl ? {lvl:x.lvl} : {})}));
+  return sections.map(x => ({kind:x.kind, name:x.name, n:x.n.toArray(), d:x.d, on:x.on !== false, color:x.color || null, rot:x.rot || null, box:x.box || null, axis:x.axis || null, ...(x.lvl ? {lvl:x.lvl} : {}), ...(x.slices ? {slices:x.slices, si:x.si ?? 0, slm:x.slm || null} : {})}));
 }
 
 function sxSave() {
@@ -185,7 +185,7 @@ function sxRestore(list) {
     for (const x of list) {
       addSection(x.kind, x.n, x.d, x.name, x.box ? {box:x.box, axis:x.axis} : null);
       const t = sections[sections.length - 1]; if (!t) continue;
-      t.on = x.on !== false; if (x.color) t.color = x.color; if (x.rot) t.rot = {...x.rot}; if (x.lvl) t.lvl = x.lvl;
+      t.on = x.on !== false; if (x.color) t.color = x.color; if (x.rot) t.rot = {...x.rot}; if (x.lvl) t.lvl = x.lvl; if (Array.isArray(x.slices)) { t.slices = x.slices.slice(); t.si = x.si ?? 0; if (x.slm) t.slm = x.slm; }
     }
     sxBox = null; sxAct = sections.find(x => !x.box)?.id ?? null;
   } finally { sxRestoring = false; }
