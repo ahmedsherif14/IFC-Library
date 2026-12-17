@@ -216,6 +216,7 @@ wire_search_smart_2();
 wire_analyse_ids_5();
 wire_core_util_6();
 wire_analyse_ids_6();
+wire_analyse_health();
 wire_analyse_cost();
 wire_analyse_site_2();
 wire_analyse_schedule_2();

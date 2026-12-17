@@ -103,13 +103,20 @@ function r3ItemQty(k) { // → {type, cls, len, area, vol, wt (SI), est:{len, ar
   return {type:e.Type || e.ObjectType || e.Class || 'Untyped', cls:e.Class || '', len, area, vol, wt, est};
 }
 
-function r3TakeoffCalc(keys) {
+/* group key for the takeoff pivot: type (default), level, zone (room, via locOf) or level › type */
+const R3TOPIV = [['type', 'Type'], ['level', 'Level'], ['room', 'Zone (room)'], ['level-type', 'Level › Type']];
+const r3ToLevel = k => locOf(k)?.level || entryOf(k).Storey || '(no level)';
+const r3ToKey = (piv, k, q) => piv === 'level' ? r3ToLevel(k) : piv === 'room' ? (locOf(k)?.rooms?.[0] || '(no room)') : piv === 'level-type' ? r3ToLevel(k) + ' › ' + q.type : q.type;
+
+function r3TakeoffCalc(keys, piv) {
   const by = new Map(), tot = {n:0, len:0, area:0, vol:0, wt:0, wtN:0, est:{}};
   for (const k of keys.slice(0, 5000)) { const q = r3ItemQty(k); if (!q) continue;
-    let g = by.get(q.type); if (!g) by.set(q.type, g = {type:q.type, cls:q.cls, n:0, len:0, area:0, vol:0, wt:0, wtN:0, est:{}});
+    const gk = piv && piv !== 'type' ? r3ToKey(piv, k, q) : q.type;
+    let g = by.get(gk); if (!g) by.set(gk, g = {type:gk, cls:q.cls, n:0, len:0, area:0, vol:0, wt:0, wtN:0, est:{}});
     for (const o of [g, tot]) { o.n++; o.len += q.len; o.area += q.area; o.vol += q.vol; if (q.wt != null) { o.wt += q.wt; o.wtN++; } for (const x in q.est) o.est[x] = (o.est[x] || 0) + 1; }
     if (g.cls !== q.cls) g.cls = 'mixed'; }
-  return {groups:[...by.values()].sort((a, b) => b.n - a.n), tot, capped:keys.length > 5000};
+  const gs = [...by.values()]; if (piv && piv !== 'type') gs.sort((a, b) => a.type.localeCompare(b.type, undefined, {numeric:true})); else gs.sort((a, b) => b.n - a.n);
+  return {groups:gs, tot, capped:keys.length > 5000};
 }
 
 const r3Imp = () => units === 'ftin' || units === 'in';
@@ -131,12 +138,12 @@ function r3TakeoffLine(g, isTot) {
   return t.join(', ');
 }
 
-function r3TakeoffCsv(asTable) {
-  const r = R3.to.rows || r3TakeoffCalc([...sel]); if (!r.tot.n) return toast('Select items first');
+function r3TakeoffCsv(asTable, r, by) {
+  r = r || R3.to.rows || r3TakeoffCalc([...sel]); if (!r.tot.n) return toast(sel.size ? 'Nothing to add up' : 'Select items first');
   const imp = r3Imp(), cL = x => +(imp ? x / 0.3048 : x).toFixed(3), cA = x => +(imp ? x * 10.7639104 : x).toFixed(3), cV = x => +(imp ? x * 35.3146667 : x).toFixed(4), cW = x => +(imp ? x / 0.45359237 : x).toFixed(2);
-  const head = ['Type', 'Class', 'Count', 'Length (' + (imp ? 'ft' : 'm') + ')', 'Area (' + (imp ? 'ft²' : 'm²') + ')', 'Volume (' + (imp ? 'ft³' : 'm³') + ')', 'Weight (' + (imp ? 'lb' : 'kg') + ')', 'Items with weight', 'Measured from shape'];
+  const head = [by || 'Type', 'Class', 'Count', 'Length (' + (imp ? 'ft' : 'm') + ')', 'Area (' + (imp ? 'ft²' : 'm²') + ')', 'Volume (' + (imp ? 'ft³' : 'm³') + ')', 'Weight (' + (imp ? 'lb' : 'kg') + ')', 'Items with weight', 'Measured from shape'];
   const row = (g, nm) => [nm ?? g.type, nm ? '' : g.cls, g.n, cL(g.len), cA(g.area), cV(g.vol), g.wtN ? cW(g.wt) : '', g.wtN, Object.entries(g.est).map(([k, n]) => ({len:'length', area:'area', vol:'volume', wt:'weight from kg/m'})[k] + ' ' + n).join('; ')];
-  if (asTable) return tableAoa('takeoff', 'Takeoff', [head, ...r.groups.map(g => row(g)), row(r.tot, 'Total')], 'Takeoff_' + projOf());
+  if (asTable) return tableAoa('takeoff', 'Takeoff' + (by ? ' by ' + by.toLowerCase() : ''), [head, ...r.groups.map(g => row(g)), row(r.tot, 'Total')], 'Takeoff_' + projOf());
   saveFile('Takeoff_' + fnSafe(projOf()) + '_' + today() + '.csv', toCsv([head, ...r.groups.map(g => row(g)), row(r.tot, 'Total')]), 'text/csv').then(ok => ok && toast('Takeoff exported'));
 }
 
@@ -149,18 +156,21 @@ let r3ToT = 0;
 function takeoffHtml() {
   let h = '<h3>Selection takeoff</h3><label class="chk"><input type="checkbox" id="r3toon"' + (R3.to.on ? ' checked' : '') + '> Show the takeoff box in the 3D view while items are selected</label>' +
     '<p class="mute" style="margin:2px 0 6px">Adds up count, length, area, volume and weight of whatever is selected, one line per type. It reads the quantities in the model (converted from the model’s units) and measures the 3D shape where a quantity is missing (marked ≈). Weight comes from Weight or Mass properties, or from a kg/m property × length. Property values of each element are not changed.</p>';
-  if (!sel.size) return h + '<p class="mute">Select some items to see their totals.</p>';
-  const r = r3TakeoffCalc([...sel]);
-  h += '<table class="r3t"><tr><th>Type</th><th class="n">Count</th><th class="n">Length</th><th class="n">Area</th><th class="n">Volume</th><th class="n">Weight</th></tr>' +
+  const piv = R3.to.piv || 'type', sc = R3.to.scope || 'sel', o = (v, l, c) => '<option value="' + v + '"' + (v === c ? ' selected' : '') + '>' + l + '</option>';
+  h += '<div class="r3row"><span class="mute">Add up</span><select id="r3tosc" style="flex:0 1 140px">' + o('sel', 'Selected items', sc) + o('vis', 'Everything visible', sc) + '</select><span class="mute">by</span><select id="r3topiv" style="flex:0 1 140px">' + R3TOPIV.map(([v, l]) => o(v, l, piv)).join('') + '</select></div>';
+  const keys = sc === 'vis' ? scopeKeys('vis') : [...sel];
+  if (!keys.length) return h + '<p class="mute">' + (sc === 'vis' ? 'Nothing is visible.' : 'Select some items to see their totals.') + '</p>';
+  const r = R3.to.piv_r = r3TakeoffCalc(keys, piv), byL = R3TOPIV.find(x => x[0] === piv)[1];
+  h += (r.capped ? '<p class="r3warn">Only the first 5000 items are added up.</p>' : '') + '<table class="r3t"><tr><th>' + byL + '</th><th class="n">Count</th><th class="n">Length</th><th class="n">Area</th><th class="n">Volume</th><th class="n">Weight</th></tr>' +
     r.groups.slice(0, 200).map(g => '<tr><td>' + esc(g.type) + '</td><td class="n">' + g.n + '</td><td class="n">' + (g.est.len ? '≈' : '') + r3L(g.len) + '</td><td class="n">' + (g.est.area ? '≈' : '') + r3A(g.area) + '</td><td class="n">' + (g.est.vol ? '≈' : '') + r3V(g.vol) + '</td><td class="n">' + (g.wtN ? (g.est.wt ? '≈' : '') + r3W(g.wt) : '—') + '</td></tr>').join('') +
     '<tr><th>Total</th><th class="n">' + r.tot.n + '</th><th class="n">' + r3L(r.tot.len) + '</th><th class="n">' + r3A(r.tot.area) + '</th><th class="n">' + r3V(r.tot.vol) + '</th><th class="n">' + (r.tot.wtN ? r3W(r.tot.wt) : '—') + '</th></tr></table>' +
-    '<div class="r3row"><button id="r3tocsv" class="on">Export CSV</button></div>';
+    '<div class="r3row"><button id="r3totbl" class="on">Open as table</button><button id="r3tocsv">Export CSV</button></div>';
   return h;
 }
 
 function wire_analyse_quantities_3() {
-  $('p-more').addEventListener('change', e => { if (e.target.id === 'r3toon') r3TakeoffSet(e.target.checked); });
-  $('p-more').addEventListener('click', e => { if (e.target.closest('#r3tocsv')) r3TakeoffCsv(); });
+  $('p-more').addEventListener('change', e => { const t = e.target; if (t.id === 'r3toon') r3TakeoffSet(t.checked); else if (t.id === 'r3topiv' || t.id === 'r3tosc') { R3.to[t.id === 'r3topiv' ? 'piv' : 'scope'] = t.value; r3Rerender('takeoff'); } });
+  $('p-more').addEventListener('click', e => { const b = e.target.closest('#r3tocsv, #r3totbl'); if (!b) return; const by = R3TOPIV.find(x => x[0] === (R3.to.piv || 'type'))[1]; r3TakeoffCsv(b.id === 'r3totbl', R3.to.piv_r, by); });
 }
 
 function r3TakeoffBox() {
