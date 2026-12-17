@@ -90,6 +90,7 @@ const PARTS = [
   'move/transform-panel.js',
   'search/find.js',
   'search/sets-panel.js',
+  'search/select-more.js',
   'search/smart.js',
   'sections/cut.js',
   'sections/handles.js',
