@@ -153,7 +153,7 @@ async function xfUiClick(e) {
   const t = e.target.closest('button'); if (!t || !XF.L) return;
   if (t.id === 'xfx') return closeXf(true);
   if (t.id === 'xfnum') return xfApplyNumbers();
-  if (t.id === 'xfpa' || t.id === 'xf3p') { setMeasure?.(null); XF.pick = XF.pick === (t.id === 'xfpa' ? 'pa' : '3p') ? null : (t.id === 'xfpa' ? 'pa' : '3p'); XF.pts = []; if (t.id === 'xfpa') XF.base = null; cv.classList.toggle('picking', !!XF.pick); xfDraw(); renderXf(); return; }
+  if (t.id === 'xfpa' || t.id === 'xf3p' || t.id === 'xf2p') { setMeasure?.(null); const md = {xfpa:'pa', xf3p:'3p', xf2p:'2p'}[t.id]; XF.pick = XF.pick === md ? null : md; XF.pts = []; if (t.id === 'xfpa') XF.base = null; cv.classList.toggle('picking', !!XF.pick); xfDraw(); renderXf(); return; }
   if (t.id === 'xfrot' && XF.base) { const a = (XF.angle || 0)*Math.PI/180, q = XF.base; const W = new THREE.Matrix4().makeTranslation(q.x, q.y, q.z).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeTranslation(-q.x, -q.y, -q.z)); setXf(worldToModel(W, XF.m)); return; }
   if (t.id === 'xfundo') return xfSetAll(XF.saved.clone(), new Map([...XF.links].map(([k, x]) => [k, x.saved.clone()])), 'Model transform: undo unsaved changes');
   if (t.id === 'xfreset') return xfSetAll(new THREE.Matrix4(), new Map([...XF.links].map(([k]) => [k, new THREE.Matrix4()])), 'Model transform: reset to original');
@@ -170,13 +170,21 @@ async function xfUiClick(e) {
 }
 
 function xfClick(x, y) {
-  const s = (typeof snapAt === 'function' ? snapAt(x, y) : null) || (() => { const h = pick(x, y); return h ? {p:h.point.clone()} : null; })();
+  const s = (typeof SNAP !== 'undefined' ? SNAP.at(x, y) : typeof snapAt === 'function' ? snapAt(x, y) : null) || (() => { const h = pick(x, y); return h ? {p:h.point.clone()} : null; })();
   if (!s) return toast('Click on the model');
   XF.pts.push(s.p.clone());
   if (XF.pick === 'pa' && XF.pts.length === 2) {
     const [a, b] = XF.pts, W = new THREE.Matrix4().makeTranslation(b.x - a.x, b.y - a.y, b.z - a.z);
     XF.base = b.clone(); XF.pick = null; XF.pts = []; cv.classList.remove('picking'); setXf(worldToModel(W, XF.m));
     if (XF.angle) $('xfrot')?.click(); toast('Moved. Enter an angle and press Rotate to turn it about that point.');
+  } else if (XF.pick === '2p' && XF.pts.length === 4) {
+    /* 2 point pairs, in plan: source 1 lands on target 1, the plan direction 1→2 turns onto target 1→2 (height follows point 1) */
+    const [a1, a2, b1, b2] = XF.pts, h = v => new THREE.Vector3(v.x, 0, v.z), u = h(a2.clone().sub(a1)), w = h(b2.clone().sub(b1));
+    XF.pick = null; XF.pts = []; cv.classList.remove('picking');
+    if (u.length() < 1e-6 || w.length() < 1e-6) { xfDraw(); renderXf(); return toast('The two points of a pair are above each other — pick points apart in plan'); }
+    u.normalize(); w.normalize(); const ang = Math.atan2(u.clone().cross(w).y, u.dot(w));
+    const W = new THREE.Matrix4().makeTranslation(b1.x, b1.y, b1.z).multiply(new THREE.Matrix4().makeRotationY(ang)).multiply(new THREE.Matrix4().makeTranslation(-a1.x, -a1.y, -a1.z));
+    setXf(worldToModel(W, XF.m)); toast('Aligned by 2 points (turned ' + (+(ang * 180 / Math.PI).toFixed(3)) + '° in plan). Check it, then Save transform.');
   } else if (XF.pick === '3p' && XF.pts.length === 6) {
     const f = (a, b, c) => { const ax = b.clone().sub(a).normalize(), n = ax.clone().cross(c.clone().sub(a)); if (n.length() < 1e-9) return null; n.normalize(); const ay = n.clone().cross(ax); return new THREE.Matrix4().makeBasis(ax, ay, n).setPosition(a); };
     const S = f(...XF.pts.slice(0, 3)), T = f(...XF.pts.slice(3));
@@ -190,7 +198,7 @@ function xfClick(x, y) {
 function xfDraw() {
   for (const o of [...xfGroup.children]) { xfGroup.remove(o); o.geometry?.dispose(); }
   if (typeof dot === 'function') XF.pts.forEach((p, i) => xfGroup.add(dot(p, typeof dotTex !== 'undefined' ? dotTex : undefined, XF.pick === '3p' && i >= 3 ? 9 : 7)));
-  if (XF.pick === '3p' && XF.pts.length > 1) { const src = XF.pts.slice(0, 3); if (src.length > 1) xfGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(src), new THREE.LineBasicMaterial({color:0xff2e7e, depthTest:false}))); }
+  if ((XF.pick === '3p' || XF.pick === '2p') && XF.pts.length > 1) { const src = XF.pts.slice(0, XF.pick === '2p' ? 2 : 3); if (src.length > 1) xfGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(src), new THREE.LineBasicMaterial({color:0xff2e7e, depthTest:false}))); }
   redraw();
 }
 
@@ -198,9 +206,10 @@ function renderXf() {
   const p = $('xfp'); if (!p || !XF.L) return;
   const o = xfParts(XF.m), u = unitLabel(), dirty = xfDirty(), n = (k, v, lab) => { const ang = k[0] === 'r'; return '<label for="xf-' + k + '">' + lab + '</label><input id="xf-' + k + '" data-kind="' + (ang ? 'ang' : 'len') + '" type="text" autocomplete="off" spellcheck="false" value="' + esc(ang ? fmtAng(v) : fmtLen(v, true)) + '" title="' + (ang ? 'Degrees, e.g. 45, -12.5, 30d 15m' : 'e.g. 10&#39;-6 1/2&quot;, 6&quot;, 1/4&quot;, 3.5m, 350mm, 10&#39; + 6&quot;') + '">'; };
   const stepTxt = XF.pick === 'pa' ? (XF.pts.length === 0 ? 'Click the <b>base point</b> on ' + esc(XF.L.doc.name) : 'Click the <b>destination point</b> (any model)')
+    : XF.pick === '2p' ? (XF.pts.length < 2 ? 'Click <b>source point ' + (XF.pts.length + 1) + ' of 2</b> on ' + esc(XF.L.doc.name) : 'Click <b>target point ' + (XF.pts.length - 1) + ' of 2</b> on the other model (where source point ' + (XF.pts.length - 1) + ' should go)')
     : XF.pick === '3p' ? (XF.pts.length < 3 ? 'Click <b>source point ' + (XF.pts.length + 1) + ' of 3</b> on ' + esc(XF.L.doc.name) : 'Click <b>target point ' + (XF.pts.length - 2) + ' of 3</b> (where source point ' + (XF.pts.length - 2) + ' should go)') : '';
   p.classList.toggle('mini', !!XF.pick);
-  if (XF.pick) { p.innerHTML = '<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="steps">' + stepTxt + '</span><button id="' + (XF.pick === 'pa' ? 'xfpa' : 'xf3p') + '" title="Stop picking">Cancel</button></div>'; return; }
+  if (XF.pick) { p.innerHTML = '<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="steps">' + stepTxt + '</span><button id="' + ({pa:'xfpa', '2p':'xf2p', '3p':'xf3p'}[XF.pick]) + '" title="Stop picking">Cancel</button></div>'; return; }
   p.innerHTML = '<div class="row" style="justify-content:space-between"><h4>' + esc(XF.L.doc.name) + '</h4><button class="ic" id="xfx" title="Close (undo unsaved changes)">✕</button></div>' +
     '<span class="mute">Applies to every version of this model and to every view. Rigid only — no scale. Original file unchanged.</span>' +
     (xfOthers().length ? '<div class="sec2"><b>Move together with</b> <span class="mute">ticked models get the same move and turn, in one undo step, and are saved with this one</span><div class="row" style="flex-wrap:wrap;gap:4px 12px">' +
@@ -208,7 +217,7 @@ function renderXf() {
       '</div><div class="row"><button id="xfcopy"' + (XF.links.size ? '' : ' disabled') + ' title="Give the ticked models exactly this model’s transform">Copy this transform to ticked</button></div></div>' : '') +
     '<div class="sec2"><b>Numeric (IFC axes)</b> <span class="mute">type like Revit: 10&#39;-6 1/2&quot;, 6&quot;, 3.5m, 350mm, 10&#39; + 6&quot; · plain numbers = ' + u + '</span><div class="g">' + n('x', o.x, 'Move X') + n('rz', o.rz, 'Rotate Z') + n('y', o.y, 'Move Y') + n('rx', o.rx, 'Rotate X') + n('z', o.z, 'Move Z') + n('ry', o.ry, 'Rotate Y') + '</div><div class="row"><button id="xfnum">Apply numbers</button><span class="mute">Rotation is about the project origin, like Navisworks.</span></div></div>' +
     '<div class="sec2"><b>Point + angle</b> <span class="mute">(like Forma coordination)</span><div class="row"><button id="xfpa"' + (XF.pick === 'pa' ? ' class="on"' : '') + '>Pick base → destination</button><label for="xfang">Angle</label><input id="xfang" type="text" autocomplete="off" value="' + fmtAng(XF.angle) + '" style="width:90px"><button id="xfrot"' + (XF.base ? '' : ' disabled') + ' title="Rotate about the destination point, in plan">Rotate</button></div></div>' +
-    '<div class="sec2"><b>3-point align</b> <span class="mute">(no scale: point 1 lands exactly, 1→2 sets the direction, 3 sets the plane)</span><div class="row"><button id="xf3p"' + (XF.pick === '3p' ? ' class="on"' : '') + '>Pick 3 source + 3 target points</button></div></div>' +
+    '<div class="sec2"><b>3-point align</b> <span class="mute">(no scale: point 1 lands exactly, 1→2 sets the direction, 3 sets the plane)</span><div class="row"><button id="xf3p"' + (XF.pick === '3p' ? ' class="on"' : '') + '>Pick 3 source + 3 target points</button><button id="xf2p" title="2 matching point pairs: point 1 lands exactly, 1→2 sets the direction in plan; no tilt">2 point pairs (plan)</button></div></div>' +
     (stepTxt ? '<div class="steps">' + stepTxt + ' · Esc cancels</div>' : '') +
     '<div class="row" style="border-top:1px solid var(--line);padding-top:8px"><button id="xfsave" class="' + (dirty ? 'on' : '') + '"' + (dirty ? '' : ' disabled') + '>Save transform</button><button id="xfundo"' + (dirty ? '' : ' disabled') + '>Undo changes</button><button id="xfreset" class="danger"' + (XF.m.equals(new THREE.Matrix4()) ? ' disabled' : '') + '>Reset to original</button></div>';
   /* location check against the reference model */

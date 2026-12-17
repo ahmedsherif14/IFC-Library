@@ -79,6 +79,7 @@ const gzBasis = d => { const a = Math.abs(d.y) < 0.9 ? new THREE.Vector3(0, 1, 0
 const GZ_R = 0.62, GZ_A0 = 0.16, GZ_A1 = 1;
 
 function gzRefresh() {
+  try { trGhostUpd(); } catch {}
   gzRaf = 0;
   const keys = $('mvpanel').hidden || walk ? [] : gzKeys();
   if (!keys.length) { if (gz || gzG.visible) { gz = null; gzBuild(); gzBox.hidden = true; redraw(); } return; }

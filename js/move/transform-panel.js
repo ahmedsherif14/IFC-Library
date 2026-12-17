@@ -118,6 +118,7 @@ function wire_move_transform_panel_3() {
     const r = f(...a); const p = $('mvpanel'); if (!p || p.hidden) return r;
     try { trUniLayout(p); } catch (e) { console.warn('transform layout', e); }
     try { trFill(p, keep, ae && ae.dataset?.trv); } catch (e) { console.warn('transform values', e); }
+    try { trExtras(p); } catch (e) { console.warn('transform extras', e); }
     return r;
   }; }
   mvp = $('mvpanel');
@@ -259,3 +260,43 @@ function trFlush(label) {
   try { if (!UND.busy && undoTake()[1] !== UND.lastS) pushUndo(l, () => {}, () => {}); } catch (e) { console.warn('transform undo', e); }
 }
 const trAmt = (vals) => vals.filter(([, v]) => Math.abs(v) > 1e-9).map(([a, v]) => fmtLen(v, true) + ' ' + a).join(', ');
+
+/* ================= ghost of the original position, and re-run clash after a move ================= */
+const trGhostG = new THREE.Group(), trGhostMat = new THREE.MeshBasicMaterial({color:0x94a3b8, transparent:true, opacity:0.22, depthWrite:false});
+let trGhostSig = '';
+const TR_GHOST_MAX = 400;
+
+/* grey see-through copies where the moved items were in the file; rebuilt only when the set of moved items changes */
+function trGhostUpd() {
+  if (!trGhostG.parent) { trGhostG.renderOrder = 5; scene.add(trGhostG); }
+  const on = store.get('trGhost', true) && !$('mvpanel').hidden && !walk, keys = on ? [...moves.keys()].filter(k => meshByKey.get(k)?.visible).slice(0, TR_GHOST_MAX) : [];
+  const sig = keys.join(','); if (sig === trGhostSig) return; trGhostSig = sig;
+  trGhostG.clear(); trGhostMat.clippingPlanes = typeof activePlanes !== 'undefined' && activePlanes.length ? activePlanes : null;
+  for (const k of keys) { const m = meshByKey.get(k), g = new THREE.Mesh(m.geometry, trGhostMat); g.matrixAutoUpdate = false; g.matrix.copy(m.parent.matrixWorld); g.matrixWorld.copy(g.matrix); g.matrixWorldAutoUpdate = false; g.raycast = () => {}; trGhostG.add(g); }
+  redraw();
+}
+
+function trExtras(p) {
+  if (!p.querySelector('[data-trghost]')) {
+    const col = p.querySelector('.mvcol'), h = '<label class="chk mvcol"><input type="checkbox" data-trghost' + (store.get('trGhost', true) ? ' checked' : '') + '> Show original position (grey ghost)</label>';
+    col ? col.insertAdjacentHTML('afterend', h) : p.querySelector('.trreset')?.insertAdjacentHTML('beforebegin', h);
+  }
+  p.querySelector('.trclash')?.remove();
+  let tests = []; try { tests = typeof ckTests === 'function' ? ckTests() : []; } catch {}
+  if (moves.size && tests.length) {
+    const opts = tests.map(t => '<option value="' + esc(t.id) + '"' + (CK.test === t.id ? ' selected' : '') + '>' + esc(t.name || t.id) + '</option>').join('');
+    p.querySelector('.trreset')?.insertAdjacentHTML('afterend', '<div class="mvopts trclash"><span class="mute">Clash</span><select data-trck style="max-width:180px">' + opts + '</select><button data-trckgo title="Run this clash test again with the items where they are now">Re-run clash</button></div>');
+  }
+  trGhostUpd();
+}
+
+function wire_move_transform_panel_5() {
+  mvp.addEventListener('change', e => { if (e.target.dataset?.trghost == null) return; store.set('trGhost', e.target.checked); trGhostSig = '-'; trGhostUpd(); });
+  mvp.addEventListener('click', async e => {
+    if (!e.target.closest('[data-trckgo]')) return;
+    const id = mvp.querySelector('[data-trck]')?.value; if (!id) return;
+    if (typeof clashJob !== 'undefined' && clashJob) return toast('A clash test is already running');
+    try { tab('more:clash'); ckPick(id); await runClash(); } catch (err) { toast('Could not run the clash test: ' + err.message); }
+  });
+  try { new MutationObserver(() => trGhostUpd()).observe(mvp, {attributes:true, attributeFilter:['hidden']}); } catch {}
+}

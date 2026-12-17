@@ -357,6 +357,7 @@ wire_measure_markups_12();
 wire_move_transform_panel_3();
 wire_move_moves_7();
 wire_move_transform_panel_4();
+wire_move_transform_panel_5();
 wire_move_moves_8();
 wire_sheets_panel_7();
 wire_camera_navmodes();
