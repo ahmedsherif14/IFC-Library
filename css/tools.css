@@ -1086,3 +1086,14 @@ body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-f
 .wmap .wmc canvas{position:absolute;inset:0;width:100%;height:100%}
 .wmap .wmc canvas+canvas{cursor:crosshair}
 body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
+
+/* 17 Dec P2: checklist group folding, group progress, bulk bar */
+.tstgrp[data-gk]{cursor:pointer;user-select:none;flex-wrap:wrap;gap:4px 8px}
+.tstgrp .tstchev{font-style:normal;display:inline-block;width:12px;transition:transform .15s}.tstgrp.fold .tstchev{transform:rotate(-90deg)}
+.tstgrp input[type=checkbox]{margin:0 6px 0 0;vertical-align:-1px}
+.tstgrp2 .tstgbar{flex-basis:100%;display:flex;height:4px;border-radius:2px;background:var(--line,#ddd);overflow:hidden}
+.tstgbar i{display:block;height:100%}.tstgbar .p{background:#2e9b57}.tstgbar .f{background:#d0453a}.tstgbar .r{background:#e0a020}
+.tstbox .tstchk{margin:0 4px 0 0;vertical-align:-1px}
+.tstbulk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;margin:4px 0;border:1px solid var(--acc,#2f7ae5);border-radius:8px;font-size:12px}
+.tstbulk button{min-height:24px;font-size:12px;padding:2px 8px}
+.tstfil .tstgrpsel{margin-left:auto;font-size:12px;min-height:26px;width:auto;padding:2px 6px}

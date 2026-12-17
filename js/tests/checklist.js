@@ -24,22 +24,23 @@ function wire_tests_checklist() {
   tWin.id = 'tstbox';
   tWin.hidden = true;
   tWin.innerHTML = '<div class="tsthd"><span class="tstsum mute"></span><button class="ic" data-tcopy title="Copy the open items shown below as a short brief for Claude (paste it in the chat)">⧉ Copy for Claude</button></div>' +
-    '<div class="tstbar"><div class="tstprog"><i></i></div><div class="seg2 tstfil"></div><div class="tstcatrow"><select class="tstcatsel" title="Show one fix category"></select><button class="tstnewbtn" data-tnew title="Show only items Claude added or changed since you last tested them">New only</button><button class="tstseenbtn" data-tseen title="Clear the New badges: count everything shown as seen">Mark seen</button></div>' + fqHtml('tests', 'Search checks, notes, replies, ids') + '</div><div class="tstlist"></div>';
+    '<div class="tstbar"><div class="tstprog"><i></i></div><div class="seg2 tstfil"></div><div class="tstcatrow"><select class="tstcatsel" title="Show one fix category"></select><button class="tstnewbtn" data-tnew title="Show only items Claude added or changed since you last tested them">New only</button><button class="tstseenbtn" data-tseen title="Clear the New badges: count everything shown as seen">Mark seen</button></div>' + fqHtml('tests', 'Search checks, notes, replies, ids') + '</div><div class="tstbulk" hidden></div><div class="tstlist"></div>';
   $('stage').appendChild(tWin);
   tBtn.onclick = () => tShow(tWin.hidden || (typeof pMode === 'function' && pMode('tests') === 'hide'));
   T_STN = Object.fromEntries(T_ST.map(([k], i) => [k, i]));
   { const old = {todo: 'test', bad: 'fix', plan: 'planned'}; if (old[tFilter]) tFilter = old[tFilter]; }
-  tByRound = store.get('testsByRound', false);
+  tGrpBy = store.get('testsGroupBy', store.get('testsByRound', false) ? 'round' : 'status'); tFold = new Set(store.get('testsFold', [])); tSel = new Set();
   tNewOnly = store.get('testsNewOnly', false);
   tSeen = store.get('testsSeen', null);
   fqWatch('tests', tRender);
   tWin.querySelector('.tstcatsel').addEventListener('change', e => { tCat = e.target.value; store.set('testsCat', tCat); tRender(); });
   tWin.addEventListener('click', e => {
+    { const g = e.target.closest('.tstgrp[data-gk]'); if (g && !e.target.closest('input,button')) { const k = g.dataset.gk; tFold.has(k) ? tFold.delete(k) : tFold.add(k); store.set('testsFold', [...tFold]); return tRender(); } }
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tcopy != null) return tCopy(tests.filter(t => tShows(t, tFilter) && tInCat(t) && /fix|retest|test|planned/.test(tSt(t))));
     if (b.dataset.tnew != null) { tNewOnly = !tNewOnly; store.set('testsNewOnly', tNewOnly); return tRender(); }
     if (b.dataset.tseen != null) { for (const t of tests) if (tShows(t, tFilter) && tInCat(t) && tMatch(t)) tMarkSeen(t); tSaveSeen(); return tRender(); }
-    if (b.dataset.tgrp != null) { tByRound = !tByRound; store.set('testsByRound', tByRound); return tRender(); }
+    if (b.dataset.tbulk) return tBulk(b.dataset.tbulk);
     if (b.dataset.tf) { tFilter = b.dataset.tf; store.set('testsFilter', tFilter); return tRender(); }
     const it = b.closest('.tstit'); if (!it) return; const t = tests.find(x => x.id === it.dataset.tid); if (!t) return;
     if (b.dataset.tcp != null) return tCopy([t]);
@@ -51,6 +52,11 @@ function wire_tests_checklist() {
       if (tRes(t) === b.dataset.tr) { tOpenNotes.add(t.id); tRender(); tWin.querySelector('.tstit[data-tid="' + CSS.escape(t.id) + '"] .tstnote')?.focus(); return; }
       if (!tHold.has(t.id)) tHold.set(t.id, tSt(t)); const r = b.dataset.tr; t.result = r; if (r === 'fail' || r === 'partly') tOpenNotes.add(t.id); tRender(); tWrite(t.id, {result: r});
       if (r === 'fail' || r === 'partly') tWin.querySelector('.tstit[data-tid="' + CSS.escape(t.id) + '"] .tstnote')?.focus(); }
+  });
+  tWin.addEventListener('change', e => {
+    if (e.target.classList.contains('tstgrpsel')) { tGrpBy = e.target.value; store.set('testsGroupBy', tGrpBy); return tRender(); }
+    if (e.target.classList.contains('tstchk')) { const id = e.target.closest('.tstit').dataset.tid; e.target.checked ? tSel.add(id) : tSel.delete(id); return tBulkUI(); }
+    if (e.target.classList.contains('tstgchk')) { const k = e.target.closest('.tstgrp').dataset.gk; for (const t of tShown) if (tGrpBy + ':' + tKey(t) === k) e.target.checked ? tSel.add(t.id) : tSel.delete(t.id); return tRender(); }
   });
   tWin.addEventListener('change', e => { const ta = e.target.closest('.tstnote'); if (!ta) return; const id = ta.closest('.tstit').dataset.tid, t = tests.find(x => x.id === id); if (!t || (t.note || '') === ta.value) return; t.note = ta.value; tWrite(id, {note: ta.value}); });
   /* keys typed in a note must not move the model */
@@ -111,14 +117,14 @@ function tStage(t) {
   return t.stage === 'retest' ? 'retest' : 'test';
 }
 
-let tByRound;
+let tGrpBy, tFold, tSel, tShown = [];
 
-const T_FIL = [['all', 'All'], ['test', 'To test'], ['fix', 'Needs fix'], ['planned', 'Not built'], ['pass', 'Passed'], ['archived', 'Archived']];
+const T_FIL = [['all', 'All'], ['test', 'To test'], ['retest', 'Retest'], ['fix', 'Needs fix'], ['planned', 'Not built'], ['pass', 'Passed'], ['archived', 'Archived']];
 
 /* items you just changed stay where they are until you press Done (or close the window), so they don't jump away while you write */
 const tHold = new Map(), tSt = t => tHold.has(t.id) ? tHold.get(t.id) : tStage(t);
 
-const tShows = (t, f) => f === 'all' ? tSt(t) !== 'archived' : f === 'test' ? /test|retest/.test(tSt(t)) : tSt(t) === f;
+const tShows = (t, f) => f === 'all' ? tSt(t) !== 'archived' : f === 'test' ? /test|retest/.test(tSt(t)) : f === 'retest' ? tSt(t) === 'retest' : tSt(t) === f;
 
 function tRender() {
   if (tWin.hidden) { tBadge(); return; }
@@ -128,29 +134,35 @@ function tRender() {
   tWin.querySelector('.tstprog i').style.width = (live.length ? done / live.length * 100 : 0) + '%';
   tWin.querySelector('.tstfil').innerHTML = T_FIL.map(([k, l]) => '<button data-tf="' + k + '"' + (tFilter === k ? ' class="on"' : '') + '>' + l +
     (k === 'all' ? '' : ' <span class="mute">' + (k === 'test' ? (cnt.test || 0) + (cnt.retest || 0) : cnt[k] || 0) + '</span>') + '</button>').join('') +
-    '<button data-tgrp class="tstgrpbtn' + (tByRound ? ' on' : '') + '" title="Group the list by round instead of by status">By round</button>';
+    '<select class="tstgrpsel" title="Group the list">' + [['status', 'By status'], ['round', 'By round'], ['cat', 'By category']].map(([k, l]) => '<option value="' + k + '"' + (tGrpBy === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
   if (!T_FIL.some(([k]) => k === tFilter)) tFilter = 'all';
   tCatUI();
   const nNew = tests.filter(t => tShows(t, tFilter) && tInCat(t) && tNew(t)).length;
   { const nb = tWin.querySelector('.tstnewbtn'); nb.classList.toggle('on', tNewOnly); nb.textContent = 'New only' + (nNew ? ' · ' + nNew : ''); tWin.querySelector('.tstseenbtn').hidden = !nNew; }
   const show = tests.filter(t => tShows(t, tFilter) && tInCat(t) && tMatch(t) && (!tNewOnly || tNew(t)));
-  const key = t => tByRound ? (t.round || 'Other') : tSt(t);
-  if (!tByRound) show.sort((a, b) => T_STN[tSt(a)] - T_STN[tSt(b)]);   // stable: keeps the round order inside each status
-  let h = '', grp = null;
+  if (!['status', 'round', 'cat'].includes(tGrpBy)) tGrpBy = 'status';
+  if (tGrpBy === 'status') show.sort((a, b) => T_STN[tSt(a)] - T_STN[tSt(b)]);   // stable: keeps the round order inside each status
+  else if (tGrpBy === 'cat') show.sort((a, b) => (tKey(a) === '(none)') - (tKey(b) === '(none)') || tKey(a).localeCompare(tKey(b)));
+  else { const first = {}; show.forEach((t, i) => { const k = tKey(t); if (!(k in first)) first[k] = i; }); show.sort((a, b) => first[tKey(a)] - first[tKey(b)]); }   // rounds in list order, kept together
+  tShown = show; for (const id of [...tSel]) if (!show.some(t => t.id === id)) tSel.delete(id);
+  let h = '', grp = null, folded = false;
   for (const t of show) {
     const st = tSt(t);
-    if (key(t) !== grp) {
-      grp = key(t);
-      if (tByRound) { const g = tests.filter(x => (x.round || 'Other') === grp); h += '<div class="tstgrp">' + esc(grp) + '<span class="mute">' + g.filter(x => tSt(x) === 'pass').length + '/' + g.length + ' passed</span></div>'; }
-      else { const d = T_ST[T_STN[st]]; h += '<div class="tstgrp st-' + st + '"><span><i class="tstdot"></i>' + d[1] + '</span><span class="mute">' + show.filter(x => tSt(x) === st).length + '</span></div><div class="tstgdesc mute">' + d[2] + '</div>'; }
+    if (tKey(t) !== grp) {
+      grp = tKey(t); const gk = tGrpBy + ':' + grp, inG = show.filter(x => tKey(x) === grp); folded = tFold.has(gk);
+      const allSel = inG.every(x => tSel.has(x.id)), gchk = '<input type="checkbox" class="tstgchk" title="Select every item shown in this group"' + (allSel ? ' checked' : '') + '>';
+      if (tGrpBy === 'status') { const d = T_ST[T_STN[st]]; h += '<div class="tstgrp st-' + st + (folded ? ' fold' : '') + '" data-gk="' + esc(gk) + '" title="Click to fold or unfold"><span><i class="tstchev">▾</i>' + gchk + '<i class="tstdot"></i>' + d[1] + '</span><span class="mute">' + inG.length + '</span></div>' + (folded ? '' : '<div class="tstgdesc mute">' + d[2] + '</div>'); }
+      else h += tGrpHead(grp, gk, gchk, folded, inG.length);
     }
+    if (folded) continue;
     const r = tRes(t), noteOpen = tOpenNotes.has(t.id) || !!t.note || st === 'fix';
-    h += '<div class="tstit r-' + r + ' st-' + st + '" data-tid="' + esc(t.id) + '"><div class="tsttop"><div class="tsttx"><div class="tsttags">' + (tNew(t) ? '<span class="tstnew" title="Claude added or changed this since you last tested it">New</span>' : '') + '<span class="tststage">' + T_ST[T_STN[st]][1] + '</span>' +
-      (tCatOf(t) ? '<span class="tstarea tstcat" title="Fix category' + (t.area && t.area !== tCatOf(t) ? ' (area: ' + esc(t.area) + ')' : '') + '">' + esc(tCatOf(t)) + '</span>' : '') + (!tByRound && t.round ? '<span class="tstround">' + esc(String(t.round).split(':')[0]) + '</span>' : '') + '</div><b>' + esc(t.check) + '</b>' +
+    h += '<div class="tstit r-' + r + ' st-' + st + '" data-tid="' + esc(t.id) + '"><div class="tsttop"><div class="tsttx"><div class="tsttags"><input type="checkbox" class="tstchk" title="Select for a bulk result"' + (tSel.has(t.id) ? ' checked' : '') + '>' + (tNew(t) ? '<span class="tstnew" title="Claude added or changed this since you last tested it">New</span>' : '') + '<span class="tststage">' + T_ST[T_STN[st]][1] + '</span>' +
+      (tCatOf(t) ? '<span class="tstarea tstcat" title="Fix category' + (t.area && t.area !== tCatOf(t) ? ' (area: ' + esc(t.area) + ')' : '') + '">' + esc(tCatOf(t)) + '</span>' : '') + (tGrpBy !== 'round' && t.round ? '<span class="tstround">' + esc(String(t.round).split(':')[0]) + '</span>' : '') + '</div><b>' + esc(t.check) + '</b>' +
       (t.how ? '<div class="tsthow">' + esc(t.how) + '</div>' : '') + (t.reply ? '<div class="tstrep"><b>Claude:</b> ' + esc(t.reply) + '</div>' : '') + '</div><div class="tstres">' +
       T_RES.map(([k, ic, l]) => '<button data-tr="' + k + '" class="' + k + (r === k ? ' on' : '') + '" title="' + l + (r === k ? ' (your result)' : '') + '">' + ic + '</button>').join('') + '<button data-tcp class="tcp" title="Copy this item as a short brief for Claude">⧉</button><button data-tarch class="tarch' + (t.archived ? ' on' : '') + '" title="' + (t.archived ? 'Unarchive: bring it back' : 'Archive: put it aside (not needed or not now). Not the same as fixed') + '">' + (t.archived ? '↩' : '🗄') + '</button></div></div>' +
       (tHold.has(t.id) && tStage(t) !== st ? '<div class="tstpend"><span>Your result: <b>' + ({pass:'Pass', partly:'Partly', fail:'Fail', todo:'none'}[r]) + '</b>' + (t.archived ? ' · archived' : '') + '. Moves to “' + T_ST[T_STN[tStage(t)]][1] + '” when you are done.</span><button class="tstdone">Done</button></div>' : '') + (noteOpen ? '<textarea class="tstnote" rows="2" placeholder="What went wrong? (Claude reads this)">' + esc(t.note || '') + '</textarea>' : '<button class="tstaddn">+ note</button>') + '</div>';
   }
+  tBulkUI();
   tWin.querySelector('.tstlist').innerHTML = h || '<p class="mute" style="padding:10px">' + (tests.length ? (fqOn('tests') ? 'No checks match the search.' : tNewOnly ? 'Nothing new since your last test.' : 'Nothing here with this filter.') : db ? 'No tests yet. Ask Claude to add a checklist.' : 'Connecting to the library…') + '</p>';
   tBadge();
 }
@@ -226,3 +238,33 @@ function tNew(t) {
 const tMarkSeen = t => { if (tSeen) tSeen[t.id] = tSig(t); };
 const tSaveSeen = () => { try { store.set('testsSeen', tSeen); } catch {} };
 const tMatch = t => fqHit('tests', t.id, t.check, t.how, t.note, t.reply, t.area, t.cat, t.round);
+
+/* ---------- 17 Dec P2: group by status, round or category (folding), progress per group, bulk results ---------- */
+const tKey = t => tGrpBy === 'round' ? (t.round || 'Other') : tGrpBy === 'cat' ? (tCatOf(t) || '(none)') : tSt(t);
+
+/* round and category headers: a bar of passed / failed or partly / to retest / other, over the whole group (in the category filter) */
+function tGrpHead(grp, gk, gchk, folded, nShown) {
+  const g = tests.filter(x => tInCat(x) && tKey(x) === grp && !/archived|split/.test(tSt(x))), n = g.length || 1;
+  const c = {pass: 0, bad: 0, retest: 0}; for (const x of g) { const s = tSt(x); if (s === 'pass') c.pass++; else if (s === 'retest') c.retest++; else if (s === 'fix') c.bad++; }
+  const pc = v => (v / n * 100).toFixed(1) + '%';
+  return '<div class="tstgrp tstgrp2' + (folded ? ' fold' : '') + '" data-gk="' + esc(gk) + '" title="Click to fold or unfold"><span><i class="tstchev">▾</i>' + gchk + esc(grp) + '</span>' +
+    '<span class="mute">' + c.pass + ' ✓ · ' + c.bad + ' to fix · ' + c.retest + ' retest · ' + g.length + (nShown !== g.length ? ' (' + nShown + ' shown)' : '') + '</span>' +
+    '<span class="tstgbar"><i class="p" style="width:' + pc(c.pass) + '"></i><i class="f" style="width:' + pc(c.bad) + '"></i><i class="r" style="width:' + pc(c.retest) + '"></i></span></div>';
+}
+
+function tBulkUI() {
+  const el = tWin.querySelector('.tstbulk'); if (!el) return;
+  el.hidden = !tSel.size;
+  el.innerHTML = tSel.size ? '<b>' + tSel.size + ' selected</b>' + T_RES.map(([k, ic, l]) => '<button data-tbulk="' + k + '" class="' + k + '">' + ic + ' ' + l + '</button>').join('') +
+    '<button data-tbulk="all" title="Select every item shown">Select all shown</button><button data-tbulk="none">Clear</button>' : '';
+}
+
+function tBulk(k) {
+  if (k === 'none') { tSel.clear(); return tRender(); }
+  if (k === 'all') { for (const t of tShown) tSel.add(t.id); return tRender(); }
+  const list = tests.filter(t => tSel.has(t.id)); if (!list.length) return;
+  for (const t of list) { t.result = k; tHold.delete(t.id); tMarkSeen(t); }
+  tSaveSeen(); tSel.clear(); tRender();
+  for (const t of list) tWrite(t.id, {result: k});
+  toast(list.length + ' item(s) marked ' + ({pass: 'Pass', partly: 'Partly', fail: 'Fail'}[k]));
+}
