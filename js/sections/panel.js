@@ -235,7 +235,7 @@ function wire_sections_panel_7() {
     P.querySelector('.secadd')?.remove();
     const add = W.querySelector('.sxadd'); let m = add?.querySelector('.sxaddm');
     if (m) { const mc = m.cloneNode(false); m.replaceWith(mc); m = mc; m.addEventListener('click', () => { m.hidden = true; add.querySelector('#sxw-add')?.setAttribute('aria-expanded', 'false'); }); }
-    if (m) m.innerHTML = sxCube('add') + '<hr><button data-add="face">From a face…</button><button data-addbox="">Box around the selection or everything</button>';
+    if (m) m.innerHTML = sxCube('add') + '<hr><button data-add="face">From a face…</button><button data-addbox="">Box around the selection or everything</button><button data-sxlvl="" title="A box from one level to the next; ‹ › on its row step through the levels">Box for a level</button>';
     const top = document.createElement('div'); top.className = 'sxtop';
     if (add) { top.append(add); const ab = add.querySelector('#sxw-add'); if (ab && m) ab.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; ab.setAttribute('aria-expanded', String(!m.hidden)); }; }
     const off = $('secoff'), clr = $('secclear');

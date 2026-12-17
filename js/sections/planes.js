@@ -108,7 +108,7 @@ function renderSections() {
   for (const s of sections) {
     if (s.box) {
       if (seen.has(s.box)) continue; seen.add(s.box); const fs = boxFaces(s.box);
-      rows.push('<div class="secrow secboxrow" data-box="' + esc(s.box) + '"><input type="checkbox" data-bx="on"' + (fs.every(f => f.on) ? ' checked' : '') + ' aria-label="Section box on" title="Cut on or off"><input class="sn" data-bx="name" value="' + esc(s.name || 'Section box') + '" aria-label="Box name"><span class="mute sl">Box</span><span class="sxri"><input type="color" data-bx="col" value="' + esc(s.color || SEC_COLS[0]) + '" title="Box colour" aria-label="Box colour"><button class="ic" data-bx="fit" title="Fit the box around the selection, or everything">' + sxRi('fit') + '</button><button class="ic" data-bx="look" title="Look at the box">' + sxRi('look') + '</button><button class="ic danger" data-bx="rm" title="Delete the box">' + sxRi('del') + '</button></span></div>');
+      rows.push('<div class="secrow secboxrow" data-box="' + esc(s.box) + '"><input type="checkbox" data-bx="on"' + (fs.every(f => f.on) ? ' checked' : '') + ' aria-label="Section box on" title="Cut on or off"><input class="sn" data-bx="name" value="' + esc(s.name || 'Section box') + '" aria-label="Box name"><span class="mute sl">Box</span><span class="sxri">' + (s.lvl ? '<button class="ic" data-bx="lvp" title="Level below">‹</button><button class="ic" data-bx="lvn" title="Level above">›</button>' : '') + '<input type="color" data-bx="col" value="' + esc(s.color || SEC_COLS[0]) + '" title="Box colour" aria-label="Box colour"><button class="ic" data-bx="fit" title="Fit the box around the selection, or everything">' + sxRi('fit') + '</button><button class="ic" data-bx="look" title="Look at the box">' + sxRi('look') + '</button><button class="ic danger" data-bx="rm" title="Delete the box">' + sxRi('del') + '</button></span></div>');
       continue;
     }
     const lk = linked(s);
@@ -134,6 +134,8 @@ function wire_sections_list() {
     const t = e.target, row = t.closest('.secrow'), s = row && sections.find(x => x.id === +row.dataset.s), a = t.dataset.sa, add = t.dataset.add;
     if (add === 'face') { pickFace = true; cv.classList.add('picking'); toast('Click a face in the model to place a section parallel to it'); return; }
     if (add) { if (!sceneBox || sceneBox.isEmpty()) return toast('Open a model first'); return addSection(add, new THREE.Vector3(...SEC_KINDS[add].n).applyQuaternion(FQ).toArray()); }
+    const lb = t.closest('[data-bx=lvp],[data-bx=lvn]'); if (lb) return sxLevelStep(lb.closest('[data-box]').dataset.box, lb.dataset.bx === 'lvn' ? 1 : -1);
+    if (t.closest('[data-sxlvl]')) return sxLevelBox();
     if (t.id === 'secoff') { const any = sections.some(x => x.on); sections.forEach(x => x.on = !any); return applyPlanes(); }
     if (t.id === 'secclear') { sections.forEach(x => x.helper && scene.remove(x.helper)); sections = []; return applyPlanes(); }
     if (!s) return;
@@ -163,7 +165,7 @@ const sxStoreKey = () => views.length ? 'secs.' + views.map(L => String(L.doc?.i
 const sxDocId = () => views.length === 1 && views[0].doc?.id && (docs || []).some(d => d.id === views[0].doc.id) ? views[0].doc.id : null;
 
 function sxPack() {
-  return sections.map(x => ({kind:x.kind, name:x.name, n:x.n.toArray(), d:x.d, on:x.on !== false, color:x.color || null, rot:x.rot || null, box:x.box || null, axis:x.axis || null}));
+  return sections.map(x => ({kind:x.kind, name:x.name, n:x.n.toArray(), d:x.d, on:x.on !== false, color:x.color || null, rot:x.rot || null, box:x.box || null, axis:x.axis || null, ...(x.lvl ? {lvl:x.lvl} : {})}));
 }
 
 function sxSave() {
@@ -183,7 +185,7 @@ function sxRestore(list) {
     for (const x of list) {
       addSection(x.kind, x.n, x.d, x.name, x.box ? {box:x.box, axis:x.axis} : null);
       const t = sections[sections.length - 1]; if (!t) continue;
-      t.on = x.on !== false; if (x.color) t.color = x.color; if (x.rot) t.rot = {...x.rot};
+      t.on = x.on !== false; if (x.color) t.color = x.color; if (x.rot) t.rot = {...x.rot}; if (x.lvl) t.lvl = x.lvl;
     }
     sxBox = null; sxAct = sections.find(x => !x.box)?.id ?? null;
   } finally { sxRestoring = false; }
@@ -252,6 +254,8 @@ function sxULabel(a, b) {
     const gone = a.filter(x => !b.some(y => y.name === x.name && y.box === x.box && y.axis === x.axis));
     return gone.some(x => x.box) ? 'Delete section box' : 'Delete ' + (gone[0]?.name || 'plane');
   }
+  const lv = L => L.find(x => x.lvl)?.lvl || '';
+  if (lv(b) && lv(a) !== lv(b)) return 'Section box at ' + lv(b);
   const ch = a.map((x, i) => [x, b[i]]).filter(([x, y]) => JSON.stringify(x) !== JSON.stringify(y));
   if (!ch.length) return null;
   const boxOnly = ch.every(([x]) => x.box) && new Set(ch.map(([x]) => x.box)).size === 1, [x, y] = ch[0], who = boxOnly ? 'section box' : x.name;
@@ -262,4 +266,69 @@ function sxULabel(a, b) {
   if (same(x.n, y.n.map(v => -v)) && Math.abs(x.d + y.d) < 1e-6) return 'Flip ' + who;
   if (same(x.n, y.n)) return boxOnly ? (ch.length > 1 ? 'Fit section box' : 'Move section box face') : 'Move ' + who;
   return 'Turn ' + who;
+}
+
+/* ---------- section box for a level: from one storey's elevation to the next, across the whole model ----------
+   Storey heights come from IfcBuildingStorey placements of the open models (world Y). The box sits a little below
+   each level (SX_LVL_DROP) so the floor slab of that level shows and the next one does not. ‹ › on the box row step
+   to the level below or above; the faces can still be dragged afterwards. */
+const SX_LVL_DROP = 0.2, sxLvCache = new Map();
+
+function sxStoreys() {
+  const out = new Map();
+  for (const L of views) {
+    if (L.role !== 'view' || L.visible === false || L.modelID == null) continue;
+    let a = sxLvCache.get(L.k);
+    if (!a) { a = []; try { const sc = ifcLenScale(L.modelID); for (const id of lidsOf(L.modelID, WebIFC.IFCBUILDINGSTOREY)) { const st = gl(L.modelID, id); if (!st) continue; a.push({name:String(vv(st.Name) || vv(st.LongName) || 'Level #' + id), P:new THREE.Vector3().setFromMatrixPosition(placeM(L.modelID, vv(st.ObjectPlacement), sc))}); } } catch (e) { console.warn('levels', e); } sxLvCache.set(L.k, a); }
+    const T = L.group.matrixWorld.clone().multiply(L.coord).multiply(C_IFC);
+    for (const st of a) if (!out.has(st.name)) out.set(st.name, st.P.clone().applyMatrix4(T).y);
+  }
+  return [...out].map(([name, y]) => ({name, y})).sort((p, q) => p.y - q.y);
+}
+
+function sxLevelBox(i, keepId) {
+  const lv = sxStoreys(); if (!sceneBox || sceneBox.isEmpty()) return toast('Open a model first');
+  if (!lv.length) return toast('No levels (IfcBuildingStorey) in the open models');
+  if (i == null) { const y = controls.target.y; i = 0; lv.forEach((l, k) => { if (l.y <= y + 0.01) i = k; }); }
+  i = Math.max(0, Math.min(lv.length - 1, i));
+  const b = sceneBox, E = {x:new THREE.Vector3(1,0,0).applyQuaternion(FQ), z:new THREE.Vector3(0,0,1).applyQuaternion(FQ)}, c = new THREE.Vector3(), B = {};
+  const pad = Math.max(b.getSize(new THREE.Vector3()).length() * 0.01, 0.01);
+  for (const k of ['x','z']) { let lo = Infinity, hi = -Infinity; for (let j = 0; j < 8; j++) { c.set(j&1?b.max.x:b.min.x, j&2?b.max.y:b.min.y, j&4?b.max.z:b.min.z); const d = E[k].dot(c); lo = Math.min(lo, d); hi = Math.max(hi, d); } B[k] = {e:E[k], lo:lo - pad, hi:hi + pad}; }
+  B.y = {e:new THREE.Vector3(0, 1, 0), lo:i === 0 ? Math.min(lv[0].y - SX_LVL_DROP, b.min.y - pad) : lv[i].y - SX_LVL_DROP, hi:i < lv.length - 1 ? lv[i + 1].y - SX_LVL_DROP : b.max.y + pad};
+  const old = sections.find(x => x.box), col = old?.color || null, id = keepId || uid('b-'), name = 'Level: ' + lv[i].name;
+  for (const x of sections.filter(x => x.box)) if (x.helper) scene.remove(x.helper);
+  sections = sections.filter(x => !x.box);
+  for (const k of ['x','y','z']) { makeSec('box', B[k].e.toArray(), B[k].lo, name, {box:id, axis:k + '+'}); makeSec('box', B[k].e.clone().negate().toArray(), -B[k].hi, name, {box:id, axis:k + '-'}); }
+  for (const x of sections) if (x.box === id) { x.lvl = lv[i].name; if (col) x.color = col; }
+  sxBox = id; $('secpanel').classList.add('open'); secPanel(true);
+  try { sxApply(); } catch { applyPlanes(); }
+  toast(name + (lv.length > 1 ? ' (' + (i + 1) + ' of ' + lv.length + '): ‹ › on its row step between levels' : ''));
+}
+
+function sxLevelStep(box, dir) {
+  const lv = sxStoreys(), cur = sections.find(x => x.box === box)?.lvl, i = lv.findIndex(l => l.name === cur);
+  if (i < 0) return sxLevelBox(null, box);
+  if (i + dir < 0 || i + dir >= lv.length) return toast(dir > 0 ? 'This is the top level' : 'This is the lowest level');
+  sxLevelBox(i + dir, box);
+}
+
+/* ---------- section sets for viewpoints, comments and BCF ----------
+   sxPack() is the set (planes, box, colours, rotation totals, level); sxViewApply() puts one back.
+   BCF keeps only geometry: each plane is a ClippingPlane whose Direction points to the hidden side (-n here). */
+function sxViewApply(list) { sxRestore(Array.isArray(list) ? list : []); try { renderSections(); } catch {} }
+
+function sxToBcf(list, W2I, D2I) {
+  const xyz = (t, v) => '<' + t + '><X>' + v.x.toFixed(6) + '</X><Y>' + v.y.toFixed(6) + '</Y><Z>' + v.z.toFixed(6) + '</Z></' + t + '>';
+  const on = (list || []).filter(x => x.on !== false); if (!on.length) return '';
+  return '<ClippingPlanes>' + on.map(x => { const n = new THREE.Vector3(...x.n); return '<ClippingPlane>' + xyz('Location', W2I(n.clone().multiplyScalar(x.d))) + xyz('Direction', D2I(n.clone().negate()).normalize()) + '</ClippingPlane>'; }).join('') + '</ClippingPlanes>';
+}
+
+function sxFromBcf(vpx, I2W, I2Wd) {
+  const out = [], v = (el, t) => { const e = el.getElementsByTagName(t)[0]; return e ? new THREE.Vector3(...['X','Y','Z'].map(k => +(e.getElementsByTagName(k)[0]?.textContent || 0))) : null; };
+  for (const cp of vpx?.getElementsByTagName('ClippingPlane') || []) {
+    const p = v(cp, 'Location'), d = v(cp, 'Direction'); if (!p || !d || d.lengthSq() < 1e-12) continue;
+    const n = I2Wd(d.normalize()).negate().normalize(), w = I2W(p);
+    out.push({kind:'face', name:'BCF cut ' + (out.length + 1), n:n.toArray(), d:n.dot(w), on:true});
+  }
+  return out;
 }

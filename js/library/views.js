@@ -39,8 +39,7 @@ const openSavedView = v => guarded(async () => {
   const byGuid = map => { const out = new Set(); for (const [mid, gs] of Object.entries(map || {})) { const L = views.find(x => x.doc.id === mid && x.role === 'view'); if (!L) continue; const G = guidMap(L); for (const g of gs) { const h = G.get(g); if (h) out.add(h.key); } } return out; };
   if (u.vis) { hidden = byGuid(v.hidden); isoSet = v.iso ? byGuid(v.iso) : null; }
   afterSceneChange(false);
-  if (u.sec) { sections.forEach(x => x.helper && scene.remove(x.helper)); sections = [];
-  for (const x of v.sections || []) { addSection(x.kind, x.n, x.d, x.name, x.box ? {box:x.box, axis:x.axis} : null); sections[sections.length-1].on = x.on !== false; } }
+  if (u.sec) sxViewApply(v.sections || []);   /* sections/planes.js: planes, box, colours, turn totals, level */
   if (u.sec && !v.sections && v.section != null && v.section < 1000 && sceneBox) { const [lo, hi] = secRange(new THREE.Vector3(0,-1,0)); addSection('top', [0,-1,0], lo + (hi-lo)*(1 - v.section/1000)); }
   applyPlanes();
   if (u.camera && v.camera?.pos) { camera.position.fromArray(v.camera.pos); controls.target.fromArray(v.camera.target); const d = camera.position.distanceTo(controls.target); camera.near = Math.max(d/2000, 0.01); camera.far = Math.max(d*40, 1000); camera.updateProjectionMatrix(); controls.update(); }
@@ -174,10 +173,9 @@ function captureView() {
   const vs = views.filter(v => v.role === 'view' && v.doc.id);
   const guidsOf = set => { const out = {}; for (const k of set) { const {L, id} = parseKey(k); if (!L?.doc.id || L.role !== 'view') continue; const g = val(lineOf(L, id).GlobalId); if (g) (out[L.doc.id] ||= []).push(g); } for (const k in out) out[k] = out[k].slice(0, 3000); return out; };
   const v = {models: vs.filter(L => !(L.vpOff && !L.visible)).map(L => ({modelId:L.doc.id, pin: L.n === tipOf(L.doc)?.n ? null : L.n, visible:L.visible, ghost:L.ghost})),
-    activeId: active?.doc.id || null, camera:{pos:camera.position.toArray(), target:controls.target.toArray()}, appear, xray, sections:sections.map(x => ({name:x.name, kind:x.kind, n:x.n.toArray(), d:x.d, on:x.on, ...(x.box ? {box:x.box, axis:x.axis} : {})})),
+    activeId: active?.doc.id || null, camera:{pos:camera.position.toArray(), target:controls.target.toArray()}, appear, xray, sections:sxPack(),
     markups:markupData(), showMarkups, sheetsOn:[...sheetsOn],
     classesOff:[...classes].filter(([,c]) => !c.on).map(([n]) => n), hidden:guidsOf(hidden), iso: isoSet ? guidsOf(isoSet) : null, project: active?.doc.project || UNSORTED, ...viewExtras()};
-  v.sections = v.sections.map((x, i) => sections[i] ? {...x, color:sections[i].color || null} : x);
   v.sheetLinks = [];
   for (const [id, L] of shLink) { const i = sections.indexOf(L.sec); if (i >= 0) v.sheetLinks.push({sheet:id, sec:i, n0:L.n0.toArray(), d0:L.d0, piv:L.piv.toArray(), B:L.B.elements.slice()}); }
   if (R3.sk.strokes.length && !R3.sk.hiddenByMove) v.sketch = {strokes:R3.sk.strokes.slice(0, 400).map(s => ({...s, pts:s.pts.slice(0, 2000).map(p => [+p[0].toFixed(4), +p[1].toFixed(4)])})), cam:R3.sk.cam || r3SkCam(), aspect:+(stage.clientWidth / Math.max(1, stage.clientHeight)).toFixed(4)}; else v.sketch = null;

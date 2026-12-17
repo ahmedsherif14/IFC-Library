@@ -121,7 +121,7 @@ function compose() {
       const els = ids.slice(0, 500).map(id => { const l = lineOf(L, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(L, id)}; });
       const n = cmtNextN(L.doc.id);
       await db.doc('comments/' + uid('c-')).set({modelId:L.doc.id, modelName:L.doc.name || '', project:L.doc.project || UNSORTED, version:L.n, fileName:L.ver.fileName || '', n, text, status:'open', images, elements:els, elementCount:ids.length,
-        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...(cmtLocFor(L, ids) ? {loc:cmtLocFor(L, ids)} : {}), ...($('csk')?.checked ? {sketch:skData()} : {}), ...($('casg')?.value ? issAsgVal($('casg').value) : {}), ...issRead('ci'), createdAt:nowISO()});
+        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...(sections.length ? {sections:sxPack()} : {}), ...(cmtLocFor(L, ids) ? {loc:cmtLocFor(L, ids)} : {}), ...($('csk')?.checked ? {sketch:skData()} : {}), ...($('casg')?.value ? issAsgVal($('casg').value) : {}), ...issRead('ci'), createdAt:nowISO()});
       composing = false; pendingImgs.forEach(p => URL.revokeObjectURL(p.url)); pendingImgs = []; renderProps(); tab('cmts'); toast('Comment #' + n + ' saved');
     } catch (err) { $('csave').disabled = false; toast('Could not save: ' + err.message); }
   };
@@ -275,6 +275,7 @@ function showComment(c) {
   if (!(c.elements || []).length && c.sheet && !c.camera?.pos) { tab('cmts'); $('cm-' + c.id)?.scrollIntoView({block:'nearest'}); }
   else {
     if (c.markups?.length) { setMarkups(c.markups); toast('Showing the measurements saved with comment #' + c.n); }
+    if (Array.isArray(c.sections) && c.sections.length) sxViewApply(c.sections);   /* the section set saved with it (or read from BCF) */
     setSel(keysForComment(c));
     if (c.camera?.pos && c.camera.ortho != null) { if (projMode === 'auto') setOrtho(c.camera.ortho); else setProj(c.camera.ortho ? 'ortho' : 'persp', true); }
     if (c.camera?.pos) flyTo(new THREE.Vector3(...c.camera.pos), new THREE.Vector3(...c.camera.target)); else fitSel();
