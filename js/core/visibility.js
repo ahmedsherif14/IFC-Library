@@ -35,7 +35,11 @@ function setAppear(a) { appear = a; store.set('appear', a); $('appear').value = 
 function wire_core_visibility() {
   $('fit').onclick = () => fitAll();
   $('fitsel').onclick = fitSel;
-  $('iso').onclick = () => { if (!sel.size) return; isoSet = new Set(sel); applyVis(); fitSel(); };
+  /* Isolate toggles: pressed again while isolated (nothing new selected, or the same items) it shows everything that was hidden by it */
+  $('iso').onclick = () => {
+    if (isoSet && (!sel.size || (sel.size === isoSet.size && [...sel].every(k => isoSet.has(k))))) { isoSet = null; applyVis(); toast('Isolate off'); return; }
+    if (!sel.size) return; isoSet = new Set(sel); applyVis(); fitSel();
+  };
   $('reset').onclick = () => { hidden.clear(); isoSet = null; classes.forEach(c => c.on = true); renderClasses(); applyVis(); };
   $('xray').onclick = () => { xray = !xray; $('xray').classList.toggle('on', xray); paint(); };
   $('appear').value = appear;
@@ -119,7 +123,7 @@ function wire_core_visibility() {
     if (k === 'escape' && XF.pick) { XF.pick = null; XF.pts = []; cv.classList.remove('picking'); xfDraw(); renderXf(); return; }
     if (k === 'escape' && measureMode) { if (mPts.length || mFace) { mPts = []; mFace = null; updatePreview(null); } else setMeasure(null); return; }
     if (k === 'm') return setMeasure(measureMode === 'dist' ? null : 'dist');
-    if (k === 'escape') setSel([]); else if (k === 'f') fitSel(); else if (k === 'h' && sel.size) $('hide').click(); else if (k === 'i' && sel.size) $('iso').click();
+    if (k === 'escape') setSel([]); else if (k === 'f') fitSel(); else if (k === 'h' && sel.size) $('hide').click(); else if (k === 'i' && (sel.size || isoSet)) $('iso').click();
     else if (k === 'r') $('reset').click(); else if (k === 'x') $('xray').click(); else if (k === 'c' && sel.size) { e.preventDefault(); compose(); }
   });
 }
@@ -192,6 +196,7 @@ function wire_core_visibility_7() {
 }
 
 function applyVis() {
+  isoUI();
   for (const L of views) for (const m of L.meshes.values()) {
     const key = m.userData.key;
     m.visible = compare && L === compare.base ? compare.showDel && compare.del.has(key)
@@ -242,8 +247,11 @@ function wire_core_visibility_11() {
   };
 }
 
+/* Isolate stays usable while isolated, lit, so a second press (or I) shows the rest again */
+function isoUI() { const b = $('iso'); if (!b) return; b.disabled = !sel.size && !isoSet; b.classList.toggle('on', !!isoSet); }
+
 function updateSelUI() {
-  ['fitsel','hide','iso','cmt'].forEach(b => $(b).disabled = !sel.size); $('mv').disabled = !sel.size && !moves.size; if (!$('mvpanel').hidden) renderMovePanel();
+  ['fitsel','hide','cmt'].forEach(b => $(b).disabled = !sel.size); isoUI(); $('mv').disabled = !sel.size && !moves.size; if (!$('mvpanel').hidden) renderMovePanel();
   document.querySelectorAll('.tree [data-key]').forEach(el => el.parentElement.classList.toggle('sel', sel.has(el.dataset.key)));
   sbDraw(); volLive(); try { gzSoon(); } catch {}
 }

@@ -64,7 +64,7 @@ function wire_core_util_5() {
       if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable || !views.length) return;
       const k = e.key.toLowerCase(), id = k === 'h' ? (e.shiftKey ? 'reset' : 'hide') : e.shiftKey ? null : 'iso'; if (!id) return;
       e.preventDefault(); e.stopPropagation();
-      if (id !== 'reset' && !sel.size) return toast('Select something first');
+      if (id !== 'reset' && !sel.size && !(id === 'iso' && isoSet)) return toast('Select something first');
       $(id).click();
     }, true); }
 }

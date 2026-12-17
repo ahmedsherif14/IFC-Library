@@ -231,6 +231,7 @@ wire_analyse_site_8();
 wire_model_ifc_settings_2();
 wire_core_undo();
 wire_ui_home();
+wire_search_select_more();
 wire_ui_hover_help();
 wire_ui_home_2();
 wire_measure_list();
