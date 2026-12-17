@@ -62,7 +62,7 @@ function snapCloud(x, y) {
   const r = cv.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1); snapCloudRay.setFromCamera(ndc, camera);
   const c = new THREE.Vector3(); objs[0].parent.getWorldPosition(c);
   snapCloudRay.params.Points = {threshold:secWpp(c) * 8};
-  const hs = snapCloudRay.intersectObjects(objs, false).filter(h => !clipped(h.point)).slice(0, 200);
+  const hs = snapCloudRay.intersectObjects(objs, false).filter(h => !clipped(h.point) && !(typeof pcCropped === 'function' && pcCropped(h.point))).slice(0, 200);
   let best = null;
   for (const h of hs) { const d = snapScrD(h.point, x, y); if (d < 8 && (!best || d < best.d - 0.5 || (Math.abs(d - best.d) <= 0.5 && h.distance < best.dist))) best = {p:h.point.clone(), d, dist:h.distance, kind:'cloud', n:snapCloudRay.ray.direction.clone().negate()}; }
   return best;
