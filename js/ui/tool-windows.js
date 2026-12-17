@@ -22,6 +22,8 @@ function wire_ui_tool_windows() {
     empty:'Sheet layers are closed. Open them from a sheet.', act:['Show Sheets', () => zShow('sheets')], close:() => { $('lypanel').hidden = true; }},
   {k:'tests', t:'Test checklist', box:'tstbox', on:() => !$('tstbox').hidden,   // js/tests/checklist.js
     empty:'The test checklist is closed.', act:['Open checklist', () => tShow(true)], close:() => tShow(false)},
+  {k:'cutview', t:'Cut view', box:'cvbox', w:560, on:() => !$('cvbox').hidden,   // js/sections/cutview.js
+    empty:'The 2D cut view is closed.', act:['Open cut view', () => cvOpen(true)], close:() => cvOpen(false)},
   {k:'table', t:'Table', box:'tblbox', w:640, on:() => !$('tblbox').hidden,   // js/ui/table.js
     empty:'No table open. Open one from search results, Measurements, Takeoff or the properties export.', act:['Open Search', () => zShow('search')], close:() => tableClose()},
 ].filter(T => $(T.box));
