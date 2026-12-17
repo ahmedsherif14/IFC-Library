@@ -763,7 +763,7 @@ body .setdsp .dsppop.dspin{display:block!important;gap:0!important}
 .mysets{margin:8px 0;border:1px solid var(--line);border-radius:9px;padding:6px 8px}
 .mysets summary{cursor:pointer;font-size:13px}
 .lked{display:grid;gap:4px;padding:6px;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:none}
-.lkhd{display:flex;align-items:center;gap:6px}.lkhd>input{flex:1;min-width:0}.lkfill{flex:1}
+.lkhd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.lkhd>input{flex:1;min-width:0}.lkfill{flex:1}
 .lklist{display:grid;gap:1px}.lkempty{margin:4px 0}
 .lkrow{display:flex;align-items:center;gap:5px;min-height:30px;padding:1px 2px 1px 0}.lkrow.off .lktx{opacity:.45}.lkrow.drop{box-shadow:inset 0 2px 0 var(--acc)}
 .lkgrip{cursor:grab;user-select:none;width:14px;text-align:center;opacity:.45;font-size:13px}.lkrow:hover .lkgrip{opacity:.9}

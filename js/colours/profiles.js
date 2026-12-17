@@ -139,7 +139,7 @@ function ruleHtml(r, i) {
     '<button class="lkn" data-rsel title="Select the ' + n + ' matching items"' + (n ? '' : ' disabled') + '>' + n + '</button><button class="ic mkb" data-rrm title="Remove rule" aria-label="Remove rule">✕</button></div>';
   if (open) h += '<div class="lkrb" data-r="' + i + '">' + (r.type === 'set'
     ? (sets.length ? '<select data-rk="set" aria-label="Set"><option value="">— pick a set —</option>' + sets.map(x => '<option value="' + esc(x.name) + '"' + (x.name === r.set ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + (r.set && !sets.some(x => x.name === r.set) ? '<option selected>' + esc(r.set) + '</option>' : '') + '</select>' : '<span class="mute">No sets yet (Sets panel)</span>')
-    : r.conds.map((c, j) => condHtml(c, i, j, r.join)).join('') + '<div class="lkcf"><button data-cadd>＋ Condition</button>' + (r.conds.length > 1 ? '<select data-rk="join" aria-label="How conditions combine"><option value="and"' + (r.join !== 'or' ? ' selected' : '') + '>All (AND)</option><option value="or"' + (r.join === 'or' ? ' selected' : '') + '>Any (OR)</option></select>' : '') + '</div>') + '</div>';
+    : r.conds.map((c, j) => condHtml(c, i, j, r.join)).join('') + '<div class="lkcf"><button data-cadd>＋ Condition</button>' + (r.conds.length > 1 ? '<select data-rk="join" aria-label="How conditions combine"><option value="and"' + (r.join !== 'or' ? ' selected' : '') + '>All (AND)</option><option value="or"' + (r.join === 'or' ? ' selected' : '') + '>Any (OR)</option></select>' : '') + '<span class="lkfill"></span><button data-rset title="Save these conditions as a search set in the Sets panel">Save as set</button></div>') + '</div>';
   return h;
 }
 
@@ -149,7 +149,7 @@ function draftHtml() {
     '<label class="chk" title="Apply automatically when ' + esc(d.project) + ' models open"><input type="checkbox" data-d="auto"' + (d.auto ? ' checked' : '') + '> Auto</label></div>' +
     (d.colorBy ? '<div class="lkhd mute"><span>+ every value of <b>' + esc(d.colorBy) + '</b></span><button class="ic mkb" data-dcb title="Remove">✕</button><input type="hidden" data-d="colorBy" value="' + esc(d.colorBy) + '"></div>' : '') +
     '<div class="lklist">' + (d.rules.length ? d.rules.map(ruleHtml).join('') : '<p class="mute lkempty">No rules yet</p>') + '</div>' +
-    '<div class="lkhd"><button id="lkradd" title="Items matching conditions">＋ Rule</button><button id="lksadd" title="A saved set">＋ Set</button><span class="lkfill"></span>' +
+    '<div class="lkhd"><button id="lkradd" title="Items matching conditions">＋ Rule</button><button id="lksadd" title="A saved set">＋ Set</button><button id="lkfadd" title="A rule from the conditions now in the Search tab">＋ From Search</button><span class="lkfill"></span>' +
     '<label class="mute lkrest">Others <select data-d="rest" title="Everything else"><option value="keep"' + (d.rest === 'keep' ? ' selected' : '') + '>as is</option><option value="grey"' + (d.rest === 'grey' ? ' selected' : '') + '>grey</option><option value="hide"' + (d.rest === 'hide' ? ' selected' : '') + '>hidden</option></select></label></div>' +
     '<div class="lkhd lkft">' + (d.saved ? '<button id="lkdel" class="danger">Delete</button>' : '') + '<span class="lkfill"></span><button id="lkcancel">Cancel</button><button id="lksave" class="on">Save</button></div></div>';
 }
@@ -203,6 +203,11 @@ function wire_colours_profiles() {
     if (rr2 && t.closest('[data-ropen]')) { readDraft(); lkOpen = lkOpen === ri ? -1 : ri; return renderLooks(); }
     if (rr2 && t.closest('[data-rcol]')) { const b = t.closest('[data-rcol]'); return colPick(b, lkDraft.rules[ri].color, c => { if (!c || !lkDraft?.rules[ri]) return; readDraft(); lkDraft.rules[ri].color = c; scheduleLooks(); renderLooks(); }); }
     if (t.id === 'lkradd' || t.id === 'lksadd') { readDraft(); lkDraft.rules.push(normRule(t.id === 'lksadd' ? {type:'set', color:MK_PAL[lkDraft.rules.length % MK_PAL.length]} : {color:MK_PAL[lkDraft.rules.length % MK_PAL.length]})); lkOpen = lkDraft.rules.length - 1; scheduleLooks(); return renderLooks(); }
+    if (t.id === 'lkfadd') { const cs = (find?.conds || []).filter(c => c.f); if (!cs.length) return toast('Set up conditions in the Search tab first'); readDraft();
+      lkDraft.rules.push(normRule({type:'cond', join:find.match === 'any' ? 'or' : 'and', conds:JSON.parse(JSON.stringify(cs.map(c => ({f:c.f, op:c.op || '=', v:c.v ?? ''})))), color:MK_PAL[lkDraft.rules.length % MK_PAL.length]})); lkOpen = lkDraft.rules.length - 1; scheduleLooks(); return renderLooks(); }
+    if (rr2 && t.closest('[data-rset]')) { readDraft(); const r = lkDraft.rules[ri], cs = (r?.conds || []).filter(c => c.f); if (!cs.length) return toast('Add a condition first'); if (!ensureDb()) return;
+      const name = ruleLabel({...r, conds:cs}).slice(0, 80), now = nowISO();
+      try { await db.doc('sets/' + uid('s-')).set({name, project:projOf(), kind:'search', match:r.join === 'or' ? 'any' : 'all', scope:'view', conds:cs, createdAt:now, updatedAt:now}); toast('Set “' + name + '” saved'); } catch (err) { toast('Could not save: ' + err.message); } return; }
     if (t.closest('[data-dcb]')) { readDraft(); lkDraft.colorBy = ''; scheduleLooks(); return renderLooks(); }
     if (rr2 && t.closest('[data-rsel]')) { const ks = ruleCounts[ri] || []; if (ks.length) { setSel(ks, e.ctrlKey || e.metaKey ? 'add' : 'replace'); fitSel(); } return; }
     if (rr2 && t.closest('[data-rrm]')) { readDraft(); lkDraft.rules.splice(ri, 1); lkOpen = -1; scheduleLooks(); return renderLooks(); }
