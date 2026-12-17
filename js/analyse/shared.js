@@ -82,7 +82,7 @@ function wire_analyse_shared_4() {
 }
 
 function r3ClearColours(quiet) {
-  if (r3OverWhy === 'sched') { r3SchStop(); R3.sch.on = false; }
+  if (r3OverWhy === 'sched') { r3SchStop(); R3.sch.on = false; r3SchAnimClear(); }
   const had = r3Over.size || r3Ghost; r3Over.clear(); r3Ghost = false;
   if (R3.isoMine) { isoSet = null; R3.isoMine = false; applyVis(); }
   r3OverWhy = ''; paint(); if (had && !quiet) toast('Colours cleared');

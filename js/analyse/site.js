@@ -133,7 +133,7 @@ const r3LocSoon = () => { clearTimeout(R3.loc.t); R3.loc.t = setTimeout(() => { 
 
 function wire_analyse_site_2() {
   /* ---------- schedule: Primavera XER / P6 XML / MS Project XML linked to elements; a date slider shows progress ---------- */
-  R3.sch = {proj:null, acts:[], file:'', field:'', manual:{}, date:null, play:0, on:false, link:null};
+  R3.sch = {proj:null, acts:[], file:'', field:'', manual:{}, anim:{}, date:null, play:0, on:false, link:null, ai:0};
 }
 
 function wire_analyse_site_3() {
