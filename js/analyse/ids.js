@@ -142,8 +142,9 @@ function r3QuickToSpecs(quick) {
   return quick.filter(q => q.kind === 'name' ? q.regex : q.prop).map(q => {
     const app = [{kind:'entity', name:q.cls ? {simple:String(q.cls).toUpperCase()} : {pattern:['IFC.*']}}];
     const req = q.kind === 'name' ? [{kind:'attribute', card:'required', name:{simple:'Name'}, value:{pattern:[q.regex]}}]
-      : [{kind:'property', card:'required', pset:q.pset ? {simple:q.pset} : null, name:{simple:q.prop}, value:q.value !== '' && q.value != null ? {simple:q.value} : null}];
-    const name = q.kind === 'name' ? (q.cls ? r3Friendly(q.cls.replace(/^ifc/i, '')) + ' names' : 'Names') + ' match ' + q.regex : (q.cls ? r3Friendly(q.cls.replace(/^ifc/i, '')) : 'Every element') + ' has ' + (q.pset ? q.pset + '.' : '') + q.prop + (q.value ? ' = ' + q.value : '');
+      : [{kind:'property', card:q.card || 'required', pset:q.pset ? {simple:q.pset} : null, name:{simple:q.prop}, value:q.value !== '' && q.value != null ? {simple:q.value} : null}];
+    const verb = {prohibited:' must not have ', optional:' may have '}[q.card] || ' has ';
+    const name = q.kind === 'name' ? (q.cls ? r3Friendly(q.cls.replace(/^ifc/i, '')) + ' names' : 'Names') + ' match ' + q.regex : (q.cls ? r3Friendly(q.cls.replace(/^ifc/i, '')) : 'Every element') + verb + (q.pset ? q.pset + '.' : '') + q.prop + (q.value ? (q.card === 'optional' ? ', if so = ' : ' = ') + q.value : '');
     return {name, desc:'', ifcVersion:'', occurs:'', app, req, quick:true};
   });
 }
@@ -187,19 +188,33 @@ function r3IdsCsv() {
   saveFile(fnSafe((r3IdsCur().title || 'model-check') + '_failures') + '_' + today() + '.csv', new Blob([csv], {type:'text/csv'}), 'text/csv').then(ok => ok && toast('CSV saved'));
 }
 
+/* ready rule sets, added to the quick rules (edit them after); kinds as in quick rules: prop (card required / prohibited / optional) or name */
+const r3P = (cls, pp, card, value) => { const i = pp.lastIndexOf('.'); return {kind:'prop', cls, pset:pp.slice(0, i), prop:pp.slice(i + 1), card:card || 'required', value:value || ''}; };
+const R3IDSSETS = {
+  cobie:{name:'COBie basics', rules:[{kind:'name', cls:'IfcSpace', regex:'.*\\S.*'}, {kind:'name', cls:'IfcDoor', regex:'.*\\S.*'}, {kind:'name', cls:'IfcWindow', regex:'.*\\S.*'},
+    r3P('IfcDoor', 'Pset_ManufacturerTypeInformation.Manufacturer'), r3P('IfcDoor', 'Pset_ManufacturerTypeInformation.ModelLabel'), r3P('IfcWindow', 'Pset_ManufacturerTypeInformation.Manufacturer'),
+    r3P('IfcFlowTerminal', 'Pset_ManufacturerTypeInformation.Manufacturer'), r3P('IfcFlowTerminal', 'Pset_ManufacturerOccurrence.SerialNumber', 'optional'), r3P('IfcSpace', 'Pset_SpaceCommon.Reference')]},
+  lod300:{name:'LOD 300 (design)', rules:[r3P('IfcWall', 'Pset_WallCommon.IsExternal'), r3P('IfcWall', 'Pset_WallCommon.LoadBearing'), r3P('IfcWall', 'Pset_WallCommon.FireRating'), r3P('IfcSlab', 'Pset_SlabCommon.LoadBearing'),
+    r3P('IfcColumn', 'Pset_ColumnCommon.LoadBearing'), r3P('IfcBeam', 'Pset_BeamCommon.LoadBearing'), r3P('IfcDoor', 'Pset_DoorCommon.FireRating'), r3P('IfcDoor', 'Pset_DoorCommon.IsExternal'), r3P('IfcWindow', 'Pset_WindowCommon.IsExternal')]},
+  eir:{name:'Sample client EIR', rules:[{kind:'name', cls:'', regex:'.*\\S.*'}, {kind:'name', cls:'IfcSpace', regex:'[0-9A-Z]{1,3}[.-]?[0-9]{2,4}.*'}, r3P('IfcWall', 'Pset_WallCommon.FireRating'), r3P('IfcDoor', 'Pset_DoorCommon.FireRating'),
+    r3P('IfcDoor', 'Pset_DoorCommon.Reference'), r3P('IfcSpace', 'Pset_SpaceCommon.IsExternal', 'prohibited', 'TRUE'), r3P('IfcBuildingElementProxy', 'Pset_BuildingElementProxyCommon.Reference')]},
+};
+
 function idsHtml() {
   const c = r3IdsCur(), R = R3.ids.res, flds = fieldList().filter(f => f.includes('.'));
   let h = '<h3>Model check</h3><p class="mute" style="margin:0 0 6px">Checks that elements carry the information they should (IDS, the buildingSMART format), and that names follow your pattern. Rules are kept per project.</p>' +
     '<div class="r3row"><label class="ic" style="cursor:pointer">Load IDS file<input id="r3idsf" type="file" accept=".ids,.xml" hidden></label>' + (c.file ? '<span class="mute">' + esc(c.file) + ' · ' + (c.specs || []).length + ' rule(s)</span><button data-r3ids="dropfile" class="ic">Remove file</button>' : '') + '</div>' +
     '<h3>Quick rules</h3><datalist id="r3idsfl">' + flds.slice(0, 1500).map(f => '<option value="' + esc(f) + '">').join('') + '</datalist>';
   (c.quick || []).forEach((q, i) => {
-    h += '<div class="r3row" data-qi="' + i + '"><select data-q="kind" style="width:auto;flex:none"><option value="prop"' + (q.kind !== 'name' ? ' selected' : '') + '>Must have</option><option value="name"' + (q.kind === 'name' ? ' selected' : '') + '>Name must match</option></select>' +
+    h += '<div class="r3row" data-qi="' + i + '"><select data-q="kind" style="width:auto;flex:none"><option value="prop"' + (q.kind !== 'name' ? ' selected' : '') + '>Property</option><option value="name"' + (q.kind === 'name' ? ' selected' : '') + '>Name must match</option></select>' +
+      (q.kind === 'name' ? '' : '<select data-q="card" style="width:auto;flex:none" title="Cardinality">' + [['required', 'must have'], ['prohibited', 'must not have'], ['optional', 'if present, must be']].map(([v, l]) => '<option value="' + v + '"' + ((q.card || 'required') === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>') +
       '<input data-q="cls" placeholder="Class (blank = all), e.g. IfcDoor" value="' + esc(q.cls || '') + '" style="flex:1 1 110px">' +
       (q.kind === 'name' ? '<input data-q="regex" placeholder="Pattern, e.g. [A-Z]{2}-\\d{3}" value="' + esc(q.regex || '') + '" style="flex:2 1 140px">'
         : '<input data-q="pp" list="r3idsfl" placeholder="Pset.Property" value="' + esc((q.pset ? q.pset + '.' : '') + (q.prop || '')) + '" style="flex:2 1 160px"><input data-q="value" placeholder="= value (optional)" value="' + esc(q.value || '') + '" style="flex:1 1 80px">') +
       '<button class="ic" data-r3ids="rm" data-i="' + i + '" title="Remove">✕</button></div>';
   });
-  h += '<div class="r3row"><button data-r3ids="add">＋ Rule</button><select id="r3idsscope" style="width:auto;flex:none"><option value="vis"' + (R3.ids.scope === 'vis' ? ' selected' : '') + '>Visible items</option><option value="sel"' + (R3.ids.scope === 'sel' ? ' selected' : '') + '>Selection</option></select><button data-r3ids="run" class="on">Run check</button><button data-r3ids="ids" title="Download the quick rules as an IDS file">Save as IDS</button></div>';
+  h += '<div class="r3row"><select id="r3idsset" style="flex:0 1 170px"><option value="">Add a ready rule set…</option>' + Object.entries(R3IDSSETS).map(([k, v]) => '<option value="' + k + '">' + esc(v.name) + '</option>').join('') + '</select></div>' +
+    '<div class="r3row"><button data-r3ids="add">＋ Rule</button><select id="r3idsscope" style="width:auto;flex:none"><option value="vis"' + (R3.ids.scope === 'vis' ? ' selected' : '') + '>Visible items</option><option value="sel"' + (R3.ids.scope === 'sel' ? ' selected' : '') + '>Selection</option></select><button data-r3ids="run" class="on">Run check</button><button data-r3ids="ids" title="Download the quick rules as an IDS file">Save as IDS</button></div>';
   if (R) {
     h += '<h3>Results</h3><p class="mute" style="margin:0 0 4px">' + R.n + ' item(s) checked · ' + new Date(R.at).toLocaleTimeString() + '</p><table class="kv r3t2"><tr><th>Rule</th><th>Applies</th><th>Pass</th><th>Fail</th><th></th></tr>' +
       R.rows.map((r, i) => '<tr><td title="' + esc(r.desc || '') + '">' + esc(r.name) + (r.skipped.size ? ' <span class="mute" title="Parts of this rule are not checked here">(partly: ' + esc([...r.skipped].join(', ')) + ' not checked)</span>' : '') + '</td><td>' + r.app + '</td><td class="r3good">' + r.pass.length + '</td><td class="' + (r.fail.length || r.specFail ? 'r3bad' : '') + '">' + (r.specFail && !r.app ? '✕' : r.fail.length) + '</td><td style="white-space:nowrap"><button class="ic" data-r3ids="selfail" data-i="' + i + '"' + (r.fail.length ? '' : ' disabled') + '>Select failing</button><button class="ic" data-r3ids="colour" data-i="' + i + '">Colour</button></td></tr>' +
@@ -210,6 +225,8 @@ function idsHtml() {
 }
 
 function wire_analyse_ids_6() {
+  $('p-more').addEventListener('change', async e => { const t = e.target; if (t.id !== 'r3idsset' || !t.value) return; const set = R3IDSSETS[t.value], c = r3IdsCur(), has = new Set((c.quick || []).map(q => JSON.stringify(q)));
+    const add = set.rules.map(r => ({...r})).filter(r => !has.has(JSON.stringify(r))); await r3IdsSave({...c, quick:[...(c.quick || []), ...add]}); toast(add.length + ' rule(s) added from ' + set.name + '. Edit them, run the check, or save them as an IDS file'); R3.ids.res = null; r3Rerender('ids'); });
   $('p-more').addEventListener('click', async e => {
     const t = e.target.closest('[data-r3ids]'); if (!t) return; const a = t.dataset.r3ids, c = r3IdsCur();
     if (a === 'add') { await r3IdsSave({...c, quick:[...(c.quick || []), {kind:'prop', cls:'', pset:'', prop:'', value:''}]}); r3Rerender('ids'); }
