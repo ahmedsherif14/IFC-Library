@@ -8,7 +8,7 @@ function s2l(c) { return c <= 0.04045 ? c/12.92 : Math.pow((c + 0.055)/1.055, 2.
    // IFC colours are sRGB; the renderer works in linear light
 
 /* ---------- display settings ---------- */
-const DSP0 = {bg:'auto', bg1:'#f4f6f8', bg2:'#c9d4dc', grad:true, ao:'still', aoQ:'high', aoK:0.7, light:1, glass:true, fastNav:'auto', pr:'auto', navGlass:'simple', grids:false, gridTop:true, gridCol:'#2563eb', gridAt:'grid', gridSnap:true};
+const DSP0 = {bg:'auto', bg1:'#f4f6f8', bg2:'#c9d4dc', grad:true, ao:'still', aoQ:'high', aoK:0.7, light:1, glass:true, fastNav:'auto', pr:'auto', navGlass:'simple', edges:false, edgeCol:'#1f2937', edgeW:1, edgeA:30, edgeMove:'hide', grids:false, gridTop:true, gridCol:'#2563eb', gridAt:'grid', gridSnap:true};
 
 let dsp;
 
@@ -207,6 +207,13 @@ function renderDsp() {
     '<select data-dk="aoQ" aria-label="Shading quality" style="width:auto">' + o('high', 'High quality', dsp.aoQ) + o('fast', 'Fast', dsp.aoQ) + '</select></div>' +
     '<label class="chk">Strength <input type="range" min="20" max="150" step="5" data-dk="aoK" value="' + Math.round(dsp.aoK*100) + '"></label>' +
     (aoSupported() ? '<span class="mute">“When still” draws the shading a moment after the view stops moving, so navigation stays fast.</span>' : '<span class="mute">' + esc(AO.why) + '</span>') + '</div>' +
+    '<div class="dsps"><b>Edges</b><span class="mute">Outlines and creases on the model, like Navisworks and Revizto.</span>' +
+    '<label class="chk"><input type="checkbox" data-dk="edges"' + (dsp.edges ? ' checked' : '') + '> Show edges</label>' +
+    (dsp.edges ? '<div class="row"><label class="chk">Colour <input type="color" data-dk="edgeCol" value="' + esc(dsp.edgeCol) + '"></label></div>' +
+    '<label class="dspr"><span>Thickness</span><select data-dk="edgeW">' + o(1, 'Thin', dsp.edgeW) + o(2, 'Medium', dsp.edgeW) + o(3, 'Thick', dsp.edgeW) + '</select></label>' +
+    '<label class="dspr"><span>Creases</span><select data-dk="edgeA" title="How sharp a fold must be to get a line">' + o(15, 'Most folds', dsp.edgeA) + o(30, 'Normal', dsp.edgeA) + o(60, 'Sharp corners only', dsp.edgeA) + '</select></label>' +
+    '<label class="dspr"><span>While moving</span><select data-dk="edgeMove">' + o('hide', 'Hide (faster)', dsp.edgeMove) + o('keep', 'Keep', dsp.edgeMove) + '</select></label>' : '') +
+    (aoSupported() ? '' : '<span class="mute">' + esc(AO.why) + '</span>') + '</div>' +
     '<div class="dsps"><b>Lighting</b><label class="chk">Brightness <input type="range" min="60" max="140" step="5" data-dk="light" value="' + Math.round(dsp.light*100) + '"> <span>' + Math.round(dsp.light*100) + '%</span></label></div>' +
     '<div class="dsps"><b>Panels</b><label class="chk"><input type="checkbox" data-dk="glass"' + (dsp.glass ? ' checked' : '') + '> Glass-style panels (frosted, see-through)</label></div>' +
     '<div class="dsps"><b>Performance</b>' +

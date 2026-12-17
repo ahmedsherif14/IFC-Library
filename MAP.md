@@ -96,7 +96,7 @@ How the files are built:
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `display/ambient.js` | 7.8 | ambient occlusion shading | aoSupported, aoTargets, aoRadius, aoRun |
+| `display/ambient.js` | 7.8 | ambient occlusion shading and edges (screen-space outlines) | aoSupported, aoTargets, aoRadius, aoRun |
 | `display/grids.js` | 18.7 | grids: read from IFC, draw, levels, grid window | lidsOf, ifcLenScale, axis2M, placeM, curvePts, readGrids, gridSources, bubble, gridLevels, gridsDirty, importGrids, removeImportedGrids, gridCamZ, gridPlan, … |
 | `display/settings.js` | 20.3 | display settings: background, light, glass, Display window | s2l, ruleText, bgPair, applyLight, placeDsp, dspSet, setGlass, lgFit, lgBehind, dspHome, renderDsp |
 | `display/speed.js` | 0.8 | lighter drawing while navigating |  |

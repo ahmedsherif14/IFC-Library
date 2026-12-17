@@ -167,6 +167,16 @@ function materialHtml() {
     '</details>';
 }
 
+/* the Search tab's conditions become a rule of the profile being edited; with no profile open for editing a new one
+   starts (the Search tab's "Colour by this" calls this too). Returns false when Search has no conditions. */
+function lkFromSearch() {
+  const cs = (find?.conds || []).filter(c => c.f); if (!cs.length) { toast('Set up conditions in the Search tab first'); return false; }
+  if (lkDraft) readDraft();
+  else { lkDraft = {id:uid('lk-'), name:'', project:projOf(), auto:false, colorBy:'', rest:'keep', rules:[], saved:false}; lookSel = lkDraft.id; }
+  lkDraft.rules.push(normRule({type:'cond', join:find.match === 'any' ? 'or' : 'and', conds:JSON.parse(JSON.stringify(cs.map(c => ({f:c.f, op:c.op || '=', v:c.v ?? ''})))), color:MK_PAL[lkDraft.rules.length % MK_PAL.length]}));
+  lkOpen = lkDraft.rules.length - 1; scheduleLooks(); renderLooks(); return true;
+}
+
 function setLook(id, remember = true) {
   lookSel = id || ''; if (remember) { lookChosen = true; store.set('look.' + projOf(), lookSel); }
   if (lkDraft && lkDraft.id !== lookSel) lkDraft = null;
@@ -203,8 +213,7 @@ function wire_colours_profiles() {
     if (rr2 && t.closest('[data-ropen]')) { readDraft(); lkOpen = lkOpen === ri ? -1 : ri; return renderLooks(); }
     if (rr2 && t.closest('[data-rcol]')) { const b = t.closest('[data-rcol]'); return colPick(b, lkDraft.rules[ri].color, c => { if (!c || !lkDraft?.rules[ri]) return; readDraft(); lkDraft.rules[ri].color = c; scheduleLooks(); renderLooks(); }); }
     if (t.id === 'lkradd' || t.id === 'lksadd') { readDraft(); lkDraft.rules.push(normRule(t.id === 'lksadd' ? {type:'set', color:MK_PAL[lkDraft.rules.length % MK_PAL.length]} : {color:MK_PAL[lkDraft.rules.length % MK_PAL.length]})); lkOpen = lkDraft.rules.length - 1; scheduleLooks(); return renderLooks(); }
-    if (t.id === 'lkfadd') { const cs = (find?.conds || []).filter(c => c.f); if (!cs.length) return toast('Set up conditions in the Search tab first'); readDraft();
-      lkDraft.rules.push(normRule({type:'cond', join:find.match === 'any' ? 'or' : 'and', conds:JSON.parse(JSON.stringify(cs.map(c => ({f:c.f, op:c.op || '=', v:c.v ?? ''})))), color:MK_PAL[lkDraft.rules.length % MK_PAL.length]})); lkOpen = lkDraft.rules.length - 1; scheduleLooks(); return renderLooks(); }
+    if (t.id === 'lkfadd') return lkFromSearch();
     if (rr2 && t.closest('[data-rset]')) { readDraft(); const r = lkDraft.rules[ri], cs = (r?.conds || []).filter(c => c.f); if (!cs.length) return toast('Add a condition first'); if (!ensureDb()) return;
       const name = ruleLabel({...r, conds:cs}).slice(0, 80), now = nowISO();
       try { await db.doc('sets/' + uid('s-')).set({name, project:projOf(), kind:'search', match:r.join === 'or' ? 'any' : 'all', scope:'view', conds:cs, createdAt:now, updatedAt:now}); toast('Set “' + name + '” saved'); } catch (err) { toast('Could not save: ' + err.message); } return; }

@@ -19,7 +19,7 @@ function renderCmp() {
     /* while comparing, this part only says what is compared; showing and selecting live on the Compare toolbar (one place, always in sync) */
     cmpPanel.innerHTML = h + '<div class="cmpnow"><b>' + esc(compare.head.doc.name || '') + '</b> <span class="mute">V' + compare.head.n + ' against ' + esc(cmpV(compare.base)) + '</span></div>' +
       '<div class="cmpcnt"><span><i class="cx-added"></i>' + compare.add.size + ' added</span><span><i class="cx-changed"></i>' + compare.mod.size + ' changed</span><span><i class="cx-removed"></i>' + compare.del.size + ' removed</span>' + (compare.reid.size ? '<span><i class="cx-reid"></i>' + compare.reid.size + ' new GUID</span>' : '') + '</div>' +
-      '<div class="row"><button data-cmpt2="list">Changes list</button><button data-cmp="end">End compare</button></div><span class="mute">Show, hide and select added, changed or removed items with the Compare toolbar. Changed means the same item (same GlobalId, or the same class, name and shape when the GlobalId is new) with a different shape, position, Name, ObjectType, Tag or property value.</span>';
+      '<div class="row"><button data-cmpt2="list">Changes list</button><button data-cmp="end">End compare</button></div>' + cmpRulesHtml() + '<span class="mute">Show, hide and select added, changed or removed items with the Compare toolbar. Changed means the same item (same GlobalId, or the same class, name and shape when the GlobalId is new) with a different shape, position, Name, ObjectType, Tag or property value.</span>';
     return;
   }
   const L = ls.find(x => x.doc.id === cmpPick) || (active && ls.includes(active) ? active : ls[0]); cmpPick = L.doc.id;
@@ -35,8 +35,17 @@ function renderCmp() {
   const bsel = (vs.length > 1 ? '<optgroup label="' + esc(L.doc.name || 'This model') + '">' + vs.map(v => ob(L.doc, v.n, v.n === base)).join('') + '</optgroup>' : '') +
     others.map(d => '<optgroup label="' + esc(d.name || '') + '">' + versionsOf(d).slice().reverse().map((v, i) => ob(d, v.n, vs.length < 2 && d === others[0] && i === 0)).join('') + '</optgroup>').join('');
   cmpPanel.innerHTML = h + '<div class="row"><label class="rbl">Version <select id="cmph">' + vs.map(v => o(v.n, head)).join('') + '</select></label><label class="rbl">against <select id="cmpb">' + bsel + '</select></label></div>' +
-    '<div class="row"><button data-cmp="go" class="on">Compare</button><button data-cmp="close">Cancel</button></div><span class="mute">Added elements show in green, changed in orange, removed in red. Against another model, items are matched by GlobalId, then by class, name and shape.</span>';
+    '<div class="row"><button data-cmp="go" class="on">Compare</button><button data-cmp="close">Cancel</button></div><span class="mute">Added elements show in green, changed in orange, removed in red. Against another model, items are matched by GlobalId, then by class, name and shape.</span>' + cmpRulesHtml();
   if (keepB && [...$('cmpb').options].some(x => x.value === keepB)) $('cmpb').value = keepB;
+}
+
+/* change rules: tolerance and ignored properties (compare.js cmpTol); open while any is set */
+function cmpRulesHtml() {
+  const t = cmpTol(), on = +t.pos || +t.size || t.ignore;
+  return '<details class="cmprules"' + (on ? ' open' : '') + '><summary>Change rules' + (on ? ' <span class="mute">· ' + [+t.pos ? 'position ±' + t.pos + ' mm' : '', +t.size ? 'size ±' + t.size + ' mm' : '', t.ignore ? 'ignoring ' + esc(t.ignore) : ''].filter(Boolean).join(', ') + '</span>' : '') + '</summary>' +
+    '<div class="row"><label class="rbl">Position ± <input id="cmptp" type="number" min="0" step="1" value="' + (+t.pos || 0) + '" style="width:70px"> mm</label><label class="rbl">Size ± <input id="cmpts" type="number" min="0" step="1" value="' + (+t.size || 0) + '" style="width:70px"> mm</label></div>' +
+    '<label class="rbl">Ignore properties <input id="cmpti" value="' + esc(t.ignore) + '" placeholder="e.g. Volume*, Qto_*, Tag"></label>' +
+    '<span class="mute">Moves and size changes up to the tolerance count as unchanged. Ignored properties (comma separated, * for any text) never count as a change.</span></details>';
 }
 
 /* Compare is one tool window (js/ui/tool-windows.js, key 'compare') with three parts: Versions, Changes, Properties */
@@ -67,6 +76,10 @@ const cmpToggle = part => cmpOpen(cmpBox.hidden || cmpTab !== part, part);
 function wire_compare_tab_2() {
   cmpPanel.addEventListener('change', e => {
     if (e.target.id === 'cmpm') { cmpPick = e.target.value; renderCmp(); }
+    if (['cmptp', 'cmpts', 'cmpti'].includes(e.target.id)) {
+      store.set('cmp.tol', {pos:Math.max(0, +$('cmptp').value || 0), size:Math.max(0, +$('cmpts').value || 0), ignore:$('cmpti').value.trim()});
+      if (compare) { cmpRecalc(); toast('Comparison updated with the new rules'); }
+    }
   });
   cmpPanel.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -96,7 +109,7 @@ function wire_compare_tab_4() {
     ribGroup('compare', '<label class="cxk" title="Show added items (green)"><input type="checkbox" id="cx-add" checked><i style="background:#22b45a"></i>Added</label><label class="cxk" title="Show changed items (orange)"><input type="checkbox" id="cx-mod" checked><i style="background:#f59e0b"></i>Changed</label>' +
       '<label class="cxk" title="Show removed items (red)"><input type="checkbox" id="cx-del" checked><i style="background:#e11d48"></i>Removed</label><label class="tsel"><select id="cx-unch" aria-label="Unchanged items"><option value="ghost">Faded</option><option value="normal">Normal colours</option><option value="hide">Hidden</option></select><span>Unchanged</span></label>', 'Show');
     ribGroup('compare', tbBtn('cx-sadd', 'all', 'Added', 'Select the added items') + tbBtn('cx-smod', 'all', 'Changed', 'Select the changed items') + tbBtn('cx-sdel', 'all', 'Removed', 'Select the removed items') + tbBtn('cx-fit', 'fit', 'Fit changes', 'Zoom to everything that changed'), 'Select');
-    ribGroup('compare', tbBtn('cx-list', 'list', 'Changes', 'List every change; click one to zoom to it') + tbBtn('cx-diff', 'diff', 'Properties', 'For the selected item: what is different between the two versions') + tbBtn('cx-csv', 'csv', 'CSV', 'Download the list of changes') + tbBtn('cx-copy', 'copy', 'Copy', 'Copy a summary of the changes to paste for Claude') + tbBtn('cx-end', 'M18 6L6 18M6 6l12 12', 'End', 'End the comparison'), 'Review');
+    ribGroup('compare', tbBtn('cx-list', 'list', 'Changes', 'List every change; click one to zoom to it') + tbBtn('cx-diff', 'diff', 'Properties', 'For the selected item: what is different between the two versions') + tbBtn('cx-csv', 'csv', 'CSV', 'Download the list of changes') + tbBtn('cx-copy', 'copy', 'Copy', 'Copy a summary of the changes to paste for Claude') + tbBtn('cx-rep', 'M3 5h18v14H3zM3 10h18M9 5v14', 'Report', 'Open every change in a table: sort, filter, save as CSV or Excel') + tbBtn('cx-cmt', 'M4 5h16v11H9l-5 4z', 'Comment', 'Comment on the selected change, filled in with what changed') + tbBtn('cx-end', 'M18 6L6 18M6 6l12 12', 'End', 'End the comparison'), 'Review');
     if (g0) g0.querySelector('.rbb').textContent = 'Pick versions…';
   }
 }
@@ -104,7 +117,7 @@ function wire_compare_tab_4() {
 const cxF = () => compare ? (compare.fl ||= {add:true, mod:true, unch:'ghost'}) : null;
 
 function cxUI() {
-  const on = !!compare; for (const id of ['cx-add', 'cx-mod', 'cx-del', 'cx-unch', 'cx-sadd', 'cx-smod', 'cx-sdel', 'cx-fit', 'cx-list', 'cx-diff', 'cx-csv', 'cx-copy', 'cx-end']) { const el = $(id); if (el) el.disabled = !on; }
+  const on = !!compare; for (const id of ['cx-add', 'cx-mod', 'cx-del', 'cx-unch', 'cx-sadd', 'cx-smod', 'cx-sdel', 'cx-fit', 'cx-list', 'cx-diff', 'cx-csv', 'cx-copy', 'cx-rep', 'cx-cmt', 'cx-end']) { const el = $(id); if (el) el.disabled = !on; }
   if (on) { const fl = cxF(); $('cx-add').checked = fl.add; $('cx-mod').checked = fl.mod; $('cx-del').checked = compare.showDel; $('cx-unch').value = fl.unch; }
   cmpShow();
 }
@@ -134,7 +147,9 @@ function wire_compare_tab_5() {
   });
   cxList.addEventListener('input', e => { if (e.target.id === 'cxq') { cxQ = e.target.value.trim().toLowerCase(); renderCxList(); } });
   $('cx-list').onclick = () => cmpToggle('list');
-  cxDiff.addEventListener('click', e => { if (e.target.closest('[data-cxd]')) cmpOpen(false); });
+  cxDiff.addEventListener('click', e => { if (e.target.closest('[data-cxd]')) cmpOpen(false); if (e.target.closest('[data-cxc]')) cmpComment([...sel][0]); });
+  $('cx-rep').onclick = () => cmpReport();
+  $('cx-cmt').onclick = () => { if (sel.size !== 1) return toast('Select one item (in the 3D view or from Changes), then press Comment'); cmpComment([...sel][0]); };
   cxDiff.addEventListener('change', e => { if (e.target.id === 'cxall') { cxAll = e.target.checked; renderCxDiff(); } });
   $('cx-diff').onclick = () => cmpToggle('diff');
   /* the window that holds the three parts, with a tab row on top (same as Transform's Move / Rotate / Scale) */
@@ -148,8 +163,9 @@ function wire_compare_tab_5() {
 function cxWhy(k) {
   const a = compare.sig.get(k)?.split('|'), b = compare.sig.get(compare.pairs.get(k))?.split('|'); if (!a || !b) return ''; const r = [];
   if (compare.reid.has(k)) r.push('new GUID');
-  if (a[0] !== b[0]) r.push('shape'); else if (a.slice(1, 7).join() !== b.slice(1, 7).join()) r.push(a.slice(1, 4).map((v, i) => +a[4+i] - +v).join() === b.slice(1, 4).map((v, i) => +b[4+i] - +v).join() ? 'moved' : 'size');
-  if (a[7] !== b[7]) r.push('name'); if (a[8] !== b[8]) r.push('type'); if (a[9] !== b[9]) r.push('tag');
+  const t = cmpTol(), sizeSame = [1, 2, 3].every(i => Math.abs((+a[i + 3] - +a[i]) - (+b[i + 3] - +b[i])) <= +t.size);
+  if (a[0] !== b[0]) r.push('shape'); else if (!cmpGeoSame(a.join('|'), b.join('|'))) r.push(sizeSame ? 'moved' : 'size');
+  if (a[7] !== b[7] && !cmpIgn('Name')) r.push('name'); if (a[8] !== b[8] && !cmpIgn('ObjectType')) r.push('type'); if (a[9] !== b[9] && !cmpIgn('Tag')) r.push('tag');
   if ((compare.pdiff?.get(k)?.d || []).some(([p]) => !['Name', 'ObjectType', 'Tag'].includes(p))) r.push('properties');
   return r.join(', ');
 }
@@ -195,6 +211,7 @@ function renderCxDiff() {
   const diff = keys.filter(x => String(hv[x] ?? '') !== String(bv[x] ?? '')), show = cxAll ? keys : diff;
   h += '<p class="mute" style="margin:2px 0 6px">' + esc(nameOf(P.L, P.id)) + ' · ' + (o || P.L === compare.base ? '' : 'only in ' + esc(cmpV(compare.head)) + ' · ') + (Q || P.L === compare.head ? '' : 'only in ' + esc(cmpV(compare.base)) + ' · ') + diff.length + ' different</p>' +
     (P.L === compare.head && compare.mod.has(k) && (w => w ? '<p class="mute" style="margin:0 0 6px">Changed: ' + esc(w) + '</p>' : '')(cxWhy(k)) || '') +
+    '<div class="row" style="margin:0 0 6px"><button data-cxc title="Open a new comment on this item, filled in with what changed">Comment on this change</button></div>' +
     '<label class="chk"><input type="checkbox" id="cxall"' + (cxAll ? ' checked' : '') + '> Show all properties</label>' +
     '<table class="cxt"><tr><th>Property</th><th>' + esc(cmpV(compare.base)) + '</th><th>' + esc(cmpV(compare.head)) + '</th></tr>' + show.map(x => { const d = String(hv[x] ?? '') !== String(bv[x] ?? ''); return '<tr' + (d ? ' class="d"' : '') + '><td>' + esc(x) + '</td><td>' + esc(String(bv[x] ?? '—')) + '</td><td>' + esc(String(hv[x] ?? '—')) + '</td></tr>'; }).join('') + '</table>' + (show.length ? '' : '<p class="mute">No property differences.</p>');
   cxDiff.innerHTML = h; cmpRefit();
