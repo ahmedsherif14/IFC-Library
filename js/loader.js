@@ -107,6 +107,7 @@ const PARTS = [
   'sheets/beside.js',
   'sheets/bulk.js',
   'sheets/dialog.js',
+  'sheets/extras.js',
   'sheets/layers.js',
   'sheets/on-section.js',
   'sheets/panel.js',

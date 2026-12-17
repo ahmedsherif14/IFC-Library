@@ -1133,3 +1133,8 @@ body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
 .picard{border:1px solid var(--line,#dde6ea);border-radius:10px;overflow:hidden;margin:4px 0 8px;background:var(--card,#fff)}.picover{display:block;width:100%;aspect-ratio:16/6;object-fit:cover}.pibody{padding:6px 10px 8px}.pibody p{margin:0 0 4px;font-size:13px}.pimeta{font-size:12px;color:var(--mute)}.pitags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.pitags span{font-size:11px;background:#eef3f5;border-radius:8px;padding:0 7px}
 .piform{margin:6px 0}.piform summary{cursor:pointer;font-weight:600;font-size:13px}.picovrow{align-items:center;gap:6px;flex-wrap:wrap}#picovprev{width:96px;height:54px;object-fit:cover;border-radius:4px}
 .xpremind{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border:1px solid #f59e0b;background:#fffbeb;border-radius:8px;padding:6px 8px;margin:0 0 8px;font-size:12.5px}.xpremind span{flex:1}.xpremind .ic{width:auto;padding:0 6px}.xprsec{margin-top:10px;border-top:1px solid var(--line,#dde6ea);padding-top:8px}
+
+/* Sheets: thumbnails in the list (sheets/extras.js) */
+.shrow .op .shthumb{width:28px;height:22px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:3px}
+.shrow .op .shthumb.wait{background:linear-gradient(90deg,var(--line),transparent,var(--line));opacity:.5}
+.shrow .op .shthumb.none{visibility:hidden}

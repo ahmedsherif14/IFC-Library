@@ -40,7 +40,7 @@ function edgeAt(x, y) {
 
 function lpDraw(e) { clearGroup(lpG); if (lpk?.d1) lpG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lpk.d1pts), lpMat2)); if (e) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([e.a, e.b]), lpMat); l.renderOrder = 1002; lpG.add(l); } redraw(); }
 
-function lpStart(a1, a2) { orgPick = false; lpk = {a1, a2, d1:null}; cv.classList.add('picking'); toast('Click an edge for the ' + a1.toUpperCase() + ' axis (Esc to cancel)'); }
+function lpStart(a1, a2) { orgPick = false; if (p3k) p3Stop(); lpk = {a1, a2, d1:null}; cv.classList.add('picking'); toast('Click an edge for the ' + a1.toUpperCase() + ' axis (Esc to cancel)'); }
 
 function lpStop() { lpk = null; cv.classList.remove('picking'); clearGroup(lpG); redraw(); }
 
