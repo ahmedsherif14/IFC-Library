@@ -2,7 +2,7 @@
    A module file, NOT in loader.js PARTS. It runs two ways (same pattern as model/geo-worker.js):
    - as a Web Worker (point-clouds.js starts it): message {file, keep} → {type:'prog', label, frac} … then {type:'done', cloud} or {type:'error', message};
    - imported on the page when a worker cannot start: point-clouds.js calls readCloud(file, keep, onProg).
-   cloud = {leaves:[{pos Float32Array, rgb Uint8Array|null, it Uint8Array|null, cls Uint8Array|null (LAS classification), n, c:[x,y,z], r}], hasCol, hasInt, hasCls, lbox:[6], o:[3], n, total, fmt}.
+   cloud = {leaves:[{pos Float32Array, rgb Uint8Array|null, it Uint8Array|null, cls Uint8Array|null (LAS classification), n, c:[x,y,z], r}], hasCol, hasInt, hasCls, stations:[{name, t (cloud coords), q [w,x,y,z], pano:{bytes, type, w, h, pw, ph, t, q}|null}], lbox:[6], o:[3], n, total, fmt}.
    Each leaf is shuffled, so its first k points are an even sample of it. Positions are relative to o. */
 
 let KEEP = 15e6, PROG = () => {};
@@ -93,7 +93,16 @@ async function pcReadE57(f) {
   const kid = (el, n) => el && el.children.find(c => c.localName === n), num = (el, d = 0) => el ? +el.text : d;
   const d3 = kid(xml.documentElement, 'data3D'), scans = d3 ? d3.children.filter(c => c.localName === 'vectorChild') : []; if (!scans.length) throw new Error('This E57 file has no 3D scans (only images?)');
   const total = scans.reduce((t, sc) => t + (+kid(sc, 'points')?.attrs.recordCount || 0), 0), s = pcSink(total); s.fmt = 'E57 · ' + scans.length + ' scan' + (scans.length > 1 ? 's' : '');
-  let doneAll = 0;
+  let doneAll = 0; s.stations = [];
+  const quat = el => { const R = kid(el, 'rotation'); return [num(kid(R, 'w'), 1), num(kid(R, 'x')), num(kid(R, 'y')), num(kid(R, 'z'))]; }, trans = el => { const T = kid(el, 'translation'); return [num(kid(T, 'x')), num(kid(T, 'y')), num(kid(T, 'z'))]; };
+  for (const sc of scans) { const pose = kid(sc, 'pose'); s.stations.push({name:kid(sc, 'name')?.text.trim() || 'Scan ' + (s.stations.length + 1), guid:kid(sc, 'guid')?.text.trim() || '', t:pose ? trans(pose) : [0, 0, 0], q:pose ? quat(pose) : [1, 0, 0, 0], pano:null}); }
+  // spherical panoramas (images2D with a sphericalRepresentation JPEG or PNG), matched to their scan by GUID
+  const i2 = kid(xml.documentElement, 'images2D'), imgs = i2 ? i2.children.filter(c => c.localName === 'vectorChild') : [];
+  for (const im of imgs) { const sp = kid(im, 'sphericalRepresentation'), blob = sp && (kid(sp, 'jpegImage') || kid(sp, 'pngImage')); if (!blob) continue;
+    const ag = kid(im, 'associatedData3DGuid')?.text.trim(), st = s.stations.find(x => x.guid && x.guid === ag) || (s.stations.length === 1 ? s.stations[0] : null); if (!st || st.pano) continue;
+    const len = +blob.attrs.length || 0, off = +blob.attrs.fileOffset; if (!len || len > 120e6 || !(off >= 0)) continue;
+    try { const rd = pcE57Reader(f, off, page); await rd.read(16); const pose = kid(im, 'pose');
+      st.pano = {bytes:(await rd.read(len)).slice(), type:blob.localName === 'pngImage' ? 'image/png' : 'image/jpeg', w:num(kid(sp, 'imageWidth')), h:num(kid(sp, 'imageHeight')), pw:num(kid(sp, 'pixelWidth')), ph:num(kid(sp, 'pixelHeight')), t:pose ? trans(pose) : st.t, q:pose ? quat(pose) : st.q}; } catch (err) { console.warn('E57 panorama', err); } }
   for (const sc of scans) {
     const pts = kid(sc, 'points'), N = +pts.attrs.recordCount || 0, at = +pts.attrs.fileOffset; if (!N) continue;
     const pose = kid(sc, 'pose'), R = kid(pose, 'rotation'), T = kid(pose, 'translation'), qw = num(kid(R, 'w'), 1), qx = num(kid(R, 'x')), qy = num(kid(R, 'y')), qz = num(kid(R, 'z')), tx = num(kid(T, 'x')), ty = num(kid(T, 'y')), tz = num(kid(T, 'z'));
@@ -208,7 +217,8 @@ function pcPartition(s) {
     for (let o = 0; o < 8; o++) if (st[o + 1] > st[o]) part(st[o], st[o + 1], [o & 1 ? c[0] : a[0], o & 2 ? c[1] : a[1], o & 4 ? c[2] : a[2]], [o & 1 ? b[0] : c[0], o & 2 ? b[1] : c[1], o & 4 ? b[2] : c[2]], d + 1);
   };
   if (N) part(0, N, mn, mx, 0);
-  return {leaves, hasCol, hasInt, hasCls, lbox:[...mn, ...mx], o:s.o, n:N, total:Math.max(s.total, s.i), fmt:s.fmt || ''};
+  const stations = (s.stations || []).map(x => ({...x, t:s.o ? [x.t[0] - s.o[0], x.t[1] - s.o[1], x.t[2] - s.o[2]] : x.t, pano:x.pano && {...x.pano, t:s.o ? [x.pano.t[0] - s.o[0], x.pano.t[1] - s.o[1], x.pano.t[2] - s.o[2]] : x.pano.t}}));
+  return {leaves, hasCol, hasInt, hasCls, stations, lbox:[...mn, ...mx], o:s.o, n:N, total:Math.max(s.total, s.i), fmt:s.fmt || ''};
 }
 
 
@@ -221,7 +231,7 @@ export async function readCloud(f, keep, onProg) {
   return pcPartition(s);
 }
 
-export const cloudTransfer = c => c.leaves.flatMap(L => [L.pos.buffer, L.rgb?.buffer, L.it?.buffer, L.cls?.buffer].filter(Boolean));
+export const cloudTransfer = c => [...c.leaves.flatMap(L => [L.pos.buffer, L.rgb?.buffer, L.it?.buffer, L.cls?.buffer]), ...(c.stations || []).map(x => x.pano?.bytes.buffer)].filter(Boolean);
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   self.onmessage = async e => { const {file, keep, id} = e.data || {};
