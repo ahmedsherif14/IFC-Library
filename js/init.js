@@ -378,6 +378,8 @@ wire_measure_chain_slope();
 wire_measure_tolerance();
 wire_ui_appearance();
 wire_ui_workspace();
+wire_ui_quick();
+wire_ui_tour();
 wire_core_api();
 wire_core_boot();
 wire_core_errors_2();

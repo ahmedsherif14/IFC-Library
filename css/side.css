@@ -105,3 +105,15 @@ body.ui-large:not(.phone) .tb{min-height:50px;min-width:52px;font-size:12px}
 body.ui-large .mute{font-size:14px}
 #setq{width:auto;flex:0 1 220px;margin-left:auto;margin-right:6px}
 .setqoff{display:none!important}
+/* Quick Access, tour and What's new: ui/quick.js, ui/tour.js */
+.qagrp{border-right:1px solid var(--line)}
+#palette .palist li .palstar{min-height:0;padding:0 4px;border:0;background:none;color:inherit;font-size:15px;line-height:1;opacity:.7}
+#palette .palist li .palstar:hover{opacity:1}
+.tourcard,.wncard{position:fixed;z-index:97;width:min(320px,92vw);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.28);padding:12px 14px;font-size:13.5px}
+.tourcard p{margin:6px 0 10px}.tourcard .row,.wncard .row{display:flex;gap:6px;justify-content:flex-end}
+.tourn{font-size:11.5px;color:var(--mute)}
+.tourhi{outline:3px solid var(--acc)!important;outline-offset:2px;border-radius:8px}
+.wncard{right:16px;bottom:44px;width:min(380px,92vw);max-height:60vh;overflow:auto}
+.wnhd{display:flex;align-items:center;justify-content:space-between;gap:8px}.wnhd button{min-height:28px;padding:2px 8px;border:0;background:none}
+.wncard p{margin:4px 0}.wncard ul{margin:6px 0 10px;padding-left:18px}.wncard li{margin:3px 0}
+.wncat{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}

@@ -112,13 +112,14 @@ function renderSet() {
   const phone = document.body.classList.contains('phone'), fl = document.body.classList.contains('sidefloat'); let h = '';
   if (setSec === 'general') h = '<h3>General</h3>' +
     sRow('Phone mode', sChk('phone', phone), 'Big buttons, the side panel slides up from the bottom, lighter drawing. Turns on by itself on phones and tablets.') +
-    sRow('Team for assigning', '<input id="setteam" value="' + esc(team.join(', ')) + '" aria-label="Team names, separated by commas"><button data-sset="team">Save</button>', 'Names offered when you assign a comment, separated by commas.');
+    sRow('Team for assigning', '<input id="setteam" value="' + esc(team.join(', ')) + '" aria-label="Team names, separated by commas"><button data-sset="team">Save</button>', 'Names offered when you assign a comment, separated by commas.') +
+    sRow('Tour and what\'s new', '<button data-tourbtn="tour">Show the tour</button> <button data-tourbtn="wn">What\'s new</button>', 'A short walk through the app, and the newest checklist round\'s items to try.');
   else if (setSec === 'panels') h = '<h3>Panels and layout</h3>' +
     (phone ? '<p class="mute">Phone mode keeps the slide-up panel, so these apply when it is off.</p>' : '') +
     sRow('Side panel', sSeg('sidepos', [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom'], ['float', 'Float']], fl ? 'float' : sidePos), 'Where the side panel sits. A floating panel can also be dragged to a screen edge to dock there.') +
     sRow('Tabs', '<span class="mute">Drag any tab along its strip, onto the other strip, or onto the 3D view to float it. Right-click a tab or use ⋯ for more.</span>') +
     PANELS.map(p => { const m = pMode(p.k); return sRow(esc(p.t), sSeg('pnl:' + p.k, [['dock', 'Side'], ['float', 'Float'], ['hide', 'Hidden']], m)); }).join('') +
-    wsRow() +
+    wsRow() + ribRows() +
     sRow('Reset layout', '<button data-sset="preset">Reset</button>', 'Puts every panel back in the side panel.') +
     sRow('Reset everything on this device', '<button data-sset="resetall">Reset all…</button>', 'Layout, settings and shortcuts kept in this browser go back to the defaults. Your library, models and comments are not touched.');
   else if (setSec === 'units') h = '<h3>Units and measuring</h3>' +

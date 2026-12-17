@@ -228,14 +228,16 @@ How the files are built:
 | `ui/panels.js` | 31.3 | floating panels, side panel position, status bar | pSave, sfSet, spApply, spSet, ptShow, ptSet, fwOnScreen, fwFit |
 | `ui/phone.js` | 2.3 | phone mode | touchDev |
 | `ui/popmenu.js` | 2.6 | the one pop-up menu: every ⋯, right-click and drop-down menu is made with `popNew` and shown with `popAt` / `popUnder` / `popToggle`; click outside or Esc closes it, menus stack (palette over a ⋯ menu) | popNew, popAt, popUnder, popToggle, popClose |
+| `ui/quick.js` | 4.0 | Quick Access group on every ribbon tab (right-click a toolbar button or ☆ in Ctrl+K; copies click the real button and follow its on/disabled state; stored `qa`) and Settings › Panels and layout › Ribbon tabs (hide tabs you don't use; stored `ribHide`) | qaToggle, qaRender, ribHideApply, ribRows |
 | `ui/rail.js` | 2.3 | side tabs as a rail | railRender, railSet |
 | `ui/settings.js` | 13.8 | Settings window | openSet, renderSet |
 | `ui/tabs.js` | 10.5 | side tabs and resizers | setTreeMode, dragger |
 | `ui/table.js` | 7 | one Table tool window for any rows (search results, measurements, takeoff, properties export): sort, filter, pick or add columns, click a row, CSV / Excel / Copy. Tools call `tableOpen({id, title, cols, rows, file, onRow, colFor, more})` or `tableAoa(id, title, [header, ...rows], file)` | tableOpen, tableAoa, tableClose, tblRows, tblAoaNow, tblColsMenu |
 | `ui/filterbox.js` | 1 | one small search box for side lists (Viewpoints, Sets): `fqHtml(k, placeholder)`, `fqOn(k)`, `fqHit(k, ...texts)`, `fqWatch(k, render)`; folders with a match open, Esc empties it | fqHtml, fqOn, fqHit, fqWatch, fqSet |
 | `ui/tool-windows.js` | 6.0 | tool windows (Measurements, Sections, Move, Axes, Compare, Transform, Sheet layers, Test checklist): open, close, size to content. New tool panels go in `TOOLW` so they move, pin and dock like the rest | twSync |
+| `ui/tour.js` | 5.3 | first-run tour (5 steps, once per device, not in automated browsers) and the What's new card (newest checklist round's items, once per round; Settings › General and Ctrl+K show both again) | tourStart, wnShow |
 | `ui/toolbar.js` | 14 | toolbar ribbon, tool groups, mode bar | barH, renderRib, endModes, keepBelowBar |
-| `ui/workspace.js` | 7.2 | named workspaces (Settings › Panels and layout › Workspaces, and Ctrl+K: save/switch the whole panel and tool-window layout in place; stored as `workspaces`, checked by STATE_SHAPE), the status bar's live part (selection, units, active tool, snap) and accessibility basics (icon buttons get aria-label from their title; Esc closes an open drop-down) | wsSave, wsApply, wsRow, stxTick, a11yLabel |
+| `ui/workspace.js` | 7.2 | named workspaces (Settings › Panels and layout › Workspaces, and Ctrl+K: save/switch the whole panel and tool-window layout in place; stored as `workspaces`, checked by STATE_SHAPE), layout undo (watcher pushes one pushUndo step per docking/float/hide/move gesture; window sizes and active tabs ignored), the status bar's live part (selection, units, active tool, snap) and accessibility basics (icon buttons get aria-label from their title; Esc closes an open drop-down) | wsSave, wsApply, wsRow, stxTick, a11yLabel |
 | `ui/zones.js` | 15.3 | tab strips and zones (older docking layer the tree builds on) | zList, zLabel, zRefresh, zReset, zMenu |
 
 ## tools/ (not loaded by the app)
