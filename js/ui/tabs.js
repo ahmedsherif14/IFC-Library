@@ -116,6 +116,8 @@ function wire_ui_tabs_9() {
 
 function tab(n) {
   n = String(n);
+  /* Comments from the ribbon = this model; All comments = the dashboard in the same tab */
+  if (n === 'more:dash' || n === 'cmts') { cmtAll = n !== 'cmts'; store.set('cmtAll', cmtAll); n = 'cmts'; }
   if (n.startsWith('more:')) { moreSec = n.slice(5); store.set('moreSec', moreSec); n = 'more'; }
   /* Colours and the Analyse tools are tool windows: opening one turns the tool on, then shows its window or tab */
   if (n === 'look' || n === 'more') { const b = $(n === 'look' ? 'p-look' : 'p-more'); if (b.hidden) b.hidden = false; twShut.delete(T2K[n]); zShow(T2K[n]); return n === 'look' ? renderLooks() : renderMore(); }

@@ -162,6 +162,7 @@ function dkRender() {
       const vt = g.tabs.filter(dkVis); let act = vt.includes(g.act) ? g.act : vt[0]; if (act) g.act = act;
       const body = el.querySelector('.dkbody');
       for (const k of vt) if (!dkMinOwns(k)) for (const id of pOf(k).els) { const e = $(id); if (!e) continue; const h = pHome.get(id); if (h) { h.parent = body; h.next = null; } if (e.parentElement !== body) body.appendChild(e); e.hidden = k !== act; }
+      if (act === 'comments') cmtModeApply();
       if (act === 'tree') { $('treesw').hidden = false; $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; }
       const strip = el.querySelector('.dkstrip'), html = vt.map(k => '<button data-dkt="' + k + '" role="tab" aria-selected="' + (k === act) + '"' + (k === act ? ' class="on"' : '') + ' title="Drag to move or split. Right-click for options.">' + zLabel(k) + '</button>').join('');
       if (strip.innerHTML !== html) { strip.innerHTML = html; dkOvf(strip); strip.querySelector('.on')?.scrollIntoView({block:'nearest', inline:'nearest'}); }

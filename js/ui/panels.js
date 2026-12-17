@@ -61,7 +61,7 @@ const PANELS = [
   {k: 'tree', t: 'Tree', g: 'g-tree', tab: 'tree', els: ['treesw', 'p-tree', 'p-cls']},
   {k: 'sheets', t: 'Sheets', g: 'g-sheets', tab: 'sheets', els: ['p-sheets']},
   {k: 'search', t: 'Search', g: 'g-find', tab: 'find', els: ['p-find']},
-  {k: 'comments', t: 'Comments', g: 'g-cmts', tab: 'cmts', els: ['p-cmts']},
+  {k: 'comments', t: 'Comments', g: 'g-cmts', tab: 'cmts', els: ['p-cmode', 'p-cmts', 'p-cdash']},
   {k: 'props', t: 'Properties', els: ['propsBox']}];
 
 let pLay, fwZ;
@@ -255,7 +255,7 @@ function pRefresh(p) {
   if (p.k === 'library') renderList(); else if (p.k === 'models' || p.k === 'viewpoints') renderView();
   else if (p.k === 'tree') { $('treesw').hidden = false; $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; renderTree(); revealSoon(); }
   else if (p.k === 'sheets') renderSheets();
-  else if (p.k === 'search') renderFind(); else if (p.k === 'comments') renderComments(); else if (p.k === 'colours') renderLooks(); else if (p.k === 'analyse') renderMore();
+  else if (p.k === 'search') { renderFind(); renderSetsPanel(); } else if (p.k === 'comments') cmtModeApply(); else if (p.k === 'colours') renderLooks(); else if (p.k === 'analyse') renderMore();
 }
 
 /* the side tab strip shows only docked panels; floated ones keep their window open whatever tab is picked.
@@ -324,6 +324,7 @@ function pPlace(p) {
     const fw = fwEl(p), body = fw.querySelector('.fwbody'); fw.hidden = false;
     for (const id of p.els) { const el = $(id); if (el && el.parentElement !== body) body.appendChild(el); if (el) el.hidden = false; }
     if (p.k === 'tree') { $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; }
+    if (p.k === 'comments') cmtModeApply();
   } else {
     if (w) w.hidden = true;
     for (const id of p.els) { const el = $(id), h = pHome.get(id); if (el && h && el.parentElement !== h.parent) h.parent.insertBefore(el, h.next && h.next.parentElement === h.parent ? h.next : null); }

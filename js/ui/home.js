@@ -22,7 +22,7 @@ function wire_ui_home() {
   $('hs-same').onclick = e => { if (!sel.size) return toast('Select an item first'); const r = $('hs-same').getBoundingClientRect(); sameMenu(r.left, r.bottom + 4); };
   $('hp-props').onclick = () => zShow('props');
   $('hp-tree').onclick = () => zShow('tree');
-  $('hp-sets').onclick = () => zShow('sets');
+  $('hp-sets').onclick = () => zShow('search');   // sets live in the Search tab
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'a' && !typing() && views.length && document.activeElement?.closest?.('.side,.fwin') == null) { e.preventDefault(); $('hs-all').click(); } });
 }
 

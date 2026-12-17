@@ -32,6 +32,7 @@ wire_camera_dims();
 wire_move_moves();
 wire_colours_profiles();
 wire_comments_dashboard();
+wire_comments_dashboard_cmode();
 wire_analyse_quantities();
 wire_comments_dashboard_2();
 wire_analyse_clash();

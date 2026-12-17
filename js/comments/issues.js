@@ -160,7 +160,7 @@ function issClashSync() {
 
 function wire_comments_issues() {
   document.addEventListener('click', e => { const b = e.target.closest?.('[data-istamp]'); if (b) issApplyStamp(b.dataset.ipre, b.dataset.istamp, b.closest('[data-iproj]')?.dataset.iproj || active?.doc.project); });
-  $('p-more').addEventListener('click', async e => {
+  moreOn('click', async e => {
     const t = e.target.closest('button'); if (!t) return; const project = dash.project || active?.doc.project || UNSORTED;
     if (t.id === 'isadd') {
       const code = $('isc').value.trim().toUpperCase().slice(0, 10); if (!code) return $('isc').focus();

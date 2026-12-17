@@ -5,7 +5,8 @@ function wire_search_sets_panel() {
   fqWatch('sets', renderSetsPanel);
   /* ================= Selection and Sets panels ================= */
   for (const [id, t] of [['p-sel', 'Selection'], ['p-zsets', 'Sets']]) { const d = document.createElement('div'); d.className = 'pane'; d.id = id; d.hidden = true; $('browser').appendChild(d); }
-  PANELS.push({k:'selection', t:'Selection', tab:'sel', els:['p-sel']}, {k:'sets', t:'Sets', tab:'sets', els:['p-zsets']});
+  PANELS.push({k:'selection', t:'Selection', tab:'sel', els:['p-sel']});
+  pOf('search').els.push('p-zsets');   // saved sets sit under the search in the Search tab (one place for finding items)
   for (const id of ['p-sel', 'p-zsets']) pHome.set(id, {parent:$('browser'), next:null});
 }
 
@@ -47,7 +48,7 @@ async function updSet(st, patch, msg) { if (!ensureDb()) return; try { await db.
 function mergeItems(a, b, remove) { const out = {}; for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) { const s = new Set(a?.[k] || []); for (const g of b?.[k] || []) remove ? s.delete(g) : s.add(g); if (s.size) out[k] = [...s].slice(0, 5000); } return out; }
 
 function wire_search_sets_panel_2() {
-  document.addEventListener('click', e => { if (e.target.closest?.('[data-gosets]')) { e.preventDefault(); zShow('sets'); } });
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-gosets]')) { e.preventDefault(); zShow('search'); } });
 }
 
 let setsAll;
@@ -61,7 +62,7 @@ function wire_search_sets_panel_3() {
     if (t.id === 'zsfromq') return newSet($('zsn').value.trim(), 'search');
     if (t.closest('.zsren')) return;
     const b = t.closest('[data-zsa]'), a = b?.dataset.zsa, row = t.closest('[data-zs]'), st = row && sets.find(x => x.id === row.dataset.zs); if (!a) return;
-    if (a === 'colour') { setLook('p:sets'); scheduleLooks(); return zShow('colours'); }
+    if (a === 'colour') { setLook('p:sets'); scheduleLooks(); return tab('look'); }
     if (!st) return;
     const ks = () => [...setKeys(st)];
     if (a === 'sel') { const k = ks(); setSel(k, e.ctrlKey || e.metaKey ? 'add' : 'replace'); if (k.length) fitSel(); toast(k.length + ' item' + (k.length === 1 ? '' : 's') + (k.length ? '' : ' of this set in the open models')); }
