@@ -37,14 +37,15 @@ How the files are built:
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `camera/axes-from-lines.js` | 3.6 | working axes picked from two lines | edgeAt, lpDraw, lpStart, lpStop |
-| `camera/cube.js` | 6.4 | view cube: right-click menu, your own home and front; stays top-right of the free 3D area (`--cubeoff`) | cubeMenuOpen, cubeFit |
+| `camera/cube.js` | 8.6 | view cube: right-click menu, your own home and front; stays top-right of the free 3D area (`--cubeoff`); edge and corner clicks (outer band of a face) turn to edge / corner views (`cubeHit`) | cubeMenuOpen, cubeFit |
 | `camera/dims.js` | 3.4 | X / Y / Z lock and legs for dimensions | lockPt, setAxLock |
 | `camera/frame.js` | 10.9 | working frame: turned X, Y, Z axes for views and sections | stopFramePick, framePickClick |
 | `camera/project-axes.js` | 6.2 | global or project axes, project origin | setAxSys, fileToWorld, orgDraw, orgSet, axUI |
 | `camera/projection.js` | 3.7 | perspective / orthographic camera | orthoDepth, castRay, orthoFrame, setOrtho, setProj, autoProj, toggleOrtho, orthoWheel |
-| `camera/navmodes.js` | 8.9 | Home > Navigate holds every navigation tool: Select, Orbit, Pan, Look, Walk (moved from View; Space switches Walk ⇄ Fly), More ▾ (zoom, zoom window, look at, focus, lock pivot, set Front from a face) | navSet, navSync, navLook, navZoom, navZoomWindow, pivSet, frontFromFace |
+| `camera/navmodes.js` | 8.9 | Home > Navigate holds every navigation tool: Select, Orbit, Pan, Look, Walk (moved from View; Space switches Walk ⇄ Fly), More ▾ (zoom, zoom window, look at, focus, lock pivot, set Front from a face); camera slots (Ctrl+1…9 saves, 1…9 goes back, per project, `camSlots.<project>`) and field of view (`fov`, More ▾) | navSet, navSync, navLook, navZoom, navZoomWindow, pivSet, frontFromFace, camSlotSave, camSlotGo, fovSet |
 | `camera/xr.js` | 11 | QR code to a viewpoint or model (built-in encoder, opens APP_URL#id), Enter VR (WebXR, only when supported), phone look-around while walking (device orientation) | qrEncode, qrShow, qrHere, xrEnter, ornToggle |
-| `camera/walk.js` | 14 | walk / fly mode (Enscape style): body collision with sliding, keyboard-picture guide over the view (H), Walk group in the toolbar while walking (eye height, speed, Walk | Fly switch, collision, guide, stop); keys ignored only in text boxes | walkBlocked, walkMove, walkEye, walkFly, walkGuide, walkRib, walkUnfocus, stopWalk, walkTick, startWalk |
+| `camera/walk.js` | 14 | walk / fly mode (Enscape style): body collision with sliding, keyboard-picture guide over the view (H), Walk group in the toolbar while walking (eye height, speed, Walk; PgUp / PgDn storey jumps, double-click a floor to teleport, storey name tag | Fly switch, collision, guide, stop); keys ignored only in text boxes | walkBlocked, walkMove, walkEye, walkFly, walkGuide, walkRib, walkUnfocus, stopWalk, walkTick, startWalk, walkStoreys, walkStorey, walkLand, walkTeleport |
+| `camera/minimap.js` | 5 | while walking: plan of the storey you are on (depth render sliced at 1.2 m above the floor), your position and view cone; click open floor to go there; M or Map in the Walk group | wmapToggle, wmapShow, wmapRender, wmapTick, wmapClick |
 
 ## colours/
 

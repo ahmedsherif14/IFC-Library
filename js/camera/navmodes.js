@@ -39,7 +39,9 @@ function navMenuOpen() {
     (sel.size ? '<button data-nv2="pivsel"><b>Lock pivot at the selection</b><span>Orbit turns round the centre of what is selected</span></button>' : '') +
     (pivLock ? '<button data-nv2="pivoff"><b>Unlock pivot</b><span>Orbit goes back to the point under the cursor</span></button>' : '') +
     '<hr><button data-nv2="qr"><b>QR code to this place</b><span>A code that opens the app at this viewpoint or model on a phone</span></button>' +
-    (xrOK ? '<button data-nv2="vr"><b>' + (xrSess ? 'Leave VR' : 'Enter VR') + '</b><span>See the model in a VR headset, standing here</span></button>' : '');
+    (xrOK ? '<button data-nv2="vr"><b>' + (xrSess ? 'Leave VR' : 'Enter VR') + '</b><span>See the model in a VR headset, standing here</span></button>' : '') +
+    '<hr><h4>Camera slots <small>Ctrl+1…9 saves, 1…9 goes back</small></h4><div class="camslots">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => { const f = !!camSlots()[i]; return '<button data-slot="' + i + '" class="' + (f ? 'on' : '') + '" title="' + (f ? 'Go to camera ' + i + ' (Shift+click saves over it, right-click clears)' : 'Save this camera as ' + i) + '">' + i + '</button>'; }).join('') + '</div>' +
+    '<label class="fovrow" title="How wide the perspective camera sees. 45° is the normal view; wider shows more of a room"><span>Field of view</span><input type="range" id="navfov" min="25" max="110" step="1" value="' + Math.round(camera.fov) + '"><output>' + Math.round(camera.fov) + '°</output><button data-fov0 title="Back to 45°">↺</button></label>';
   popUnder(navMenu, $('m-nav'));
 }
 
@@ -139,4 +141,49 @@ function wire_camera_navmodes_2() {
   const pf0 = pivotFor; pivotFor = (x, y) => pivLock ? pivLock.clone() : pf0(x, y);
   pivTag = document.createElement('button'); pivTag.className = 'pivtag'; pivTag.hidden = true; pivTag.title = 'Orbit turns round the locked point. Click to unlock';
   pivTag.innerHTML = 'Pivot locked <b>✕</b>'; pivTag.onclick = () => pivSet(null); stage.appendChild(pivTag);
+}
+
+/* ================= camera slots: Ctrl+1…9 saves the camera, 1…9 goes back to it; kept per project ================= */
+const camSlotKey = () => 'camSlots.' + (active?.doc.project || active?.doc.id || 'any');
+const camSlots = () => store.get(camSlotKey(), {}) || {};
+
+function camSlotSave(i) {
+  const all = camSlots(); all[i] = {pos:camera.position.toArray(), target:controls.target.toArray(), ortho:!!ortho, fov:camera.fov}; store.set(camSlotKey(), all);
+  toast('Camera ' + i + ' saved: press ' + i + ' to come back here');
+}
+
+function camSlotGo(i) {
+  const c = camSlots()[i]; if (!c) return toast('Camera ' + i + ' is empty: Ctrl+' + i + ' saves the current view there');
+  const p = new THREE.Vector3(...c.pos), t = new THREE.Vector3(...c.target);
+  if (c.fov && Math.abs(c.fov - camera.fov) > 0.01) fovSet(c.fov, true);
+  if (walk) { camera.position.copy(p); const d = t.clone().sub(p).normalize(); walk.yaw = Math.atan2(-d.x, -d.z); walk.pitch = Math.asin(Math.max(-0.99, Math.min(0.99, d.y))); walk.vy = 0; if (walk.v) walk.v.set(0, 0, 0); controls.target.copy(t); redraw(); }
+  else { if (!!c.ortho !== !!ortho) setOrtho(!!c.ortho); flyTo(p, t); }
+  toast('Camera ' + i);
+}
+
+function camSlotClear(i) { const all = camSlots(); delete all[i]; store.set(camSlotKey(), all); toast('Camera ' + i + ' cleared'); }
+
+/* ================= field of view ================= */
+function fovSet(v, quiet) {
+  v = Math.max(25, Math.min(110, +v || 45)); camera.fov = v; camera.updateProjectionMatrix(); store.set('fov', v); redraw();
+  const r = navMenu && navMenu.querySelector('#navfov'); if (r) { r.value = Math.round(v); r.nextElementSibling.textContent = Math.round(v) + '°'; }
+  if (!quiet) navSync();
+}
+
+function wire_camera_navmodes_3() {
+  const f = store.get('fov', null); if (f) { camera.fov = f; camera.updateProjectionMatrix(); }
+  addEventListener('keydown', e => {
+    if (!/^Digit[1-9]$/.test(e.code) || e.shiftKey || e.metaKey && e.altKey || !views.length) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable || document.querySelector('dialog[open]')) return;
+    const i = +e.code.slice(5), save = e.ctrlKey || e.metaKey || e.altKey;
+    if (typeof keymap !== 'undefined' && keymap && keymap[comboOf(e)]) return;   // your own shortcut on that key wins
+    e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat) return;
+    if (save) camSlotSave(i); else camSlotGo(i);
+  }, true);
+  navMenu.addEventListener('click', e => {
+    const s = e.target.closest('[data-slot]'); if (s) { e.stopPropagation(); const i = +s.dataset.slot; if (e.shiftKey || !camSlots()[i]) camSlotSave(i); else { popClose(navMenu); camSlotGo(i); } if (!navMenu.hidden) navMenuOpen(); return; }
+    if (e.target.closest('[data-fov0]')) { e.preventDefault(); e.stopPropagation(); fovSet(45); }
+  }, true);
+  navMenu.addEventListener('contextmenu', e => { const s = e.target.closest('[data-slot]'); if (!s) return; e.preventDefault(); if (camSlots()[+s.dataset.slot]) { camSlotClear(+s.dataset.slot); navMenuOpen(); } });
+  navMenu.addEventListener('input', e => { if (e.target.id === 'navfov') fovSet(e.target.value, true); });
 }
