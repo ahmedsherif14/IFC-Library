@@ -16,6 +16,7 @@ function wire_camera_cube() {
     else if (a === 'rsthome') { store.set(homeKey(), null); toast('Home is back to the default'); }
     else if (a === 'front') { const f0 = new THREE.Vector3(0, 0, 1).applyQuaternion(FQ), f1 = camera.position.clone().sub(controls.target); f0.y = 0; f1.y = 0; if (f1.lengthSq() < 1e-9) return toast('Look from the side first, not straight down'); f0.normalize(); f1.normalize();
       const ang = Math.atan2(f0.clone().cross(f1).y, f0.dot(f1)) * 180/Math.PI; setFrame({rx:frame.rx, ry:frame.ry, rz:frame.rz + ang}); toast('Front set to this view'); }
+    else if (a === 'frontface') navSet('front');
     else if (a === 'rstfront') setFrame({rx:frame.rx, ry:frame.ry, rz:0});
     else if (a.startsWith('v:')) setView(a.slice(2));
     else if (a.startsWith('iso:')) { const q = a.slice(4), d = new THREE.Vector3(q.includes('e') ? 1 : -1, 0.8, q.includes('s') ? 1 : -1).applyQuaternion(FQ).normalize(), dist = camera.position.distanceTo(controls.target); autoProj('home'); flyTo(controls.target.clone().addScaledVector(d, dist), controls.target.clone()); }
@@ -39,7 +40,7 @@ let cubeMenu;
 function cubeMenuOpen(x, y) {
   const b = (a, l, t) => '<button data-cv="' + a + '"' + (t ? ' title="' + esc(t) + '"' : '') + '>' + l + '</button>', hasHome = !!store.get(homeKey(), null);
   cubeMenu.innerHTML = '<h4>View cube</h4>' + b('home', 'Go home') + b('sethome', 'Set the current view as Home') + (hasHome ? b('rsthome', 'Reset Home to the default') : '') + '<hr>' +
-    b('front', 'Set Front to the current view', 'Turns the cube (and the working axes in plan) so the side you are looking at becomes Front') + (frame.rz ? b('rstfront', 'Reset Front') : '') + '<hr>' +
+    b('front', 'Set Front to the current view', 'Turns the cube (and the working axes in plan) so the side you are looking at becomes Front') + b('frontface', 'Set Front from a face…', 'Click a wall: the side it faces becomes Front') + (frame.rz ? b('rstfront', 'Reset Front') : '') + '<hr>' +
     '<h4>Orient</h4><div class="zr cubegrid">' + [['top', 'Top'], ['bottom', 'Bottom'], ['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']].map(([v, l]) => '<button data-cv="v:' + v + '">' + l + '</button>').join('') + '</div>' +
     '<div class="zr cubegrid">' + [['ne', 'NE iso'], ['nw', 'NW iso'], ['se', 'SE iso'], ['sw', 'SW iso']].map(([v, l]) => '<button data-cv="iso:' + v + '">' + l + '</button>').join('') + '</div>' +
     b('face', 'Orient to a face…', 'Click a face: the view looks straight at it') + sxPlanes().map(s => b('sec:' + s.id, 'Orient to section “' + esc(s.name) + '”')).join('') + '<hr>' +

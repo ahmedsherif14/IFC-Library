@@ -7,6 +7,8 @@ const NAVX = [
   ['zoom', 'Zoom', 'Drag up to zoom in, down to zoom out, towards the point you press on', '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.3-4.3M11 8v6M8 11h6"/>'],
   ['zwin', 'Zoom window', 'Drag a box: the view zooms to fill it', '<rect x="3" y="5" width="13" height="10" rx="1" stroke-dasharray="3 2"/><path d="M14 13l7 7M17 20h4v-4"/>'],
   ['lookat', 'Look at', 'Click a point: the camera turns to face it without moving', '<circle cx="12" cy="12" r="3"/><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>'],
+  ['pivot', 'Lock pivot', 'Click a point: orbit always turns round it until you unlock it', '<circle cx="12" cy="12" r="3"/><rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 15v7M5 12a7 7 0 0014 0"/>'],
+  ['front', 'Set Front from a face', 'Click a wall or face: the side it faces becomes Front on the view cube (kept for this model)', '<path d="M4 20V8l8-5 8 5v12z"/><path d="M9 20v-6h6v6"/>'],
   ['focus', 'Focus', 'Click a point: it moves to the centre of the view and becomes the orbit centre', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'],
 ];
 
@@ -79,13 +81,15 @@ function wire_camera_navmodes() {
   $('m-look').onclick = () => navSet('look');
   navMenu = popNew('navmenu', {keep: '#m-nav'});
   $('m-nav').onclick = e => { e.stopPropagation(); if (navMenu.hidden) navMenuOpen(); else popClose(navMenu); };
-  navMenu.addEventListener('click', e => { const b = e.target.closest('[data-nv]'); if (!b) return; popClose(navMenu); navSet(b.dataset.nv); });
+  navMenu.addEventListener('click', e => { const b2 = e.target.closest('[data-nv2]'); if (b2) { popClose(navMenu); if (b2.dataset.nv2 === 'pivoff') pivSet(null); else { const bx = boxOf([...sel].filter(k => meshByKey.get(k)?.visible)); if (!bx.isEmpty()) pivSet(bx.getCenter(new THREE.Vector3())); } return; } const b = e.target.closest('[data-nv]'); if (!b) return; popClose(navMenu); navSet(b.dataset.nv); });
   for (const k of ['sel', 'orb', 'pan']) $('m-' + k).addEventListener('click', () => { if (walk) stopWalk(); setTimeout(navSync); });
 
   /* left button in the extra modes: handled here before select / orbit see it */
   cv.addEventListener('pointerdown', e => {
     if (e.button !== 0 || walk || !navIsX() || !views.length || measureMode || sheetPick || framePick || XF.pick || pickFace || orientPick) return;
     e.stopImmediatePropagation(); e.preventDefault(); tween = null;
+    if (navMode === 'pivot') { const h = pick(e.clientX, e.clientY); pivSet(h ? h.point.clone() : navPoint(e.clientX, e.clientY)); setMode('sel'); navSync(); return; }
+    if (navMode === 'front') { const h = pick(e.clientX, e.clientY); if (!h?.face) return toast('Click a face of an element'); frontFromFace(h); setMode('sel'); navSync(); return; }
     if (navMode === 'lookat' || navMode === 'focus') {
       const h = pick(e.clientX, e.clientY) || {point:navPoint(e.clientX, e.clientY)};   // empty space: the point at the current target depth
       if (navMode === 'lookat') { const d = camera.position.distanceTo(h.point); flyTo(camera.position.clone(), h.point.clone()); if (d < 1e-3) return; }
@@ -105,4 +109,30 @@ function wire_camera_navmodes() {
   addEventListener('pointerup', end, true); addEventListener('pointercancel', end, true);
   addEventListener('keydown', e => { if (e.key === 'Escape' && navIsX() && !walk && !typing() && !measureMode) { if (navDrag) { navDrag = null; $('rubber').hidden = true; } setMode('sel'); navSync(); } }, true);
   navSync();
+}
+
+/* ================= pivot lock: orbit keeps one point until unlocked, with a marker and a tag to unlock ================= */
+let pivLock = null, pivMark = null, pivTag;
+
+function pivSet(p) {
+  pivLock = p ? p.clone() : null;
+  if (pivMark) { scene.remove(pivMark); pivMark.material.dispose(); pivMark = null; }
+  if (pivLock) { pivMark = dot(pivLock, dotTex, 9); pivMark.material.color.set('#e5484d'); pivMark.renderOrder = 999; scene.add(pivMark); }
+  if (pivTag) pivTag.hidden = !pivLock;
+  redraw(); toast(pivLock ? 'Pivot locked: orbit turns round the red point' : 'Pivot unlocked');
+}
+
+/* Set Front from a face: the outward normal of the face, flattened, becomes the cube's Front (saved per model like Set Front) */
+function frontFromFace(h) {
+  const n = h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize(); if (n.dot(camera.position.clone().sub(h.point)) < 0) n.negate();
+  const f0 = new THREE.Vector3(0, 0, 1).applyQuaternion(FQ); f0.y = 0; n.y = 0;
+  if (n.lengthSq() < 1e-6) return toast('That face is flat (a floor or roof): pick a wall or a side face');
+  f0.normalize(); n.normalize(); const ang = Math.atan2(f0.clone().cross(n).y, f0.dot(n)) * 180/Math.PI;
+  setFrame({rx:frame.rx, ry:frame.ry, rz:frame.rz + ang}); setView('front'); toast('Front set from that face');
+}
+
+function wire_camera_navmodes_2() {
+  const pf0 = pivotFor; pivotFor = (x, y) => pivLock ? pivLock.clone() : pf0(x, y);
+  pivTag = document.createElement('button'); pivTag.className = 'pivtag'; pivTag.hidden = true; pivTag.title = 'Orbit turns round the locked point. Click to unlock';
+  pivTag.innerHTML = 'Pivot locked <b>✕</b>'; pivTag.onclick = () => pivSet(null); stage.appendChild(pivTag);
 }
