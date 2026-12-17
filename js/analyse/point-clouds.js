@@ -33,17 +33,19 @@ function r3Col(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = Str
 function pcMat() {
   const m = new THREE.PointsMaterial({size:R3.ov.size, sizeAttenuation:false, vertexColors:true, clippingPlanes:activePlanes});
   m.onBeforeCompile = sh => { sh.uniforms.uHide = PC.U.uHide; sh.uniforms.uRound = PC.U.uRound; sh.uniforms.uCrop = PC.U.uCrop; sh.uniforms.uCMin = PC.U.uCMin; sh.uniforms.uCMax = PC.U.uCMax;
-    sh.vertexShader = 'attribute float pdev;\nuniform float uHide;\nuniform float uCrop;\nuniform vec3 uCMin;\nuniform vec3 uCMax;\n' + sh.vertexShader.replace(/}\s*$/, '  if (uHide > 0.0 && abs(pdev) <= uHide) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  if (uCrop > 0.5) { vec3 wq = (modelMatrix * vec4(position, 1.0)).xyz; if (any(lessThan(wq, uCMin)) || any(greaterThan(wq, uCMax))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }\n}\n');
+    sh.vertexShader = 'attribute float pdev;\nattribute float phide;\nuniform float uHide;\nuniform float uCrop;\nuniform vec3 uCMin;\nuniform vec3 uCMax;\n' + sh.vertexShader.replace(/}\s*$/, '  if (phide > 0.5 || (uHide > 0.0 && abs(pdev) <= uHide)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  if (uCrop > 0.5) { vec3 wq = (modelMatrix * vec4(position, 1.0)).xyz; if (any(lessThan(wq, uCMin)) || any(greaterThan(wq, uCMax))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }\n}\n');
     sh.fragmentShader = 'uniform float uRound;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (uRound > 0.5) { vec2 pq = 2.0 * gl_PointCoord - 1.0; if (dot(pq, pq) > 1.0) discard; }'); };
   m.customProgramCacheKey = () => 'r3pc'; r3Mats.push(m); return m;
 }
 
 function pcMake(cl) { // worker output → three.js objects
-  const leaves = cl.leaves.map(L => { const g = new THREE.BufferGeometry(), dev = new Float32Array(L.n).fill(1e9);
-    g.setAttribute('position', new THREE.BufferAttribute(L.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(L.n * 3), 3, true)); g.setAttribute('pdev', new THREE.BufferAttribute(dev, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...L.c), L.r);
-    const obj = new THREE.Points(g, pcMat()); obj.frustumCulled = false; obj.matrixAutoUpdate = false; return {obj, n:L.n, rgb:L.rgb, it:L.it, dev, c:L.c, r:L.r, w:0}; });
+  const clsN = cl.hasCls ? new Uint32Array(256) : null;
+  const leaves = cl.leaves.map(L => { const g = new THREE.BufferGeometry(), dev = new Float32Array(L.n).fill(1e9), hid = new Uint8Array(L.n);
+    g.setAttribute('position', new THREE.BufferAttribute(L.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(L.n * 3), 3, true)); g.setAttribute('pdev', new THREE.BufferAttribute(dev, 1)); g.setAttribute('phide', new THREE.BufferAttribute(hid, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(...L.c), L.r);
+    const obj = new THREE.Points(g, pcMat()); obj.frustumCulled = false; obj.matrixAutoUpdate = false;
+    const cls = cl.hasCls ? L.cls : null; if (cls) for (let i = 0; i < L.n; i++) clsN[cls[i]]++; const rec = {obj, n:L.n, rgb:L.rgb, it:L.it, cls, hid, dev, c:L.c, r:L.r, w:0}; obj.userData.pcL = rec; return rec; });
   const obj = new THREE.Group(); obj.name = 'r3cloud'; for (const L of leaves) obj.add(L.obj); const b = cl.lbox;
-  return {obj, leaves, hasCol:cl.hasCol, hasInt:cl.hasInt, lbox:new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])), o:cl.o, n:cl.n, total:cl.total, fmt:cl.fmt};
+  return {obj, leaves, hasCol:cl.hasCol, hasInt:cl.hasInt, hasCls:!!clsN, clsN, lbox:new THREE.Box3(new THREE.Vector3(b[0], b[1], b[2]), new THREE.Vector3(b[3], b[4], b[5])), o:cl.o, n:cl.n, total:cl.total, fmt:cl.fmt};
 }
 
 function pcShow(cl, name, place) { // place: {csys, unit, nudge (16 numbers)} from a saved cloud
@@ -51,7 +53,7 @@ function pcShow(cl, name, place) { // place: {csys, unit, nudge (16 numbers)} fr
   const al = !place?.nudge && pcRef()?.doc?.pcAlign?.[name]?.nudge;
   R3.ov.cloud = {...b, name, nudge:place?.nudge ? new THREE.Matrix4().fromArray(place.nudge) : al ? new THREE.Matrix4().fromArray(al) : null, dev:null, saved:place?.saved || null};
   if (al) setTimeout(() => toast('Placed ' + name + ' where it was aligned on this model'), 0); R3.ov.dev = null; scene.add(b.obj);
-  PC.mode = b.hasCol ? 'rgb' : b.hasInt ? 'int' : 'height'; PC.slice.at = null; r3CloudPlace(); pcRecolor(); pcCropApply();
+  PC.mode = b.hasCol ? 'rgb' : b.hasInt ? 'int' : 'height'; PC.slice.at = null; PC.filt = {hid:new Set(), lo:0, hi:255}; r3CloudPlace(); pcRecolor(); pcCropApply();
 }
 
 function pcWorldBox() { const c = R3.ov.cloud; if (!c) return new THREE.Box3(); c.obj.updateMatrixWorld(true); return c.lbox.clone().applyMatrix4(c.obj.matrixWorld); }
@@ -86,7 +88,25 @@ const pcRamp = t => { t = Math.max(0, Math.min(1, t)) * (PCRAMP.length - 1); con
 const PCDEV = {ok:[34, 197, 94], p0:[250, 204, 21], p1:[220, 38, 38], m0:[56, 189, 248], m1:[37, 70, 235], far:[160, 30, 120], none:[150, 150, 150]};
 function pcDevCol(d, tol) { if (d >= 1e8) return PCDEV.none; if (d >= 1e5) return PCDEV.far; const a = Math.abs(d); if (a <= tol) return PCDEV.ok; const t = Math.min(1, (a - tol) / (2 * tol)), [x, y] = d > 0 ? [PCDEV.p0, PCDEV.p1] : [PCDEV.m0, PCDEV.m1]; return [x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]; }
 
-function pcModes(c) { return [c.hasCol && ['rgb', 'Scan colours'], c.hasInt && ['int', 'Intensity'], ['height', 'Height'], ['mono', 'One colour'], c.dev && ['dev', 'Deviation from model']].filter(Boolean); }
+/* ---------- LAS classification and intensity filter ---------- */
+const PCCLS = ['Never classified', 'Unclassified', 'Ground', 'Low vegetation', 'Medium vegetation', 'High vegetation', 'Building', 'Low point (noise)', 'Model key point', 'Water', 'Rail', 'Road surface', 'Overlap', 'Wire guard', 'Wire conductor', 'Transmission tower', 'Wire connector', 'Bridge deck', 'High noise'];
+const PCCLSC = [[150, 150, 150], [190, 190, 190], [166, 120, 64], [140, 200, 90], [70, 160, 60], [20, 110, 40], [230, 90, 60], [240, 40, 200], [250, 220, 60], [60, 120, 230], [120, 80, 160], [90, 90, 100], [250, 170, 60], [200, 200, 60], [240, 240, 120], [180, 60, 60], [160, 200, 220], [110, 210, 210], [255, 0, 120]];
+const pcClsName = k => PCCLS[k] || 'Class ' + k;
+const pcClsCol = k => PCCLSC[k] || [(k * 97) % 200 + 40, (k * 57) % 200 + 40, (k * 31) % 200 + 40];
+const pcFiltOn = () => !!(PC.filt && (PC.filt.hid.size || PC.filt.lo > 0 || PC.filt.hi < 255));
+function pcFilterApply(done) { // done: the change is final (not a slider still moving), so an earlier deviation check is out of date
+  const c = R3.ov.cloud; if (!c) return; const f = PC.filt, on = pcFiltOn(), H = f.hid, lo = f.lo, hi = f.hi;
+  for (const L of c.leaves) { const h = L.hid; if (!on) h.fill(0); else for (let i = 0; i < L.n; i++) h[i] = (L.cls && H.has(L.cls[i])) || (L.it && (L.it[i] < lo || L.it[i] > hi)) ? 1 : 0; L.obj.geometry.attributes.phide.needsUpdate = true; }
+  if (done) pcStale(c); redraw();
+}
+function pcFiltHtml(c) { if (!c.hasCls && !c.hasInt) return ''; const f = PC.filt, pct = v => Math.round(v / 2.55) + '%';
+  let h = '<h3>Filter points</h3>';
+  if (c.hasCls) { const ks = [...c.clsN.keys()].filter(k => c.clsN[k]);
+    h += '<p class="mute" style="margin:0 0 2px">Classification (untick to hide)</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 8px;margin-bottom:4px">' + ks.map(k => '<label class="chk" title="' + c.clsN[k].toLocaleString() + ' points"><input type="checkbox" data-pccls="' + k + '"' + (f.hid.has(k) ? '' : ' checked') + '><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:rgb(' + pcClsCol(k).join(',') + ');margin-right:3px"></i>' + k + ' ' + esc(pcClsName(k)) + '</label>').join('') + '</div>'; }
+  if (c.hasInt) h += '<div class="r3row"><label class="mute">Intensity</label><input type="range" id="r3pcilo" min="0" max="255" value="' + f.lo + '" title="Hide points weaker than this" style="flex:1 1 60px;min-width:50px"><input type="range" id="r3pcihi" min="0" max="255" value="' + f.hi + '" title="Hide points stronger than this" style="flex:1 1 60px;min-width:50px"><span class="mute" id="r3pciv">' + pct(f.lo) + '–' + pct(f.hi) + '</span></div>';
+  return h + (pcFiltOn() ? '<div class="r3row"><span class="mute">Hidden points are left out of snaps and the deviation check.</span><button data-r3pc="filtreset">Show all</button></div>' : ''); }
+
+function pcModes(c) { return [c.hasCol && ['rgb', 'Scan colours'], c.hasInt && ['int', 'Intensity'], c.hasCls && ['cls', 'Classification'], ['height', 'Height'], ['mono', 'One colour'], c.dev && ['dev', 'Deviation from model']].filter(Boolean); }
 
 function pcRecolor() {
   const c = R3.ov.cloud; if (!c) return; if (!pcModes(c).some(m => m[0] === PC.mode)) PC.mode = pcModes(c)[0][0];
@@ -94,6 +114,7 @@ function pcRecolor() {
   for (const L of c.leaves) { const ca = L.obj.geometry.attributes.color, col = ca.array, n = L.n;
     if (mode === 'rgb' && L.rgb) col.set(L.rgb);
     else if (mode === 'int' && L.it) for (let i = 0; i < n; i++) col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = L.it[i];
+    else if (mode === 'cls' && L.cls) for (let i = 0; i < n; i++) { const r = pcClsCol(L.cls[i]); col[i * 3] = r[0]; col[i * 3 + 1] = r[1]; col[i * 3 + 2] = r[2]; }
     else if (mode === 'height') { const p = L.obj.geometry.attributes.position.array; for (let i = 0; i < n; i++) { const y = me[1] * p[i * 3] + me[5] * p[i * 3 + 1] + me[9] * p[i * 3 + 2] + me[13], r = pcRamp((y - y0) / yr); col[i * 3] = r[0]; col[i * 3 + 1] = r[1]; col[i * 3 + 2] = r[2]; } }
     else if (mode === 'dev') for (let i = 0; i < n; i++) { const r = pcDevCol(L.dev[i], tol); col[i * 3] = r[0]; col[i * 3 + 1] = r[1]; col[i * 3 + 2] = r[2]; }
     else col.fill(170);
@@ -124,14 +145,14 @@ const PCMAXB = 31e6; // packed size an artifact file may have
 function pcIdb(mode, fn) { return new Promise((ok, no) => { const r = indexedDB.open('ifclib-pc', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onerror = () => no(r.error);
   r.onsuccess = () => { const d = r.result, t = d.transaction('c', mode), q = fn(t.objectStore('c')); t.oncomplete = () => { d.close(); ok(q?.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; }); }
 const pcRef = () => active?.role === 'view' ? active : r3VL()[0];
-const pcData = c => ({leaves:c.leaves.map(L => ({pos:L.obj.geometry.attributes.position.array, rgb:L.rgb, it:L.it, n:L.n, c:L.c, r:L.r})), hasCol:c.hasCol, hasInt:c.hasInt, lbox:[...c.lbox.min.toArray(), ...c.lbox.max.toArray()], o:c.o, n:c.n, total:c.total, fmt:c.fmt});
+const pcData = c => ({leaves:c.leaves.map(L => ({pos:L.obj.geometry.attributes.position.array, rgb:L.rgb, it:L.it, cls:L.cls, n:L.n, c:L.c, r:L.r})), hasCol:c.hasCol, hasInt:c.hasInt, hasCls:c.hasCls, lbox:[...c.lbox.min.toArray(), ...c.lbox.max.toArray()], o:c.o, n:c.n, total:c.total, fmt:c.fmt});
 
 async function pcPack(c, f) { // the first share f of every cell (cells are shuffled, so it is an even sample), positions as 16-bit steps of each cell's box
-  const parts = [], meta = {v:1, o:c.o, lbox:[...c.lbox.min.toArray(), ...c.lbox.max.toArray()], hasCol:c.hasCol, hasInt:c.hasInt, fmt:c.fmt, total:c.total, leaves:[]};
+  const parts = [], meta = {v:1, o:c.o, lbox:[...c.lbox.min.toArray(), ...c.lbox.max.toArray()], hasCol:c.hasCol, hasInt:c.hasInt, hasCls:c.hasCls, fmt:c.fmt, total:c.total, leaves:[]};
   for (const L of c.leaves) { const m = Math.max(1, Math.min(L.n, Math.ceil(L.n * f))), P = L.obj.geometry.attributes.position.array, mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < m * 3; i++) { const e = i % 3; if (P[i] < mn[e]) mn[e] = P[i]; if (P[i] > mx[e]) mx[e] = P[i]; }
     const q = new Uint16Array(m * 3); for (let i = 0; i < m * 3; i++) { const e = i % 3, w = mx[e] - mn[e]; q[i] = w > 0 ? Math.round(65535 * (P[i] - mn[e]) / w) : 0; }
-    meta.leaves.push({m, mn, mx}); parts.push(new Uint8Array(q.buffer)); if (c.hasCol) parts.push(L.rgb.slice(0, m * 3)); if (c.hasInt) parts.push(L.it.slice(0, m)); }
+    meta.leaves.push({m, mn, mx}); parts.push(new Uint8Array(q.buffer)); if (c.hasCol) parts.push(L.rgb.slice(0, m * 3)); if (c.hasInt) parts.push(L.it.slice(0, m)); if (c.hasCls) parts.push(L.cls.slice(0, m)); }
   const js = new TextEncoder().encode(JSON.stringify(meta)), head = new Uint8Array(8); head.set([80, 67, 76, 49]); new DataView(head.buffer).setUint32(4, js.length, true);
   const all = new Uint8Array(8 + js.length + parts.reduce((t, x) => t + x.length, 0)); let o = 0; for (const x of [head, js, ...parts]) { all.set(x, o); o += x.length; }
   const z = await new Promise((ok, no) => { try { window.fflate.zip({'cloud.pcl':all}, {level:6}, (e, d) => e ? no(e) : ok(d)); } catch { ok(window.fflate.zipSync({'cloud.pcl':all}, {level:6})); } }); // zips in a worker when it can
@@ -143,10 +164,10 @@ function pcUnpack(text) {
   const jl = new DataView(u.buffer, u.byteOffset, 8).getUint32(4, true), meta = JSON.parse(new TextDecoder().decode(u.subarray(8, 8 + jl))); let o = 8 + jl, n = 0;
   const leaves = meta.leaves.map(({m, mn, mx}) => { const q = new Uint16Array(u.slice(o, o + m * 6).buffer); o += m * 6; const pos = new Float32Array(m * 3);
     for (let i = 0; i < m * 3; i++) { const e = i % 3; pos[i] = mn[e] + (mx[e] - mn[e]) * q[i] / 65535; }
-    const rgb = meta.hasCol ? u.slice(o, o + m * 3) : null; if (rgb) o += m * 3; const it = meta.hasInt ? u.slice(o, o + m) : null; if (it) o += m; n += m;
+    const rgb = meta.hasCol ? u.slice(o, o + m * 3) : null; if (rgb) o += m * 3; const it = meta.hasInt ? u.slice(o, o + m) : null; if (it) o += m; const cls = meta.hasCls ? u.slice(o, o + m) : null; if (cls) o += m; n += m;
     const c = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2]; let r = 0; for (let i = 0; i < m * 3; i += 3) r = Math.max(r, (pos[i] - c[0]) ** 2 + (pos[i + 1] - c[1]) ** 2 + (pos[i + 2] - c[2]) ** 2);
-    return {pos, rgb, it, n:m, c, r:Math.sqrt(r)}; });
-  return {leaves, hasCol:meta.hasCol, hasInt:meta.hasInt, lbox:meta.lbox, o:meta.o, n, total:meta.total, fmt:meta.fmt};
+    return {pos, rgb, it, cls, n:m, c, r:Math.sqrt(r)}; });
+  return {leaves, hasCol:meta.hasCol, hasInt:meta.hasInt, hasCls:!!meta.hasCls, lbox:meta.lbox, o:meta.o, n, total:meta.total, fmt:meta.fmt};
 }
 
 async function pcSaveWithModel() {
@@ -205,37 +226,75 @@ function pcAreas(A, AC) { // the 5 busiest cells of points out of tolerance, nei
   return out.sort((a, b) => b.n - a.n).slice(0, 5).map(a => ({...a, mean:a.sum / a.n}));
 }
 
+function pcEls(E) { // per element: points whose nearest model face belongs to it
+  return [...E.values()].filter(e => e.n >= 5 && meshByKey.has(e.k)).map(e => ({k:e.k, n:e.n, mean:e.sum / e.n, max:e.max, ok:e.ok / e.n})); }
+const pcNm = new Map();
+function pcElName(k) { const m = meshByKey.get(k); if (!m) return {name:'(not loaded)', cls:''}; const o = pcNm.get(k); if (o?.m === m) return o; let r = {}; try { r = elRec(m.userData.L, m.userData.id) || {}; } catch {} const v = {m, name:r.name || r.cls || '#' + m.userData.id, cls:r.cls || '', guid:r.guid || '', L:m.userData.L, id:m.userData.id}; pcNm.set(k, v); return v; }
+const PCSORT = {name:e => pcElName(e.k).name.toLowerCase(), n:e => -e.n, mean:e => -Math.abs(e.mean), max:e => -Math.abs(e.max), ok:e => e.ok};
+function pcElsSorted(d) { const f = PCSORT[PC.esort] || PCSORT.max, v = new Map(d.els.map(e => [e, f(e)])); return [...d.els].sort((a, b) => { const x = v.get(a), y = v.get(b); return (x < y ? -1 : x > y ? 1 : 0) * PC.edir; }); }
+function pcElBand(e, tol) { const a = Math.abs(e.mean); return a <= tol && e.ok >= 0.5 ? 0 : a <= 3 * tol ? 1 : 2; }
+
+function pcElColour() { // colour the elements: green mean within tolerance, amber within 3×, red further; the rest greyed
+  const d = R3.ov.cloud?.dev; if (!d?.els.length) return; r3Over.clear(); r3OverWhy = 'dev'; const M = [matPass, matWip, matFail];
+  for (const e of d.els) if (meshByKey.has(e.k)) r3Over.set(e.k, M[pcElBand(e, d.tol)]);
+  r3Ghost = true; paint(); r3ChipUi(); toast(d.els.length + ' elements coloured by their mean deviation'); }
+
+function pcElHtml(d) { if (!d.els?.length) return ''; const sel2 = () => '<select id="r3pcesort" style="width:auto">' + [['max', 'Largest deviation'], ['mean', 'Mean deviation'], ['ok', 'Least in tolerance'], ['n', 'Most points'], ['name', 'Name']].map(([k, l]) => '<option value="' + k + '"' + (PC.esort === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'; const sg = v => (v > 0 ? '+' : '') + fmtLen(v), all = pcElsSorted(d), rows = all.slice(0, PC.eall ? 500 : 30), cl = ['r3good', 'r3warn', 'r3bad'];
+  const th = (k, l, t, w) => '<th data-r3pcsort="' + k + '" title="' + t + '" style="cursor:pointer;width:' + w + ';text-align:' + (k === 'name' ? 'left' : 'right') + ';padding:2px 3px;white-space:nowrap;overflow:hidden">' + l + (PC.esort === k ? (PC.edir > 0 ? ' ▾' : ' ▴') : '') + '</th>';
+  return '<p style="margin:8px 0 2px"><b>By element</b> <span class="mute">(' + d.els.length + ' elements with points nearest them; click a row to zoom)</span></p>' +
+    '<div class="r3row"><label class="mute">Sort ' + sel2() + '</label><button data-r3pc="elcol" title="Green: mean within tolerance, amber: within 3×, red: further. Other elements greyed">Colour elements</button></div>' +
+    '<div style="max-height:260px;overflow:auto"><table class="r3mono" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:11px"><thead><tr>' + th('name', 'Element', 'Sort by name', 'auto') + th('mean', 'Mean', 'Average signed deviation (+ in front, − behind)', '25%') + th('max', 'Max', 'Largest deviation', '25%') + th('ok', 'OK', 'Share of its points within tolerance', '13%') + '<th style="width:26px"></th></tr></thead><tbody>' +
+    rows.map(e => { const nm = pcElName(e.k); return '<tr data-r3pcel="' + esc(e.k) + '" style="cursor:pointer" title="' + esc(nm.name + ' · ' + nm.cls + ' · ' + e.n.toLocaleString() + ' points' + (nm.guid ? ' · ' + nm.guid : '')) + '"><td style="padding:1px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(nm.name) + '</td><td style="text-align:right;padding:1px 3px;overflow:hidden;white-space:nowrap" class="' + cl[pcElBand(e, d.tol)] + '">' + sg(e.mean) + '</td><td style="text-align:right;padding:1px 3px;overflow:hidden;white-space:nowrap">' + sg(e.max) + '</td><td style="text-align:right;padding:1px 3px">' + Math.round(100 * e.ok) + '%</td><td style="padding:0"><button class="ic" style="padding:0 2px;min-height:0" data-r3pc="elcmt" data-k="' + esc(e.k) + '" title="' + (e.cmt ? 'Comment #' + e.cmt + ' saved' : 'Save as a comment with this view') + '">' + (e.cmt ? '#' + e.cmt : '💬') + '</button></td></tr>'; }).join('') +
+    '</tbody></table></div>' + (all.length > 30 ? '<div class="r3row"><button data-r3pc="elall">' + (PC.eall ? 'Show fewer' : 'Show all ' + Math.min(all.length, 500)) + '</button></div>' : ''); }
+
+function pcElShow(k) { if (!meshByKey.has(k)) return toast('That element is no longer loaded'); setSel([k]); fitBox(boxOf([k])); }
+
+async function pcElComment(k) {
+  const c = R3.ov.cloud, d = c?.dev, e = d?.els.find(x => x.k === k); if (!e || !ensureDb()) return; const nm = pcElName(k), L = nm.L; if (!L) return toast('That element is no longer loaded'); if (!L.doc.id) return toast('Comments need a model saved in the library');
+  pcElShow(k); await sleep(450);
+  let images = []; try { const b = await captureCanvas('image/jpeg', 0.9); if (b && assets) { const a = await assets.upload(b); images = [{assetId:a.id, name:'deviation.jpg'}]; } } catch {}
+  const sg = v => (v > 0 ? '+' : '') + fmtLen(v), rec = elRec(L, nm.id), els = [rec];
+  const text = 'Point cloud deviation: ' + nm.name + ' [' + nm.cls + ', ' + (L.doc.name || '') + ' V' + L.n + ', GUID ' + nm.guid + ']: mean ' + sg(e.mean) + ', max ' + sg(e.max) + ', ' + Math.round(100 * e.ok) + '% of ' + e.n.toLocaleString() + ' points within ' + fmtLen(d.tol) + ' (cloud ' + c.name + '; + in front of the model, − behind). Please check.';
+  const n = Math.max(nextN(L.doc.id), L === active ? comments.reduce((m, x) => Math.max(m, x.n || 0), 0) + 1 : 0);
+  try {
+    await db.doc('comments/' + uid('c-')).set({modelId:L.doc.id, modelName:L.doc.name || '', project:L.doc.project || UNSORTED, version:L.n, fileName:L.ver?.fileName || '', n, text, status:'open', images, elements:els, elementCount:1,
+      camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, pcDev:{cloud:c.name, guid:nm.guid, points:e.n, meanMm:+(e.mean * 1000).toFixed(1), maxMm:+(e.max * 1000).toFixed(1), withinPct:+(100 * e.ok).toFixed(1), tolMm:+(d.tol * 1000).toFixed(1)}, createdAt:nowISO()});
+    e.cmt = n; toast('Saved as comment #' + n + ' on ' + (L.doc.name || 'the model')); r3Rerender('ovl');
+  } catch (err) { toast('Could not save: ' + err.message); }
+}
+
 function pcReport() { const c = R3.ov.cloud, d = c?.dev; if (!d) return ''; const n = Math.max(1, d.done), pc = v => (100 * v / n).toFixed(1) + '%';
   return ['Point cloud deviation report', 'Cloud: ' + c.name + ' (' + c.n.toLocaleString() + ' points shown' + (d.crop ? ', cropped' : '') + ')', 'Model: ' + (pcRef()?.doc?.name || ''), 'Tolerance: ' + fmtLen(d.tol), 'Checked: ' + d.done.toLocaleString() + ' points',
     'Within tolerance: ' + pc(d.within), 'Within 3× tolerance: ' + pc(d.near), 'Further: ' + pc(d.out), 'No model face nearby: ' + pc(d.far),
+    ...(d.filt ? ['Filtered: hidden classes / intensity left out'] : []), 'Worst elements (by largest deviation):', ...[...(d.els || [])].sort((a, b) => Math.abs(b.max) - Math.abs(a.max)).slice(0, 10).map((e, i) => { const nm = pcElName(e.k); return '  ' + (i + 1) + '. ' + nm.name + ' [' + nm.cls + (nm.guid ? ', ' + nm.guid : '') + ']: mean ' + (e.mean > 0 ? '+' : '') + fmtLen(e.mean) + ', max ' + (e.max > 0 ? '+' : '') + fmtLen(e.max) + ', ' + Math.round(100 * e.ok) + '% within (' + e.n.toLocaleString() + ' points)'; }),
     'Worst areas:', ...(d.areas || []).map((a, i) => '  ' + (i + 1) + '. ' + a.n.toLocaleString() + ' points out, worst ' + (a.max > 0 ? '+' : '') + fmtLen(a.max) + ', average ' + (a.mean > 0 ? '+' : '') + fmtLen(a.mean) + ' (+ in front of the model, − behind)')].join('\n'); }
 
 async function r3CloudDeviation() {
-  const c = R3.ov.cloud; if (!c) return; const run = ++PC.run, tol = Math.max(0.001, +R3.ov.tol || 0.03), cell = Math.max(tol * 6, 0.2), H = new Map(), tris = [], nrm = [];
+  const c = R3.ov.cloud; if (!c) return; const run = ++PC.run, tol = Math.max(0.001, +R3.ov.tol || 0.03), cell = Math.max(tol * 6, 0.2), H = new Map(), tris = [], nrm = [], tk = [];
   const cb = pcWorldBox().expandByScalar(cell), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), tb = new THREE.Box3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
   for (const L of r3VL().filter(L => L.visible)) for (const m of L.meshes.values()) { if (!m.visible || !m.userData.wb?.intersectsBox(cb)) continue; m.updateMatrixWorld();
     const p = m.geometry.attributes.position, ix = m.geometry.index?.array; if (!ix) continue;
     for (let i = 0; i < ix.length; i += 3) { if (tris.length > 9e6) break; a.fromBufferAttribute(p, ix[i]).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(p, ix[i + 1]).applyMatrix4(m.matrixWorld); d.fromBufferAttribute(p, ix[i + 2]).applyMatrix4(m.matrixWorld);
       tb.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(d); if (!tb.intersectsBox(cb)) continue;
-      const t = tris.length; tris.push(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z); e1.subVectors(b, a).cross(e2.subVectors(d, a)).normalize(); nrm.push(e1.x, e1.y, e1.z);
+      const t = tris.length; tris.push(a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z); e1.subVectors(b, a).cross(e2.subVectors(d, a)).normalize(); nrm.push(e1.x, e1.y, e1.z); tk.push(m.userData.key);
       const x0 = Math.floor(tb.min.x / cell), x1 = Math.floor(tb.max.x / cell), y0 = Math.floor(tb.min.y / cell), y1 = Math.floor(tb.max.y / cell), z0 = Math.floor(tb.min.z / cell), z1 = Math.floor(tb.max.z / cell);
       if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > 4096) continue;
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const k = x + ',' + y + ',' + z; let l = H.get(k); if (!l) H.set(k, l = []); l.push(t); } } }
   if (!tris.length) return toast('No visible model near the point cloud');
-  const st = c.dev = R3.ov.dev = {within:0, near:0, out:0, far:0, done:0, tol, busy:true, stale:false}; for (const L of c.leaves) { L.dev.fill(1e9); L.obj.geometry.attributes.pdev.needsUpdate = true; }
+  const st = c.dev = R3.ov.dev = {within:0, near:0, out:0, far:0, done:0, tol, busy:true, stale:false, filt:pcFiltOn(), els:[]}, E = new Map(); for (const L of c.leaves) { L.dev.fill(1e9); L.obj.geometry.attributes.pdev.needsUpdate = true; }
   PC.mode = 'dev'; pcRecolor(); r3Rerender('ovl');
   const T = new THREE.Triangle(), q = new THREE.Vector3(), cp = new THREE.Vector3(), bp = new THREE.Vector3(), Mw = c.obj.matrixWorld, total = c.n; let t0 = performance.now();
   const PASSES = 16, crop = PC.U.uCrop.value ? new THREE.Box3(PC.U.uCMin.value.clone(), PC.U.uCMax.value.clone()) : null, AC = Math.max(0.5, tol * 20), A = new Map(); st.crop = !!crop;
   for (let ps = 0; ps < PASSES; ps++) {
     for (const L of c.leaves) { const pos = L.obj.geometry.attributes.position, i0 = Math.floor(L.n * ps / PASSES), i1 = Math.floor(L.n * (ps + 1) / PASSES);
-      for (let i = i0; i < i1; i++) { q.fromBufferAttribute(pos, i).applyMatrix4(Mw); if (crop && !crop.containsPoint(q)) { L.dev[i] = 1e9; continue; } const cx = Math.floor(q.x / cell), cy = Math.floor(q.y / cell), cz = Math.floor(q.z / cell); let best = Infinity, bt = -1;
+      for (let i = i0; i < i1; i++) { q.fromBufferAttribute(pos, i).applyMatrix4(Mw); if (L.hid[i] || (crop && !crop.containsPoint(q))) { L.dev[i] = 1e9; continue; } const cx = Math.floor(q.x / cell), cy = Math.floor(q.y / cell), cz = Math.floor(q.z / cell); let best = Infinity, bt = -1;
         for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (let z = cz - 1; z <= cz + 1; z++) { const l = H.get(x + ',' + y + ',' + z); if (!l) continue;
           for (const t of l) { T.a.fromArray(tris, t); T.b.fromArray(tris, t + 3); T.c.fromArray(tris, t + 6); T.closestPointToPoint(q, cp); const dd = cp.distanceToSquared(q); if (dd < best) { best = dd; bt = t; bp.copy(cp); } } }
-        let dv; if (bt < 0) { dv = 1e6; st.far++; } else { const n3 = bt / 3, sg = (q.x - bp.x) * nrm[n3] + (q.y - bp.y) * nrm[n3 + 1] + (q.z - bp.z) * nrm[n3 + 2] < 0 ? -1 : 1, dist = Math.sqrt(best); dv = sg * dist; if (dist > tol) { const k = Math.floor(q.x / AC) + ',' + Math.floor(q.y / AC) + ',' + Math.floor(q.z / AC); let a = A.get(k); if (!a) A.set(k, a = {n:0, x:0, y:0, z:0, max:0, sum:0}); a.n++; a.x += q.x; a.y += q.y; a.z += q.z; a.sum += dv; if (dist > Math.abs(a.max)) a.max = dv; } if (dist <= tol) st.within++; else if (dist <= tol * 3) st.near++; else st.out++; }
+        let dv; if (bt < 0) { dv = 1e6; st.far++; } else { const n3 = bt / 3, sg = (q.x - bp.x) * nrm[n3] + (q.y - bp.y) * nrm[n3 + 1] + (q.z - bp.z) * nrm[n3 + 2] < 0 ? -1 : 1, dist = Math.sqrt(best); dv = sg * dist; { const ek = tk[bt / 9]; let s2 = E.get(ek); if (!s2) E.set(ek, s2 = {k:ek, n:0, ok:0, sum:0, max:0}); s2.n++; s2.sum += dv; if (dist <= tol) s2.ok++; if (dist > Math.abs(s2.max)) s2.max = dv; } if (dist > tol) { const k = Math.floor(q.x / AC) + ',' + Math.floor(q.y / AC) + ',' + Math.floor(q.z / AC); let a = A.get(k); if (!a) A.set(k, a = {n:0, x:0, y:0, z:0, max:0, sum:0}); a.n++; a.x += q.x; a.y += q.y; a.z += q.z; a.sum += dv; if (dist > Math.abs(a.max)) a.max = dv; } if (dist <= tol) st.within++; else if (dist <= tol * 3) st.near++; else st.out++; }
         L.dev[i] = dv; st.done++;
         if ((st.done & 1023) === 0 && performance.now() - t0 > 40) { await pcYield(); if (run !== PC.run || R3.ov.cloud !== c) return; t0 = performance.now(); } }
       L.obj.geometry.attributes.pdev.needsUpdate = true; }
-    st.areas = pcAreas(A, AC); pcProg('Checking deviation', st.done / total); if (PC.mode === 'dev') pcRecolor(); r3Rerender('ovl'); await pcYield(); if (run !== PC.run || R3.ov.cloud !== c) return; }
+    st.areas = pcAreas(A, AC); st.els = pcEls(E); pcProg('Checking deviation', st.done / total); if (PC.mode === 'dev') pcRecolor(); r3Rerender('ovl'); await pcYield(); if (run !== PC.run || R3.ov.cloud !== c) return; }
   st.busy = false; PC.busy = ''; r3Rerender('ovl');
 }
 
@@ -328,7 +387,7 @@ function pcCropBox() { const c = R3.ov.cloud; if (!c) return null; const wb = pc
   if (PC.crop.on) for (let e = 0; e < 3; e++) { const w = hi[e] - lo[e]; mn[e] = lo[e] + w * PC.crop.lo[e]; mx[e] = lo[e] + w * PC.crop.hi[e]; }
   if (PC.slice.on) { const e = PC.slice.axis, at = PC.slice.at ?? (lo[e] + hi[e]) / 2, h = Math.max(0.001, +PC.slice.th || 0.1) / 2; mn[e] = Math.max(mn[e], at - h); mx[e] = Math.min(mx[e], at + h); }
   return {mn, mx, lo, hi}; }
-const pcCropped = p => PC?.U.uCrop.value > 0 && (p.x < PC.U.uCMin.value.x || p.y < PC.U.uCMin.value.y || p.z < PC.U.uCMin.value.z || p.x > PC.U.uCMax.value.x || p.y > PC.U.uCMax.value.y || p.z > PC.U.uCMax.value.z); // used by the snap engine
+const pcCropped = (p, h) => !!(h?.object?.userData.pcL?.hid[h.index]) || PC?.U.uCrop.value > 0 && (p.x < PC.U.uCMin.value.x || p.y < PC.U.uCMin.value.y || p.z < PC.U.uCMin.value.z || p.x > PC.U.uCMax.value.x || p.y > PC.U.uCMax.value.y || p.z > PC.U.uCMax.value.z); // used by the snap engine
 function pcCropApply() { const b = (PC.crop.on || PC.slice.on) && pcCropBox(); PC.U.uCrop.value = b ? 1 : 0; if (b) { PC.U.uCMin.value.fromArray(b.mn); PC.U.uCMax.value.fromArray(b.mx); } redraw(); }
 function pcStoreys() { const L = pcRef(); if (!L) return []; let g = null; try { g = gridCache.get(L.k) || readGrids(L.modelID); } catch { return []; }
   const M = L.group.matrixWorld.clone().multiply(L.coord).multiply(C_IFC); return (g?.storeys || []).map(s => ({name:s.name, y:new THREE.Vector3(0, 0, s.z).applyMatrix4(M).y})); }
@@ -361,13 +420,13 @@ function pcHtml() {
     (pcRef()?.doc?.id ? '<div class="r3row"><button data-r3pc="save" title="Opens again with this model: all points in this browser, a lighter copy on other devices">' + (c.saved ? 'Update saved cloud' : 'Save with model') + '</button>' + (c.saved ? '<button data-r3pc="forget">Don\'t save</button><span class="mute">' + (c.saved.local ? 'Saved in this browser' : 'Saved with the model' + (c.saved.savedN ? ' (' + c.saved.savedN.toLocaleString() + ' points for other devices)' : '')) + '</span>' : '') + '</div>' : '') +
     '<div class="r3row"><label class="mute">Colour ' + sel('r3pcmode', pcModes(c), PC.mode) + '</label><label class="mute">Size <input id="r3ovsz" type="range" min="1" max="8" value="' + o.size + '" style="width:70px;flex:none"></label></div>' +
     '<div class="r3row"><label class="mute">Detail ' + sel('r3pcdet', [['light', 'Light'], ['balanced', 'Balanced'], ['high', 'High']], PC.det) + '</label><label class="chk" title="Bigger points where the cloud is thinned, so surfaces stay solid"><input type="checkbox" id="r3pcfill"' + (PC.fill ? ' checked' : '') + '> Fill gaps</label><label class="chk"><input type="checkbox" id="r3pcround"' + (PC.round ? ' checked' : '') + '> Round points</label></div>' +
-    pcCropHtml() + '<h3>Compare with the model</h3><div class="r3row"><label class="mute">Tolerance (m) <input id="r3ovtol" type="number" step="0.005" min="0.001" value="' + o.tol + '" style="width:70px;flex:none"></label>' + (dv?.busy ? '<button data-r3pc="stop">Stop</button>' : '<button data-r3pc="dev" class="on">' + (dv ? 'Check again' : 'Check deviation') + '</button>') + '</div>';
+    pcFiltHtml(c) + pcCropHtml() + '<h3>Compare with the model</h3><div class="r3row"><label class="mute">Tolerance (m) <input id="r3ovtol" type="number" step="0.005" min="0.001" value="' + o.tol + '" style="width:70px;flex:none"></label>' + (dv?.busy ? '<button data-r3pc="stop">Stop</button>' : '<button data-r3pc="dev" class="on">' + (dv ? 'Check again' : 'Check deviation') + '</button>') + '</div>';
   if (dv) { const n = Math.max(1, dv.done), pc = v => (100 * v / n).toFixed(1) + '%', t = dv.tol;
     h += '<div style="margin:4px 0 2px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgb(37,70,235),rgb(56,189,248) 30%,rgb(34,197,94) 30%,rgb(34,197,94) 70%,rgb(250,204,21) 70%,rgb(220,38,38))"></div>' +
       '<div class="mute" style="display:flex;justify-content:space-between;font-size:11px"><span>−' + fmtLen(3 * t) + '</span><span>−' + fmtLen(t) + '</span><span>0</span><span>+' + fmtLen(t) + '</span><span>+' + fmtLen(3 * t) + '</span></div>' +
-      (dv.stale ? '<p class="r3warn" style="margin:4px 0">The cloud or the model moved since this check. Press Check again.</p>' : '') +
+      (dv.stale ? '<p class="r3warn" style="margin:4px 0">The cloud, the model or the filter changed since this check. Press Check again.</p>' : '') +
       '<p style="margin:4px 0">' + pc(dv.within) + ' within ' + fmtLen(t) + ' <span class="mute">(green) · ' + pc(dv.near) + ' within ' + fmtLen(3 * t) + ' · ' + pc(dv.out) + ' further · ' + pc(dv.far) + ' with no model face nearby (purple). ' + dv.done.toLocaleString() + ' points' + (dv.busy ? ' so far' : '') + '. + is in front of the model face, − behind it.</span></p>' +
-      '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pchide"' + (PC.hide ? ' checked' : '') + '> Show only points out of tolerance</label></div>' + (dv.busy ? '' : pcAreasHtml(dv)); }
+      '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pchide"' + (PC.hide ? ' checked' : '') + '> Show only points out of tolerance</label></div>' + (dv.busy ? '' : pcElHtml(dv) + pcAreasHtml(dv)); }
   return h + '<p class="mute" style="margin:4px 0 0">Tip: Section › Box or Plane cuts the cloud and the model together, for a clean slice to compare.</p>';
 }
 
@@ -383,7 +442,7 @@ function pcAutoOpen() { // once per model and session: open the cloud saved with
 }
 
 function wire_analyse_point_clouds() {
-  PC = Object.assign({keep:15e6, det:'balanced', fill:true, round:true}, store.get('pcOpt', {}), {mode:'rgb', hide:false, U:{uHide:{value:0}, uRound:{value:1}, uCrop:{value:0}, uCMin:{value:new THREE.Vector3()}, uCMax:{value:new THREE.Vector3()}}, crop:{on:false, lo:[0, 0, 0], hi:[1, 1, 1]}, slice:{on:false, axis:1, at:null, th:0.1}, run:0, moving:false, t:0, busy:'', hidL:null, drawn:0, tried:new Set()});
+  PC = Object.assign({keep:15e6, det:'balanced', fill:true, round:true}, store.get('pcOpt', {}), {mode:'rgb', hide:false, U:{uHide:{value:0}, uRound:{value:1}, uCrop:{value:0}, uCMin:{value:new THREE.Vector3()}, uCMax:{value:new THREE.Vector3()}}, crop:{on:false, lo:[0, 0, 0], hi:[1, 1, 1]}, slice:{on:false, axis:1, at:null, th:0.1}, run:0, moving:false, t:0, busy:'', hidL:null, drawn:0, tried:new Set(), filt:{hid:new Set(), lo:0, hi:255}, esort:'max', edir:1, eall:false});
   PC.keep = Math.min(3e7, Math.max(1e6, +PC.keep || 15e6)); if (!PCDET[PC.det]) PC.det = 'balanced'; PC.U.uRound.value = PC.round ? 1 : 0; wire_pc_align();
   { const f = renderer.render.bind(renderer);
     renderer.render = function (sc, cam) { if (sc === scene) { if (R3.ov?.cloud) { try { pcLod(cam); } catch (err) { console.warn('point cloud', err); } } else pcAutoOpen(); } return f(sc, cam); }; }
@@ -400,6 +459,9 @@ function wire_analyse_point_clouds() {
     else if (t.id === 'r3pcround') { PC.round = t.checked; PC.U.uRound.value = t.checked ? 1 : 0; pcSave(); redraw(); }
     else if (t.id === 'r3pcmode' && c) { PC.mode = t.value; pcRecolor(); }
     else if (t.id === 'r3pchide') { PC.hide = t.checked; pcRecolor(); }
+    else if (t.id === 'r3pcesort') { PC.esort = t.value; PC.edir = 1; r3Rerender('ovl'); }
+    else if (t.dataset.pccls != null && c) { const k = +t.dataset.pccls; if (t.checked) PC.filt.hid.delete(k); else PC.filt.hid.add(k); pcFilterApply(true); r3Rerender('ovl'); }
+    else if ((t.id === 'r3pcilo' || t.id === 'r3pcihi') && c) { pcFilterApply(true); r3Rerender('ovl'); }
     else if (t.id === 'r3pcshow' && c) { c.obj.visible = t.checked; redraw(); }
     else if (t.id === 'r3pcmodel') pcSetModel(t.checked);
     else if (t.id === 'r3pccrop') { PC.crop.on = t.checked; pcCropApply(); r3Rerender('ovl'); }
@@ -410,16 +472,23 @@ function wire_analyse_point_clouds() {
     else if (t.id === 'r3pclevel' && PC.al) { PC.al.level = t.checked; pcAlFit(); r3Rerender('ovl'); }
   });
   $('p-more').addEventListener('input', e => { const t = e.target; if (t.id === 'r3ovsz' && R3.ov.cloud) { R3.ov.size = +t.value; redraw(); }
+    else if (t.id === 'r3pcilo' || t.id === 'r3pcihi') { const f = PC.filt, v = +t.value; if (t.id === 'r3pcilo') f.lo = Math.min(v, f.hi); else f.hi = Math.max(v, f.lo); const o = $('r3pciv'); if (o) o.textContent = Math.round(f.lo / 2.55) + '%–' + Math.round(f.hi / 2.55) + '%';
+      if (!PC.fq) { PC.fq = true; requestAnimationFrame(() => { PC.fq = false; pcFilterApply(false); }); } }
     else if (/^r3pcc[lh]\d$/.test(t.id)) { const e2 = +t.id.slice(-1), lo = t.id[5] === 'l', v = +t.value / 1000; if (lo) PC.crop.lo[e2] = Math.min(v, PC.crop.hi[e2] - 0.001); else PC.crop.hi[e2] = Math.max(v, PC.crop.lo[e2] + 0.001); pcCropApply(); }
     else if (t.id === 'r3pcsat') { PC.slice.at = +t.value; pcCropApply(); const b = pcCropBox(), v = $('r3pcsatv'); if (b && v) v.textContent = fmtLen(PC.slice.at - b.lo[PC.slice.axis]) + ' from ' + (PC.slice.axis === 1 ? 'the bottom' : 'the edge'); } });
   $('p-more').addEventListener('click', e => {
-    const t = e.target.closest('[data-r3pc]'); if (!t) return; const a = t.dataset.r3pc, c = R3.ov.cloud;
+    const so = e.target.closest('[data-r3pcsort]'); if (so) { const k = so.dataset.r3pcsort; PC.edir = PC.esort === k ? -PC.edir : 1; PC.esort = k; r3Rerender('ovl'); return; }
+    const t = e.target.closest('[data-r3pc]'), row = e.target.closest('[data-r3pcel]'); if (!t && row) return pcElShow(row.dataset.r3pcel); if (!t) return; const a = t.dataset.r3pc, c = R3.ov.cloud;
     if (a === 'drop') { pcSetModel(true); r3CloudDrop(); }
     else if (a === 'onto') r3CloudOntoModel();
     else if (a === 'save') { pcSaveWithModel(); return; }
     else if (a === 'forget') { pcForget(); return; }
     else if (a === 'unnudge' && c?.nudge) { const before = c.nudge.clone(); pcSetNudge(c, null); pushUndo('Reset point cloud position', () => pcSetNudge(c, before), () => pcSetNudge(c, null)); }
     else if (a === 'alstart') pcAlStart();
+    else if (a === 'filtreset') { PC.filt = {hid:new Set(), lo:0, hi:255}; pcFilterApply(true); }
+    else if (a === 'elcol') { pcElColour(); return; }
+    else if (a === 'elall') PC.eall = !PC.eall;
+    else if (a === 'elcmt') { pcElComment(t.dataset.k); return; }
     else if (a === 'cropreset') { PC.crop = {on:false, lo:[0, 0, 0], hi:[1, 1, 1]}; PC.slice.on = false; pcCropApply(); }
     else if (a === 'slook') pcSliceLook();
     else if (a === 'area' && c?.dev?.areas) { const ar = c.dev.areas[+t.dataset.i]; if (ar) { const v = new THREE.Vector3(...ar.c); fitBox(new THREE.Box3(v.clone().subScalar(ar.r * 1.5), v.clone().addScalar(ar.r * 1.5))); } return; }
