@@ -47,7 +47,8 @@ async function exportBcf(list) {
       cam = c.camera.ortho ? '<OrthogonalCamera>' + xyz('CameraViewPoint', ip) + xyz('CameraDirection', dir) + xyz('CameraUpVector', upv) + '<ViewToWorldScale>' + (P.distanceTo(T) * 0.8).toFixed(4) + '</ViewToWorldScale></OrthogonalCamera>'
         : '<PerspectiveCamera>' + xyz('CameraViewPoint', ip) + xyz('CameraDirection', dir) + xyz('CameraUpVector', upv) + '<FieldOfView>' + (+camera.fov || 45).toFixed(1) + '</FieldOfView></PerspectiveCamera>';
     }
-    files[tg + '/viewpoint.bcfv'] = strU8('<?xml version="1.0" encoding="UTF-8"?>\n<VisualizationInfo Guid="' + vg + '"><Components>' + ((c.elements || []).length ? '<Selection>' + c.elements.filter(e => e.guid).slice(0, 2000).map(e => '<Component IfcGuid="' + xmlEsc(e.guid) + '"/>').join('') + '</Selection>' : '') + '<Visibility DefaultVisibility="true"/></Components>' + cam + sxToBcf(c.sections, W2I, D2I) + '</VisualizationInfo>');
+    files[tg + '/viewpoint.bcfv'] = strU8('<?xml version="1.0" encoding="UTF-8"?>\n<VisualizationInfo Guid="' + vg + '"><Components>' + ((c.elements || []).length ? '<Selection>' + c.elements.filter(e => e.guid).slice(0, 2000).map(e => '<Component IfcGuid="' + xmlEsc(e.guid) + '"/>').join('') + '</Selection>' : '') + bcfVis(c.vis) + '</Components>' + cam + skToBcfLines(c.sketch, c.camera) + sxToBcf(c.sections, W2I, D2I) + '</VisualizationInfo>');
+    if (c.sketch?.strokes?.length || c.vis) files[tg + '/' + BCF_MK] = strU8(JSON.stringify({sketch:c.sketch || null, vis:c.vis || null}));   /* the full markup for IFC Library; other tools read the lines and the snapshot */
     const title = '#' + (c.n || '?') + ' ' + (c.text || '').split('\n')[0].slice(0, 120);
     files[tg + '/markup.bcf'] = strU8('<?xml version="1.0" encoding="UTF-8"?>\n<Markup><Header><File isExternal="true"><Filename>' + xmlEsc(c.fileName || c.modelName || '') + '</Filename><Date>' + xmlEsc(c.createdAt || nowISO()) + '</Date></File></Header>' +
       '<Topic Guid="' + tg + '" TopicType="' + ISS_BCF_TYPE[issTypeOf(c)] + '" TopicStatus="' + BCF_ST(s) + '"><Title>' + xmlEsc(title) + '</Title><Priority>' + issLabel(ISS_PRI, issPriOf(c)) + '</Priority>' + (c.n ? '<Index>' + (c.n|0) + '</Index>' : '') + '<Labels>' + xmlEsc(c.project || UNSORTED) + '</Labels>' + (c.loc?.level ? '<Labels>Level: ' + xmlEsc(c.loc.level) + '</Labels>' : '') + (c.loc?.rooms || []).map(r => '<Labels>Room: ' + xmlEsc(r) + '</Labels>').join('') + (c.trade ? '<Labels>' + xmlEsc(c.trade) + '</Labels>' : '') + '<CreationDate>' + xmlEsc(c.createdAt || nowISO()) + '</CreationDate><CreationAuthor>' + who + '</CreationAuthor>' +
@@ -59,6 +60,53 @@ async function exportBcf(list) {
   } finally { if (moved) { setSel(sel0); flyTo(cam0.p, cam0.t, 0); } }
   const zip = window.fflate.zipSync(files, {level:6}), name = fnSafe((dash.project || 'Issues') + (dash.model ? '_' + (docs.find(d => d.id === dash.model)?.name || '') : '')) + '_' + today() + '.bcf';
   if (await saveFile(name, zip, 'application/octet-stream')) { toast(n + ' topics exported to BCF'); if (msg) msg.textContent = n + ' topics saved as ' + name; } else if (msg) msg.textContent = '';
+}
+
+/* ---------- markup layer and visibility in BCF ---------- */
+const BCF_MK = 'ifclib-markup.json';
+
+/* hidden items as exceptions to "everything visible"; an isolated set as exceptions to "nothing visible" */
+function bcfVis(v) {
+  const comp = gs => gs.slice(0, 3000).map(g => '<Component IfcGuid="' + xmlEsc(g) + '"/>').join('');
+  if (v?.iso) { const h = new Set(v.hidden || []); return '<Visibility DefaultVisibility="false"><Exceptions>' + comp(v.iso.filter(g => !h.has(g))) + '</Exceptions></Visibility>'; }
+  if (v?.hidden?.length) return '<Visibility DefaultVisibility="true"><Exceptions>' + comp(v.hidden) + '</Exceptions></Visibility>';
+  return '<Visibility DefaultVisibility="true"/>';
+}
+
+function bcfVisRead(vpx) {
+  const el = xq(vpx, 'Visibility'); if (!el) return null;
+  const off = /^false$/i.test(el.getAttribute('DefaultVisibility') || ''), ex = [...(xq(el, 'Exceptions')?.getElementsByTagName('Component') || [])].map(c => c.getAttribute('IfcGuid')).filter(Boolean).slice(0, 3000);
+  return off ? {hidden:[], iso:ex} : ex.length ? {hidden:ex, iso:null} : null;
+}
+
+/* the screen frame of a markup's camera: a point (u, v) in screen fractions lies on the plane through the target, square to the view */
+function skFrame(cam, aspect, fov) {
+  const P = new THREE.Vector3(...cam.pos), T = new THREE.Vector3(...cam.target), dir = T.clone().sub(P).normalize(), dist = P.distanceTo(T);
+  const right = dir.clone().cross(new THREE.Vector3(0, 1, 0)); if (right.lengthSq() < 1e-8) right.set(1, 0, 0); right.normalize();
+  const up = right.clone().cross(dir).normalize(), hh = dist * Math.tan((fov || 45) * Math.PI / 360), hw = hh * (aspect || 1.6);
+  return {T, P, dir, right, up, hh, hw, at:(u, v) => T.clone().addScaledVector(right, (2 * u - 1) * hw).addScaledVector(up, (1 - 2 * v) * hh)};
+}
+
+/* the markup as BCF lines (3D, in the plane through the camera target), so other BCF tools can show it */
+function skToBcfLines(sk, cam) {
+  if (!sk?.strokes?.length) return '';
+  const f = skFrame(sk.cam || cam, sk.aspect, +camera.fov || 45), out = [];
+  for (const s of sk.strokes) for (const pl of skOutline(s)) {
+    const step = Math.max(1, Math.ceil(pl.length / 64));   // long pen strokes: every n-th point
+    const pts = pl.filter((_, i) => i % step === 0 || i === pl.length - 1);
+    for (let i = 1; i < pts.length && out.length < 2000; i++) out.push('<Line>' + xyz('StartPoint', W2I(f.at(...pts[i - 1]))) + xyz('EndPoint', W2I(f.at(...pts[i]))) + '</Line>');
+  }
+  return out.length ? '<Lines>' + out.join('') + '</Lines>' : '';
+}
+
+/* BCF lines from another tool → line marks on the topic's camera view */
+function skFromBcfLines(vpx, cam, fov) {
+  const ls = [...(xq(vpx, 'Lines')?.getElementsByTagName('Line') || [])].slice(0, 2000); if (!ls.length) return null;
+  const aspect = +(stage.clientWidth / Math.max(1, stage.clientHeight)).toFixed(4), f = skFrame(cam, aspect, fov), strokes = [];
+  const uv = q => { const d = q.clone().sub(f.P), z = d.dot(f.dir); if (z <= 1e-6) return null; const k = f.P.distanceTo(f.T) / z, c = f.P.clone().addScaledVector(d, k).sub(f.T);
+    return [+((c.dot(f.right) / f.hw + 1) / 2).toFixed(4), +((1 - c.dot(f.up) / f.hh) / 2).toFixed(4)]; };
+  for (const l of ls) { const a = uv(I2W(xv(xq(l, 'StartPoint')))), b = uv(I2W(xv(xq(l, 'EndPoint')))); if (a && b) strokes.push({t:'line', c:'#e11d48', w:3, pts:[a, b]}); }
+  return strokes.length ? {strokes, cam:{pos:cam.pos, target:cam.target}, aspect} : null;
 }
 
 const xq = (el, tag) => el?.getElementsByTagName(tag)[0] || null, xt = (el, tag) => (xq(el, tag)?.textContent || '').trim();
@@ -81,6 +129,8 @@ async function importBcf(file) {
     const els = []; for (const g of guids.slice(0, 500)) { total++; const h = G.get(g); if (h) { found++; els.push(elRec(active, parseKey(h.key).id)); } }
     let camera0 = null; const pc = vpx && (xq(vpx, 'PerspectiveCamera') || xq(vpx, 'OrthogonalCamera'));
     if (pc) { const p = xv(xq(pc, 'CameraViewPoint')), d = xv(xq(pc, 'CameraDirection')); if (p && d && d.lengthSq() > 0) { const wp = I2W(p), wd = I2Wd(d.normalize()), dist = sceneBox ? Math.max(sceneBox.getSize(new THREE.Vector3()).length() * 0.25, 2) : 10; camera0 = {pos:wp.toArray(), target:wp.clone().addScaledVector(wd, dist).toArray(), ortho:pc.tagName === 'OrthogonalCamera'}; } }
+    let mk = null; try { if (z[dir + BCF_MK]) mk = JSON.parse(dec.decode(z[dir + BCF_MK])); } catch {}
+    const sketch = mk?.sketch?.strokes?.length ? mk.sketch : camera0 && vpx ? skFromBcfLines(vpx, camera0, +xt(pc, 'FieldOfView') || 45) : null, vis = mk?.vis || (vpx ? bcfVisRead(vpx) : null);
     const images = []; if (snapFile && z[dir + snapFile] && assets) { try { const a = await assets.upload(new Blob([z[dir + snapFile]], {type:/\.jpe?g$/i.test(snapFile) ? 'image/jpeg' : 'image/png'})); images.push({assetId:a.id, name:snapFile}); } catch {} }
     const thread = [...x.getElementsByTagName('Comment')].filter(c => c.parentNode === x.documentElement || c.parentNode?.tagName === 'Comments').map(c => ({by:'you', text:(xt(c, 'Author') ? xt(c, 'Author') + ': ' : '') + (xq(c, 'Comment')?.textContent || '').trim(), at:xt(c, 'Date') || nowISO()})).filter(m => m.text.length > 2).slice(0, 50);
     /* our own exports put "#n " before the title and "Model: …" after the description: drop both so a re-import reads like the original */
@@ -90,7 +140,7 @@ async function importBcf(file) {
     const text = (de && de.startsWith(ti) ? de : ti + (de ? '\n' + de : '')).trim() || '(BCF topic)';
     try {
       await db.doc('comments/' + uid('c-')).set({modelId:active.doc.id, modelName:active.doc.name || '', project:active.doc.project || UNSORTED, version:active.n, fileName:active.ver?.fileName || '', n:n++, text, status, images, elements:els, elementCount:els.length,
-        ...(camera0 ? {camera:camera0} : {}), ...(vpx && sxFromBcf(vpx, I2W, I2Wd).length ? {sections:sxFromBcf(vpx, I2W, I2Wd)} : {}), ...(thread.length ? {thread} : {}), ...(loc ? {loc} : {}), type:issTypeFromBcf(tp.getAttribute('TopicType') || ''), priority:issPriFromBcf(xt(tp, 'Priority')), ...(xt(tp, 'DueDate') ? {due:xt(tp, 'DueDate').slice(0, 10)} : {}), ...(lab.find(s => ISS_TRADES.includes(s)) ? {trade:lab.find(s => ISS_TRADES.includes(s))} : {}), ...(xt(tp, 'AssignedTo') ? {assignee:xt(tp, 'AssignedTo')} : {}), bcf:tg, bcfFile:file.name, createdAt:xt(tp, 'CreationDate') || nowISO(), importedAt:nowISO()});
+        ...(camera0 ? {camera:camera0} : {}), ...(vpx && sxFromBcf(vpx, I2W, I2Wd).length ? {sections:sxFromBcf(vpx, I2W, I2Wd)} : {}), ...(thread.length ? {thread} : {}), ...(sketch ? {sketch} : {}), ...(vis ? {vis} : {}), ...(loc ? {loc} : {}), type:issTypeFromBcf(tp.getAttribute('TopicType') || ''), priority:issPriFromBcf(xt(tp, 'Priority')), ...(xt(tp, 'DueDate') ? {due:xt(tp, 'DueDate').slice(0, 10)} : {}), ...(lab.find(s => ISS_TRADES.includes(s)) ? {trade:lab.find(s => ISS_TRADES.includes(s))} : {}), ...(xt(tp, 'AssignedTo') ? {assignee:xt(tp, 'AssignedTo')} : {}), bcf:tg, bcfFile:file.name, createdAt:xt(tp, 'CreationDate') || nowISO(), importedAt:nowISO()});
       made++;
     } catch (err) { toast('Stopped: ' + err.message); break; }
     if (msg) msg.textContent = 'Imported ' + made + ' of ' + topics.length + '…';

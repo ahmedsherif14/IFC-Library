@@ -16,6 +16,7 @@ function wire_comments_dashboard() {
   $('p-more').addEventListener('click', e => { const t = e.target.closest('[data-msec]'); if (t) { moreSec = t.dataset.msec; store.set('moreSec', moreSec); renderMore(); } });
   $('p-more').addEventListener('change', e => {
     const t = e.target, m = {dproj:'project', dmodel:'model', dstat:'status', dwho:'who', dlev:'level', droom:'room', dtype:'type', dpri:'pri'}[t.id];
+    if (t.dataset?.rpt) { const k = t.dataset.rpt; if (k === 'who') dash.who = t.value; else dash.rpt = {...rptOpt(), [k]:t.type === 'checkbox' ? t.checked : t.value}; store.set('dash', dash); renderMore(); return; }
     if (m) { dash[m] = t.value; if (m === 'project') dash.model = ''; if (m === 'level') dash.room = ''; store.set('dash', dash); renderMore(); }
     if (t.id === 'phonechk') setPhone(t.checked);
     if (t.id === 'bcff' && t.files[0]) { importBcf(t.files[0]); t.value = ''; }
@@ -30,6 +31,7 @@ function wire_comments_dashboard() {
     else if (t.id === 'bcfi') $('bcff')?.click();
     else if (t.id === 'rptx') issueReport(dashFilter());
     else if (t.id === 'dcsv') dashCsv(dashFilter());
+    else if (t.id === 'dtbl') dashTable(dashFilter());
   });
   $('p-cmts').addEventListener('change', async e => {
     const id = e.target.dataset?.asg; if (!id || !ensureDb()) return; const c = comments.find(x => x.id === id); if (!c) return;
@@ -108,18 +110,28 @@ function dashHtml() {
     '<div class="row" style="margin-top:4px"><input id="dq" type="search" placeholder="Search comment text" value="' + esc(dash.q || '') + '"></div>' +
     chHtml() +
     '<div id="dashlist">' + dashListHtml() + '</div>' +
-    '<h3>Share and hand over</h3><div class="row"><button id="bcfx">Export BCF</button><button id="bcfi" title="Add the topics of a BCF file as comments on the open model">Import BCF…</button><input id="bcff" type="file" accept=".bcf,.bcfzip,.zip" hidden><button id="rptx">Issue report PDF</button><button id="dcsv" title="The comments listed above as a spreadsheet">List CSV</button></div>' +
+    '<h3>Share and hand over</h3><div class="row"><button id="bcfx">Export BCF</button><button id="bcfi" title="Add the topics of a BCF file as comments on the open model">Import BCF…</button><input id="bcff" type="file" accept=".bcf,.bcfzip,.zip" hidden><button id="rptx">Issue report PDF</button><button id="dcsv" title="The comments listed above as a spreadsheet">List CSV</button><button id="dtbl" title="The comments listed above in a table: sort, pick columns, save as Excel">Excel list</button></div>' + rptOptHtml(people) +
     '<p class="mute">Export and the report use the comments listed above. BCF opens in Revizto, ACC, Navisworks and BIMcollab; imported topics become comments on the active model, matched by GlobalId.</p><div id="bcfmsg" class="mute"></div>' +
     issClashHtml() + issSetupHtml() + autoHtml() +
     '<h3>Team for assigning</h3><div class="row"><input id="teamin" value="' + esc(team.join(', ')) + '" aria-label="Team names, separated by commas"><button id="teamok">Save names</button></div>';
 }
 
 /* the listed comments as a CSV (Excel): one row per comment with its level and rooms */
+const DASH_HEAD = ['#', 'Project', 'Model', 'Version', 'Status', 'Comment', 'Type', 'Priority', 'Due', 'Trade', 'Assigned to', 'Company?', 'Level', 'Rooms', 'Items', 'Created', 'Replies', 'Link'];
+
+const dashRow = c => [c.n || '', c.project || UNSORTED, c.modelName || '', c.version ? 'V' + c.version : '', statusOf(c) === 'review' ? 'To review' : ST[statusOf(c)], c.text || '', issLabel(ISS_TYPES, issTypeOf(c)), issLabel(ISS_PRI, issPriOf(c)), c.due || '', c.trade || '', c.assignee || '', c.assigneeCo ? 'company' : '', c.loc?.level || '', (c.loc?.rooms || []).join('; '), c.elementCount || (c.elements || []).length, c.createdAt || '', threadOf(c).length, APP_URL + '#' + c.id];
+
 function dashCsv(list) {
   if (!list.length) return toast('No comments in this list');
-  const rows = [['#', 'Project', 'Model', 'Version', 'Status', 'Comment', 'Type', 'Priority', 'Due', 'Trade', 'Assigned to', 'Company?', 'Level', 'Rooms', 'Items', 'Created', 'Replies', 'Link'],
-    ...list.map(c => [c.n || '', c.project || UNSORTED, c.modelName || '', c.version ? 'V' + c.version : '', statusOf(c) === 'review' ? 'To review' : ST[statusOf(c)], c.text || '', issLabel(ISS_TYPES, issTypeOf(c)), issLabel(ISS_PRI, issPriOf(c)), c.due || '', c.trade || '', c.assignee || '', c.assigneeCo ? 'company' : '', c.loc?.level || '', (c.loc?.rooms || []).join('; '), c.elementCount || (c.elements || []).length, c.createdAt || '', threadOf(c).length, APP_URL + '#' + c.id])];
-  saveFile(fnSafe('Comments_' + (dash.project || 'all')) + '_' + today() + '.csv', toCsv(rows), 'text/csv').then(ok => ok && toast(list.length + ' comments exported'));
+  saveFile(fnSafe('Comments_' + (dash.project || 'all')) + '_' + today() + '.csv', toCsv([DASH_HEAD, ...list.map(dashRow)]), 'text/csv').then(ok => ok && toast(list.length + ' comments exported'));
+}
+
+/* the listed comments in the shared table window (ui/table.js): sort, hide columns, save as Excel; a row opens its comment */
+function dashTable(list) {
+  if (!list.length) return toast('No comments in this list');
+  const cols = DASH_HEAD.map((t, i) => ({k:'c' + i, t, num:i === 0 || i === 14 || i === 16}));
+  tableOpen({id:'issues', title:'Issues · ' + (dash.project || 'all projects') + (dash.who && dash.who !== '-' ? ' · ' + dash.who : ''), file:'Issues_' + (dash.project || 'all'), cols,
+    rows:list.map(c => ({...Object.fromEntries(dashRow(c).map((v, i) => ['c' + i, v])), _id:c.id})), onRow:r => { const c = allCmts.find(x => x.id === r._id); if (c) openComment(c); }});
 }
 
 /* open a comment from anywhere: load its model if needed, then show it */
