@@ -52,6 +52,7 @@ function pcShow(cl, name, place) { // place: {csys, unit, nudge (16 numbers)} fr
   r3CloudDrop(); const b = pcMake(cl); if (place) { R3.ov.csys = place.csys || 'proj'; R3.ov.unit = +place.unit || 1; }
   const al = !place?.nudge && pcRef()?.doc?.pcAlign?.[name]?.nudge;
   R3.ov.cloud = {...b, name, nudge:place?.nudge ? new THREE.Matrix4().fromArray(place.nudge) : al ? new THREE.Matrix4().fromArray(al) : null, dev:null, saved:place?.saved || null};
+  { const L = pcRef(), c = R3.ov.cloud; c.refK = L?.k ?? null; c.refDoc = L ? (L.doc.id || L.doc.name) : null; c.home = {csys:R3.ov.csys, unit:R3.ov.unit}; }
   if (al) setTimeout(() => toast('Placed ' + name + ' where it was aligned on this model'), 0); R3.ov.dev = null; scene.add(b.obj);
   PC.mode = b.hasCol ? 'rgb' : b.hasInt ? 'int' : 'height'; PC.slice.at = null; PC.filt = {hid:new Set(), lo:0, hi:255}; PC.st = null; pcStMarks(R3.ov.cloud); r3CloudPlace(); pcRecolor(); pcCropApply();
 }
@@ -100,7 +101,7 @@ function pcFilterApply(done) { // done: the change is final (not a slider still 
   if (done) pcStale(c); redraw();
 }
 function pcFiltHtml(c) { if (!c.hasCls && !c.hasInt) return ''; const f = PC.filt, pct = v => Math.round(v / 2.55) + '%';
-  let h = '<h3>Filter points</h3>';
+  let h = '<p class="r3pcsub">Filter points</p>';
   if (c.hasCls) { const ks = [...c.clsN.keys()].filter(k => c.clsN[k]);
     h += '<p class="mute" style="margin:0 0 2px">Classification (untick to hide)</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:0 8px;margin-bottom:4px">' + ks.map(k => '<label class="chk" title="' + c.clsN[k].toLocaleString() + ' points"><input type="checkbox" data-pccls="' + k + '"' + (f.hid.has(k) ? '' : ' checked') + '><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:rgb(' + pcClsCol(k).join(',') + ');margin-right:3px"></i>' + k + ' ' + esc(pcClsName(k)) + '</label>').join('') + '</div>'; }
   if (c.hasInt) h += '<div class="r3row"><label class="mute">Intensity</label><input type="range" id="r3pcilo" min="0" max="255" value="' + f.lo + '" title="Hide points weaker than this" style="flex:1 1 60px;min-width:50px"><input type="range" id="r3pcihi" min="0" max="255" value="' + f.hi + '" title="Hide points stronger than this" style="flex:1 1 60px;min-width:50px"><span class="mute" id="r3pciv">' + pct(f.lo) + '–' + pct(f.hi) + '</span></div>';
@@ -124,7 +125,7 @@ function pcRecolor() {
 
 /* ---------- placing ---------- */
 function r3CloudMatrix() { // cloud coordinates → world
-  const c = R3.ov.cloud, ref = (active?.role === 'view' ? active : r3VL()[0]); if (!c || !ref) return new THREE.Matrix4();
+  const c = R3.ov.cloud, ref = pcRef(); if (!c || !ref) return new THREE.Matrix4();
   const T = ref.group.matrixWorld.clone().multiply(ref.coord).multiply(C_IFC), S = new THREE.Matrix4().makeScale(R3.ov.unit, R3.ov.unit, R3.ov.unit), O = new THREE.Matrix4().makeTranslation(c.o[0], c.o[1], c.o[2]);
   let M = T; if (R3.ov.csys === 'map') { const mc = r3MapConv(ref); if (mc) M = T.multiply(r3McM(mc).invert()); }
   return M.multiply(S).multiply(O).premultiply(c.nudge || new THREE.Matrix4());
@@ -144,7 +145,8 @@ async function r3CloudLoad(f) {
 const PCMAXB = 31e6; // packed size an artifact file may have
 function pcIdb(mode, fn) { return new Promise((ok, no) => { const r = indexedDB.open('ifclib-pc', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onerror = () => no(r.error);
   r.onsuccess = () => { const d = r.result, t = d.transaction('c', mode), q = fn(t.objectStore('c')); t.oncomplete = () => { d.close(); ok(q?.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; }); }
-const pcRef = () => active?.role === 'view' ? active : r3VL()[0];
+// the model the cloud is placed with: pinned when the cloud loads, so selecting an item of another model (which makes that model active) never moves the cloud
+const pcRef = () => { const c = R3.ov?.cloud; if (c?.refK != null) { const vl = r3VL(), L = vl.find(v => v.k === c.refK) || (c.refDoc && vl.find(v => (v.doc.id || v.doc.name) === c.refDoc)); if (L) { c.refK = L.k; return L; } } return active?.role === 'view' ? active : r3VL()[0]; };
 const pcData = c => ({leaves:c.leaves.map(L => ({pos:L.obj.geometry.attributes.position.array, rgb:L.rgb, it:L.it, cls:L.cls, n:L.n, c:L.c, r:L.r})), hasCol:c.hasCol, hasInt:c.hasInt, hasCls:c.hasCls, stations:c.stations, lbox:[...c.lbox.min.toArray(), ...c.lbox.max.toArray()], o:c.o, n:c.n, total:c.total, fmt:c.fmt});
 
 async function pcPack(c, f) { // the first share f of every cell (cells are shuffled, so it is an even sample), positions as 16-bit steps of each cell's box
@@ -360,7 +362,7 @@ async function pcAlKeep(c) { // the position is kept on the model: by cloud file
 }
 
 function pcAlHtml(c) {
-  const a = PC.al; if (!a?.on) return '<div class="r3row"><button data-r3pc="alstart" title="Pick points on the cloud and the same points on the model; the cloud moves to fit them best">Align by points</button>' + (c.nudge ? '<button data-r3pc="unnudge">Reset position</button>' : '') + '</div>';
+  const a = PC.al; if (!a?.on) return '<div class="r3row"><button data-r3pc="alstart" title="Pick points on the cloud and the same points on the model; the cloud moves to fit them best">Align by points</button><button data-r3pc="onto" title="A rough move by the boxes of the cloud and the model, only for a cloud that sits far away in its own coordinates">Move onto model (rough)</button></div>';
   const P = a.pairs, f = a.fit, m = pcAlMin();
   return '<div class="r3box" style="position:static;margin:6px 0;padding:8px"><b>Align by points</b><p class="mute" style="margin:4px 0">' + (a.wait === 'cloud' ? 'Click a point on the <b style="color:#d97706">cloud</b>' : 'Now click the same point on the <b style="color:#2563eb">model</b>') + '. Pick corners far apart; ' + m + ' pairs or more. Esc cancels.</p>' +
     (P.length ? '<div class="r3mono" style="display:grid;gap:2px;margin:4px 0">' + P.map((q, i) => '<div class="r3row" style="margin:0">Pair ' + (i + 1) + ' ' + (f ? '<span class="' + (f.err[i] > 3 * Math.max(f.rms, 0.002) ? 'r3bad' : f.err[i] > 0.02 ? 'r3warn' : 'r3good') + '">' + fmtLen(f.err[i]) + '</span>' : '<span class="mute">set</span>') + '<button class="ic" data-r3pc="aldel" data-i="' + i + '" title="Remove this pair">✕</button></div>').join('') + '</div>' : '') +
@@ -395,7 +397,7 @@ function pcSliceLook() { setView(['right', 'top', 'front'][PC.slice.axis]); }
 
 function pcCropHtml() {
   const b = pcCropBox(); if (!b) return ''; const r = (id, v) => '<input type="range" id="' + id + '" title="' + (id[5] === 'l' ? 'From' : 'To') + '" min="0" max="1000" value="' + Math.round(v * 1000) + '" style="flex:1 1 70px;min-width:50px">';
-  let h = '<h3>Crop and slice</h3><div class="r3row"><label class="chk" title="Show only the points inside a box"><input type="checkbox" id="r3pccrop"' + (PC.crop.on ? ' checked' : '') + '> Crop box</label><label class="chk" title="Show a thin slab of the cloud, like a plan or section cut"><input type="checkbox" id="r3pcslice"' + (PC.slice.on ? ' checked' : '') + '> Slice</label>' + (PC.crop.on || PC.slice.on ? '<button data-r3pc="cropreset">Reset</button>' : '') + '</div>';
+  let h = '<p class="r3pcsub">Crop and slice</p><div class="r3row"><label class="chk" title="Show only the points inside a box"><input type="checkbox" id="r3pccrop"' + (PC.crop.on ? ' checked' : '') + '> Crop box</label><label class="chk" title="Show a thin slab of the cloud, like a plan or section cut"><input type="checkbox" id="r3pcslice"' + (PC.slice.on ? ' checked' : '') + '> Slice</label>' + (PC.crop.on || PC.slice.on ? '<button data-r3pc="cropreset">Reset</button>' : '') + '</div>';
   if (PC.crop.on) h += ['X', 'Height', 'Y'].map((n, e) => '<div class="r3row" style="margin:2px 0"><span class="mute" style="width:46px">' + n + '</span>' + r('r3pccl' + e, PC.crop.lo[e]) + r('r3pcch' + e, PC.crop.hi[e]) + '</div>').join('');
   if (PC.slice.on) { const e = PC.slice.axis, at = PC.slice.at ?? (b.lo[e] + b.hi[e]) / 2, st = e === 1 ? pcStoreys() : [];
     h += '<div class="r3row"><label class="mute">Slice ' + '<select id="r3pcsax" style="width:auto">' + PCAXN.map((n, i) => '<option value="' + i + '"' + (i === e ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label><label class="mute">Thickness (m) <input id="r3pcsth" type="number" min="0.005" step="0.01" value="' + PC.slice.th + '" style="width:64px;flex:none"></label></div>' +
@@ -434,7 +436,7 @@ async function pcStGo(i) {
   r3Rerender('ovl'); }
 function pcPanoFollow() { const p = PC.pano; if (!p) return; const near = camera.position.distanceTo(p.at) < 0.3; if (p.mesh.visible !== near) { p.mesh.visible = near; setTimeout(() => r3Rerender('ovl'), 0); } }
 function pcStHtml(c) { if (!c.stations?.length) return ''; const at = PC.st, P = PC.pano;
-  return '<h3>Scan stations</h3><div class="r3row"><label class="chk"><input type="checkbox" id="r3pcstshow"' + (PC.stShow ? ' checked' : '') + '> Show stations</label>' + (c.stations.some(x => x.pano) ? '<label class="chk" title="Show the scanner\'s photo around you at a station"><input type="checkbox" id="r3pcpon"' + (PC.pon ? ' checked' : '') + '> Panoramas</label>' : '') + '</div>' +
+  return '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pcstshow"' + (PC.stShow ? ' checked' : '') + '> Show stations</label>' + (c.stations.some(x => x.pano) ? '<label class="chk" title="Show the scanner\'s photo around you at a station"><input type="checkbox" id="r3pcpon"' + (PC.pon ? ' checked' : '') + '> Panoramas</label>' : '') + '</div>' +
     '<div style="max-height:150px;overflow:auto">' + c.stations.map((x, i) => '<div class="r3row" style="margin:1px 0"><span' + (i === at ? ' style="font-weight:600"' : '') + '>' + esc(x.name) + (x.pano ? ' <span class="mute" title="Has a panorama">📷</span>' : '') + '</span><button class="ic" data-r3pc="stgo" data-i="' + i + '" title="Stand where this scan was taken and look around">Go</button></div>').join('') + '</div>' +
     (at != null && c.stations[at] ? '<div class="r3row"><button data-r3pc="stprev"' + (at > 0 ? '' : ' disabled') + '>◀ Previous</button><button data-r3pc="stnext"' + (at < c.stations.length - 1 ? '' : ' disabled') + '>Next ▶</button><button data-r3pc="stleave">Leave</button></div>' : '') +
     (P ? '<div class="r3row"><label class="mute">Photo <input type="range" id="r3pcpo" min="0" max="100" value="' + Math.round(PC.po * 100) + '" style="width:90px;flex:none" title="Fade the photo to see the model and the cloud through it"></label>' + (P.mesh.visible ? '' : '<span class="mute">Hidden while you are away from the station</span><button data-r3pc="stback">Back</button>') + '</div>' : '') +
@@ -487,26 +489,48 @@ async function pcScanCompare(f) {
 }
 
 /* ---------- panel (Analyse > Site overlay) ---------- */
+function pcPosText(c) { // where the cloud is, in words
+  const moved = !!c.nudge, h = c.home || {csys:'proj', unit:1};
+  if (!moved && R3.ov.csys === h.csys && R3.ov.unit === h.unit) return '<span class="r3good">As in the file</span> <span class="mute">(its own coordinates, read ' + (R3.ov.csys === 'map' ? 'as survey coordinates' : 'in the model\'s coordinates') + ')</span>';
+  return '<span class="r3warn">' + (moved ? 'Moved by you' : 'Settings changed') + '</span> <span class="mute">(Reset puts it back as in the file)</span>'; }
+
+function pcSec(k, title, body, open) { // collapsible step; open state is kept while the panel redraws
+  const o = PC.open.has(k) ? true : PC.shut.has(k) ? false : open;
+  return '<details class="r3pcsec" data-r3pcsec="' + k + '"' + (o ? ' open' : '') + '><summary>' + title + '</summary><div class="r3pcbody">' + body + '</div></details>'; }
+
 function pcHtml() {
   const o = R3.ov, c = o.cloud, dv = c?.dev, sel = (id, opts, v) => '<select id="' + id + '" style="width:auto">' + opts.map(([k, l]) => '<option value="' + k + '"' + (String(v) === String(k) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
-  let h = '<h3>Point cloud</h3><p class="mute" style="margin:0 0 6px">E57, LAS, LAZ, PTS, XYZ, PLY or TXT, any size. From ReCap use <b>Export › E57</b> (RCS / RCP is a closed Autodesk format browsers cannot read). Big clouds are drawn with level of detail: lighter while you move, full detail when you stop. Stays on this device.</p>' +
-    '<div class="r3row"><label class="ic" style="cursor:pointer">' + (c ? 'Change point cloud' : 'Load point cloud') + '<input id="r3ovc" type="file" accept=".e57,.las,.laz,.pts,.xyz,.txt,.csv,.ply,.rcs,.rcp" hidden></label>' + (c ? '<span class="mute">' + esc(c.name) + ' · ' + c.n.toLocaleString() + (c.total > c.n ? ' of ' + c.total.toLocaleString() : '') + ' points · ' + esc(c.fmt) + '</span><button class="ic" data-r3pc="drop">Remove</button>' : '') + '</div>' +
+  let h = '<h3>Point cloud</h3>' + (c ? '' : '<p class="mute" style="margin:0 0 6px">E57, LAS, LAZ, PTS, XYZ, PLY or TXT, any size. From ReCap use <b>Export › E57</b> (RCS / RCP is a closed Autodesk format browsers cannot read). The cloud is an overlay on the open model, not a model of its own. Stays on this device unless you save it with the model.</p>') +
+    '<div class="r3row"><label class="ic" style="cursor:pointer">' + (c ? 'Change point cloud' : 'Load point cloud') + '<input id="r3ovc" type="file" accept=".e57,.las,.laz,.pts,.xyz,.txt,.csv,.ply,.rcs,.rcp" hidden></label>' + (c ? '<button class="ic" data-r3pc="drop">Remove</button>' : '') + '</div>' +
+    (c ? '<p class="mute" style="margin:0 0 4px">' + esc(c.name) + ' · ' + c.n.toLocaleString() + (c.total > c.n ? ' of ' + c.total.toLocaleString() : '') + ' points · ' + esc(c.fmt) + '</p>' : '') +
     (PC.busy ? '<p class="mute" id="r3pcbusy">' + esc(PC.busy) + '</p>' : '');
   if (!c) return h + '<div class="r3row"><label class="mute">Keep up to ' + sel('r3pckeep', [[5e6, '5 million'], [15e6, '15 million'], [30e6, '30 million']], PC.keep) + ' points <span title="More points need more memory: about 20 MB per million">ⓘ</span></label></div>';
-  h += '<div class="r3row"><label class="mute">Coordinates ' + sel('r3ovcs', [['proj', 'Same as the model'], ['map', 'Survey (map) coordinates']], o.csys) + '</label><label class="mute">Units ' + sel('r3ovu', [[1, 'm'], [0.001, 'mm'], [0.01, 'cm'], [0.3048, 'ft']], o.unit) + '</label></div>' +
-    '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pcshow"' + (c.obj.visible ? ' checked' : '') + '> Cloud</label><label class="chk"><input type="checkbox" id="r3pcmodel"' + (PC.hidL ? '' : ' checked') + '> Model</label><button data-r3pc="xray" class="' + (xray ? 'on' : '') + '" title="See the cloud through the model">X-ray model</button><button data-r3pc="fit">Zoom to cloud</button></div>' +
-    '<div class="r3row"><button data-r3pc="onto" title="A rough move by extents, for when the cloud is in its own coordinates">Move onto model</button></div>' + pcAlHtml(c) +
-    (pcRef()?.doc?.id ? '<div class="r3row"><button data-r3pc="save" title="Opens again with this model: all points in this browser, a lighter copy on other devices">' + (c.saved ? 'Update saved cloud' : 'Save with model') + '</button>' + (c.saved ? '<button data-r3pc="forget">Don\'t save</button><span class="mute">' + (c.saved.local ? 'Saved in this browser' : 'Saved with the model' + (c.saved.savedN ? ' (' + c.saved.savedN.toLocaleString() + ' points for other devices)' : '')) + '</span>' : '') + '</div>' : '') +
-    '<div class="r3row"><label class="mute">Colour ' + sel('r3pcmode', pcModes(c), PC.mode) + '</label><label class="mute">Size <input id="r3ovsz" type="range" min="1" max="8" value="' + o.size + '" style="width:70px;flex:none"></label></div>' +
-    '<div class="r3row"><label class="mute">Detail ' + sel('r3pcdet', [['light', 'Light'], ['balanced', 'Balanced'], ['high', 'High']], PC.det) + '</label><label class="chk" title="Bigger points where the cloud is thinned, so surfaces stay solid"><input type="checkbox" id="r3pcfill"' + (PC.fill ? ' checked' : '') + '> Fill gaps</label><label class="chk"><input type="checkbox" id="r3pcround"' + (PC.round ? ' checked' : '') + '> Round points</label></div>' +
-    pcStHtml(c) + pcFiltHtml(c) + pcCropHtml() + '<h3>Compare with the model</h3><div class="r3row"><label class="mute">Tolerance (m) <input id="r3ovtol" type="number" step="0.005" min="0.001" value="' + o.tol + '" style="width:70px;flex:none"></label>' + (dv?.busy ? '<button data-r3pc="stop">Stop</button>' : '<button data-r3pc="dev" class="on">' + (dv && !dv.scan ? 'Check again' : 'Check deviation') + '</button><label class="ic" style="cursor:pointer" title="Load another scan of the same place (same coordinates): each point is coloured by how far the other scan is, so what moved, was built or removed stands out">Compare with another scan…<input id="r3pcscan" type="file" accept=".e57,.las,.laz,.pts,.xyz,.txt,.csv,.ply" hidden></label>') + '</div>';
+  const vl = r3VL(), ref = pcRef(), multi = vl.length > 1;
+  h += '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pcshow"' + (c.obj.visible ? ' checked' : '') + '> Cloud</label><label class="chk"><input type="checkbox" id="r3pcmodel"' + (PC.hidL ? '' : ' checked') + '> Model</label><button data-r3pc="xray" class="' + (xray ? 'on' : '') + '" title="See the cloud through the model">X-ray model</button><button data-r3pc="fit">Zoom to cloud</button></div>' +
+    (ref?.doc?.id ? '<div class="r3row"><button data-r3pc="save" title="Opens again with this model: all points in this browser, a lighter copy on other devices">' + (c.saved ? 'Update saved cloud' : 'Save with model') + '</button>' + (c.saved ? '<button data-r3pc="forget">Don\'t save</button><span class="mute">' + (c.saved.local ? 'Saved in this browser' : 'Saved with the model' + (c.saved.savedN ? ' (' + c.saved.savedN.toLocaleString() + ' points for other devices)' : '')) + '</span>' : '') + '</div>' : '');
+  // 1. position
+  h += pcSec('pos', '1. Position', '<p style="margin:2px 0 4px">' + pcPosText(c) + '</p>' +
+    (multi ? '<div class="r3row"><label class="mute" title="The cloud sits in this model\'s coordinates and moves with it">Placed with ' + sel('r3pcref', vl.map(L => [L.k, esc((L.doc.name || 'Model') + ' V' + L.n)]), ref?.k) + '</label></div>' : '') +
+    '<div class="r3row"><label class="mute">Coordinates ' + sel('r3ovcs', [['proj', 'Same as the model'], ['map', 'Survey (map) coordinates']], o.csys) + '</label><label class="mute">Units ' + sel('r3ovu', [[1, 'm'], [0.001, 'mm'], [0.01, 'cm'], [0.3048, 'ft']], o.unit) + '</label></div>' +
+    pcAlHtml(c) + '<div class="r3row"><button data-r3pc="unnudge"' + (c.nudge || o.csys !== (c.home?.csys || 'proj') || o.unit !== (c.home?.unit || 1) ? '' : ' disabled') + ' title="Back to where the file puts it; Ctrl+Z also undoes a move">Reset position</button></div>', !c.dev);
+  // 2. look
+  h += pcSec('look', '2. Display', '<div class="r3row"><label class="mute">Colour ' + sel('r3pcmode', pcModes(c), PC.mode) + '</label><label class="mute">Size <input id="r3ovsz" type="range" min="1" max="8" value="' + o.size + '" style="width:70px;flex:none"></label></div>' +
+    '<div class="r3row"><label class="mute">Detail ' + sel('r3pcdet', [['light', 'Light'], ['balanced', 'Balanced'], ['high', 'High']], PC.det) + '</label><label class="chk" title="Bigger points where the cloud is thinned, so surfaces stay solid"><input type="checkbox" id="r3pcfill"' + (PC.fill ? ' checked' : '') + '> Fill gaps</label><label class="chk"><input type="checkbox" id="r3pcround"' + (PC.round ? ' checked' : '') + '> Round points</label></div>', false);
+  // 3. show only part
+  h += pcSec('part', '3. Show part of the cloud' + (pcFiltOn() || PC.crop.on || PC.slice.on ? ' <span class="r3warn">(on)</span>' : ''), pcFiltHtml(c) + pcCropHtml(), pcFiltOn() || PC.crop.on || PC.slice.on);
+  // 4. stations
+  if (c.stations?.length) h += pcSec('st', '4. Scan stations (' + c.stations.length + ')', pcStHtml(c), PC.st != null);
+  // 5. compare
+  let cmp = '<div class="r3row"><label class="mute">Tolerance (m) <input id="r3ovtol" type="number" step="0.005" min="0.001" value="' + o.tol + '" style="width:70px;flex:none"></label>' + (dv?.busy ? '<button data-r3pc="stop">Stop</button>' : '<button data-r3pc="dev" class="on">' + (dv && !dv.scan ? 'Check again' : 'Check deviation') + '</button>') + '</div>' +
+    (dv?.busy ? '' : '<div class="r3row"><label class="ic" style="cursor:pointer" title="Load another scan of the same place (same coordinates): each point is coloured by how far the other scan is, so what moved, was built or removed stands out">Compare with another scan…<input id="r3pcscan" type="file" accept=".e57,.las,.laz,.pts,.xyz,.txt,.csv,.ply" hidden></label></div>');
   if (dv) { const n = Math.max(1, dv.done), pc = v => (100 * v / n).toFixed(1) + '%', t = dv.tol;
-    h += '<div style="margin:4px 0 2px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgb(37,70,235),rgb(56,189,248) 30%,rgb(34,197,94) 30%,rgb(34,197,94) 70%,rgb(250,204,21) 70%,rgb(220,38,38))"></div>' +
+    cmp += '<div style="margin:4px 0 2px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgb(37,70,235),rgb(56,189,248) 30%,rgb(34,197,94) 30%,rgb(34,197,94) 70%,rgb(250,204,21) 70%,rgb(220,38,38))"></div>' +
       '<div class="mute" style="display:flex;justify-content:space-between;font-size:11px"><span>−' + fmtLen(3 * t) + '</span><span>−' + fmtLen(t) + '</span><span>0</span><span>+' + fmtLen(t) + '</span><span>+' + fmtLen(3 * t) + '</span></div>' +
       (dv.scan ? '<p style="margin:4px 0"><b>Change map against ' + esc(dv.scan) + '</b> <span class="mute">(distance to the nearest point of that scan; purple: nothing of it within ' + fmtLen(Math.max(dv.tol * 3, 0.02)) + ', so new or removed)</span></p>' : '') + (dv.stale ? '<p class="r3warn" style="margin:4px 0">The cloud, the model or the filter changed since this check. Press Check again.</p>' : '') +
       '<p style="margin:4px 0">' + pc(dv.within) + ' within ' + fmtLen(t) + ' <span class="mute">(green) · ' + pc(dv.near) + ' within ' + fmtLen(3 * t) + ' · ' + pc(dv.out) + ' further · ' + pc(dv.far) + (dv.scan ? ' with nothing of the other scan nearby (purple). ' + dv.done.toLocaleString() + ' points' + (dv.busy ? ' so far' : '') + '.' : ' with no model face nearby (purple). ' + dv.done.toLocaleString() + ' points' + (dv.busy ? ' so far' : '') + '. + is in front of the model face, − behind it.') + '</span></p>' +
       '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pchide"' + (PC.hide ? ' checked' : '') + '> Show only points out of tolerance</label></div>' + (dv.busy ? '' : pcElHtml(dv) + pcAreasHtml(dv)); }
-  return h + '<p class="mute" style="margin:4px 0 0">Tip: Section › Box or Plane cuts the cloud and the model together, for a clean slice to compare.</p>';
+  h += pcSec('cmp', (c.stations?.length ? '5' : '4') + '. Compare', cmp + '<p class="mute" style="margin:4px 0 0">Tip: Section › Box or Plane cuts the cloud and the model together, for a clean slice to compare.</p>', true);
+  return h + '<style>.r3pcsec{border-top:1px solid var(--line);padding:2px 0}.r3pcsec>summary{cursor:pointer;font-weight:600;padding:6px 0;list-style:none;display:flex;gap:6px;align-items:center}.r3pcsec>summary::-webkit-details-marker{display:none}.r3pcsec>summary::before{content:"▸";color:var(--mute);font-size:11px;transition:transform .15s}.r3pcsec[open]>summary::before{transform:rotate(90deg)}.r3pcbody{padding:0 0 6px}.r3pcsub{margin:6px 0 2px;font-weight:600}</style>';
 }
 
 function pcSetModel(on) {
@@ -521,7 +545,7 @@ function pcAutoOpen() { // once per model and session: open the cloud saved with
 }
 
 function wire_analyse_point_clouds() {
-  PC = Object.assign({keep:15e6, det:'balanced', fill:true, round:true}, store.get('pcOpt', {}), {mode:'rgb', hide:false, U:{uHide:{value:0}, uRound:{value:1}, uCrop:{value:0}, uCMin:{value:new THREE.Vector3()}, uCMax:{value:new THREE.Vector3()}}, crop:{on:false, lo:[0, 0, 0], hi:[1, 1, 1]}, slice:{on:false, axis:1, at:null, th:0.1}, run:0, moving:false, t:0, busy:'', hidL:null, drawn:0, tried:new Set(), filt:{hid:new Set(), lo:0, hi:255}, esort:'max', edir:1, eall:false, st:null, pano:null, po:1, bcfN:10});
+  PC = Object.assign({keep:15e6, det:'balanced', fill:true, round:true}, store.get('pcOpt', {}), {mode:'rgb', hide:false, U:{uHide:{value:0}, uRound:{value:1}, uCrop:{value:0}, uCMin:{value:new THREE.Vector3()}, uCMax:{value:new THREE.Vector3()}}, crop:{on:false, lo:[0, 0, 0], hi:[1, 1, 1]}, slice:{on:false, axis:1, at:null, th:0.1}, run:0, moving:false, t:0, busy:'', hidL:null, drawn:0, tried:new Set(), filt:{hid:new Set(), lo:0, hi:255}, esort:'max', edir:1, eall:false, st:null, pano:null, po:1, bcfN:10, open:new Set(), shut:new Set()});
   PC.stShow ??= true; PC.pon ??= true;
   PC.keep = Math.min(3e7, Math.max(1e6, +PC.keep || 15e6)); if (!PCDET[PC.det]) PC.det = 'balanced'; PC.U.uRound.value = PC.round ? 1 : 0; wire_pc_align();
   { const f = renderer.render.bind(renderer);
@@ -530,8 +554,9 @@ function wire_analyse_point_clouds() {
     const t = e.target, c = R3.ov.cloud;
     if (t.id === 'r3ovf' && t.files?.[0]) { try { await r3OvLoadPhoto(t.files[0]); } catch (err) { toast('Could not open the photo: ' + err.message); } t.value = ''; r3Rerender('ovl'); }
     else if (t.id === 'r3ovc' && t.files?.[0]) { const f = t.files[0]; t.value = ''; if (PC.busy && !R3.ov.cloud?.dev?.busy) return toast('Still reading the last point cloud; wait for it to finish'); toast('Reading the point cloud…'); try { await r3CloudLoad(f); toast(R3.ov.cloud.n.toLocaleString() + ' points loaded'); } catch (err) { toast('Could not read the point cloud: ' + err.message); } r3Rerender('ovl'); }
-    else if (t.id === 'r3ovcs') { R3.ov.csys = t.value; if (t.value === 'map' && !r3MapConv(active || r3VL()[0])) toast('This model has no survey point (IfcMapConversion), so survey coordinates cannot be used'); r3CloudPlace(); }
-    else if (t.id === 'r3ovu') { R3.ov.unit = +t.value; r3CloudPlace(); }
+    else if (t.id === 'r3ovcs') { R3.ov.csys = t.value; if (t.value === 'map' && !r3MapConv(active || r3VL()[0])) toast('This model has no survey point (IfcMapConversion), so survey coordinates cannot be used'); r3CloudPlace(); r3Rerender('ovl'); }
+    else if (t.id === 'r3ovu') { R3.ov.unit = +t.value; r3CloudPlace(); r3Rerender('ovl'); }
+    else if (t.id === 'r3pcref' && c) { c.refK = +t.value; const L = pcRef(); c.refDoc = L ? (L.doc.id || L.doc.name) : null; r3CloudPlace(); r3Rerender('ovl'); }
     else if (t.id === 'r3ovtol') R3.ov.tol = +t.value || 0.03;
     else if (t.id === 'r3pckeep') { PC.keep = +t.value; pcSave(); }
     else if (t.id === 'r3pcdet') { PC.det = t.value; pcSave(); redraw(); }
@@ -562,13 +587,14 @@ function wire_analyse_point_clouds() {
     else if (/^r3pcc[lh]\d$/.test(t.id)) { const e2 = +t.id.slice(-1), lo = t.id[5] === 'l', v = +t.value / 1000; if (lo) PC.crop.lo[e2] = Math.min(v, PC.crop.hi[e2] - 0.001); else PC.crop.hi[e2] = Math.max(v, PC.crop.lo[e2] + 0.001); pcCropApply(); }
     else if (t.id === 'r3pcsat') { PC.slice.at = +t.value; pcCropApply(); const b = pcCropBox(), v = $('r3pcsatv'); if (b && v) v.textContent = fmtLen(PC.slice.at - b.lo[PC.slice.axis]) + ' from ' + (PC.slice.axis === 1 ? 'the bottom' : 'the edge'); } });
   $('p-more').addEventListener('click', e => {
+    const sm = e.target.closest('[data-r3pcsec]>summary'); if (sm) { const d = sm.parentElement, k = d.dataset.r3pcsec; setTimeout(() => { if (d.open) { PC.open.add(k); PC.shut.delete(k); } else { PC.shut.add(k); PC.open.delete(k); } }, 0); return; }
     const so = e.target.closest('[data-r3pcsort]'); if (so) { const k = so.dataset.r3pcsort; PC.edir = PC.esort === k ? -PC.edir : 1; PC.esort = k; r3Rerender('ovl'); return; }
     const t = e.target.closest('[data-r3pc]'), row = e.target.closest('[data-r3pcel]'); if (!t && row) return pcElShow(row.dataset.r3pcel); if (!t) return; const a = t.dataset.r3pc, c = R3.ov.cloud;
     if (a === 'drop') { pcSetModel(true); r3CloudDrop(); }
     else if (a === 'onto') r3CloudOntoModel();
     else if (a === 'save') { pcSaveWithModel(); return; }
     else if (a === 'forget') { pcForget(); return; }
-    else if (a === 'unnudge' && c?.nudge) { const before = c.nudge.clone(); pcSetNudge(c, null); pushUndo('Reset point cloud position', () => pcSetNudge(c, before), () => pcSetNudge(c, null)); }
+    else if (a === 'unnudge' && c) { const before = {n:c.nudge ? c.nudge.clone() : null, csys:R3.ov.csys, unit:R3.ov.unit}, home = c.home || {csys:'proj', unit:1}, put = v => { if (R3.ov.cloud !== c) return; R3.ov.csys = v.csys; R3.ov.unit = v.unit; pcSetNudge(c, v.n); }; put({n:null, ...home}); pushUndo('Reset point cloud position', () => put(before), () => put({n:null, ...home})); toast('Point cloud back where the file puts it'); }
     else if (a === 'alstart') pcAlStart();
     else if (a === 'filtreset') { PC.filt = {hid:new Set(), lo:0, hi:255}; pcFilterApply(true); }
     else if (a === 'elcol') { pcElColour(); return; }
