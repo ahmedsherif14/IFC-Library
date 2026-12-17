@@ -103,6 +103,7 @@ const PARTS = [
   'sheets/place.js',
   'sheets/revcompare.js',
   'sheets/snap.js',
+  'sheets/takeoff.js',
   'tests/checklist.js',
   'tests/issues.js',
   'ui/dock-drag.js',

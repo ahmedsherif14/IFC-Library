@@ -37,7 +37,7 @@ function pmStop() { if (!PM.pane) return; const p = PM.pane; Object.assign(PM, {
 const pmRedraw = () => PM.pane === 'alg' ? algDraw(true) : PM.pane === 'sb' ? sbDraw() : null;
 
 function pmButtons() {
-  for (const [id, p, m] of [['sbmeas', 'sb', 'dist'], ['sbcal', 'sb', 'cal'], ['algmeas', 'alg', 'dist'], ['algcal', 'alg', 'cal']]) $(id)?.classList.toggle('on', PM.pane === p && PM.mode === m);
+  for (const [id, p, m] of [['sbmeas', 'sb', 'dist'], ['sbcal', 'sb', 'cal'], ['sbto', 'sb', PM.mode?.[0] === 't' ? PM.mode : 'tlen'], ['algmeas', 'alg', 'dist'], ['algcal', 'alg', 'cal']]) $(id)?.classList.toggle('on', PM.pane === p && PM.mode === m);
   renderRib();
 }
 
@@ -57,14 +57,17 @@ function pmBar() {
     if (!b) {
       b = document.createElement('div'); b.className = 'pmbar'; w.appendChild(b);
       for (const ev of ['pointerdown', 'pointerup', 'wheel']) b.addEventListener(ev, e => e.stopPropagation());
-      b.addEventListener('click', e => { const a = e.target.closest('[data-pm]')?.dataset.pm; if (a === 'x') pmStop(); else if (a === 'clear') { PM.segs = []; PM.pts = []; pmBar(); pmRedraw(); } else if (a === 'again') { PM.pts = []; pmBar(); pmRedraw(); } else if (a === 'set') pmSetCal(); });
-      b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pmlen') pmSetCal(); });
+      b.addEventListener('click', e => { const a = e.target.closest('[data-pm]')?.dataset.pm; if (a === 'x') pmStop(); else if (a === 'clear') { PM.segs = []; PM.pts = []; pmBar(); pmRedraw(); } else if (a === 'again') { PM.pts = []; pmBar(); pmRedraw(); } else if (a === 'set') pmSetCal();
+        const t = e.target.closest('[data-to]')?.dataset.to; if (t === 'fin') toFinish(); else if (t === 'undo') { PM.pts.pop(); pmBar(); pmRedraw(); } else if (t) { Object.assign(PM, {mode:'t' + t, pts:[]}); pmBar(); pmRedraw(); pmButtons(); } });
+      b.addEventListener('change', e => { if (e.target.id !== 'tofold') return; if (e.target.value === '\u0001') { e.target.outerHTML = '<input id="tofoldn" placeholder="Folder name, then Enter" maxlength="60" aria-label="New folder name">'; $('tofoldn').focus(); } else { toFolder = e.target.value; pmBar(); } });
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pmlen') pmSetCal(); if (e.target.id === 'tofoldn') { e.stopPropagation(); if (e.key === 'Enter') { toFolder = e.target.value.trim().replace(/\s+/g, ' ').slice(0, 60); pmBar(); } else if (e.key === 'Escape') pmBar(); } });
     }
     const s = pmSheet(); let h;
     if (PM.mode === 'cal') {
       if (PM.pts.length < 2) h = '<span><b>Calibrate:</b> click both ends of a length you know, such as a dimension line or a grid spacing. It snaps to the lines; hold Shift to click freely.</span>';
       else h = '<span><b>Calibrate:</b> ' + esc(fmtLen(pmDist(...PM.pts) * PT_M)) + ' on paper. Real length:</span><input id="pmlen" placeholder="' + esc("e.g. 24'-0\" or 7315 mm") + '" aria-label="Real length"><button data-pm="set" class="on">Set scale</button><button data-pm="again">Pick again</button>';
-    } else {
+    } else if (PM.mode[0] === 't') h = toBarHtml(s);
+    else {
       const last = PM.segs[PM.segs.length - 1], r = last && pmReal(s, last[0], last[1]);
       h = '<span><b>Measure:</b> ' + (r ? '<b>' + esc(pmText(r)) + '</b> <span class="mute">(' + esc(r.how) + ')</span>' : 'click two points on the sheet. It snaps to the lines; hold Shift to click freely.') + '</span>' + (PM.segs.length ? '<button data-pm="clear">Clear</button>' : '');
     }
@@ -91,9 +94,12 @@ function pmDraw(x, toPx, hov) {
     if (!label) return; x.font = '600 12px Inter, system-ui, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
     const w = x.measureText(label).width + 12, mx = (ax + bx)/2, my = (ay + by)/2; x.fillStyle = col; x.beginPath(); x.roundRect(mx - w/2, my - 26, w, 20, 6); x.fill(); x.fillStyle = '#fff'; x.fillText(label, mx - w/2 + 6, my - 12);
   };
+  if (PM.mode[0] === 't') { if (PM.pane === 'sb' && hov?.kind) { /* snap marker below */ } }
+  else {
   for (const g of PM.segs) seg(g[0], g[1], pmText(pmReal(s, g[0], g[1])));
   if (PM.pts.length === 2) seg(PM.pts[0], PM.pts[1], 'known length');
   else if (PM.pts.length === 1) seg(PM.pts[0], hov?.p || PM.pts[0], hov?.p && PM.mode === 'dist' ? pmText(pmReal(s, PM.pts[0], hov.p)) : '');
+  }
   if (PM.pane === 'sb' && hov?.kind) {
     const [px, py] = toPx(hov.p); x.setLineDash([]); x.lineWidth = 4; x.strokeStyle = '#fff'; x.strokeRect(px - 6, py - 6, 12, 12); x.lineWidth = 2; x.strokeStyle = SNAP_COL; x.strokeRect(px - 6, py - 6, 12, 12);
     const t = SNAP_NAME[hov.kind] || ''; x.font = '600 12px Inter, system-ui, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const w = x.measureText(t).width + 12;
@@ -108,7 +114,7 @@ function wire_sheets_pdf_measure() {
 
 function wire_sheets_pdf_measure_2() {
   $('sbshd').addEventListener('click', e => { const id = (e.target.closest('button') || e.target).id;
-    if (id === 'sbmeas') pmStart('sb', 'dist'); else if (id === 'sbcal') pmStart('sb', 'cal'); else if (id === 'sblay') lyOpen(sbSheet()); else if (id === 'sbpin' && PM.pane === 'sb') pmStop(); });
+    if (id === 'sbto') { if (PM.pane === 'sb' && PM.mode[0] === 't') pmStop(); else pmStart('sb', 'tlen'); } else if (id === 'sbmeas') pmStart('sb', 'dist'); else if (id === 'sbcal') pmStart('sb', 'cal'); else if (id === 'sblay') lyOpen(sbSheet()); else if (id === 'sbpin' && PM.pane === 'sb') pmStop(); });
   $('sbshd').addEventListener('change', e => { if (e.target.id === 'sbsel' || e.target.id === 'sbver') { if (PM.pane === 'sb') pmStop(); PM.geomKey = ''; } });
   /* ---------- Sheets tab controls: colour, layers, link, measuring, close ---------- */
   $('p-sheets').addEventListener('click', e => {
@@ -116,6 +122,7 @@ function wire_sheets_pdf_measure_2() {
     if (a === 'close') { sheetOpen = null; renderSheets(); }
     else if (a === 'meas' || a === 'cal') { if (ALG.s === s) return pmStart('alg', a === 'meas' ? 'dist' : 'cal'); sbShow(s); pmStart('sb', a === 'meas' ? 'dist' : 'cal'); }
     else if (a === 'twod') sbShow(s);
+    else if (a === 'to') { sbShow(s); setTimeout(() => pmStart('sb', 'tlen'), 0); }
   });
 }
 

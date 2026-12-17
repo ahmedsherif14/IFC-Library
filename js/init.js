@@ -82,6 +82,7 @@ wire_core_util_4();
 wire_sheets_beside_2();
 wire_sheets_pdf_measure();
 wire_sheets_pdf_measure_2();
+wire_sheets_takeoff();
 wire_sheets_layers_3();
 wire_sheets_layers_4();
 wire_ui_toolbar_5();

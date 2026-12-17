@@ -186,6 +186,7 @@ How the files are built:
 | `sheets/place.js` | 12.2 | sheets placed in 3D: build, save, go to | saveSheetsOn, dropSheetObj, placeSheet, buildSheetObj, sheets3D, sheetBoxWorld, goToSheet, saveSheetLater, saveSheet |
 | `sheets/revcompare.js` | 8 | compare two revisions of a sheet in 2D: red old only, blue new only, grey both; Overlay or Swipe; nudge saved as `revOff` | openRevCompare, rcLoad, rcMask, rcCompose, rcFit, rcDraw |
 | `sheets/snap.js` | 13.3 | snapping to sheet lines | sheetGeomFrom, sheetGeomIndex, sheetSnap, segX, nearestPt, segsAt, sheetGeom, setSnap, segNearest |
+| `sheets/takeoff.js` | 9 | takeoff on a PDF in the 2D panel: Length (polyline), Area, Count kept as `sheets/<id>.takeoff`; list in the Measure tab; table export | toValue, toFinish, toBarHtml, toDraw, toListHtml, toTable, toMenu |
 
 ## tests/
 

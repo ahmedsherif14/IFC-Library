@@ -149,6 +149,7 @@ function sbDraw() {
     }
     if (sbPinAt) { const [px, py] = sbToPx(...sbPinAt); x.fillStyle = '#7c3aed'; x.beginPath(); x.arc(px, py, 11, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = '600 12px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('+', px, py); }
   }
+  if (s) try { toDraw(x, ([X, Y]) => sbToPx(X, Y), s, PM.pane === 'sb' ? PM.hover : null); } catch (err) { console.warn('takeoff draw', err); } /* takeoff kept on the sheet */
   if (PM.pane === 'sb') pmDraw(x, ([X, Y]) => sbToPx(X, Y), PM.hover); /* sheet measurements */
 }
 
@@ -170,7 +171,7 @@ function sbHead() {
     (sb.cmp ? '<div class="sblegend"><i style="background:#e11d48"></i>only in the older rev <i style="background:#22b45a"></i>new in this rev <i style="background:#111"></i>unchanged</div>' : '') +
     (s && !s.align ? '<div class="mute" style="width:100%">Align this sheet in the Sheets tab to link clicks with the 3D view.</div>' : '') +
     (sb.pin ? '<div class="mute" style="width:100%">Click a spot on the sheet for the comment.</div>' : '');
-  const x = $('sbx'); if (x && s) x.insertAdjacentHTML('beforebegin', '<button id="sbmeas"' + (PM.pane === 'sb' && PM.mode === 'dist' ? ' class="on"' : '') + ' title="Measure on the sheet">Measure</button><button id="sbcal"' + (PM.pane === 'sb' && PM.mode === 'cal' ? ' class="on"' : '') + ' title="Set the scale from a length you know">Calibrate</button><button id="sblay" title="Show, hide or colour the PDF layers">Layers</button>');
+  const x = $('sbx'); if (x && s) x.insertAdjacentHTML('beforebegin', '<button id="sbmeas"' + (PM.pane === 'sb' && PM.mode === 'dist' ? ' class="on"' : '') + ' title="Measure on the sheet">Measure</button><button id="sbto"' + (PM.pane === 'sb' && PM.mode?.[0] === 't' ? ' class="on"' : '') + ' title="Takeoff: length, area and count, kept with the sheet">Takeoff</button><button id="sbcal"' + (PM.pane === 'sb' && PM.mode === 'cal' ? ' class="on"' : '') + ' title="Set the scale from a length you know">Calibrate</button><button id="sblay" title="Show, hide or colour the PDF layers">Layers</button>');
 }
 
 function sbOpen(on) {

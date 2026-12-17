@@ -75,11 +75,11 @@ function shRows(p, list) {
           '<div class="row"><button data-sa="cut" title="Add a section plane at the sheet; the sheet moves with it">Section here</button></div>' +
           '<p class="mute" style="margin:2px 0">Scale ' + esc(scaleText(k)) + (s.align.err > 0.0005 ? ' · fit error ' + esc(fmtLen(s.align.err)) : '') + (s.align.ref ? ' · aligned on ' + esc(docs.find(d => d.id === s.align.ref)?.name || 'a model') : '') + (s.alignScale ? ' · fixed at ' + esc(s.alignScale) : '') + '</p></div>' +
           '<div class="shsec" data-sht="meas"><b>Measure</b><p class="mute" style="margin:2px 0">Measure on the sheet, or calibrate it if the scale is off (now ' + esc(scaleText(k)) + ').</p>' +
-          '<div class="row"><button data-sa="meas">Measure</button><button data-sa="cal">Calibrate</button></div></div>' +
+          '<div class="row"><button data-sa="meas">Measure</button><button data-sa="to" title="Length, area and count on the sheet, kept here">Takeoff</button><button data-sa="cal">Calibrate</button></div>' + toListHtml(s) + '</div>' +
           '</div>';
       } else if (sheetOpen === s.id) h += '<div class="shctl" data-sh="' + esc(s.id) + '"><p class="mute shhint">Not aligned yet. Press the align button on the row, click two points on the sheet that you can also find in the model (grid intersections work best), then click the same two points in the model.</p>' +
           '<div class="shsec" data-sht="lay"><b>Layers</b>' + layersHtml(s) + '</div>' +
-          '<div class="shsec" data-sht="meas"><b>Measure</b><div class="row"><button data-sa="meas">Measure</button><button data-sa="cal">Calibrate</button></div></div>' +
+          '<div class="shsec" data-sht="meas"><b>Measure</b><div class="row"><button data-sa="meas">Measure</button><button data-sa="to">Takeoff</button><button data-sa="cal">Calibrate</button></div>' + toListHtml(s) + '</div>' +
           '</div>';
       if (sheetEdit === s.id) {
         h += '<div class="edit" data-she="' + esc(s.id) + '"><label for="shn">Name</label><input id="shn" value="' + esc(s.name || '') + '"><label for="shno">Sheet number (new PDFs with this number become revisions)</label><input id="shno" value="' + esc(s.number || '') + '">' +
