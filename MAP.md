@@ -210,6 +210,7 @@ How the files are built:
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
+| `ui/appearance.js` | 4.7 | Settings › Appearance › Theme (system, light, dark: sets `data-theme` on html, colours come from light-dark() tokens) and UI size (compact, normal, large: body.ui-compact / ui-large over the --ctl-* tokens); the Search settings box in the Settings header that filters sections and rows as you type | themeApply, themeRows, setFilter, setIndex |
 | `ui/dock-drag.js` | 12.8 | one drag for tabs and windows, drop targets | dkHit, dkShowT, dkPinAt, dkDrop, dkMove, dkUp |
 | `ui/dock-guides.js` | 13.6 | docking guides, right-edge dock with pins | zgRegion, zgShow, zDirApply, sgShow, rdBtn, rdApply |
 | `ui/dock-menus.js` | 14.6 | dock menus, View > Panels, auto-hide side tabs, scrolling tabs | dkMenu, dkReset, dkMinOwns, dkMinRender, dkFlyTo, dkRailOvf |

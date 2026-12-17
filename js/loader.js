@@ -116,6 +116,7 @@ const PARTS = [
   'sheets/takeoff.js',
   'tests/checklist.js',
   'tests/issues.js',
+  'ui/appearance.js',
   'ui/dock-drag.js',
   'ui/dock-guides.js',
   'ui/dock-menus.js',

@@ -57,6 +57,8 @@ const STATE_SHAPE = {
   setWin: v => v == null || (typeof v === 'object' && [v.x, v.y, v.w, v.h].every(Number.isFinite) && v.w > 200 && v.h > 150),
   keymap: v => v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(x => typeof x === 'string'),
   units: v => ['ftin', 'in', 'mm', 'm'].includes(v),
+  theme: v => ['system', 'light', 'dark'].includes(v),
+  uiSize: v => ['compact', 'normal', 'large'].includes(v),
   workspaces: v => v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(w => w && typeof w === 'object' && w.keys && typeof w.keys === 'object'),
 };
 
