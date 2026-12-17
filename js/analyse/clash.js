@@ -17,10 +17,10 @@ const scopeOk = sc => sc === 'sel' || sc === 'vis' || sc === 'find' || (sc.start
 const nmOf = k => { const {L, id} = parseKey(k); return L ? nameOf(L, id) : '?'; };
 
 const clashWord = x => ({inside:'one is inside the other', hard:'intersects', dup:'duplicate (same shape, same place)', dupPos:'same class in the same place, different shape',
-  gone:'gone since ' + (x.prev || 'the previous version'), nocls:'no ' + (ckRecSide(x, 'b').cls || 'expected class') + ' on this level'})[x.kind] || 'gap ' + fmtLen(x.d);
+  gone:'gone since ' + (x.prev || 'the previous version'), scan:'off the scan: max ' + fmtLen(Math.abs(x.dev?.max || 0)) + ', mean ' + fmtLen(Math.abs(x.dev?.mean || 0)) + ', ' + Math.round(100 * (x.dev?.ok || 0)) + '% within ' + fmtLen(x.dev?.tol || 0), nocls:'no ' + (ckRecSide(x, 'b').cls || 'expected class') + ' on this level'})[x.kind] || 'gap ' + fmtLen(x.d);
 /* the test families: hard and clearance share the quick test's records (as before); duplicates and missing keep their own */
-const ckFam = k => k === 'dup' || k === 'miss' ? k : 'clash';
-const ckSingle = x => x.kind === 'gone' || x.kind === 'nocls';
+const ckFam = k => k === 'dup' || k === 'miss' || k === 'scan' ? k : 'clash';
+const ckSingle = x => x.kind === 'gone' || x.kind === 'nocls' || x.kind === 'scan';
 
 /* triangles of a mesh in true world position (temporary moves and explode ignored) */
 function worldTris(m, cache) {
@@ -33,11 +33,11 @@ function worldTris(m, cache) {
 /* the triangle tests themselves (hard, inside, clearance) run in analyse/clash-worker.js, with a tree of boxes per item */
 
 async function clashComment(x) {
-  if (!x || !ensureDb()) return; const A = meshByKey.get(x.a), B = meshByKey.get(x.b); if (!A || !B) return toast('Those items are no longer loaded');
+  if (!x || !ensureDb()) return; const A = meshByKey.get(x.a), B = x.b ? meshByKey.get(x.b) : A; if (!A || !B) return toast('Those items are no longer loaded');
   const LA = A.userData.L, LB = B.userData.L, L = LA.doc.id ? LA : LB.doc.id ? LB : null; if (!L) return toast('Comments need a model saved in the library');
   showClash(x); await sleep(450);
   let images = []; try { const b = await captureCanvas('image/jpeg', 0.9); if (b && assets) { const a = await assets.upload(b); images = [{assetId:a.id, name:'clash.jpg'}]; } } catch {}
-  const ra = elRec(LA, A.userData.id), rb = elRec(LB, B.userData.id), els = [ra, rb].filter((e, k) => (k ? LB : LA) === L);
+  const ra = elRec(LA, A.userData.id), rb = elRec(LB, B.userData.id), els = (x.b ? [ra, rb] : [ra]).filter((e, k) => (k ? LB : LA) === L);
   const text = 'Clash (' + clashWord(x) + '): ' + (ra.name || ra.cls) + ' [' + ra.cls + ', ' + (LA.doc.name || '') + ' V' + LA.n + ', GUID ' + ra.guid + '] × ' + (rb.name || rb.cls) + ' [' + rb.cls + ', ' + (LB.doc.name || '') + ' V' + LB.n + ', GUID ' + rb.guid + ']. Please resolve.';
   const n = Math.max(nextN(L.doc.id), L === active ? comments.reduce((m, c) => Math.max(m, c.n || 0), 0) + 1 : 0);
   try {
@@ -60,10 +60,10 @@ function r3Trade(k) {
 
 /* ================= clash tests, groups and per clash status =================
    Data shape (Comments & review builds issues from it, keep it stable):
-   - db `clashtests/<project>`: {tests:[CKTEST], updatedAt}. CKTEST = {id, name, a, b, kind:'hard'|'clear'|'dup'|'miss', tol, gap (mm, strings), exp (classes expected per level, kind miss), auto ('' | 'version' | 'daily' | 'weekly': runs by itself while the app is open),
+   - db `clashtests/<project>`: {tests:[CKTEST], updatedAt}. CKTEST = {id, name, a, b, kind:'hard'|'clear'|'dup'|'miss'|'scan' (scan: elements of a off the loaded point cloud; tol = mm), tol, gap (mm, strings), exp (classes expected per level, kind miss), auto ('' | 'version' | 'daily' | 'weekly': runs by itself while the app is open),
      ignore:{system, touching, type}, group:[keys]}. a / b are stable scope refs: 'vis', 'sel', 'find', 's:<set id>', 'md:<model doc id or file name>'.
    - db `clashes/<project>__<test id>` (test id 'quick', 'quick-dup' or 'quick-miss' for runs without a saved test): {test, items:{<clash id>: CKREC}, runs:[{at, models, counts}], updatedAt}.
-     CKREC = {id, a:{model, guid, name, cls}, b:{...}, kind ('hard'|'inside'|'clear'|'dup'|'dupPos'|'gone'|'nocls'; gone and nocls have no b item, a level as a for nocls), d (m), level, system, st:'new'|'active'|'reviewed'|'approved'|'resolved',
+     CKREC = {id, a:{model, guid, name, cls}, b:{...}, kind ('hard'|'inside'|'clear'|'dup'|'dupPos'|'gone'|'nocls'|'scan'; gone, nocls and scan have no b item (scan: b is the cloud name, dev {mean, max, ok, n, tol, cloud}), a level as a for nocls), d (m), level, system, st:'new'|'active'|'reviewed'|'approved'|'resolved',
      pri:'low'|'normal'|'high'|'critical', who (assignee), by (resolved by), at (resolved at, ISO), first, last (ISO of the runs that found it), cmt (comment n)}.
      Clash id = r3ClashId (model doc id + GlobalId of both, sorted), so it survives new versions.
    - In memory: clashRes.rows = clashes found in the last run [{id, a, b (mesh keys), kind, d, st...}], ckRows() = rows to list (found + remembered resolved),
@@ -177,14 +177,14 @@ function ckSet(ids, patch) {
 }
 
 function showClash(x) {
-  if (!x?.a) return; const A = meshByKey.get(x.a), B = meshByKey.get(x.b); if (!A || !B) return toast('Those items are no longer loaded');
-  R3.ck.cur = x.id;
-  r3Over.clear(); r3Over.set(x.a, matA); r3Over.set(x.b, matB); r3OverWhy = 'clash';
+  if (!x?.a) return; const A = meshByKey.get(x.a), B = x.b ? meshByKey.get(x.b) : A; if (!A || !B) return toast('Those items are no longer loaded');
+  R3.ck.cur = x.id; const ks = x.b ? [x.a, x.b] : [x.a];
+  r3Over.clear(); r3Over.set(x.a, matA); if (x.b) r3Over.set(x.b, matB); r3OverWhy = 'clash';
   r3Ghost = R3.ck.mode === 'ghost';
-  if (R3.ck.mode === 'iso') { isoSet = new Set([x.a, x.b]); R3.isoMine = true; } else if (R3.isoMine) { isoSet = null; R3.isoMine = false; }
-  setSel([x.a, x.b]); applyVis();
+  if (R3.ck.mode === 'iso') { isoSet = new Set(ks); R3.isoMine = true; } else if (R3.isoMine) { isoSet = null; R3.isoMine = false; }
+  setSel(ks); applyVis();
   if (R3.ck.box) addSectionBox();
-  fitBox(boxOf([x.a, x.b]));
+  fitBox(boxOf(ks));
 }
 
 function r3ShowAllClashes(rows) {
@@ -199,6 +199,7 @@ async function runClash() {
   const t = CK.test ? ckTestOf(CK.test) : null;
   if (!t) { const pk = r3PairKey(); const per = r3Get('ckpair', {}); per[pk] = {kind:clash.kind, tol:clash.tol, gap:clash.gap}; r3Put('ckpair', per); }
   if (clash.kind === 'miss') return runMissing();
+  if (clash.kind === 'scan') return runScanClash();
   const ig = R3.ck.ignore || {}, dup = clash.kind === 'dup';
   const A = scopeKeys(clash.a), B = scopeKeys(clash.b); if (!A.length || !B.length) return toast('Group ' + (!A.length ? 'A' : 'B') + ' has no items');
   await ckLoadState();
@@ -288,9 +289,10 @@ function clashHtml() {
     (t ? '<div class="r3row"><span class="mute">Run by itself</span><select id="ckauto" style="flex:1 1 150px">' + CKAUTO.map(([v, l]) => o(v, l, t.auto || '')).join('') + '</select></div>' : '') +
     '<div class="r3row"><input id="ckname" placeholder="Name, e.g. Structure vs MEP" style="flex:1 1 140px"><button id="cksaveas">Save as new test</button></div>' +
     '<div class="row"><span class="mute" style="width:20px">A</span><select id="cka" style="flex:1">' + scopeOptions(clash.a) + '</select></div>' +
-    (clash.kind === 'miss' ? '' : '<div class="row" style="margin-top:4px"><span class="mute" style="width:20px">B</span><select id="ckb" style="flex:1">' + scopeOptions(clash.b) + '</select></div>') +
-    '<div class="row" style="margin-top:4px"><select id="ckk" style="flex:1"><option value="hard"' + (clash.kind === 'hard' ? ' selected' : '') + '>Hard: solids cut into each other</option><option value="clear"' + (clash.kind === 'clear' ? ' selected' : '') + '>Clearance: closer than a gap</option>' + o('dup', 'Duplicates: same class in the same place', clash.kind) + o('miss', 'Missing: gone since the last version, or per level', clash.kind) + '</select></div>' +
+    (clash.kind === 'miss' || clash.kind === 'scan' ? '' : '<div class="row" style="margin-top:4px"><span class="mute" style="width:20px">B</span><select id="ckb" style="flex:1">' + scopeOptions(clash.b) + '</select></div>') +
+    '<div class="row" style="margin-top:4px"><select id="ckk" style="flex:1"><option value="hard"' + (clash.kind === 'hard' ? ' selected' : '') + '>Hard: solids cut into each other</option><option value="clear"' + (clash.kind === 'clear' ? ' selected' : '') + '>Clearance: closer than a gap</option>' + o('dup', 'Duplicates: same class in the same place', clash.kind) + o('miss', 'Missing: gone since the last version, or per level', clash.kind) + o('scan', 'Scan vs model: elements off the point cloud', clash.kind) + '</select></div>' +
     (clash.kind === 'dup' ? '<div class="row" style="margin-top:4px"><span class="mute">Same when within (mm)</span><input id="cktol" inputmode="decimal" value="' + esc(clash.tol) + '" style="flex:0 1 80px"></div><p class="mute" style="margin:2px 0">Pick the same group for A and B to find copies inside one model.</p>' :
+     clash.kind === 'scan' ? '<div class="row" style="margin-top:4px"><span class="mute">Off the scan by more than (mm)</span><input id="cktol" inputmode="decimal" value="' + esc(clash.tol) + '" style="flex:0 1 80px"></div><p class="mute" style="margin:2px 0">' + (R3.ov?.cloud ? 'Uses ' + esc(R3.ov.cloud.name) + ': each element of A whose nearest scan points are, on average, further than this, or mostly outside it, is listed (B is the cloud).' : 'Load a point cloud first (Analyse › Site overlay › Point cloud).') + '</p>' :
      clash.kind === 'miss' ? '<div class="row" style="margin-top:4px"><span class="mute">Expected on every level</span><input id="ckexp" value="' + esc(clash.exp ?? 'IfcSlab') + '" placeholder="IfcSlab, IfcWall" style="flex:1 1 120px"></div><p class="mute" style="margin:2px 0">Lists elements of the A models that were in the version before the open one and are gone now, and levels with none of the classes above.</p>' :
     '<div class="row" style="margin-top:4px">' + (clash.kind === 'hard' ? '<span class="mute">Ignore overlaps up to (mm)</span><input id="cktol" inputmode="decimal" value="' + esc(clash.tol) + '" style="flex:0 1 80px">' : '<span class="mute">Report items closer than (mm)</span><input id="ckgap" inputmode="decimal" value="' + esc(clash.gap) + '" style="flex:0 1 80px">') + '</div>') +
     (ckFam(clash.kind) !== 'clash' ? '' : '<div class="r3row"><span class="mute">Ignore</span><label class="chk"><input type="checkbox" data-ckig="system"' + (ig.system ? ' checked' : '') + '> same system</label><label class="chk"><input type="checkbox" data-ckig="type"' + (ig.type ? ' checked' : '') + '> same type</label><label class="chk"><input type="checkbox" data-ckig="touching"' + (ig.touching ? ' checked' : '') + '> touching (clearance)</label></div>') +
@@ -300,7 +302,7 @@ function clashHtml() {
     h += '<p class="mute">Last run ' + esc(ckWhen(last.at)) + (last.auto ? ' (scheduled)' : '') + ' on ' + esc(last.models.join(', ')) + ': ' + last.counts.found + ' found.' + (now && now !== last.models.join(', ') ? ' <b class="r3warn">Other versions are open now: run again to update.</b>' : '') + '</p>'; }
   if (clashJob) return h;
   const r = clashRes;
-  if (r) h += '<p class="mute">' + r.rows.length + (r.kind === 'miss' ? ' missing in ' + esc(r.an) + (r.notes?.length ? ' (' + esc(r.notes.join('; ')) + ')' : '') : (r.kind === 'dup' ? ' duplicate' + (r.rows.length === 1 ? '' : 's') : ' clash' + (r.rows.length === 1 ? '' : 'es')) + ' between ' + esc(r.an) + ' and ' + esc(r.bn)) + (r.capped ? ' (very dense items were sampled, so a few may be missed)' : '') + (r.skipped ? '; ' + r.skipped + ' pair(s) skipped by the ignore rules' : '') + '.' +
+  if (r) h += '<p class="mute">' + r.rows.length + (r.kind === 'miss' ? ' missing in ' + esc(r.an) + (r.notes?.length ? ' (' + esc(r.notes.join('; ')) + ')' : '') : r.kind === 'scan' ? ' element' + (r.rows.length === 1 ? '' : 's') + ' of ' + esc(r.an) + ' off the scan ' + esc(r.bn) : (r.kind === 'dup' ? ' duplicate' + (r.rows.length === 1 ? '' : 's') : ' clash' + (r.rows.length === 1 ? '' : 'es')) + ' between ' + esc(r.an) + ' and ' + esc(r.bn)) + (r.capped ? ' (very dense items were sampled, so a few may be missed)' : '') + (r.skipped ? '; ' + r.skipped + ' pair(s) skipped by the ignore rules' : '') + '.' +
     (r.stopped ? ' Stopped before every pair was tested.' : '') + ' ' + r.nNew + ' new, ' + r.nAct + ' active' + (r.stopped ? '' : ', ' + r.nRes + ' resolved since the last run') + '.</p>';
   h += ckOverviewHtml();
   if (!CK.state.size) return h;
@@ -343,7 +345,7 @@ function ckCsv() {
 function wire_analyse_clash_3() {
   $('p-more').addEventListener('change', e => {
     const t = e.target, m = {cka:'a', ckb:'b', ckk:'kind', cktol:'tol', ckgap:'gap', ckexp:'exp'}[t.id];
-    if (m) { clash[m] = t.value; store.set('clash', clash);
+    if (m) { clash[m] = t.value; if (m === 'kind' && t.value === 'scan' && !(parseFloat(clash.tol) >= 20)) clash.tol = String(Math.round((R3.ov?.tol || 0.03) * 1000)); store.set('clash', clash);
       if ((t.id === 'cka' || t.id === 'ckb') && !CK.test) { const s = r3Get('ckpair', {})[r3PairKey()]; if (s) { Object.assign(clash, s); store.set('clash', clash); toast('Using the settings last used for this pair'); } }
       if (m === 'kind' || m === 'a' || m === 'b') renderMore(); return; }
     if (t.id === 'cktest') return ckPick(t.value);
@@ -479,6 +481,21 @@ function ckRoster(M) {
   return {els, levels:[...new Set(sto.values())]};
 }
 
+/* scan vs model: elements of A whose nearest point cloud points are off the model (from the point cloud deviation check, analyse/point-clouds.js) */
+async function runScanClash() {
+  const keys = new Set(scopeKeys(clash.a)); if (!keys.size) return toast('Group A has no items');
+  const tol = mmToM(clash.tol, 0.03); await ckLoadState();
+  clashJob = {stop:false, msg:'Comparing the point cloud with the model…', frac:0}; clashRes = null; renderMore(); const job = clashJob;
+  let res; try { res = await pcScanClashEls(tol, () => job.stop, m => { job.msg = m; const pg = $('ckprog'); if (pg) pg.textContent = m; }); } catch (err) { clashJob = null; renderMore(); return toast(err.message); }
+  const stopped = job.stop || !res; clashJob = null; if (!res) { renderMore(); return; }
+  const rows = res.els.filter(e => keys.has(e.k)).map(e => { const sd = ckSide(e.k);
+    return {id:ckSafeId('scan:' + sd.model + ':' + (sd.guid || e.k)), kind:'scan', a:e.k, b:null, d:Math.abs(e.max), rec:{a:sd, b:{model:'', guid:'', name:res.cloud, cls:'Point cloud'}, level:locOf(e.k)?.level || entryOf(e.k).Storey || '', room:locOf(e.k)?.rooms[0] || '', system:ckSystem(e.k),
+      dev:{mean:+e.mean.toFixed(4), max:+e.max.toFixed(4), ok:+e.ok.toFixed(3), n:e.n, tol, cloud:res.cloud}}}; });
+  clashRes = {rows, capped:false, stopped, skipped:0, an:scopeName(clash.a), bn:res.cloud, kind:'scan', at:nowISO()};
+  const c = ckMerge(rows, stopped); for (const x of rows) { x.d = Math.abs(x.dev?.max || 0); const r = CK.state.get(x.id); if (r) r.d = +x.d.toFixed(4); } ckSaveState(); Object.assign(clashRes, c); clashRes.hadPrev = CK.runs.length > 1 || c.nAct > 0;
+  toast((stopped ? 'Stopped · ' : '') + rows.length + ' element' + (rows.length === 1 ? '' : 's') + ' off the scan'); renderMore();
+}
+
 async function runMissing() {
   const Ls = [...new Set(scopeKeys(clash.a).map(k => parseKey(k).L).filter(Boolean))]; if (!Ls.length) return toast('Group A has no models');
   await ckLoadState();
@@ -537,7 +554,7 @@ async function ckAutoCheck() {
   const p = r3Proj(), tests = ckTests().filter(t => t.auto); if (!tests.length) return;
   if (CK.allP !== p || !CK.all) { ckLoadAll(); return; }
   const now = r3VL().filter(L => L.visible).map(L => (L.doc.name || '') + ' V' + L.n), sig = p + '|' + now.join(',');
-  const due = tests.filter(t => !CK.autoTried.has(t.id + '|' + sig) && ckScope(t.a) && (t.kind === 'miss' || ckScope(t.b)) && ckDue(t, now)); if (!due.length) return;
+  const due = tests.filter(t => !CK.autoTried.has(t.id + '|' + sig) && ckScope(t.a) && t.kind !== 'scan' && (t.kind === 'miss' || ckScope(t.b)) && ckDue(t, now)); if (!due.length) return;
   CK.autoRun = true; const prev = CK.test, prevClash = {...clash}, prevUi = {ignore:{...(R3.ck.ignore || {})}, group:[...(R3.ck.group || [])]}; let found = 0;
   try {
     for (const t of due) { CK.autoTried.add(t.id + '|' + sig); if (moreSec === 'clash' && !$('p-more')?.hidden) break;
