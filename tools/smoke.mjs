@@ -119,6 +119,17 @@ if (IFC) {
 const appErrors = await page.evaluate(() => window.__ifcErrors?.() || '');
 if (appErrors) problems.push('app error log:\n' + appErrors);
 if (KEEP) await page.screenshot({path: '/tmp/smoke-end.png'});
+/* touch devices start in phone mode while the page loads (not switched later): a fresh touch tablet must start cleanly */
+{ const ctx = await browser.newContext({viewport: {width: 1200, height: 800}, hasTouch: true}), tp = await ctx.newPage(), n = problems.length;
+  tp.on('pageerror', e => problems.push('touch start: page error: ' + e.message));
+  tp.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) problems.push('touch start: console error: ' + m.text().slice(0, 300)); });
+  await tp.goto(url); await tp.waitForTimeout(3000);
+  if (IFC) { await tp.setInputFiles('#file', IFC); await tp.waitForFunction(() => /elements/.test(document.querySelector('.stb')?.textContent || ''), null, {timeout: 60000}).catch(() => problems.push('touch start: model did not open')); }
+  const st = await tp.evaluate(() => ({phone: document.body.classList.contains('phone'), err: window.__ifcErrors?.() || ''}));
+  if (KEEP) await tp.screenshot({path: '/tmp/smoke-touch.png'});
+  if (st.err) problems.push('touch start: app error log:\n' + st.err);
+  log.push((problems.length > n ? '✗ ' : '✓ ') + 'touch device from the start (1200 px, hasTouch)' + (st.phone ? '  phone mode on' : ''));
+  await ctx.close(); }
 await browser.close(); srv.close();
 
 console.log(log.join('\n'));
