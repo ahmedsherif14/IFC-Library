@@ -35,7 +35,7 @@ function wire_library_list() {
     if (t.closest('[data-cancel]')) { editing = null; return renderList(); }
     const d = docs.find(x => x.id === ed.dataset.for);
     try {
-      if (t.closest('[data-psave]')) { const old = editing.slice(2), nn = $('pn').value.trim(); if (nn && nn !== old) await renameProject(old, nn); editing = null; renderList(); }
+      if (t.closest('[data-psave]')) { const old = editing.slice(2), nn = $('pn').value.trim(); await nmSave(old); if (nn && nn !== old) await renameProject(old, nn); editing = null; renderList(); }
       else if (t.closest('[data-pdel]')) { if (t.dataset.sure) { await trashProject(editing.slice(2)); editing = null; setLibProj(null); toast('Project moved to the Trash'); } else { t.dataset.sure = 1; t.textContent = 'Click again: moves to the Trash'; } }
       else if (t.closest('[data-msave]')) { await db.doc('models/' + d.id).update({name:$('en').value.trim() || d.name, project:$('ep').value, description:$('ed').value.trim()}); toast('Saved'); }
       else if (t.closest('[data-mdel]')) {
@@ -152,12 +152,12 @@ function setLibProj(p) { libProj = p; store.set('libProj', p); editing = null; $
 
 function modelRow(d, names) {
   const vs = versionsOf(d), tip = vs[vs.length-1];
-  return '<div class="item' + (active?.doc.id === d.id ? ' cur' : '') + '" draggable="true" data-id="' + esc(d.id) + '"><button class="op" data-open><b>' + esc(d.name || tip?.fileName) + '<span class="ver">V' + (tip?.n || 1) + '</span>' + mStatusPill(d) + '</b><span>' + esc([libProj ? '' : d.project || UNSORTED, fmtDate(tip?.addedAt), fmtSize(tip?.sizeBytes), vs.length > 1 ? vs.length + ' versions' : ''].filter(Boolean).join(' · ')) + '</span></button>' +
+  return '<div class="item' + (active?.doc.id === d.id ? ' cur' : '') + '" draggable="true" data-id="' + esc(d.id) + '"><button class="op" data-open><b>' + esc(d.name || tip?.fileName) + '<span class="ver">V' + (tip?.n || 1) + '</span>' + mStatusPill(d) + nmPill(d) + '</b><span>' + esc([libProj ? '' : d.project || UNSORTED, fmtDate(tip?.addedAt), fmtSize(tip?.sizeBytes), vs.length > 1 ? vs.length + ' versions' : ''].filter(Boolean).join(' · ')) + '</span></button>' +
     '<button class="ic" data-add title="Add to the current view">' + (inView(d.id) ? '✓' : '＋') + '</button><button class="ic" data-medit title="Versions, edit, move or delete">⋯</button></div>' + (editing === 'm:' + d.id ? editForm(d, names) : '');
 }
 
 function projEdit(p, total) {
-  return '<div class="edit"><label for="pn">Project name</label><input id="pn" value="' + esc(p) + '"><div class="row"><button data-psave>Save</button>' + (total ? '' : '<button class="danger" data-pdel title="Moves it to the Trash">Delete project</button>') + '<button data-cancel>Cancel</button></div>' + (total ? '<span class="mute">Move or delete its models, sheets, coordination models and viewpoints to be able to delete it.</span>' : '') + '</div>';
+  return '<div class="edit"><label for="pn">Project name</label><input id="pn" value="' + esc(p) + '">' + nmForm(p) + '<div class="row"><button data-psave>Save</button>' + (total ? '' : '<button class="danger" data-pdel title="Moves it to the Trash">Delete project</button>') + '<button data-cancel>Cancel</button></div>' + (total ? '<span class="mute">Move or delete its models, sheets, coordination models and viewpoints to be able to delete it.</span>' : '') + '</div>';
 }
 
 async function renameProject(old, nn) {
@@ -203,7 +203,7 @@ function renderList() {
         else h = '<p class="mute" style="margin:2px 0 6px">Each project holds its models and coordination models (sets of models you open together). Drag a model onto a project to move it.</p>' + h + trashHtml();
       }
     } else {
-      const p = libProj, st = projStats(p), ms = st.ms.filter(match).filter(mStatusShows), hiddenN = st.ms.filter(d => !mStatusShows(d)).length;
+      const p = libProj, st = projStats(p), ms = st.ms.filter(match).filter(mStatusShows).filter(nmShows), hiddenN = st.ms.filter(d => !mStatusShows(d)).length;
       h += '<div class="crumb grp" data-p="' + esc(p) + '"><button class="ic" data-up title="Back to all projects">‹ Projects</button><span class="mute">/</span><b class="nm">' + esc(p) + '</b><button class="ic" data-pedit title="Rename or delete project">⋯</button></div>';
       if (editing === 'p:' + p) h += projEdit(p, projTotal(p, st));
       const cosAll = coordDocs.filter(inProj(p)), cos = cosAll.filter(c => !q || (c.name || '').toLowerCase().includes(q));
@@ -211,6 +211,7 @@ function renderList() {
       if (libFilt.co) h += '<h3 class="fh">Coordination models <em>' + cosAll.length + '</em>' + (R3.me?.edit !== false ? '<button class="ic conew" data-conew title="New coordination set: pick models, leave out classes">＋ Set</button>' : '') + '</h3>' + (editing === 'co:new' ? coEditForm({project: p}) : '') + (cos.map(coRow).join('') || '<p class="mute">' + (q && cosAll.length ? 'No coordination models match.' : 'None yet. Open a model, add others in the Models tab, then save them as a coordination model.') + '</p>');
       if (!libFilt.co && !libFilt.m) h += '<p class="mute">Both lists are turned off. Click a chip above to show it.</p>';
       if (libFilt.m && (hiddenN || stAll)) h += '<p class="mute stnote">' + (stAll ? 'Showing models in every status. ' : hiddenN + ' model' + (hiddenN === 1 ? ' is' : 's are') + ' not published yet. ') + '<button class="ic" data-stall>' + (stAll ? 'Show published only' : 'Show them') + '</button></p>';
+      if (libFilt.m) h += nmFiltHtml(st.ms);
       if (libFilt.m) h += '<h3 class="fh">Models <em>' + ms.length + '</em></h3>' + (ms.map(d => modelRow(d, mnames)).join('') || '<p class="mute">' + (q ? 'No models match.' : 'No models yet. Drop an .ifc above to add one to this project.') + '</p>');
       h += trHtml(p);
     }
