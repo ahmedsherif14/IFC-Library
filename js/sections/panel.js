@@ -375,7 +375,7 @@ function wire_sections_panel_9() {
     e.stopImmediatePropagation(); e.preventDefault(); tween = null;
     const e1 = hit.sub(c).normalize(), e2 = A.clone().cross(e1);
     sxRotDrag = {s, A, c, e1, e2, n0:s.n.clone(), id:e.pointerId, k:h.k};
-    controls.enabled = false; cv.style.cursor = 'grabbing'; try { cv.setPointerCapture(e.pointerId); } catch {}
+    controls.enabled = false; cv.style.cursor = 'grabbing'; try { cv.setPointerCapture(e.pointerId); } catch {} sxUHold(true);
   }, true);
   addEventListener('pointermove', e => {
     const g = sxRotDrag; if (!g || e.pointerId !== g.id) return; e.stopImmediatePropagation();
@@ -391,7 +391,7 @@ function wire_sections_panel_9() {
     const g = sxRotDrag; if (!g || e.pointerId !== g.id) return; sxRotDrag = null;
     if (g.k && g.a) sxAddRot(g.s, g.k, g.a * 180 / Math.PI);
     controls.enabled = true; cv.style.cursor = ''; cv.title = ''; try { cv.releasePointerCapture(e.pointerId); } catch {}
-    applyPlanes(); sxUI();
+    sxUHold(false); applyPlanes(); sxUI();
   }, true);
   /* ================= the Section tab of the toolbar: the same options ================= */
   { const chk = (id, l, t) => '<label class="sxtb" title="' + esc(t) + '"><input type="checkbox" data-sxt="' + id + '"> ' + l + '</label>';
