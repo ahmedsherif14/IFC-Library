@@ -181,7 +181,7 @@ async function renderProps() {
   const {L, id} = parseKey([...sel][0]); if (!L) return;
   p.innerHTML = '<p class="mute">Loading properties…</p>';
   if (R3.pv.mode === 'clear') { /* clearer grouped view; falls back to the plain IFC list below if it fails */
-    try { const h = await r3ClearProps(L, id); if (tok === propsToken) { p.innerHTML = h; propFilter(); } return; }
+    try { const h = await r3ClearProps(L, id); if (tok === propsToken) { p.innerHTML = h; propFilter(); cmpMarkProps(p); } return; }
     catch (err) { console.warn('properties', err); if (tok !== propsToken) return; }
   }
   try {
@@ -205,5 +205,5 @@ async function renderProps() {
   } catch (err) { if (tok === propsToken) p.innerHTML = '<p class="mute">Could not read properties: ' + esc(err.message) + '</p>'; }
   /* compare: what changed on this item */
   if (!compare || sel.size !== 1 || composing || tok !== propsToken) return; /* a newer render owns the panel */
-  const dh = propDiffHtml(); if (dh) p.insertAdjacentHTML('beforeend', dh);
+  cmpMarkProps(p);
 }

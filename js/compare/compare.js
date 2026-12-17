@@ -14,6 +14,36 @@ function guidMap(L) {
 /* the shape-and-place part of a guidMap signature (vertex count and world box), without Name, ObjectType, Tag and class */
 const geoSig = s => s ? s.split('|').slice(0, 7).join('|') : '';
 
+/* change rules (kept on this device): position and size tolerance in mm, and properties that never count as a change */
+const cmpTol = () => ({pos:0, size:0, ignore:'', ...store.get('cmp.tol', {})});
+
+/* ignore list: comma separated names, * matches anything ("Volume*, Qto_*, Tag"); a name matches the whole field or the part after its last dot */
+function cmpIgn(f) {
+  const pats = cmpTol().ignore.split(',').map(x => x.trim()).filter(Boolean); if (!pats.length) return false;
+  const short = String(f).slice(String(f).lastIndexOf('.') + 1);
+  return pats.some(p => { const re = new RegExp('^' + p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$', 'i'); return re.test(f) || re.test(short); });
+}
+
+/* same shape and place within the tolerance: same vertex count, corner moved at most pos mm, each size changed at most size mm */
+function cmpGeoSame(sa, sb) {
+  if (!sa || !sb) return false; const a = sa.split('|').map(Number), b = sb.split('|').map(Number), t = cmpTol();
+  if (a[0] !== b[0]) return false;
+  for (let i = 1; i <= 3; i++) { if (Math.abs(a[i] - b[i]) > +t.pos) return false; if (Math.abs((a[i + 3] - a[i]) - (b[i + 3] - b[i])) > +t.size) return false; }
+  return true;
+}
+
+/* Name, ObjectType and Tag from the signature, unless the ignore list names them */
+const cmpAttrSame = (sa, sb) => { const a = sa.split('|'), b = sb.split('|'); return [[7, 'Name'], [8, 'ObjectType'], [9, 'Tag']].every(([i, f]) => a[i] === b[i] || cmpIgn(f)); };
+
+const cmpSame = (sa, sb) => cmpGeoSame(sa, sb) && cmpAttrSame(sa, sb);
+
+/* the change rules changed: work the comparison out again on the two models already loaded */
+function cmpRecalc() {
+  if (!compare) return; const {head, base, showDel, fl} = compare;
+  compare = cmpMatch(head, base); compare.showDel = showDel; if (fl) compare.fl = fl;
+  afterSceneChange(false); renderBanner();
+}
+
 /* compare the active model with version baseN of baseDoc (default: another version of the same model; any library model works) */
 const runCompare = (baseN, baseDoc) => guarded(async () => {
   if (!active) return; exitCompare(true);
@@ -42,7 +72,7 @@ function cmpMatch(head, base) {
       if (b && !used.has(b.key) && cnt.get(k) === 1) { pairs.set(h.key, b.key); used.add(b.key); reid.add(h.key); }
     }
   }
-  for (const h of H.values()) { const bk = pairs.get(h.key); if (!bk) add.add(h.key); else if (sig.get(bk) !== h.sig) mod.add(h.key); }
+  for (const h of H.values()) { const bk = pairs.get(h.key); if (!bk) add.add(h.key); else if (!cmpSame(sig.get(bk), h.sig)) mod.add(h.key); }
   for (const b of B.values()) if (!used.has(b.key)) del.add(b.key);
   return {head, base, add, mod, del, pairs, rev:new Map([...pairs].map(([h, b]) => [b, h])), reid, sig, showDel:true};
 }
