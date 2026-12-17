@@ -114,6 +114,8 @@ wire_library_coset();
 wire_library_transmittals();
 wire_library_naming();
 wire_library_manage();
+wire_library_cards();
+wire_library_restore();
 wire_model_in_view_5();
 wire_ui_panels();
 wire_ui_toolbar_10();

@@ -1128,3 +1128,8 @@ body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
 .sschip button.ic{border:0;background:none;min-height:24px;margin:0;padding:0 8px;font-size:12px;font-weight:400;border-radius:0}
 .sschip .sst{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sschip button.ssx{padding:0 6px;color:var(--mute)}.sschip button.ic:hover{background:var(--line)}
+/* library thumbnails, project info card, backup reminder and restore (library/cards.js, library/backup.js) */
+.item .op .thm{float:left;width:48px;height:30px;object-fit:cover;border-radius:4px;margin:2px 8px 0 0;background:#e5eef1}.vrow .thv{width:40px;height:25px;object-fit:cover;border-radius:3px;margin-right:6px;flex:none}
+.picard{border:1px solid var(--line,#dde6ea);border-radius:10px;overflow:hidden;margin:4px 0 8px;background:var(--card,#fff)}.picover{display:block;width:100%;aspect-ratio:16/6;object-fit:cover}.pibody{padding:6px 10px 8px}.pibody p{margin:0 0 4px;font-size:13px}.pimeta{font-size:12px;color:var(--mute)}.pitags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.pitags span{font-size:11px;background:#eef3f5;border-radius:8px;padding:0 7px}
+.piform{margin:6px 0}.piform summary{cursor:pointer;font-weight:600;font-size:13px}.picovrow{align-items:center;gap:6px;flex-wrap:wrap}#picovprev{width:96px;height:54px;object-fit:cover;border-radius:4px}
+.xpremind{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border:1px solid #f59e0b;background:#fffbeb;border-radius:8px;padding:6px 8px;margin:0 0 8px;font-size:12.5px}.xpremind span{flex:1}.xpremind .ic{width:auto;padding:0 6px}.xprsec{margin-top:10px;border-top:1px solid var(--line,#dde6ea);padding-top:8px}
