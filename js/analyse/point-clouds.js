@@ -48,7 +48,9 @@ function pcMake(cl) { // worker output → three.js objects
 
 function pcShow(cl, name, place) { // place: {csys, unit, nudge (16 numbers)} from a saved cloud
   r3CloudDrop(); const b = pcMake(cl); if (place) { R3.ov.csys = place.csys || 'proj'; R3.ov.unit = +place.unit || 1; }
-  R3.ov.cloud = {...b, name, nudge:place?.nudge ? new THREE.Matrix4().fromArray(place.nudge) : null, dev:null, saved:place?.saved || null}; R3.ov.dev = null; scene.add(b.obj);
+  const al = !place?.nudge && pcRef()?.doc?.pcAlign?.[name]?.nudge;
+  R3.ov.cloud = {...b, name, nudge:place?.nudge ? new THREE.Matrix4().fromArray(place.nudge) : al ? new THREE.Matrix4().fromArray(al) : null, dev:null, saved:place?.saved || null};
+  if (al) setTimeout(() => toast('Placed ' + name + ' where it was aligned on this model'), 0); R3.ov.dev = null; scene.add(b.obj);
   PC.mode = b.hasCol ? 'rgb' : b.hasInt ? 'int' : 'height'; r3CloudPlace(); pcRecolor();
 }
 
@@ -184,12 +186,13 @@ async function pcOpenSaved(L) { // full copy from this browser if it matches, el
   finally { PC.busy = ''; r3Rerender('ovl'); }
 }
 
-function r3CloudDrop() { const c = R3.ov.cloud; if (!c) return; PC.run++; scene.remove(c.obj); for (const L of c.leaves) { L.obj.geometry.dispose(); const i = r3Mats.indexOf(L.obj.material); if (i >= 0) r3Mats.splice(i, 1); L.obj.material.dispose(); } R3.ov.cloud = null; R3.ov.dev = null; PC.U.uHide.value = 0; redraw(); }
+function r3CloudDrop() { const c = R3.ov.cloud; if (!c) return; if (PC.al?.on) pcAlStop(); PC.run++; scene.remove(c.obj); for (const L of c.leaves) { L.obj.geometry.dispose(); const i = r3Mats.indexOf(L.obj.material); if (i >= 0) r3Mats.splice(i, 1); L.obj.material.dispose(); } R3.ov.cloud = null; R3.ov.dev = null; PC.U.uHide.value = 0; redraw(); }
 
 function r3CloudOntoModel() {
-  const c = R3.ov.cloud; if (!c) return; c.nudge = null; r3CloudPlace(); const cb = pcWorldBox(), mb = new THREE.Box3();
-  for (const L of r3VL().filter(L => L.visible)) for (const mm of L.meshes.values()) if (mm.userData.wb) mb.union(mm.userData.wb); if (mb.isEmpty()) return;
-  const a = mb.getCenter(new THREE.Vector3()), b = cb.getCenter(new THREE.Vector3()); c.nudge = new THREE.Matrix4().makeTranslation(a.x - b.x, mb.min.y - cb.min.y, a.z - b.z); r3CloudPlace();
+  const c = R3.ov.cloud; if (!c) return; const before = c.nudge ? c.nudge.clone() : null; c.nudge = null; r3CloudPlace(); const cb = pcWorldBox(), mb = new THREE.Box3();
+  for (const L of r3VL().filter(L => L.visible)) for (const mm of L.meshes.values()) if (mm.userData.wb) mb.union(mm.userData.wb); if (mb.isEmpty()) { pcSetNudge(c, before); return; }
+  const a = mb.getCenter(new THREE.Vector3()), b = cb.getCenter(new THREE.Vector3()), after = new THREE.Matrix4().makeTranslation(a.x - b.x, mb.min.y - cb.min.y, a.z - b.z);
+  pcSetNudge(c, after); pushUndo('Move point cloud onto model', () => pcSetNudge(c, before), () => pcSetNudge(c, after));
   toast('Moved by ' + fmtLen(Math.hypot(a.x - b.x, mb.min.y - cb.min.y, a.z - b.z)) + ' (rough fit by extents; for checking only)');
 }
 
@@ -223,6 +226,89 @@ async function r3CloudDeviation() {
   st.busy = false; PC.busy = ''; r3Rerender('ovl');
 }
 
+
+/* ---------- align the cloud to the model from picked point pairs (cloud point, then the same point on the model) ---------- */
+function pcSolve(P, level) { // P: [{c:[x,y,z] world now, m:[x,y,z] world target}] → {T: Matrix4 (world), err:[per pair], rms}
+  const n = P.length, cc = [0, 0, 0], cm = [0, 0, 0]; for (const q of P) for (let e = 0; e < 3; e++) { cc[e] += q.c[e] / n; cm[e] += q.m[e] / n; }
+  const R = new THREE.Matrix4();
+  if (level) { let sn = 0, cs = 0; for (const q of P) { const ax = q.c[0] - cc[0], az = q.c[2] - cc[2], bx = q.m[0] - cm[0], bz = q.m[2] - cm[2]; cs += ax * bx + az * bz; sn += az * bx - ax * bz; }
+    R.makeRotationY(n > 1 ? Math.atan2(sn, cs) : 0); }
+  else { const S = Array.from({length:3}, () => [0, 0, 0]); for (const q of P) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) S[i][j] += (q.c[i] - cc[i]) * (q.m[j] - cm[j]);
+    const [[a, b, c], [d, e, f], [g, h, k]] = S, N = [[a + e + k, f - h, g - c, b - d], [f - h, a - e - k, b + d, g + c], [g - c, b + d, -a + e - k, f + h], [b - d, g + c, f + h, -a - e + k]];
+    // largest eigenvector of the symmetric 4×4 (Horn's method), by Jacobi sweeps
+    const A = N.map(r => r.slice()), V = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
+    for (let sw = 0; sw < 60; sw++) { let off = 0; for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) off += A[i][j] ** 2; if (off < 1e-22) break;
+      for (let p = 0; p < 4; p++) for (let q = p + 1; q < 4; q++) { if (Math.abs(A[p][q]) < 1e-30) continue; const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), co = 1 / Math.sqrt(t * t + 1), si = t * co;
+        for (let r = 0; r < 4; r++) { const x = A[r][p], y = A[r][q]; A[r][p] = co * x - si * y; A[r][q] = si * x + co * y; }
+        for (let r = 0; r < 4; r++) { const x = A[p][r], y = A[q][r]; A[p][r] = co * x - si * y; A[q][r] = si * x + co * y; }
+        for (let r = 0; r < 4; r++) { const x = V[r][p], y = V[r][q]; V[r][p] = co * x - si * y; V[r][q] = si * x + co * y; } } }
+    let best = 0; for (let i = 1; i < 4; i++) if (A[i][i] > A[best][best]) best = i;
+    R.makeRotationFromQuaternion(new THREE.Quaternion(V[1][best], V[2][best], V[3][best], V[0][best]).normalize()); }
+  const rc = new THREE.Vector3(...cc).applyMatrix4(R), T = new THREE.Matrix4().makeTranslation(cm[0] - rc.x, cm[1] - rc.y, cm[2] - rc.z).multiply(R);
+  const err = P.map(q => new THREE.Vector3(...q.c).applyMatrix4(T).distanceTo(new THREE.Vector3(...q.m)));
+  return {T, err, rms:Math.sqrt(err.reduce((t, x) => t + x * x, 0) / Math.max(1, n))};
+}
+
+const pcAlMin = () => PC.al?.level ? 2 : 3;
+function pcAlFit() { const a = PC.al; a.fit = a.pairs.length >= pcAlMin() ? pcSolve(a.pairs, a.level) : null; pcAlDraw(); }
+
+function pcAlDraw() { // markers: cloud picks orange, model picks blue, a line between each pair
+  const a = PC.al; if (!a) return; if (a.g) { scene.remove(a.g); a.g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); a.g = null; } if (!a.on) return redraw();
+  const P = [], C = [], Lp = [], O = [0.85, 0.47, 0.02], B = [0.15, 0.39, 0.92];
+  for (const q of a.pairs) { P.push(...q.c, ...q.m); C.push(...O, ...B); Lp.push(...q.c, ...q.m); } if (a.pend) { P.push(...a.pend); C.push(...O); }
+  const g = new THREE.Group(); g.name = 'r3pcalign';
+  if (P.length) { const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.add(new THREE.Points(pg, new THREE.PointsMaterial({size:9, sizeAttenuation:false, vertexColors:true, depthTest:false, transparent:true}))); }
+  if (Lp.length) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(Lp, 3)); g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({color:0xe11d48, depthTest:false, transparent:true}))); }
+  for (const o of g.children) { o.renderOrder = 999; o.frustumCulled = false; } a.g = g; scene.add(g); redraw();
+}
+
+function pcAlStart() { if (!R3.ov.cloud) return; setMeasure?.(null); PC.al = {on:true, wait:'cloud', pairs:[], pend:null, level:PC.al?.level ?? true, fit:null, g:PC.al?.g || null}; pcAlDraw(); toast('Click a point on the cloud, then the same point on the model'); r3Rerender('ovl'); }
+function pcAlStop() { if (!PC.al) return; PC.al.on = false; PC.al.wait = null; PC.al.pend = null; pcAlDraw(); SNAP.hide(); r3Rerender('ovl'); }
+
+function pcAlPick(x, y) { // the cloud point (cloud only) or the model point (model only, with model snaps)
+  if (PC.al.wait === 'cloud') { const was = snapOpt.p; snapOpt.p = true; try { return snapCloud(x, y); } finally { snapOpt.p = was; } }
+  return modelSnapAt(x, y);
+}
+
+function pcSetNudge(c, m) { if (R3.ov.cloud !== c) return; c.nudge = m ? m.clone() : null; r3CloudPlace(); pcAlKeep(c); r3Rerender('ovl'); }
+
+function pcAlApply() {
+  const a = PC.al, c = R3.ov.cloud; if (!a?.fit || !c) return; const before = c.nudge ? c.nudge.clone() : null, after = a.fit.T.clone().multiply(before || new THREE.Matrix4()), rms = a.fit.rms, n = a.pairs.length;
+  pcSetNudge(c, after); pushUndo('Align point cloud', () => pcSetNudge(c, before), () => pcSetNudge(c, after)); pcAlStop();
+  toast('Aligned with ' + n + ' pairs, average error ' + fmtLen(rms));
+}
+
+async function pcAlKeep(c) { // the position is kept on the model: by cloud file name, and in the saved cloud's place
+  const L = pcRef(), id = L?.doc?.id; if (!id) return; const nudge = c.nudge ? c.nudge.toArray() : null, map = {...(L.doc.pcAlign || {})}; if (nudge) map[c.name] = {nudge, at:nowISO()}; else delete map[c.name];
+  L.doc.pcAlign = map; const up = {pcAlign:map};
+  if (L.doc.pcloud?.name === c.name) { L.doc.pcloud = {...L.doc.pcloud, place:{...(L.doc.pcloud.place || {}), nudge}}; up.pcloud = L.doc.pcloud; }
+  try { const rec = await pcIdb('readonly', s => s.get('m:' + id)); if (rec && rec.name === c.name) { rec.place = {...(rec.place || {}), nudge}; await pcIdb('readwrite', s => s.put(rec, 'm:' + id)); } } catch {}
+  if (db && R3.me?.edit !== false) try { await db.doc('models/' + id).update({...up, updatedAt:nowISO()}); } catch (err) { console.warn('point cloud position not saved', err); }
+}
+
+function pcAlHtml(c) {
+  const a = PC.al; if (!a?.on) return '<div class="r3row"><button data-r3pc="alstart" title="Pick points on the cloud and the same points on the model; the cloud moves to fit them best">Align by points</button>' + (c.nudge ? '<button data-r3pc="unnudge">Reset position</button>' : '') + '</div>';
+  const P = a.pairs, f = a.fit, m = pcAlMin();
+  return '<div class="r3box" style="position:static;margin:6px 0;padding:8px"><b>Align by points</b><p class="mute" style="margin:4px 0">' + (a.wait === 'cloud' ? 'Click a point on the <b style="color:#d97706">cloud</b>' : 'Now click the same point on the <b style="color:#2563eb">model</b>') + '. Pick corners far apart; ' + m + ' pairs or more. Esc cancels.</p>' +
+    (P.length ? '<div class="r3mono" style="display:grid;gap:2px;margin:4px 0">' + P.map((q, i) => '<div class="r3row" style="margin:0">Pair ' + (i + 1) + ' ' + (f ? '<span class="' + (f.err[i] > 3 * Math.max(f.rms, 0.002) ? 'r3bad' : f.err[i] > 0.02 ? 'r3warn' : 'r3good') + '">' + fmtLen(f.err[i]) + '</span>' : '<span class="mute">set</span>') + '<button class="ic" data-r3pc="aldel" data-i="' + i + '" title="Remove this pair">✕</button></div>').join('') + '</div>' : '') +
+    (f ? '<p style="margin:4px 0">Average error (RMS) <b>' + fmtLen(f.rms) + '</b></p>' : '<p class="mute" style="margin:4px 0">' + P.length + ' of ' + m + ' pairs</p>') +
+    '<div class="r3row"><label class="chk" title="Turn about the vertical only, so a levelled scan stays level (2 pairs are enough)"><input type="checkbox" id="r3pclevel"' + (a.level ? ' checked' : '') + '> Keep level</label></div>' +
+    '<div class="r3row"><button data-r3pc="alapply" class="on"' + (f ? '' : ' disabled') + '>Align</button><button data-r3pc="alundo"' + (P.length || a.pend ? '' : ' disabled') + '>Undo pick</button><button data-r3pc="alstop">Cancel</button></div></div>';
+}
+
+function wire_pc_align() {
+  stage.addEventListener('pointerdown', e => {
+    const a = PC.al; if (!a?.wait || !R3.ov.cloud || e.button !== 0 || e.target.closest?.('.r3box,button,input,select,label')) return; e.preventDefault(); e.stopPropagation();
+    const s = pcAlPick(e.clientX, e.clientY); if (!s) return toast(a.wait === 'cloud' ? 'No cloud point there: zoom in, or untick Model' : 'Click on the model');
+    if (a.wait === 'cloud') { a.pend = s.p.toArray(); a.wait = 'model'; }
+    else { a.pairs.push({c:a.pend, m:s.p.toArray()}); a.pend = null; a.wait = 'cloud'; pcAlFit(); }
+    pcAlDraw(); SNAP.hide(); r3Rerender('ovl');
+  }, true);
+  stage.addEventListener('pointermove', e => { const a = PC.al; if (!a?.wait || e.buttons || !R3.ov.cloud) return; const s = pcAlPick(e.clientX, e.clientY); s ? SNAP.show(s) : SNAP.hide(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && PC.al?.on) pcAlStop(); });
+}
+
 /* ---------- panel (Analyse > Site overlay) ---------- */
 function pcHtml() {
   const o = R3.ov, c = o.cloud, dv = c?.dev, sel = (id, opts, v) => '<select id="' + id + '" style="width:auto">' + opts.map(([k, l]) => '<option value="' + k + '"' + (String(v) === String(k) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
@@ -232,7 +318,7 @@ function pcHtml() {
   if (!c) return h + '<div class="r3row"><label class="mute">Keep up to ' + sel('r3pckeep', [[5e6, '5 million'], [15e6, '15 million'], [30e6, '30 million']], PC.keep) + ' points <span title="More points need more memory: about 20 MB per million">ⓘ</span></label></div>';
   h += '<div class="r3row"><label class="mute">Coordinates ' + sel('r3ovcs', [['proj', 'Same as the model'], ['map', 'Survey (map) coordinates']], o.csys) + '</label><label class="mute">Units ' + sel('r3ovu', [[1, 'm'], [0.001, 'mm'], [0.01, 'cm'], [0.3048, 'ft']], o.unit) + '</label></div>' +
     '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pcshow"' + (c.obj.visible ? ' checked' : '') + '> Cloud</label><label class="chk"><input type="checkbox" id="r3pcmodel"' + (PC.hidL ? '' : ' checked') + '> Model</label><button data-r3pc="xray" class="' + (xray ? 'on' : '') + '" title="See the cloud through the model">X-ray model</button><button data-r3pc="fit">Zoom to cloud</button></div>' +
-    '<div class="r3row"><button data-r3pc="onto" title="A rough move by extents, for when the cloud is in its own coordinates">Move onto model</button>' + (c.nudge ? '<button data-r3pc="unnudge">Undo move</button>' : '') + '</div>' +
+    '<div class="r3row"><button data-r3pc="onto" title="A rough move by extents, for when the cloud is in its own coordinates">Move onto model</button></div>' + pcAlHtml(c) +
     (pcRef()?.doc?.id ? '<div class="r3row"><button data-r3pc="save" title="Opens again with this model: all points in this browser, a lighter copy on other devices">' + (c.saved ? 'Update saved cloud' : 'Save with model') + '</button>' + (c.saved ? '<button data-r3pc="forget">Don\'t save</button><span class="mute">' + (c.saved.local ? 'Saved in this browser' : 'Saved with the model' + (c.saved.savedN ? ' (' + c.saved.savedN.toLocaleString() + ' points for other devices)' : '')) + '</span>' : '') + '</div>' : '') +
     '<div class="r3row"><label class="mute">Colour ' + sel('r3pcmode', pcModes(c), PC.mode) + '</label><label class="mute">Size <input id="r3ovsz" type="range" min="1" max="8" value="' + o.size + '" style="width:70px;flex:none"></label></div>' +
     '<div class="r3row"><label class="mute">Detail ' + sel('r3pcdet', [['light', 'Light'], ['balanced', 'Balanced'], ['high', 'High']], PC.det) + '</label><label class="chk" title="Bigger points where the cloud is thinned, so surfaces stay solid"><input type="checkbox" id="r3pcfill"' + (PC.fill ? ' checked' : '') + '> Fill gaps</label><label class="chk"><input type="checkbox" id="r3pcround"' + (PC.round ? ' checked' : '') + '> Round points</label></div>' +
@@ -259,7 +345,7 @@ function pcAutoOpen() { // once per model and session: open the cloud saved with
 
 function wire_analyse_point_clouds() {
   PC = Object.assign({keep:15e6, det:'balanced', fill:true, round:true}, store.get('pcOpt', {}), {mode:'rgb', hide:false, U:{uHide:{value:0}, uRound:{value:1}}, run:0, moving:false, t:0, busy:'', hidL:null, drawn:0, tried:new Set()});
-  PC.keep = Math.min(3e7, Math.max(1e6, +PC.keep || 15e6)); if (!PCDET[PC.det]) PC.det = 'balanced'; PC.U.uRound.value = PC.round ? 1 : 0;
+  PC.keep = Math.min(3e7, Math.max(1e6, +PC.keep || 15e6)); if (!PCDET[PC.det]) PC.det = 'balanced'; PC.U.uRound.value = PC.round ? 1 : 0; wire_pc_align();
   { const f = renderer.render.bind(renderer);
     renderer.render = function (sc, cam) { if (sc === scene) { if (R3.ov?.cloud) { try { pcLod(cam); } catch (err) { console.warn('point cloud', err); } } else pcAutoOpen(); } return f(sc, cam); }; }
   $('p-more').addEventListener('change', async e => {
@@ -277,6 +363,7 @@ function wire_analyse_point_clouds() {
     else if (t.id === 'r3pchide') { PC.hide = t.checked; pcRecolor(); }
     else if (t.id === 'r3pcshow' && c) { c.obj.visible = t.checked; redraw(); }
     else if (t.id === 'r3pcmodel') pcSetModel(t.checked);
+    else if (t.id === 'r3pclevel' && PC.al) { PC.al.level = t.checked; pcAlFit(); r3Rerender('ovl'); }
   });
   $('p-more').addEventListener('input', e => { if (e.target.id === 'r3ovsz' && R3.ov.cloud) { R3.ov.size = +e.target.value; redraw(); } });
   $('p-more').addEventListener('click', e => {
@@ -285,7 +372,12 @@ function wire_analyse_point_clouds() {
     else if (a === 'onto') r3CloudOntoModel();
     else if (a === 'save') { pcSaveWithModel(); return; }
     else if (a === 'forget') { pcForget(); return; }
-    else if (a === 'unnudge' && c) { c.nudge = null; r3CloudPlace(); }
+    else if (a === 'unnudge' && c?.nudge) { const before = c.nudge.clone(); pcSetNudge(c, null); pushUndo('Reset point cloud position', () => pcSetNudge(c, before), () => pcSetNudge(c, null)); }
+    else if (a === 'alstart') pcAlStart();
+    else if (a === 'alstop') pcAlStop();
+    else if (a === 'alapply') pcAlApply();
+    else if (a === 'alundo' && PC.al) { if (PC.al.pend) PC.al.pend = null; else PC.al.pairs.pop(); PC.al.wait = 'cloud'; pcAlFit(); }
+    else if (a === 'aldel' && PC.al) { PC.al.pairs.splice(+t.dataset.i, 1); pcAlFit(); }
     else if (a === 'fit' && c) fitBox(pcWorldBox());
     else if (a === 'xray') $('xray')?.click();
     else if (a === 'stop' && c?.dev) { PC.run++; c.dev.busy = false; PC.busy = ''; }
