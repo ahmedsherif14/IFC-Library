@@ -78,7 +78,7 @@ const inView = id => views.some(v => v.doc.id === id && v.role === 'view');
 
 function editForm(d, names) {
   const vs = versionsOf(d), tipN = vs[vs.length-1]?.n;
-  return '<div class="edit" data-for="' + esc(d.id) + '"><label for="en">Name (no version — versions are tracked below)</label><input id="en" value="' + esc(d.name || '') + '"><label for="ep">Project</label><select id="ep">' + names.map(n => '<option' + (n === (d.project || UNSORTED) ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select><label for="ed">Notes</label><textarea id="ed" rows="2">' + esc(d.description || '') + '</textarea>' + mStatusForm(d) +
+  return '<div class="edit" data-for="' + esc(d.id) + '"><label for="en">Name (no version — versions are tracked below)</label><input id="en" value="' + esc(d.name || '') + '"><label for="ep">Project</label><select id="ep">' + names.map(n => '<option' + (n === (d.project || UNSORTED) ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select><label for="ed">Notes</label><textarea id="ed" rows="2">' + esc(d.description || '') + '</textarea>' + mStatusForm(d) + auditHtml(d) +
     '<div class="row"><button data-msave>Save</button><button data-cancel>Close</button><button class="danger" data-mdel title="Moves it to the Trash; restore it from the Library home">Delete model</button></div>' +
     '<label>Versions</label>' + vs.slice().reverse().map(v => '<div class="vrow" data-n="' + v.n + '"><b>V' + v.n + '</b><span>' + esc([fmtDate(v.addedAt), fmtSize(v.sizeBytes), v.rev ? 'file ' + v.rev : '', v.note || v.source].filter(Boolean).join(' · ')) + (v.n === tipN ? ' · latest' : '') + '</span><button data-vview>View</button>' + (vs.length > 1 ? '<button data-vcmp title="Compare this version with the latest">Compare</button>' : '') + '<button data-vdl>Download</button>' + (v.n === tipN ? '' : '<button data-vrestore title="Make this the latest version again (adds a new version)">Restore</button>') + '</div>').join('') +
     '<div class="row" style="margin-top:6px"><label class="f" style="font-size:13px;color:var(--ink);text-decoration:underline;cursor:pointer" for="vfile">Upload new version…</label><input id="vfile" type="file" accept=".ifc,.ifczip,.zip" hidden><input id="vnote" placeholder="What changed (optional)" style="flex:1 1 160px"></div><span class="mute">You can also drop an .ifc / .ifczip onto the model row.</span></div>';
@@ -101,6 +101,7 @@ async function download(d, n) {
     toast('Preparing V' + v.n + '…');
     const buf = await fetchAsset(v.assetId), fn = baseName(d) + '_V' + v.n;
     await downloads.save({filename: fn + '.zip', data: window.fflate.zipSync({[fn + '.ifc']: buf}, {level:6})});
+    auditLog(d.id, 'download', {n: v.n});
   } catch (err) { if (err?.code !== 'declined') toast('Download failed: ' + (err.message || err.code)); }
 }
 
@@ -211,6 +212,7 @@ function renderList() {
       if (!libFilt.co && !libFilt.m) h += '<p class="mute">Both lists are turned off. Click a chip above to show it.</p>';
       if (libFilt.m && (hiddenN || stAll)) h += '<p class="mute stnote">' + (stAll ? 'Showing models in every status. ' : hiddenN + ' model' + (hiddenN === 1 ? ' is' : 's are') + ' not published yet. ') + '<button class="ic" data-stall>' + (stAll ? 'Show published only' : 'Show them') + '</button></p>';
       if (libFilt.m) h += '<h3 class="fh">Models <em>' + ms.length + '</em></h3>' + (ms.map(d => modelRow(d, mnames)).join('') || '<p class="mute">' + (q ? 'No models match.' : 'No models yet. Drop an .ifc above to add one to this project.') + '</p>');
+      h += trHtml(p);
     }
     list.innerHTML = h;
   }

@@ -13,7 +13,7 @@ function trashSplit(list, kind) {
 }
 
 async function trashModel(d) {
-  await db.doc('models/' + d.id).update({deletedAt: nowISO()});
+  await db.doc('models/' + d.id).update({deletedAt: nowISO()}); auditLog(d.id, 'trash');
   views.filter(v => v.doc.id === d.id).forEach(unloadModel); afterSceneChange(false);
   if (location.hash.slice(1) === d.id) history.replaceState(null, '', location.pathname);
 }
@@ -22,7 +22,7 @@ async function trashProject(name) { for (const x of projDocs.filter(p => p.name 
 
 /* restoring a model whose project is in the Trash brings the project back too */
 async function restoreModel(d) {
-  await db.doc('models/' + d.id).update({deletedAt: null});
+  await db.doc('models/' + d.id).update({deletedAt: null}); auditLog(d.id, 'restore');
   for (const p of trashP.filter(p => p.name === (d.project || UNSORTED))) await db.doc('projects/' + p.id).update({deletedAt: null});
 }
 
@@ -30,7 +30,7 @@ async function restoreProject(p) { await db.doc('projects/' + p.id).update({dele
 
 /* the record and every file only this model uses */
 async function purgeModel(d) {
-  await db.doc('models/' + d.id).delete();
+  await db.doc('models/' + d.id).delete(); auditLog(d.id, 'purge');
   const others = [...docs, ...trashM].filter(o => o.id !== d.id);
   if (assets) for (const v of versionsOf(d)) if (!others.some(o => versionsOf(o).some(x => x.assetId === v.assetId))) { await assets.delete(v.assetId).catch(() => {}); await mcDrop(v.assetId); }
 }

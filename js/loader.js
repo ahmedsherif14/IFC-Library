@@ -57,6 +57,8 @@ const PARTS = [
   'library/share.js',
   'library/status.js',
   'library/trash.js',
+  'library/audit.js',
+  'library/transmittals.js',
   'library/viewpoints.js',
   'library/views.js',
   'measure/folders.js',

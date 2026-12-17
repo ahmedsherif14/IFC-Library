@@ -106,6 +106,7 @@ wire_library_coordination();
 wire_library_status();
 wire_library_trash();
 wire_library_coset();
+wire_library_transmittals();
 wire_model_in_view_5();
 wire_ui_panels();
 wire_ui_toolbar_10();
