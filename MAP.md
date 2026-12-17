@@ -139,15 +139,16 @@ How the files are built:
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
 | `model/batching.js` | 5.2 | batched rendering (few big meshes per model) | buildStatic, makeProxy, dropProxy, syncBatches |
-| `model/ifc-settings.js` | 19.1 | IFC settings and clearer property display (Revit psets, value text) | revitPsetTxt, r3IfsSave, r3ValText, r3PsetRows, r3ClearProps, r3GuessType, ifcsetHtml, r3IfsJson |
+| `model/ifc-settings.js` | 19.1 | IFC settings and clearer property display (Revit psets, value text) | revitPsetTxt, r3IfsSave, r3ValText, r3PsetRows, r3RowsOf, r3ClearProps, r3GuessType, ifcsetHtml, r3IfsJson |
 | `model/in-view.js` | 7.4 | In view panel and model banner |  |
 | `model/load.js` | 16 | web-ifc loading, open / switch version; starts the geometry worker, Cancel/Retry | cachePut, fetchAsset, geoWorker, geoBuild, geoBuildHere, geoKill, loadModel, buildModel, unloadModel, rebuildClasses, renderHeader, guarded |
 | `model/geo-worker.js` | 6 | module file, not in PARTS: builds mesh buffers in a Web Worker (or on the page as fallback) | buildParts, merge |
 | `model/model-cache.js` | 4 | NWC-style cache in this browser (IndexedDB): IFC bytes + built meshes per version file id, LRU above 1.5 GB; Settings › Backup has on/off and Clear | mcGet, mcPut, mcTrim, mcStats, mcClear, mcOn, mcSetOn |
-| `model/properties.js` | 19.3 | Properties panel, property filter, IFC property sets | pset, propFilter, pctxShow, pctxMain, pcMatch, pcSaveSet, decStep, propText, propRows, attrRows, matRows, treeLabel |
+| `model/properties.js` | 19.3 | Properties panel, property filter, IFC property sets; two items side by side (PC2), selection as a table | pc2Html, pc2Aoa, selTable, pset, propFilter, pctxShow, pctxMain, pcMatch, pcSaveSet, decStep, propText, propRows, attrRows, matRows, treeLabel |
 | `model/rooms.js` | 9.5 | room (IfcSpace) and level of every element: containment, space boundaries, space volumes; worked out in idle time; `locOf(key)` for other tools; search fields Location.Room / Level / From room / To room | locSteps, locShapes, locInside, locBackground, locPatch, locOf, locAtPoint, locRows |
+| `model/relations.js` | 4.9 | Relationships section in Properties: container, assembly parts, host and openings, systems/zones/groups; click selects | relIndex, relName, relKeys, relHtml, relGroupNames |
 | `model/transform.js` | 15.6 | model transform (move / rotate saved on the model), length and angle input | parseNum, parseTerm, smartLen, parseAng, xfParts, xfFromParts, openXf, closeXf, setXf, ensureXfUi, xfUiChange, xfApplyNumbers, xfUiClick, xfClick, … |
-| `model/tree.js` | 11.5 | classes and the model tree: search box (keeps parents of matches open), eye per row, right-click menu | renderClasses, treeNode, treeNodeF, treeBody, renderTree, treeTags, treeEyes, treeHide, treeCtxFill, treeTxt, revealSoon, openTreeNode, revealInTree |
+| `model/tree.js` | 11.5 | classes and the model tree: search box (keeps parents of matches open), eye per row, right-click menu; group by storey › class, type, system, zone or any property (treeBy) | treeBar, treeMode2, treeGroupRoot, treeReindex, treeName, renderClasses, treeNode, treeNodeF, treeBody, renderTree, treeTags, treeEyes, treeHide, treeCtxFill, treeTxt, revealSoon, openTreeNode, revealInTree |
 
 ## move/
 

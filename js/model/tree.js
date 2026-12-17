@@ -24,6 +24,10 @@ function wire_model_tree_2() {
   treeCtx = popNew('treectx');
   fqWatch('tree', () => { clearTimeout(treeQT); treeQT = setTimeout(treeBody, fqOn('tree') ? 150 : 0); });
   $('p-tree').addEventListener('pointerenter', () => treeEyes());
+  $('p-tree').addEventListener('change', e => {
+    if (e.target.id === 'trby') { treeBy = {...treeBy, by:e.target.value}; store.set('treeBy', treeBy); treeMode2(); }
+    else if (e.target.id === 'trf') { treeBy = {...treeBy, f:e.target.value.trim()}; store.set('treeBy', treeBy); treeMode2(); }
+  });
   $('p-tree').addEventListener('contextmenu', e => {
     const li = e.target.closest('li[data-n]'), ent = li && treeIdx.get(li.dataset.n); if (!ent) return;
     e.preventDefault(); treeCtxFill(li.dataset.n, ent); popAt(treeCtx, e.clientX, e.clientY);
@@ -37,7 +41,7 @@ function wire_model_tree_2() {
     else if (a === 'hide') treeHide(ks);
     else if (a === 'cls') { const c = L.meshes.get(n.expressID)?.userData.cls; if (c) { const out = [...meshByKey.values()].filter(m => m.visible && m.userData.cls === c && m.userData.L.role === 'view').map(m => m.userData.key); setSel(out); toast(out.length + ' ' + c + ' selected'); } }
     else if (a === 'guid') copyText(String(val(line.GlobalId)), 'GlobalId copied');
-    else if (a === 'name') copyText(n.expressID > 0 ? treeLabel(L, n) : labelOf(L), 'Name copied');
+    else if (a === 'name') copyText(n.syn ? n.label : n.expressID > 0 ? treeLabel(L, n) : labelOf(L), 'Name copied');
   });
 }
 
@@ -67,7 +71,7 @@ function treeEyes() {
 /* right-click a row: zoom, select, isolate, hide, same class, copy */
 function treeCtxFill(k, {L, n}) {
   treeCtxK = k; const ks = descendants(L, n), m = L.meshes.get(n.expressID), line = n.expressID > 0 ? lineOf(L, n.expressID) : {}, g = val(line.GlobalId), allHid = ks.length && ks.every(x => hidden.has(x));
-  treeCtx.innerHTML = '<div class="pophd"><b>' + esc(n.expressID > 0 ? treeLabel(L, n) : labelOf(L)) + '</b><span class="mute">' + esc(n.expressID > 0 ? prettyClass(n.type) : 'Model') + ' · ' + ks.length + ' item' + (ks.length === 1 ? '' : 's') + '</span></div>' +
+  treeCtx.innerHTML = '<div class="pophd"><b>' + esc(n.syn ? n.label : n.expressID > 0 ? treeLabel(L, n) : labelOf(L)) + '</b><span class="mute">' + esc(n.syn ? 'Group' : n.expressID > 0 ? prettyClass(n.type) : 'Model') + ' · ' + ks.length + ' item' + (ks.length === 1 ? '' : 's') + '</span></div>' +
     '<button data-tc="zoom"' + (ks.length ? '' : ' disabled') + '>Zoom to</button><button data-tc="sel"' + (ks.length ? '' : ' disabled') + '>Select</button>' +
     '<button data-tc="iso"' + (ks.length ? '' : ' disabled') + '>Isolate</button><button data-tc="hide"' + (ks.length ? '' : ' disabled') + '>' + (allHid ? 'Show again' : 'Hide') + '</button>' +
     (m ? '<button data-tc="cls">Select all ' + esc(m.userData.cls) + '</button>' : '') + '<hr>' +
@@ -78,6 +82,7 @@ function treeCtxFill(k, {L, n}) {
 const treeTxtC = new Map();
 function treeTxt(L, n) {
   const k = keyOf(L, n.expressID); let t = treeTxtC.get(k); if (t != null) return t;
+  if (n.syn) return String(n.label).toLowerCase();
   const l = lineOf(L, n.expressID) || {}; t = [val(l.Name), val(l.LongName), val(l.ObjectType), val(l.Tag), prettyClass(n.type), val(l.GlobalId)].join(' ').toLowerCase(); treeTxtC.set(k, t); return t;
 }
 
@@ -89,10 +94,12 @@ const descendants = (L, n) => { const out = []; const w = x => { if (L.meshes.ha
 function treeNode(L, n, depth) {
   const kids = n.children || [], open = depth < 3 && kids.length <= 60, tk = keyOf(L, n.expressID); treeIdx.set(tk, {L, n});
   return '<li data-n="' + tk + '"><div>' + (kids.length ? '<button class="tg" data-t aria-label="Expand">' + (open ? '▾' : '▸') + '</button>' : '<span style="width:20px;flex:none"></span>') +
-    '<span class="nm" data-key="' + tk + '" title="' + esc(treeLabel(L, n)) + '">' + esc(treeLabel(L, n)) + '</span><span class="ty">' + esc(prettyClass(n.type)) + (kids.length ? ' · ' + kids.length : '') + '</span>' +
+    '<span class="nm" data-key="' + tk + '" title="' + esc(treeName(L, n)) + '">' + esc(treeName(L, n)) + '</span><span class="ty">' + (n.syn ? '' : esc(prettyClass(n.type))) + (n.syn ? n.count : kids.length ? ' · ' + kids.length : '') + '</span>' +
     TEYE + (kids.length ? '<button class="tg" data-only title="Show only this">◎</button>' : '') + '</div>' +
     (kids.length ? '<ul' + (open ? '' : ' hidden data-lazy') + '>' + (open ? kids.map(k => treeNode(L, k, depth+1)).join('') : '') + '</ul>' : '') + '</li>';
 }
+
+const treeName = (L, n) => n.syn ? n.label : treeLabel(L, n);
 
 const TEYE = '<button class="tg teye" data-eye title="Hide"></button>';
 
@@ -100,7 +107,7 @@ const TEYE = '<button class="tg teye" data-eye title="Hide"></button>';
 function treeNodeF(L, n, keep, hit) {
   const k = keyOf(L, n.expressID); treeIdx.set(k, {L, n}); const kids = (n.children || []).filter(c => keep.has(keyOf(L, c.expressID)));
   return '<li data-n="' + k + '"><div' + (hit.has(k) ? ' class="hit"' : '') + '>' + (kids.length ? '<button class="tg" data-t aria-label="Collapse">▾</button>' : '<span style="width:20px;flex:none"></span>') +
-    '<span class="nm" data-key="' + k + '" title="' + esc(treeLabel(L, n)) + '">' + esc(treeLabel(L, n)) + '</span><span class="ty">' + esc(prettyClass(n.type)) + ((n.children || []).length ? ' · ' + n.children.length : '') + '</span>' +
+    '<span class="nm" data-key="' + k + '" title="' + esc(treeName(L, n)) + '">' + esc(treeName(L, n)) + '</span><span class="ty">' + (n.syn ? n.count : esc(prettyClass(n.type)) + ((n.children || []).length ? ' · ' + n.children.length : '')) + '</span>' +
     TEYE + ((n.children || []).length ? '<button class="tg" data-only title="Show only this">◎</button>' : '') + '</div>' +
     (kids.length ? '<ul>' + kids.map(c => treeNodeF(L, c, keep, hit)).join('') + '</ul>' : '') + '</li>';
 }
@@ -115,11 +122,11 @@ function treeBody() {
     const mk = L.k + ':M';
     if (err) { h += '<li><div><span class="mute">' + esc(labelOf(L)) + ': could not read its structure (' + esc(err) + ')</span></div></li>'; continue; }
     const head = '<li data-n="' + mk + '" class="tmod"><div><button class="tg" data-t aria-label="Expand">▾</button><span class="nm" data-mk="' + mk + '" title="Select the whole model">' + esc(labelOf(L)) + '</span><span class="ty tvis">' + (L.visible ? '' : 'hidden') + '</span>' + TEYE + '<button class="tg" data-only title="Show only this model">◎</button></div><ul>';
-    if (!words) { h += head + treeNode(L, root, multi ? 1 : 0) + '</ul></li>'; continue; }
+    if (!words) { h += head + (root.syn ? root.children.map(c => treeNode(L, c, 2)).join('') : treeNode(L, root, multi ? 1 : 0)) + '</ul></li>'; continue; }
     const keep = new Set(), hit = new Set();
     const w = n => { if (nHit >= TREE_MAX) return false; const k = keyOf(L, n.expressID), t = treeTxt(L, n), me = words.every(x => t.includes(x)); let any = me; if (me) { hit.add(k); nHit++; }
       for (const c of n.children || []) if (w(c)) any = true; if (any) keep.add(k); return any; };
-    if (w(root)) h += head + treeNodeF(L, root, keep, hit) + '</ul></li>';
+    if (w(root)) h += head + (root.syn ? root.children.filter(c => keep.has(keyOf(L, c.expressID))).map(c => treeNodeF(L, c, keep, hit)).join('') : treeNodeF(L, root, keep, hit)) + '</ul></li>';
   }
   body.innerHTML = words && !nHit ? '<p class="mute fqnone">Nothing in the tree matches “' + esc(FBQ.tree) + '”.</p>' : '<div class="tree"><ul>' + h + '</ul></div>' + (words && nHit >= TREE_MAX ? '<p class="mute fqnone">Showing the first ' + TREE_MAX + ' matches: type more to narrow it.</p>' : '');
   updateSelUI(); treeEyes(); if (!words) revealSoon();
@@ -140,7 +147,54 @@ async function renderTree() {
     } catch (err) { roots.push({L, err: err.message}); }
   }
   if (treeFor !== sig) return;
-  treeRoots = roots; pane.innerHTML = fqHtml('tree', 'Find in tree: name, class or GlobalId') + '<div id="treebody"></div>'; treeBody();
+  treeSpatial = roots; treeRoots = roots; pane.innerHTML = '<div class="trbar" id="trbar"></div>' + fqHtml('tree', 'Find in tree: name, class or GlobalId') + '<div id="treebody"></div>'; treeMode2();
+}
+
+/* ---------- tree modes: the spatial structure, or the items grouped by storey > class, type, system, zone or any property ---------- */
+const TREE_BY = [['spatial', 'Spatial structure'], ['storey', 'Storey › class'], ['type', 'Type'], ['system', 'System'], ['zone', 'Zone'], ['prop', 'A property…']];
+let treeSpatial = [], treeBy = null;
+
+function treeBar() {
+  const b = $('trbar'); if (!b) return; treeBy ||= store.get('treeBy', {by:'spatial', f:''});
+  b.innerHTML = '<select id="trby" aria-label="Group the tree by">' + TREE_BY.map(([k, t]) => '<option value="' + k + '"' + (k === treeBy.by ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+    (treeBy.by === 'prop' ? '<input id="trf" list="trfl" placeholder="Property, e.g. Pset_WallCommon.FireRating" value="' + esc(treeBy.f || '') + '"><datalist id="trfl">' + fieldList().slice(0, 400).map(f => '<option value="' + esc(f) + '">').join('') + '</datalist>' : '');
+}
+
+/* switch to the chosen mode: group roots are built from the property index (read first if it is not there yet) */
+function treeMode2() {
+  treeBy ||= store.get('treeBy', {by:'spatial', f:''}); treeBar();
+  if (treeBy.by === 'spatial' || (treeBy.by === 'prop' && !treeBy.f)) { treeRoots = treeSpatial; treeReindex(); return treeBody(); }
+  const unread = treeSpatial.filter(r => r.root && !r.L.idx);
+  if (unread.length) { $('treebody').innerHTML = '<p class="mute">Reading the properties of ' + esc(unread.map(r => labelOf(r.L)).join(', ')) + '…</p>';
+    return setTimeout(() => { unread.forEach(r => { try { buildIndex(r.L); } catch {} }); if ($('treebody')) treeMode2(); }, 30); }
+  treeRoots = treeSpatial.map(r => r.err ? r : {L:r.L, root:treeGroupRoot(r.L, treeBy)}); treeReindex(); treeBody();
+}
+
+function treeGroupRoot(L, by) {
+  const idx = buildIndex(L), lv = id => locOf(L, id)?.level || idx.get(id)?.Storey || '(no level)';
+  const val1 = (id, m) => { const e = idx.get(id) || {props:{}};
+    if (by.by === 'type') return [e.Type || e.ObjectType || '(no type)'];
+    if (by.by === 'system') { try { const g = relGroupNames(L, id, /SYSTEM/i); return g.length ? g : ['(no system)']; } catch { return ['(no system)']; } }
+    if (by.by === 'zone') { try { const g = relGroupNames(L, id, /ZONE/i); return g.length ? g : ['(no zone)']; } catch { return ['(no zone)']; } }
+    if (by.by === 'prop') { const v = fieldVal(e, by.f); return [v === '' || v == null ? '(empty)' : String(v)]; }
+    return [lv(id)]; };
+  let n = 0; const node = (label, kids) => ({expressID:'g' + (++n), label, syn:true, children:kids, count:0});
+  const sortK = (a, b) => (a.startsWith('(') - b.startsWith('(')) || a.localeCompare(b, undefined, {numeric:true});
+  const groups = new Map();
+  for (const [id, m] of L.meshes) for (const g of val1(id, m)) (groups.get(g) || groups.set(g, []).get(g)).push({expressID:id, type:m.userData.cls});
+  const kids = [...groups.keys()].sort(sortK).map(g => { const items = groups.get(g);
+    if (by.by !== 'storey') { const x = node(g, items); x.count = items.length; return x; }
+    const byC = new Map(); for (const it of items) (byC.get(it.type) || byC.set(it.type, []).get(it.type)).push(it);
+    const x = node(g, [...byC.keys()].sort(sortK).map(c => { const y = node(prettyClass(c), byC.get(c)); y.count = byC.get(c).length; return y; })); x.count = items.length; return x; });
+  const root = node('', kids); root.count = L.meshes.size; return root;
+}
+
+/* parent links for "reveal the selection in the tree", for whatever roots are shown */
+function treeReindex() {
+  treeParent = new Map();
+  for (const {L, root} of treeRoots) { if (!root) continue; const mk = L.k + ':M';
+    const walk = n => (n.children || []).forEach(c => { treeParent.set(keyOf(L, c.expressID), keyOf(L, n.expressID)); walk(c); }); walk(root);
+    treeIdx.set(mk, {L, n:{expressID:-1, children:[root]}}); treeParent.set(keyOf(L, root.expressID), mk); if (root.syn) for (const c of root.children) treeParent.set(keyOf(L, c.expressID), mk); }
 }
 
 /* the "hidden" tag on each model row follows the model's eye in Models without rebuilding the tree */

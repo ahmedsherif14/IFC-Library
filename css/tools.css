@@ -101,6 +101,9 @@ body.side-min:not(.phone):not(.sp-top):not(.sp-bottom) #zones .zone+#zsplit+.zon
 .mkfin{padding-left:12px;border-left:2px solid var(--line);margin:0 0 4px 9px}
 /* tree names are never squeezed away */
 .tree .nm{flex:1 1 auto;min-width:3.5em}.tree .ty{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
+.trbar{display:flex;gap:6px;align-items:center;margin:0 0 6px}.trbar select{flex:0 1 auto;min-width:0}.trbar input{flex:1 1 120px;min-width:0}
+.relkv a{cursor:pointer}.relkv td:first-child{white-space:nowrap}
+.pc2 th{text-align:left;font-weight:600}.pc2 td,.pc2 th{width:auto}.pc2 td:first-child{width:34%}.pc2 tr.pc2g td{font-weight:600;padding-top:8px;opacity:.85}.pc2 tr.pc2d td:not(:first-child){background:color-mix(in srgb,#f5a524 22%,transparent)}
 /* tree: eye per row, hidden rows dimmed, search matches */
 .tree .teye{display:inline-flex;align-items:center;justify-content:center;opacity:0;transition:opacity .12s}.tree .teye svg{width:14px;height:14px}.tree li>div:hover>.teye,.tree .teye.off{opacity:1}.tree li>div.hid>.nm,.tree li>div.hid>.ty{opacity:.5}.tree li>div.hit>.nm{font-weight:600;color:var(--acc)}@media (hover:none){.tree .teye{opacity:1}}
 /* selection + sets panels */

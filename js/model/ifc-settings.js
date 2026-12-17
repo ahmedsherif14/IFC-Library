@@ -41,7 +41,8 @@ function r3PsetRows(s, src, U, out, pre = '') {
 
 const r3GroupRank = g => g === 'Pinned' ? 0 : g === 'Element' ? 1 : g === 'Identity' ? 2 : /^(Pset_|Qto_|COBie)/.test(g) ? 4 : g === 'Quantities' ? 5 : g === 'Material' ? 6 : g === 'Classification' ? 7 : 3;
 
-async function r3ClearProps(L, id) {
+/* the grouped rows of one item (Clear view, and the two-item comparison in properties.js) */
+async function r3RowsOf(L, id) {
   const line = lineOf(L, id), e = buildIndex(L).get(id) || {props:{}}, U = r3UnitSet(L), rows = [], key = keyOf(L, id), cfg = r3IfsCur(), fav = new Set(cfg.fav || []);
   const A = (g, label, v, f) => { if (v !== '' && v != null) rows.push({g, label, v:String(v), f:f || null, src:'inst'}); };
   A('Element', 'Name', val(line.Name), 'Name'); A('Element', 'Category', r3Friendly(prettyClass(e.Class || ifcClass(L, id)).replace(/^Ifc/, '')), 'Class'); A('Element', 'Type', e.Type, 'Type'); const loc = locRows(L, id); if (!loc.some(r => r[0] === 'Level')) A('Element', 'Level', e.Storey, 'Storey'); for (const [k, v, f] of loc) A('Element', k, v, f);
@@ -57,6 +58,11 @@ async function r3ClearProps(L, id) {
   for (const [k, v] of matRows(L, id, e)) if (k !== 'Material') A('Material', k, v);
   const cref = [...new Set([...(L.clsRef?.get(id) || []), ...(e.typeId != null ? L.clsRef?.get(e.typeId) || [] : [])])]; cref.forEach((c, i) => A('Classification', i ? '' : 'Reference', c));
   for (const f of fav) { const v = f === 'Class' ? prettyClass(fieldVal(e, f)) : fieldVal(e, f); if (v !== '' && v != null) rows.push({g:'Pinned', label:r3Friendly(f.includes('.') ? f.slice(f.indexOf('.') + 1) : f), v:String(r3Bool(v) != null && typeof v !== 'number' ? (r3Bool(v) ? 'Yes' : 'No') : v), f, src:'inst', pset:f.includes('.') ? f.slice(0, f.indexOf('.')) : ''}); }
+  return {line, e, rows, fav};
+}
+
+async function r3ClearProps(L, id) {
+  const {line, e, rows, fav} = await r3RowsOf(L, id);
   const groups = new Map(); let hiddenN = 0;
   for (const r of rows) { const blank = r.v === '' || r.v === 'null' || r.v === 'undefined'; if (blank && !R3.pv.empty) { hiddenN++; continue; } const g = groups.get(r.g) || groups.set(r.g, []).get(r.g);
     if (r.g !== 'Pinned' && g.some(x => x.label.toLowerCase() === r.label.toLowerCase() && x.v === r.v)) { hiddenN++; continue; } g.push(r); }
@@ -67,6 +73,7 @@ async function r3ClearProps(L, id) {
   let h = '<h3>' + esc(val(line.Name) || ifcClass(L, id)) + '</h3>' + selBtns();
   for (const [g, rs] of [...groups].sort((a, b) => r3GroupRank(a[0]) - r3GroupRank(b[0]) || a[0].localeCompare(b[0]))) { if (!rs.length) continue; const title = g === 'Pinned' ? '★ Pinned' : r3PsetTitle(g);
     h += '<h3 title="' + esc(g) + '">' + esc(title) + '</h3><table class="kv r3kv">' + rs.map(row).join('') + '</table>'; }
+  if (typeof relHtml === 'function') h += relHtml(L, id);
   h += '<p class="mute" style="margin-top:8px">' + (hiddenN ? hiddenN + ' empty or repeated value' + (hiddenN === 1 ? '' : 's') + ' hidden · ' : '') + '<a href="#" data-r3pe>' + (R3.pv.empty ? 'Hide empty values' : 'Show empty values') + '</a> · <a href="#" data-r3pm="ifc">Original IFC view</a></p>';
   return h;
 }

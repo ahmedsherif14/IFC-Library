@@ -83,6 +83,7 @@ const PARTS = [
   'model/model-cache.js',
   'model/properties.js',
   'model/rooms.js',
+  'model/relations.js',
   'model/transform.js',
   'model/tree.js',
   'move/gizmo.js',
