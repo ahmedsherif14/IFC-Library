@@ -89,7 +89,7 @@ const seg = (pts, m = mLine) => { const l = new THREE.Line(new THREE.BufferGeome
 
 function clearGroup(g) { for (const o of [...g.children]) { g.remove(o); o.traverse(x => { x.geometry?.dispose(); if (x.isSprite) { x.material.map !== dotTex && x.material.map !== ringTex && x.material.map?.dispose(); x.material.dispose(); } }); } }
 
-const markupData = () => markups.map(m => ({type:m.type, pts:m.pts, ...(m.n ? {n:m.n} : {}), ...(m.ax ? {ax:m.ax} : {}), ...(m.raw ? {raw:m.raw} : {}), ...(m.name ? {name:m.name} : {}), ...(m.folder ? {folder:m.folder} : {}), ...(m.hid ? {hid:true} : {}), ...(m.ref ? {ref:true} : {})}));
+const markupData = () => markups.map(m => ({type:m.type, pts:m.pts, ...(m.n ? {n:m.n} : {}), ...(m.ax ? {ax:m.ax} : {}), ...(m.raw ? {raw:m.raw} : {}), ...(m.name ? {name:m.name} : {}), ...(m.folder ? {folder:m.folder} : {}), ...(m.hid ? {hid:true} : {}), ...(m.ref ? {ref:true} : {}), ...(m.face ? {face:true} : {})}));
 
 const MNAME = {dist:'Distance', perp:'Perpendicular', angle:'Angle'};
 
@@ -108,6 +108,8 @@ function measureValue(mk) {
   const p = mk.pts.map(V);
   if (mk.type === 'short' || mk.type === 'rad' || mk.type === 'clr') return p[0].distanceTo(p[1]);
   if (mk.type === 'poly') return polyLen(p);
+  if (mk.type === 'chain') return chainTotal(mk);
+  if (mk.type === 'slope') return slopeOf(mk)?.deg || 0;
   if (mk.type === 'area') return polyArea(p);
   if (mk.type === 'farea' || mk.type === 'vol') return +mk.n || 0;
   if (mk.type === 'elev') return fileXYZ(p[0])[2];
@@ -133,6 +135,8 @@ function mkShape(mk, light) {
   if (MXF[mk.type]) {
     const lab = (light ? '' : '#' + mk.no + '  ') + MXF[mk.type](mk);
     if (mk.type === 'short') { g.add(seg([p[0], p[1]], lm), dot(p[0]), dot(p[1])); const L = labelSprite(lab + ' shortest', light); L.position.copy(p[0]).lerp(p[1], 0.5); g.add(L); }
+    else if (mk.type === 'chain') chainBuild(mk, g, light, lab, lm);
+    else if (mk.type === 'slope') slopeBuild(mk, g, light, lab, lm);
     else if (mk.type === 'clr') { const c = clrCol(mk); g.add(seg([p[0], p[1]], c ? mkLineMat(c) : lm), dot(p[0]), dot(p[1])); const L = labelSprite(lab, light, c || undefined); L.position.copy(p[0]).lerp(p[1], 0.5); g.add(L); }
     else if (mk.type === 'pt' || mk.type === 'elev' || mk.type === 'farea' || mk.type === 'vol') { g.add(dot(p[0], mk.type === 'farea' ? ringTex : dotTex, 8), upLabel(lab, light, p[0], mk.type === 'elev' ? '#2563eb' : undefined)); }
     else if (mk.type === 'poly' || mk.type === 'area') {
@@ -284,6 +288,7 @@ function measureClick(x, y) {
       addMarkup({type:'short', pts:[r.a.toArray(), r.b.toArray()]}); if (r.d < 1e-6) toast('They touch or overlap'); return updatePreview(null);
     }
     if (!s) return toast('Click on the model');
+    if (measureMode === 'slope' && slopeShift && !mPts.length) { if (!slopeFace(s)) toast('Shift+click a face'); return updatePreview(s); }
     if (measureMode === 'pt' || measureMode === 'elev') return addMarkup({type:measureMode, pts:[s.p.toArray()]});
     if (measureMode === 'farea') { const a = faceArea(s.hit); if (!a) return toast('No flat face there'); return addMarkup({type:'farea', pts:[s.hit.point.toArray()], n:+a.toFixed(9)}); }
     if (measureMode === 'rad') {
@@ -294,7 +299,9 @@ function measureClick(x, y) {
     }
     if (measureMode === 'area' && mPts.length >= 3) { const r = cv.getBoundingClientRect(), q = mPts[0].clone().project(camera), sx = (q.x+1)/2*r.width + r.left, sy = (1-q.y)/2*r.height + r.top; if (Math.hypot(sx - x, sy - y) < 10) return mxFinish(); }
     const last = mPts[mPts.length - 1]; if (last && last.distanceTo(s.p) < 1e-7) return;
-    mPts.push(s.p); return updatePreview(s);
+    mPts.push(s.p);
+    if (measureMode === 'slope' && mPts.length === 2) { addMarkup({type:'slope', pts:mPts.map(v => v.toArray())}); mPts = []; return updatePreview(null); }
+    return updatePreview(s);
   }
   const s = snapAt(x, y); if (!s) return toast('Click on the model');
   if (measureMode === 'perp') {
@@ -321,7 +328,7 @@ function updatePreview(s) {
     if (s) {
       tmpGroup.add(dot(s.p, s.kind === 'face' ? ringTex : dotTex, s.kind === 'vertex' ? 9 : 7));
       if (measureMode === 'pt' || measureMode === 'elev') tmpGroup.add(buildMarkup({type:measureMode, pts:[s.p.toArray()]}, true));
-      if ((measureMode === 'poly' || measureMode === 'area') && mPts.length) tmpGroup.add(buildMarkup({type:measureMode, pts:[...mPts, s.p].map(v => v.toArray())}, true));
+      if (['poly', 'area', 'chain', 'slope'].includes(measureMode) && mPts.length) tmpGroup.add(buildMarkup({type:measureMode, pts:[...mPts, s.p].map(v => v.toArray())}, true));
       if (measureMode === 'short' && mShortA) { const b = meshByKey.get(mShortA)?.userData.wb; if (b) { const h = new THREE.Box3Helper(b, MC); h.material.depthTest = false; h.renderOrder = 999; tmpGroup.add(h); } }
     }
     for (const p of mPts) tmpGroup.add(dot(p));
