@@ -101,6 +101,7 @@ function wire_search_find() {
     else if (t.dataset.crm != null) { find.conds.splice(+t.dataset.crm, 1); if (!find.conds.length) find.conds.push({f:'', op:'=', v:''}); store.set('find', find); renderFind(); }
     else if (t.id === 'fgo') runFind(find); else if (t.id === 'fgoadd') runFind(find, 'add');
     else if (t.id === 'ftable' || t.id === 'r3stable') { e.preventDefault(); searchTable(findRes || []); }
+    else if (t.id === 'fcolour') { e.preventDefault(); if (lkFromSearch()) zShow('colours'); }
     else if (t.id === 'fiso') { e.preventDefault(); $('iso').click(); } else if (t.id === 'fhide') { e.preventDefault(); $('hide').click(); }
     else if (t.id === 'savesearch' || t.id === 'savesel') {
       if (!ensureDb()) return; const name = $('setname').value.trim(); if (!name) { $('setname').focus(); return toast('Name the set first'); }
@@ -179,7 +180,7 @@ function renderFind() {
         '<datalist id="fflds">' + fields.map(f => '<option value="' + esc(f) + '">').join('') + '</datalist>' +
         find.conds.map((c,i) => '<div class="cond" data-i="' + i + '"><input list="fflds" data-c="f" value="' + esc(c.f) + '" placeholder="Property (e.g. Pset_WallCommon.FireRating)" aria-label="Property"><select data-c="op" aria-label="Operator">' + ops.map(o => '<option' + (o === c.op ? ' selected' : '') + '>' + o + '</option>').join('') + '</select><input list="fv' + i + '" data-c="v" value="' + esc(c.v ?? '') + '" placeholder="Value" aria-label="Value"' + (c.op === 'exists' || c.op === 'missing' ? ' disabled' : '') + '><datalist id="fv' + i + '">' + valuesFor(c.f).slice(0,200).map(v => '<option value="' + esc(v) + '">').join('') + '</datalist><button class="ic" data-crm="' + i + '" aria-label="Remove condition">✕</button></div>').join('') +
         '<div class="row"><button id="fadd">＋ Condition</button><button id="fgo" class="on">Find</button><button id="fgoadd" title="Add results to the current selection">Find + add</button></div>' +
-        (findRes ? '<p class="mute">' + findRes.length + ' found · <a href="#" id="fiso">Isolate</a> · <a href="#" id="fhide">Hide</a> · <a href="#" id="ftable" title="See the results in a table: sort, pick columns, save as CSV or Excel">Table</a></p>' : '') +
+        (findRes ? '<p class="mute">' + findRes.length + ' found · <a href="#" id="fiso">Isolate</a> · <a href="#" id="fhide">Hide</a> · <a href="#" id="ftable" title="See the results in a table: sort, pick columns, save as CSV or Excel">Table</a> · <a href="#" id="fcolour" title="Add these conditions as a colour rule (Colours tab), starting a new profile if none is being edited">Colour by this</a></p>' : '') +
         '<div class="row"><input id="setname" placeholder="Set name" style="flex:1 1 140px"><button id="savesearch" title="Re-runs the conditions each time — picks up new versions">Save search set</button><button id="savesel"' + (sel.size ? '' : ' disabled') + ' title="Stores the selected items by GUID">Save selection set</button></div>' + setsHtml();
     }
   }

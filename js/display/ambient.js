@@ -60,8 +60,9 @@ void main() {
       else if (!lowRes && AO.low) { AO.low = false; if (AO.pr && renderer.getPixelRatio() !== AO.pr) renderer.setPixelRatio(AO.pr); }
       if (gridG.visible) gridG.traverse(o => { if (o.isSprite) spriteScale(o); });
       draw(sc, cam);
-      if (dsp.ao === 'off' || !views.length || !aoSupported() || (dsp.ao === 'still' && AO.moving)) return;
-      try { aoRun(draw); } catch (err) { AO.ok = false; AO.why = 'Ambient shading stopped: ' + err.message; console.warn(err); }
+      const wantAO = dsp.ao !== 'off' && !(dsp.ao === 'still' && AO.moving), wantE = !!dsp.edges && !(AO.moving && dsp.edgeMove !== 'keep');
+      if (!views.length || (!wantAO && !wantE) || !aoSupported()) return;
+      try { aoND(draw, !!dsp.edges); if (wantAO) aoShade(draw); if (wantE) edgeRun(draw); } catch (err) { AO.ok = false; AO.why = 'Ambient shading and edges stopped: ' + err.message; console.warn(err); }
     };
   }
 }
@@ -77,9 +78,9 @@ function aoSupported() {
   return AO.ok;
 }
 
-function aoTargets(fast) {
+function aoTargets(fast, sharp) {   // sharp: edges need one texel per screen pixel
   const v = renderer.getDrawingBufferSize(new THREE.Vector2()), pr = Math.max(1, renderer.getPixelRatio());
-  let k = (fast ? 0.5 : 1)/pr; const px = v.x*v.y*k*k, cap = fast ? 6e5 : 2.4e6; if (px > cap) k *= Math.sqrt(cap/px);   // shading is soft: screen pixels (not retina pixels) are plenty
+  let k = (fast && !sharp ? 0.5 : 1)/pr; const px = v.x*v.y*k*k, cap = sharp ? 6e6 : fast ? 6e5 : 2.4e6; if (px > cap) k *= Math.sqrt(cap/px);   // shading is soft: screen pixels (not retina pixels) are plenty
   const w = Math.max(1, Math.round(v.x*k)), h = Math.max(1, Math.round(v.y*k));
   if (AO.rt && AO.w === w && AO.h === h) return;
   [AO.rt, AO.a, AO.b].forEach(t => t?.dispose());
@@ -90,15 +91,22 @@ function aoTargets(fast) {
 
 function aoRadius() { const s = sceneBox && !sceneBox.isEmpty() ? sceneBox.getSize(new THREE.Vector3()).length() : 20; return Math.min(1.2, Math.max(0.12, s/120)); }
 
-function aoRun(draw) {
-  const fast = dsp.aoQ === 'fast' || dsp.ao === 'always'; aoTargets(fast);
+const aoFast = () => dsp.aoQ === 'fast' || dsp.ao === 'always';
+
+/* normals and depth of the visible model (no lines, labels or see-through items) into AO.rt: shared by ambient shading and edges */
+function aoND(draw, sharp) {
+  aoTargets(aoFast(), sharp);
   const hid = [];
   scene.traverse(o => { const m = o.material; if (!m || Array.isArray(m) || !m.visible) return; if (o.isSprite || o.isLine || o.isPoints || m.transparent || m.depthTest === false || m.depthWrite === false) { m.visible = false; hid.push(m); } });
   const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), ac = renderer.autoClear, ov = scene.overrideMaterial;
   try {
     aoPos.clippingPlanes = activePlanes; scene.overrideMaterial = aoPos;
     renderer.setRenderTarget(AO.rt); renderer.setClearColor(0x000000, 0); renderer.autoClear = true; draw(scene, camera);
-  } finally { scene.overrideMaterial = ov; for (const m of hid) m.visible = true; }
+  } finally { scene.overrideMaterial = ov; for (const m of hid) m.visible = true; renderer.setRenderTarget(null); renderer.autoClear = ac; renderer.setClearColor(cc, ca); }
+}
+
+function aoShade(draw) {
+  const fast = aoFast(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(), ac = renderer.autoClear;
   try {
     const S = aoSaoM[fast ? 'fast' : 'high'], u = S.uniforms;
     u.tND.value = AO.rt.texture; u.P.value.copy(camera.projectionMatrix); u.invP.value.copy(camera.projectionMatrix).invert(); u.res.value.set(AO.w, AO.h);
@@ -109,4 +117,38 @@ function aoRun(draw) {
     B.tA.value = AO.b.texture; B.dir.value.set(0, 1/AO.h); renderer.setRenderTarget(AO.a); draw(aoScene, aoCam);
     aoQuad.material = aoComp; aoComp.uniforms.tA.value = AO.a.texture; renderer.setRenderTarget(null); renderer.autoClear = false; draw(aoScene, aoCam);
   } finally { renderer.setRenderTarget(null); renderer.autoClear = ac; renderer.setClearColor(cc, ca); }
+}
+
+/* ================= edges: outlines and creases drawn from the normals / depth target, a screen-space pass (cheap on big models,
+   no extra geometry). A pixel is an edge where a neighbour `px` away is background (silhouette), faces another way by more than
+   the crease angle, or lies off this pixel's plane (a step in depth). ================= */
+const edgeM = new THREE.ShaderMaterial({depthTest:false, depthWrite:false, transparent:true, blending:THREE.NormalBlending,
+  uniforms:{tND:{value:null}, invP:{value:new THREE.Matrix4()}, res:{value:new THREE.Vector2()}, px:{value:1}, cosA:{value:0.87}, col:{value:new THREE.Color()}, op:{value:0.85}},
+  vertexShader:AO_VS,
+  fragmentShader:`varying vec2 vUv; uniform sampler2D tND; uniform mat4 invP; uniform vec2 res; uniform float px, cosA, op; uniform vec3 col;
+vec3 vpos(vec2 uv, float z) { vec4 a = invP*vec4(uv*2.0-1.0, -1.0, 1.0); a.xyz /= a.w; vec4 b = invP*vec4(uv*2.0-1.0, 1.0, 1.0); b.xyz /= b.w; return mix(a.xyz, b.xyz, (z - a.z)/(b.z - a.z)); }
+float probe(vec4 c, vec3 n, vec3 p, vec2 o, float bgEdge) {
+  vec4 s = texture2D(tND, vUv + o/res); if (dot(s.xyz, s.xyz) < 0.25) return bgEdge;
+  vec3 m = normalize(s.xyz); if (dot(n, m) < cosA) return 1.0;
+  vec3 q = vpos(vUv + o/res, s.w); return abs(dot(n, q - p)) > 0.01*abs(p.z) + 2e-3 ? 1.0 : 0.0;
+}
+void main() {
+  vec4 c = texture2D(tND, vUv); if (dot(c.xyz, c.xyz) < 0.25) { gl_FragColor = vec4(0.0); return; }
+  vec3 n = normalize(c.xyz), p = vpos(vUv, c.w);
+  float e = max(max(probe(c, n, p, vec2(px, 0.0), 1.0), probe(c, n, p, vec2(-px, 0.0), 1.0)), max(probe(c, n, p, vec2(0.0, px), 1.0), probe(c, n, p, vec2(0.0, -px), 1.0)));
+  if (e < 0.5) { gl_FragColor = vec4(0.0); return; }
+  // busy areas (far-away bricks, mesh, fine detail) would turn solid: fade lines where most of a ring around the pixel is also an edge
+  float busy = 0.0, r = 3.0*max(px, 1.0);
+  for (int i = 0; i < 8; i++) { float a = float(i)*0.7853982; busy += probe(c, n, p, vec2(cos(a), sin(a))*r, 0.0); }   // background around thin items does not count
+  gl_FragColor = vec4(col, op*(1.0 - 0.92*smoothstep(1.0, 4.0, busy)));
+}`});
+
+function edgeRun(draw) {
+  const u = edgeM.uniforms, ac = renderer.autoClear;
+  u.tND.value = AO.rt.texture; u.invP.value.copy(camera.projectionMatrix).invert(); u.res.value.set(AO.w, AO.h);
+  const v = renderer.getDrawingBufferSize(new THREE.Vector2()), cssToTex = AO.w/Math.max(1, v.x/Math.max(1, renderer.getPixelRatio()));
+  u.px.value = Math.max(0.75, (+dsp.edgeW || 1)*0.75*cssToTex); u.cosA.value = Math.cos((+dsp.edgeA || 30)*Math.PI/180);
+  u.col.value.set(dsp.edgeCol || '#1f2937'); u.op.value = 0.85;
+  try { aoQuad.material = edgeM; renderer.setRenderTarget(null); renderer.autoClear = false; draw(aoScene, aoCam); }
+  finally { renderer.autoClear = ac; }
 }
