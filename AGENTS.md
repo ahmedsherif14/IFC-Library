@@ -78,6 +78,26 @@ Clashes (`js/analyse/clash.js`, read its header comment for the full shape):
 - To build issues from clash groups use `clashGroups()` → `[{key, label, ids, clashes:[rec]}]` for the current test, grouping and list filter,
   `clashComment(row)` for one found clash (row from `clashRes.rows`), and `ckSet(ids, {st|pri|who})` to update records.
 
+## Where a tool goes (toolbar, side tabs, tool windows, menus)
+Walk down this list for every new tool; the first rule that fits is its home. One home per tool: Quick Access, right-click and
+Ctrl+K are the shortcuts, so never put a second copy of a button on another ribbon tab.
+1. **Side tab** (`ZK` in `js/ui/zones.js`, `PANELS` in `js/ui/panels.js`): only lists you browse and come back to. Today: Library,
+   Models, Viewpoints, Tree, Sheets, Search (with saved Sets under it), Comments (This model | All comments), plus Properties and
+   Selection underneath. Keep it at 7 top tabs; a new list joins an existing tab before it gets its own.
+2. **Ribbon button** for anything you do: an action, a mode, or opening a tool. A ribbon tab never switches the side panel by itself.
+   Tabs follow the order of work: Home (edit, navigate, select, visibility), View (appearance, camera, axes, explode, panels, grids),
+   Section, Measure (incl. PDF takeoff), Review (comment, markup, viewpoint, comments, clashes, share), Compare (incl. versions),
+   Analyse (colours, quantities, cost, model check, health, 4D, schedule, site overlay), Model (key `items`: transform, export).
+   Buttons that open an Analyse-host page are listed in `TOOLG` (`js/ui/toolbar.js`) with their tab and group.
+3. **Tool window** (`TOOLW` in `js/ui/tool-windows.js`) for a tool that keeps its own state or results. It opens from its ribbon
+   button, floats by default and can be docked anywhere. The Analyse pages share one window (`p-more`, rendered by `renderMore`)
+   that takes the tool's name; their listeners bind with `moreOn()` when the page can also show in the Comments tab.
+4. **Contextual group** (ribbon group with `data-rib="*"`, like Walk) for options that only matter while a mode is on.
+5. **Menus**: ▾ next to a button = variants of that tool; ⋯ on a row = actions on that row; right-click = actions on what is under
+   the cursor or selected. Nothing else goes in them.
+6. **Settings** you set once go behind the ⚙ (`SETSEC` in `js/ui/settings.js`); a tool may keep a small Options ▾ for what you
+   change while working.
+
 ## One look for similar things
 - Lists with folders build each folder header with `fdHead({name, count, shut, attrs, fold, tools})` from `js/ui/folders.js`
   (fold arrow on the left, tinted folder icon, name, count pill, then the tool's own buttons) and the rows under it with `fdBody(rows)`
