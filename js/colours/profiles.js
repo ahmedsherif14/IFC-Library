@@ -5,13 +5,15 @@
    looks/<id>: {kind:'materials', project, by:{'Material:<name>'|'Type:<name>'|'Class:<name>': {color:'#rrggbb', opacity}}, updatedAt}
                {kind:'profile', name, project, auto, colorBy, rest:'keep'|'grey'|'hide', rules:[{f, op, v, color, opacity}], createdAt, updatedAt}
    Only the viewer's colours change; the IFC files are never written. */
-const SPECIAL = ['Comment status', 'Moved', 'Set'];
+const SPECIAL = ['Comment status', 'Clash status', 'Version change', 'Moved', 'Set'];
 
 const PRESETS = [
   {id:'p:class', name:'Colour by class', colorBy:'Class'}, {id:'p:storey', name:'Colour by storey', colorBy:'Storey'},
   {id:'p:material', name:'Colour by material', colorBy:'Material'}, {id:'p:type', name:'Colour by type', colorBy:'Type'},
   {id:'p:cmt', name:'Comment status (open red, to review amber)', rest:'grey', rules:[{f:'Comment status', op:'=', v:'open', color:'#e11d48', opacity:1}, {f:'Comment status', op:'=', v:'review', color:'#f5a524', opacity:1}]},
   {id:'p:moved', name:'Items moved on screen', rest:'grey', rules:[{f:'Moved', op:'=', v:'yes', color:'#f97316', opacity:1}]},
+  {id:'p:clash', name:'Clash status (open red, closed green)', rest:'grey', rules:[{f:'Clash status', op:'=', v:'closed', color:'#30a46c', opacity:1}, {f:'Clash status', op:'=', v:'open', color:'#e5484d', opacity:1}]},
+  {id:'p:ver', name:'Version change (added, changed, removed)', rest:'grey', rules:[{f:'Version change', op:'=', v:'added', color:'#22b45a', opacity:1}, {f:'Version change', op:'=', v:'changed', color:'#f76b15', opacity:1}, {f:'Version change', op:'=', v:'removed', color:'#e5484d', opacity:1}]},
   {id:'p:sets', name:'Auto colour all sets', colorBy:'Set', rest:'grey'}];
 
 /* A profile rule is one row of the profiler: {type:'cond', join:'and'|'or', conds:[{f, op, v}]} or {type:'set', set:<set name>},
@@ -55,6 +57,16 @@ function commentStatusMap() {
   return out;
 }
 
+/* clash results of the last run (analyse/clash.js): open if any clash on the item is not resolved or approved */
+function clashStatusMap() {
+  const out = new Map(); if (typeof clashRes === 'undefined' || !clashRes?.rows) return out;
+  for (const x of clashRes.rows) { const s = typeof ckOpen === 'function' && !ckOpen(x.st) ? 'closed' : 'open'; for (const k of [x.a, x.b]) if (k && out.get(k) !== 'open') out.set(k, s); }
+  return out;
+}
+
+/* version compare (compare/compare.js): added / changed / removed / unchanged; none when no compare is running */
+const verChange = k => typeof compare === 'undefined' || !compare ? 'none' : compare.add?.has(k) ? 'added' : compare.mod?.has(k) ? 'changed' : compare.del?.has?.(k) ? 'removed' : 'unchanged';
+
 function computeLooks() {
   lookMap.clear(); lookHide.clear(); legend = null;
   const prof = currentProfile(), me = matEdits(), hasMe = me && Object.keys(me).length;
@@ -62,7 +74,8 @@ function computeLooks() {
   if (views.length && (prof || hasMe || ovm.size)) {
     const cst = lookUses('Comment status') ? commentStatusMap() : null;
     const smem = lookUses('Set') ? setMembership() : null;
-    const getV = (e, k, f) => f === 'Comment status' ? (cst?.get(k) || 'none') : f === 'Moved' ? (moves.has(k) ? 'yes' : 'no') : f === 'Set' ? (smem?.first.get(k) || '') : fieldVal(e, f);
+    const cls = lookUses('Clash status') ? clashStatusMap() : null;
+    const getV = (e, k, f) => f === 'Comment status' ? (cst?.get(k) || 'none') : f === 'Clash status' ? (cls?.get(k) || 'none') : f === 'Version change' ? verChange(k) : f === 'Moved' ? (moves.has(k) ? 'yes' : 'no') : f === 'Set' ? (smem?.first.get(k) || '') : fieldVal(e, f);
     const okC = (e, k, r) => { if (!r.f || !(r.op === 'exists' || r.op === 'missing' || String(r.v ?? '') !== '')) return false; if (r.f === 'Set') { const inS = n => !!smem?.by.get(String(n).toLowerCase())?.has(k), any = !!smem?.first.get(k); return r.op === 'exists' ? any : r.op === 'missing' ? !any : r.op === '≠' || r.op === 'not contains' ? !inS(r.v) : r.op === 'contains' ? [...(smem?.by || [])].some(([n, s]) => n.includes(String(r.v).toLowerCase()) && s.has(k)) : inS(r.v); } return SPECIAL.includes(r.f) ? test({props:{[r.f]:getV(e, k, r.f)}}, r) : test(e, r); };
     const items = [];
     for (const L of views) if (L.role === 'view') { const idx = buildIndex(L); for (const [id, m] of L.meshes) items.push([m.userData.key, idx.get(id) || {props:{}}, m]); }
@@ -106,6 +119,7 @@ function computeLooks() {
       legend = legend ? {field:legend.field + ' + rules', rows:[...rr, ...legend.rows]} : {field:'Rules', rows:rr}; }
   }
   if (!views.length || !prof) ruleCounts = [];
+  lkFloatRender();
   applyVis(); paint(); if (!$('p-look').hidden) { renderLooks(true); $('p-look').querySelectorAll('[data-rsel]').forEach(b => { const n = ruleCounts[+b.closest('[data-r]').dataset.r]?.length || 0; b.textContent = n; b.disabled = !n; }); }
 }
 
@@ -117,6 +131,35 @@ function lookMat(k) {
 }
 
 function fileColour(m) { const c = m.geometry.attributes.color; return c ? '#' + new THREE.Color().setRGB(c.getX(0), c.getY(0), c.getZ(0)).getHexString() : '#cccccc'; }
+
+/* floating legend over the 3D view: toggled from the legend header, dragged by its title, position kept */
+let lkFl = null;
+
+function lkFloatRender() {
+  const on = store.get('lkFloat', false) && legend && legend.rows.length;
+  if (!on) { if (lkFl) lkFl.hidden = true; return; }
+  if (!lkFl) { lkFl = document.createElement('div'); lkFl.id = 'lkfloat'; lkFl.className = 'lkfloat'; ($('cv')?.parentElement || document.body).append(lkFl);
+    lkFl.addEventListener('pointerdown', e => { if (!e.target.closest('.lkflh') || e.target.closest('button')) return; e.preventDefault(); const r = lkFl.getBoundingClientRect(), pr = lkFl.parentElement.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      const mv = ev => { const x = Math.max(0, Math.min(pr.width - r.width, ev.clientX - pr.left - dx)), y = Math.max(0, Math.min(pr.height - r.height, ev.clientY - pr.top - dy)); lkFl.style.left = x + 'px'; lkFl.style.top = y + 'px'; lkFl.style.right = lkFl.style.bottom = 'auto'; };
+      const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); store.set('lkFloatPos', [lkFl.style.left, lkFl.style.top]); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); });
+    lkFl.addEventListener('click', e => { if (e.target.closest('[data-lkfx]')) { store.set('lkFloat', false); lkFloatRender(); if (!$('p-look').hidden) renderLooks(); } });
+    const pos = store.get('lkFloatPos', null); if (pos) { lkFl.style.left = pos[0]; lkFl.style.top = pos[1]; lkFl.style.right = lkFl.style.bottom = 'auto'; } }
+  lkFl.hidden = false;
+  lkFl.innerHTML = '<div class="lkflh"><b>' + esc(currentProfile()?.name || legend.field) + '</b><button class="ic mkb" data-lkfx title="Hide the floating legend">✕</button></div>' +
+    legend.rows.slice(0, 20).map(r => '<div class="lkfr"><i style="background:' + r.c + '"></i><span>' + esc(r.v) + '</span><span class="mute">' + r.n + '</span></div>').join('') + (legend.rows.length > 20 ? '<div class="mute">+' + (legend.rows.length - 20) + ' more</div>' : '');
+}
+
+/* draws the floating legend onto a screenshot canvas: lkLegendDraw(ctx, width, height) from the screenshot code */
+function lkLegendDraw(ctx, W, H) {
+  if (!lkFl || lkFl.hidden || !legend) return;
+  const pr = lkFl.parentElement.getBoundingClientRect(), r = lkFl.getBoundingClientRect(), sx = W / pr.width, sy = H / pr.height, rows = legend.rows.slice(0, 20);
+  const x = (r.left - pr.left) * sx, y = (r.top - pr.top) * sy, lh = 18 * sy, w = r.width * sx, h = (rows.length + 1.6) * lh;
+  ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#111'; ctx.font = 'bold ' + Math.round(12*sy) + 'px sans-serif'; ctx.textBaseline = 'middle';
+  ctx.fillText(currentProfile()?.name || legend.field, x + 8*sx, y + lh*0.8, w - 16*sx); ctx.font = Math.round(12*sy) + 'px sans-serif';
+  rows.forEach((rw, i) => { const cy = y + lh*(i + 1.8); ctx.fillStyle = rw.c; ctx.fillRect(x + 8*sx, cy - 6*sy, 12*sx, 12*sy); ctx.fillStyle = '#111'; ctx.fillText(rw.v + '  (' + rw.n + ')', x + 26*sx, cy, w - 34*sx); });
+  ctx.restore();
+}
 
 /* number properties: gradient presets (colour stops), min / max kept per user */
 const LK_GRAD = {bluered:['#2f6fbf', '#f5f5f5', '#e5484d'], greenred:['#30a46c', '#ffd60a', '#e5484d'], viridis:['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'], heat:['#ffffcc', '#fd8d3c', '#800026']};
@@ -132,7 +175,7 @@ function lkRamp(stops, t) {
 function legendHtml() {
   if (!legend) return '';
   const rows = legend.rows, g = store.get('lkGrad', 'bluered');
-  return '<div class="lghd"><b>' + esc(legend.field) + '</b><span class="mute">' + rows.length + '</span>' +
+  return '<div class="lghd"><b>' + esc(legend.field) + '</b><span class="mute">' + rows.length + '</span><button class="ic mkb' + (store.get('lkFloat', false) ? ' on' : '') + '" id="lkflt" title="Show this legend over the 3D view">⧉</button>' +
     (legend.numeric ? '<span class="lkfill"></span><select id="lkgrad" title="Colours for a number property">' + Object.keys(LK_GRADN).map(k => '<option value="' + k + '"' + (k === g ? ' selected' : '') + '>' + LK_GRADN[k] + '</option>').join('') + '</select>' +
       (g !== 'off' ? '<input id="lkgmin" placeholder="min" value="' + esc(store.get('lkGmin', '')) + '" title="Lowest value (blank: from the model)"><input id="lkgmax" placeholder="max" value="' + esc(store.get('lkGmax', '')) + '" title="Highest value (blank: from the model)">' : '') : '') + '</div>' +
     rows.slice(0, 60).map((r, i) => '<div class="lgline"><button class="lgrow" data-lg="' + i + '" title="Select these items (Ctrl+click adds)"><i style="background:' + r.c + '"></i><span>' + esc(r.v) + '</span><span class="mute">' + r.n + '</span></button><button class="ic mkb" data-lgiso="' + i + '" title="Isolate these items">◎</button></div>').join('') + (rows.length > 60 ? '<p class="mute">…and ' + (rows.length - 60) + ' more</p>' : '');
@@ -224,6 +267,7 @@ function wire_colours_profiles() {
   });
   $('p-look').addEventListener('click', async e => {
     const t = e.target, lg = t.closest('[data-lg]'), mrow = t.closest('.mtrow'), rr = t.closest('.lkrule');
+    if (t.closest('#lkflt')) { store.set('lkFloat', !store.get('lkFloat', false)); lkFloatRender(); return renderLooks(); }
     const li = t.closest('[data-lgiso]'); if (li && legend) { const r = legend.rows[+li.dataset.lgiso]; if (r) { setSel(r.keys); $('iso')?.click(); } return; }
     if (lg && legend) { const r = legend.rows[+lg.dataset.lg]; if (r) { setSel(r.keys, e.ctrlKey || e.metaKey ? 'add' : 'replace'); fitSel(); } return; }
     if (t.dataset.mby) { matBy = t.dataset.mby; store.set('matBy', matBy); return renderLooks(); }

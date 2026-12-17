@@ -38,7 +38,7 @@ function wire_colours_overrides() {
 }
 
 function fieldSel(attr, cur, none) {
-  const props = fieldList().filter(f => !ATTRS.includes(f)), sp = ['Set', 'Comment status', 'Moved'], o = f => '<option value="' + esc(f) + '"' + (f === cur ? ' selected' : '') + '>' + esc(f) + '</option>';
+  const props = fieldList().filter(f => !ATTRS.includes(f)), sp = ['Set', 'Comment status', 'Clash status', 'Version change', 'Moved'], o = f => '<option value="' + esc(f) + '"' + (f === cur ? ' selected' : '') + '>' + esc(f) + '</option>';
   return '<select ' + attr + ' style="flex:1 1 140px;min-width:0;max-width:100%"><option value="">' + (none ? '— none —' : '— pick a property —') + '</option>' +
     '<optgroup label="Sets and review">' + sp.map(o).join('') + '</optgroup><optgroup label="Attributes">' + ATTRS.map(o).join('') + '</optgroup>' +
     (props.length ? '<optgroup label="Property sets">' + props.map(o).join('') + '</optgroup>' : '') + (cur && ![...sp, ...ATTRS, ...props].includes(cur) ? o(cur) : '') + '</select>';
@@ -46,7 +46,7 @@ function fieldSel(attr, cur, none) {
 
 function valCtl(r, i) {
   const dis = r.op === 'exists' || r.op === 'missing', free = ['contains', 'not contains', 'starts with', '>', '<', '≥', '≤'].includes(r.op);
-  const vals = r.f === 'Set' ? projSets().map(s => s.name) : r.f === 'Comment status' ? ['open', 'review', 'closed', 'none'] : r.f === 'Moved' ? ['yes', 'no'] : r.f ? valuesFor(r.f) : [];
+  const vals = r.f === 'Set' ? projSets().map(s => s.name) : r.f === 'Comment status' ? ['open', 'review', 'closed', 'none'] : r.f === 'Moved' ? ['yes', 'no'] : r.f === 'Clash status' ? ['open', 'closed', 'none'] : r.f === 'Version change' ? ['added', 'changed', 'removed', 'unchanged', 'none'] : r.f ? valuesFor(r.f) : [];
   const o = v => '<option value="' + esc(v) + '"' + (String(v) === String(r.v ?? '') ? ' selected' : '') + '>' + esc(v) + '</option>';
   if (vals.length && vals.length <= 300 && !free) return '<select data-rk="v"' + (dis ? ' disabled' : '') + ' style="min-width:0"><option value="">— value —</option>' + vals.map(o).join('') + (r.v && !vals.includes(String(r.v)) ? o(r.v) : '') + '</select>';
   if (r.f === 'Set' && !vals.length) return '<span class="mute" style="font-size:12px">No sets yet — make one in the Sets tab</span><input type="hidden" data-rk="v" value="">';

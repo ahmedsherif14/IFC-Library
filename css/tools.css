@@ -795,6 +795,10 @@ body .setdsp .dsppop.dspin{display:block!important;gap:0!important}
 .lkrest{display:flex;gap:4px;align-items:center;margin:0}.lkrest select{width:auto}
 .lkft{border-top:1px solid var(--line);padding-top:5px}
 .lghd{display:flex;align-items:center;gap:5px;margin:6px 0 2px;font-size:12px}.lghd select{width:auto!important}.lghd input{width:52px!important;flex:none}
+.lkfloat{position:absolute;right:12px;bottom:48px;z-index:6;min-width:150px;max-width:260px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb,var(--panel,#fff) 88%,transparent);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.15);font-size:12px;backdrop-filter:blur(8px)}
+.lkflh{display:flex;align-items:center;gap:6px;cursor:move;margin-bottom:3px}.lkflh b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lkfr{display:flex;align-items:center;gap:6px;padding:1px 0}.lkfr i{width:12px;height:12px;border-radius:3px;flex:none}.lkfr span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lkflt.on{opacity:1;color:var(--acc)}
 .lgline{display:flex;align-items:center}.lgline .lgrow{flex:1;min-width:0}.lgline .mkb{opacity:0}.lgline:hover .mkb{opacity:.8}
 #p-look .lked input[type=checkbox]{flex:none;width:14px!important;height:14px;min-height:0!important;margin:0}
 #p-look select.lktr{width:62px!important;flex:none}#p-look .lkcond select,#p-look .lkcond input{width:100%!important}
