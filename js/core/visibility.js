@@ -89,19 +89,24 @@ function wire_core_visibility() {
   }, {capture:true, passive:false});
   cv.addEventListener('pointerdown', e => {
     if (e.button === 1) { const t = performance.now(); if (t - lastMid < 350) fitAll(); lastMid = t; return; }
-    if (e.button === 0) { drag = {x:e.clientX, y:e.clientY, box:false}; if (!getSelection()?.isCollapsed) getSelection().removeAllRanges(); } /* page text left selected (a drag that began on a panel) made the browser drag that text instead, so the box never finished */
+    if (e.button === 0) { drag = {x:e.clientX, y:e.clientY, box:false, alt:e.altKey, lasso:selShape === 'lasso', pts:[[e.clientX, e.clientY]], dir:0}; if (!getSelection()?.isCollapsed) getSelection().removeAllRanges(); } /* page text left selected (a drag that began on a panel) made the browser drag that text instead, so the box never finished */
   });
-  addEventListener('pointercancel', () => { if (drag) { drag = null; $('rubber').hidden = true; } });
+  addEventListener('pointercancel', () => { if (drag) { drag = null; $('rubber').hidden = true; lassoDraw(null); } });
+  /* Alt+drag selects with a box (or lasso) in any mode: Orbit and Pan leave that drag alone */
+  stage.addEventListener('pointerdown', e => { if (e.button === 0 && e.altKey && e.target === cv && views.length) { controls.enabled = false; altDrag = true; e.preventDefault(); } }, true);
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { if (altDrag) { altDrag = false; controls.enabled = true; } });
   cv.addEventListener('pointermove', e => {
-    if (!drag || navMode !== 'sel' || measureMode || sheetPick) return;
+    if (!drag || (navMode !== 'sel' && !drag.alt) || measureMode || sheetPick) return;
     const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
     if (!drag.box && Math.hypot(dx,dy) > 6) drag.box = true;
+    if (drag.box && drag.lasso) { const P = drag.pts, l = P[P.length - 1]; if (!drag.dir && Math.abs(dx) > 4) drag.dir = Math.sign(dx); if (Math.hypot(e.clientX - l[0], e.clientY - l[1]) > 3) P.push([e.clientX, e.clientY]); lassoDraw(P, drag.dir < 0); return; }
     if (drag.box) { const r = stage.getBoundingClientRect(), rb = $('rubber'); rb.hidden = false; rb.classList.toggle('cross', dx < 0); Object.assign(rb.style, {left:Math.min(e.clientX,drag.x)-r.left+'px', top:Math.min(e.clientY,drag.y)-r.top+'px', width:Math.abs(dx)+'px', height:Math.abs(dy)+'px'}); }
   });
   addEventListener('pointerup', e => {
     if (!drag || e.button !== 0) return;
-    const d = drag; drag = null; $('rubber').hidden = true; if (!views.length) return;
+    const d = drag; drag = null; $('rubber').hidden = true; lassoDraw(null); if (!views.length) return;
     const how = e.ctrlKey || e.metaKey ? 'add' : e.shiftKey ? 'remove' : 'replace';
+    if (d.box && d.lasso && d.pts.length > 2) return lassoSelect(d.pts, d.dir < 0, how);
     if (d.box) return boxSelect(d.x, d.y, e.clientX, e.clientY, e.clientX < d.x, how);
     if (Math.hypot(e.clientX-d.x, e.clientY-d.y) > 6 || e.target !== cv) return;
     if (sheetPick) { sheetPickClick(e.clientX, e.clientY); return; }
@@ -149,7 +154,7 @@ function isRotateGesture(e) {
   if (e.pointerType === 'touch') return touchIds.size === 1;
   if (e.button === 2) return !mod;
   if (e.button === 1) return mod;
-  if (e.button === 0) return controls.mouseButtons.LEFT === THREE.MOUSE.ROTATE && !mod;
+  if (e.button === 0) return controls.mouseButtons.LEFT === THREE.MOUSE.ROTATE && !mod && !e.altKey;
   return false;
 }
 
@@ -175,7 +180,7 @@ function showPivot(p) { hidePivot(); pivotSprite = dot(p, dotTex, 6); scene.add(
 
 function hidePivot() { if (pivotSprite) { scene.remove(pivotSprite); pivotSprite.material.dispose(); pivotSprite = null; redraw(); } }
 
-let drag = null, lastMid = 0;
+let drag = null, lastMid = 0, altDrag = false;
 
 function boxSelect(x0, y0, x1, y1, crossing, how) {
   const r = cv.getBoundingClientRect(), L = Math.min(x0,x1)-r.left, R = Math.max(x0,x1)-r.left, T = Math.min(y0,y1)-r.top, B = Math.max(y0,y1)-r.top, v = new THREE.Vector3(), out = [];
@@ -187,6 +192,29 @@ function boxSelect(x0, y0, x1, y1, crossing, how) {
     if (crossing ? (b >= L && a <= R && d >= T && c <= B) : (a >= L && b <= R && c >= T && d <= B)) out.push(m.userData.key);
   }
   setSel(out, how);
+}
+
+/* lasso: the freehand outline drawn while dragging (search/select-more.js turns it on); drawn leftwards = touching, rightwards = inside */
+function lassoSelect(pts, crossing, how) {
+  const r = cv.getBoundingClientRect(), P = pts.map(([x, y]) => [x - r.left, y - r.top]), v = new THREE.Vector3(), out = [];
+  const inside = (x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi)*(y - yi)/(yj - yi) + xi) c = !c; } return c; };
+  for (const m of meshByKey.values()) {
+    if (!m.visible) continue; const bb = m.userData.wb; if (boxClipped(bb)) continue;
+    let all = true, any = false, behind = false, a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+    for (let i = 0; i < 8; i++) { v.set(i&1?bb.max.x:bb.min.x, i&2?bb.max.y:bb.min.y, i&4?bb.max.z:bb.min.z).project(camera); if (v.z > 1) { behind = true; break; }
+      const sx = (v.x+1)/2*r.width, sy = (1-v.y)/2*r.height, h = inside(sx, sy); all &&= h; any ||= h; a = Math.min(a, sx); b = Math.max(b, sx); c = Math.min(c, sy); d = Math.max(d, sy); }
+    if (behind) continue;
+    if (crossing ? (any || inside((a + b)/2, (c + d)/2) || P.some(([x, y]) => x >= a && x <= b && y >= c && y <= d)) : all) out.push(m.userData.key);
+  }
+  setSel(out, how);
+}
+
+function lassoDraw(P, cross) {
+  let sv = $('lasso');
+  if (!P) { if (sv) sv.hidden = true; return; }
+  if (!sv) { stage.insertAdjacentHTML('beforeend', '<svg id="lasso" hidden><polygon/></svg>'); sv = $('lasso'); }
+  const r = stage.getBoundingClientRect(); sv.hidden = false; sv.classList.toggle('cross', !!cross);
+  sv.firstChild.setAttribute('points', P.map(([x, y]) => (x - r.left) + ',' + (y - r.top)).join(' '));
 }
 
 let sceneBox = null;

@@ -7,7 +7,7 @@
 
 /* ---------- IFC relations: connected (RelConnects*, ports, coverings) and hosted (openings → fillers, voids, aggregates) ---------- */
 function relGraph(L) {
-  if (L.rel) return L.rel;
+  if (L.selRel) return L.selRel;
   const M = L.modelID, con = new Map(), host = new Map(), hostOf = new Map();
   const ids = t => { if (t == null) return []; try { const v = ifc.GetLineIDsWithType(M, t), o = []; for (let i = 0; i < v.size(); i++) o.push(v.get(i)); return o; } catch { return []; } };
   const line = id => { try { return ifc.GetLine(M, id, false); } catch { return null; } };
@@ -32,7 +32,7 @@ function relGraph(L) {
   const spatial = id => /^Ifc(Project|Site|Building|BuildingStorey|Space|Facility|Bridge|Road|Railway|MarineFacility)/i.test(ifcClass(L, id));
   for (const rid of ids(WebIFC.IFCRELAGGREGATES)) { const r = line(rid); if (!r) continue; const w = ref(r.RelatingObject); if (spatial(w)) continue; for (const o of [].concat(r.RelatedObjects || [])) hosts(w, ref(o)); }
   for (const r of nests) { const w = ref(r.RelatingObject); if (spatial(w)) continue; for (const o of [].concat(r.RelatedObjects || [])) { const p = ref(o); if (L.meshes.has(p)) hosts(w, p); } }
-  return (L.rel = {con, host, hostOf});
+  return (L.selRel = {con, host, hostOf});
 }
 
 /* drawn items under an id: an assembly with no geometry of its own counts through its parts */
@@ -90,6 +90,9 @@ function selInSections(add) {
 }
 
 /* ---------- hover highlight + tooltip ---------- */
+/* drag shape in Select mode (and with Alt in any mode): 'box' or 'lasso' (Home > Selection > Lasso) */
+let selShape = 'box';
+
 let hovOn = true, hovKey = null, hovMesh = null, hovT = 0, hovTip = null, hovMat = null;
 
 function hovClear() {
@@ -128,6 +131,10 @@ function wire_search_select_more() {
   });
   for (const ev of ['pointerleave', 'pointerdown', 'wheel']) cv.addEventListener(ev, hovClear, {passive:true});
   addEventListener('keydown', hovClear, true);
-  /* Home > Selection: in the sections */
+  selShape = store.get('selShape', 'box') === 'lasso' ? 'lasso' : 'box';
+  /* Home > Selection: lasso and in the sections */
   const inv = $('hs-inv'); if (inv && !$('hs-box')) { inv.insertAdjacentHTML('afterend', tbBtn('hs-box', '<rect x="4" y="4" width="16" height="16" rx="1" stroke-dasharray="3 2"/><path d="M8 12l3 3 5-6"/>', 'In box', 'Select everything the section box or planes keep (Shift+click adds)')); $('hs-box').onclick = e => selInSections(e.shiftKey || e.ctrlKey); }
+  if (inv && !$('hs-lasso')) { inv.insertAdjacentHTML('afterend', tbBtn('hs-lasso', '<path d="M12 4c5 0 8 2.5 8 5.5S16.5 15 12 15s-8-2.5-8-5.5S7 4 12 4z" stroke-dasharray="3 2"/><path d="M7 14c-1 2-.5 4 1.5 4.5S11 20 10 22"/>', 'Lasso', 'Drag a freehand loop instead of a box. Drawn to the right: items fully inside; to the left: items it touches. Alt+drag selects in Orbit and Pan too'));
+    const lb = $('hs-lasso'); lb.classList.toggle('on', selShape === 'lasso');
+    lb.onclick = () => { selShape = selShape === 'lasso' ? 'box' : 'lasso'; store.set('selShape', selShape); lb.classList.toggle('on', selShape === 'lasso'); toast(selShape === 'lasso' ? 'Lasso: drag a loop around items' : 'Box select'); }; }
 }
