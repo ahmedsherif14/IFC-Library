@@ -41,7 +41,9 @@ function navMenuOpen() {
     '<hr><button data-nv2="qr"><b>QR code to this place</b><span>A code that opens the app at this viewpoint or model on a phone</span></button>' +
     (xrOK ? '<button data-nv2="vr"><b>' + (xrSess ? 'Leave VR' : 'Enter VR') + '</b><span>See the model in a VR headset, standing here</span></button>' : '') +
     '<hr><h4>Camera slots <small>Ctrl+1…9 saves, 1…9 goes back</small></h4><div class="camslots">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => { const f = !!camSlots()[i]; return '<button data-slot="' + i + '" class="' + (f ? 'on' : '') + '" title="' + (f ? 'Go to camera ' + i + ' (Shift+click saves over it, right-click clears)' : 'Save this camera as ' + i) + '">' + i + '</button>'; }).join('') + '</div>' +
-    '<label class="fovrow" title="How wide the perspective camera sees. 45° is the normal view; wider shows more of a room"><span>Field of view</span><input type="range" id="navfov" min="25" max="110" step="1" value="' + Math.round(camera.fov) + '"><output>' + Math.round(camera.fov) + '°</output><button data-fov0 title="Back to 45°">↺</button></label>';
+    '<label class="fovrow" title="How wide the perspective camera sees. 45° is the normal view; wider shows more of a room"><span>Field of view</span><input type="range" id="navfov" min="25" max="110" step="1" value="' + Math.round(camera.fov) + '"><output>' + Math.round(camera.fov) + '°</output><button data-fov0 title="Back to 45°">↺</button></label>' +
+    '<div class="lensrow"><span>Lens</span>' + [24, 35, 50].map(f => '<button data-lens="' + f + '" title="Like a ' + f + ' mm lens on a full-frame camera"' + (Math.abs(lensMM() - f) < 0.6 ? ' class="on"' : '') + '>' + f + ' mm</button>').join('') + '</div>' +
+    '<label class="chk twoptrow" title="Keeps vertical lines vertical, like an architectural photo: the camera stays level and the picture shifts instead of tilting"><input type="checkbox" id="twopt"' + (twoPt ? ' checked' : '') + '> 2-point perspective (straight verticals)</label>';
   popUnder(navMenu, $('m-nav'));
 }
 
@@ -167,6 +169,7 @@ function camSlotClear(i) { const all = camSlots(); delete all[i]; store.set(camS
 function fovSet(v, quiet) {
   v = Math.max(25, Math.min(110, +v || 45)); camera.fov = v; camera.updateProjectionMatrix(); store.set('fov', v); redraw();
   const r = navMenu && navMenu.querySelector('#navfov'); if (r) { r.value = Math.round(v); r.nextElementSibling.textContent = Math.round(v) + '°'; }
+  if (navMenu) for (const b of navMenu.querySelectorAll('[data-lens]')) b.classList.toggle('on', Math.abs(lensMM() - +b.dataset.lens) < 0.6);
   if (!quiet) navSync();
 }
 
@@ -183,7 +186,38 @@ function wire_camera_navmodes_3() {
   navMenu.addEventListener('click', e => {
     const s = e.target.closest('[data-slot]'); if (s) { e.stopPropagation(); const i = +s.dataset.slot; if (e.shiftKey || !camSlots()[i]) camSlotSave(i); else { popClose(navMenu); camSlotGo(i); } if (!navMenu.hidden) navMenuOpen(); return; }
     if (e.target.closest('[data-fov0]')) { e.preventDefault(); e.stopPropagation(); fovSet(45); }
+    const ln = e.target.closest('[data-lens]'); if (ln) { e.stopPropagation(); fovSet(lensFov(+ln.dataset.lens)); toast(ln.dataset.lens + ' mm lens'); }
   }, true);
   navMenu.addEventListener('contextmenu', e => { const s = e.target.closest('[data-slot]'); if (!s) return; e.preventDefault(); if (camSlots()[+s.dataset.slot]) { camSlotClear(+s.dataset.slot); navMenuOpen(); } });
   navMenu.addEventListener('input', e => { if (e.target.id === 'navfov') fovSet(e.target.value, true); });
+  navMenu.addEventListener('change', e => { if (e.target.id === 'twopt') twoPtSet(e.target.checked); });
+}
+
+/* ================= lens presets: full-frame focal length ↔ field of view (36 × 24 mm film, across the wider side) ================= */
+const lensFov = f => { const a = Math.max(1, camera.aspect || 1); return 2 * Math.atan(18 / a / f) * 180 / Math.PI; };
+const lensMM = () => 18 / Math.max(1, camera.aspect || 1) / Math.tan(camera.fov * Math.PI / 360);
+
+/* ================= 2-point perspective: the camera stays level and the picture shifts up or down instead (a shift lens), so verticals stay vertical ================= */
+let twoPt = false;
+
+function twoPtSet(on) {
+  twoPt = !!on; store.set('twoPt', twoPt);
+  if (!twoPt) { camera.clearViewOffset(); camera.lookAt(controls.target); }
+  redraw(); toast(twoPt ? '2-point perspective: verticals stay straight' : '2-point perspective off');
+}
+
+function twoPtApply() {
+  if (!twoPt || ortho || xrSess) { if (camera.view?.enabled) camera.clearViewOffset(); return; }
+  const p = camera.position, t = controls.target, d = t.clone().sub(p), hz = Math.hypot(d.x, d.z);
+  const W = cv.clientWidth || 1, H = cv.clientHeight || 1;
+  if (hz < 1e-6 || Math.abs(Math.atan2(d.y, hz)) > 1.05) { if (camera.view?.enabled) camera.clearViewOffset(); return; }   // looking nearly straight up or down: plain view
+  camera.up.set(0, 1, 0); camera.lookAt(p.x + d.x, p.y, p.z + d.z);
+  const shift = (d.y / hz) / Math.tan(camera.fov * Math.PI / 360) * H / 2;
+  camera.setViewOffset(W, H, 0, -shift, W, H); camera.updateMatrixWorld();
+}
+
+function wire_camera_navmodes_4() {
+  twoPt = !!store.get('twoPt', false);
+  const draw = renderer.render.bind(renderer);
+  renderer.render = (sc, cam) => { if (cam === camera) twoPtApply(); return draw(sc, cam); };
 }

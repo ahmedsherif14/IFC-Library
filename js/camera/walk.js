@@ -11,7 +11,7 @@ function wire_camera_walk() {
 }
 
 /* standard eye height 1.60 m (5'-3"); knees: anything lower than STEP_H under you is a step you climb */
-const EYE_H = 1.6, STEP_H = 0.45, RAD_W = 0.3, wray = new THREE.Raycaster();
+const EYE_H = 1.6, STEP_H = 0.4, RAD_W = 0.3, wray = new THREE.Raycaster();
 
 function nearMeshes(p, r) { const out = [], b = new THREE.Box3(p.clone().subScalar(r), p.clone().addScalar(r)); for (const m of meshByKey.values()) if (m.visible && m.userData.wb && m.userData.wb.intersectsBox(b)) out.push(m); return out; }
 
@@ -23,7 +23,7 @@ function walkBlocked(pos, dir, L, near) {
   if (!near.length) return false;
   const EH = walkOpt.eye || EYE_H, far = L + RAD_W, up = new THREE.Vector3(0, 1, 0);
   const side = new THREE.Vector3().crossVectors(dir, up); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize();
-  const hs = walkOpt.grav ? [0, -EH * 0.45, -(EH - STEP_H - 0.05)] : [0, -0.35], ls = Math.abs(dir.y) > 0.9 ? [0, RAD_W * 0.7, -RAD_W * 0.7] : [0, RAD_W * 0.75, -RAD_W * 0.75];
+  const hs = walkOpt.grav ? [0, -EH * 0.45, -(EH - walkStep() - 0.05)] : [0, -0.35], ls = Math.abs(dir.y) > 0.9 ? [0, RAD_W * 0.7, -RAD_W * 0.7] : [0, RAD_W * 0.75, -RAD_W * 0.75];
   const o = new THREE.Vector3();
   for (const h of hs) for (const l of ls) {
     o.copy(pos); o.y += h; o.addScaledVector(side, l);
@@ -69,6 +69,21 @@ function walkGuide(on) {
   walkOpt.guide = on == null ? !walkOpt.guide : !!on; walkSave(); walkHudShow(); walkRib();
 }
 
+/* step you can climb when walking (stairs, kerbs) */
+const walkStep = () => walkOpt.step != null && isFinite(walkOpt.step) ? walkOpt.step : STEP_H;
+
+function walkStepSet(v) {
+  if (!isFinite(v) || v < 0 || v > 1.2) { toast('Type a step height between ' + fmtLen(0) + ' and ' + fmtLen(1.2)); v = walkStep(); }
+  walkOpt.step = v; walkSave(); walkRib();
+}
+
+/* speed grows with the size of the model (a site is bigger than a room): your speed is multiplied by this when Auto is on */
+function walkScale() {
+  if (walkOpt.auto === false || !sceneBox || sceneBox.isEmpty()) return 1;
+  const d = sceneBox.getSize(new THREE.Vector3()).length();
+  return walkOpt.grav ? Math.max(1, Math.min(4, d / 80)) : Math.max(1, Math.min(20, d / 40));
+}
+
 function walkEye(v) {
   const old = walkOpt.eye || EYE_H; if (!isFinite(v) || v < 0.3 || v > 3) { toast('Type an eye height between ' + fmtLen(0.3) + ' and ' + fmtLen(3)); v = old; }
   walkOpt.eye = v; walkSave(); walkRib();
@@ -85,7 +100,9 @@ function walkRib() {
   if (!walkGrp) return; const q = s => walkGrp.querySelector(s);
   const eye = q('#weye'); if (eye && document.activeElement !== eye) eye.value = fmtLen(walkOpt.eye || EYE_H);
   q('[data-wk2=walk]').classList.toggle('on', !!walkOpt.grav); q('[data-wk2=fly]').classList.toggle('on', !walkOpt.grav); q('#wcoll').checked = !!walkOpt.coll;
-  q('#wspd').textContent = (+walkOpt.speed.toFixed(1)) + ' m/s';
+  const k = walkScale(); q('#wspd').textContent = (+(walkOpt.speed * k).toFixed(1)) + ' m/s';
+  const au = q('[data-wk2=auto]'); if (au) { au.classList.toggle('on', walkOpt.auto !== false); au.title = walkOpt.auto === false ? 'Auto speed is off: click so speed grows with the size of the model' : 'Auto speed: ×' + k.toFixed(1) + ' for this model\'s size (click to turn off)'; }
+  const stp = q('#wstep'); if (stp && document.activeElement !== stp) stp.value = fmtLen(walkStep());
   q('[data-wk2=guide]').classList.toggle('on', !!walkOpt.guide); q('[data-wk2=map]')?.classList.toggle('on', wmapOn());
   q('small').textContent = walkOpt.grav ? 'Walk' : 'Fly';
   const t = $('walkhud')?.querySelector('.wgt'); if (t) t.textContent = (walkOpt.grav ? 'Walk' : 'Fly') + ' controls';
@@ -98,7 +115,8 @@ const walkTyping = () => { const a = document.activeElement; if (!a) return fals
 function wire_camera_walk_rib() {
   walkGrp = ribGroup('*', '<div class="wrg"><div class="wrr"><label class="weye" title="Eye height above the floor when walking. Standard: ' + esc(fmtLen(EYE_H)) + '">Eye <input id="weye" aria-label="Eye height"></label>' +
     '<button class="wib" data-wk2="eye0" title="Back to the standard eye height (' + esc(fmtLen(EYE_H)) + ')" aria-label="Standard eye height">↺</button>' +
-    '<span class="wsp"><button class="wib" data-wk2="slow" title="Slower (−)" aria-label="Slower">−</button><span id="wspd"></span><button class="wib" data-wk2="fast" title="Faster (+)" aria-label="Faster">+</button></span></div>' +
+    '<span class="wsp"><button class="wib" data-wk2="slow" title="Slower (−)" aria-label="Slower">−</button><span id="wspd"></span><button class="wib" data-wk2="fast" title="Faster (+)" aria-label="Faster">+</button><button class="wib wauto" data-wk2="auto" aria-label="Auto speed">Auto</button></span>' +
+    '<label class="weye wstep" title="Highest step you walk up without stopping (stairs, kerbs). Standard: ' + esc(fmtLen(STEP_H)) + '">Step <input id="wstep" aria-label="Step height"></label></div>' +
     '<div class="wrr"><span class="seg2 wmode" title="Walk keeps you on the floor at eye height. Fly goes where you look. Space switches"><button data-wk2="walk">Walk</button><button data-wk2="fly">Fly</button></span><kbd class="wsk">Space</kbd><label class="chk" title="Stops you going through walls"><input type="checkbox" id="wcoll"> Collision</label></div></div>' +
     '<button class="tb" data-wk2="guide" title="Show or hide the controls guide (H)">' + SVG('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>') + '<span>Guide</span></button>' +
     '<button class="tb" data-wk2="map" title="Show or hide the map of the storey you are on (M); click the map to go there">' + SVG('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>') + '<span>Map</span></button>' +
@@ -106,15 +124,15 @@ function wire_camera_walk_rib() {
   walkGrp.classList.add('walkgrp');
   walkGrp.addEventListener('click', e => {
     const a = e.target.closest('[data-wk2]')?.dataset.wk2; if (!a) return;
-    if (a === 'walk' || a === 'fly') walkFly(a === 'fly'); else if (a === 'guide') walkGuide(); else if (a === 'map') wmapToggle(); else if (a === 'eye0') walkEye(EYE_H); else if (a === 'stop') stopWalk();
+    if (a === 'walk' || a === 'fly') walkFly(a === 'fly'); else if (a === 'guide') walkGuide(); else if (a === 'map') wmapToggle(); else if (a === 'eye0') walkEye(EYE_H); else if (a === 'auto') { walkOpt.auto = walkOpt.auto === false; walkSave(); walkRib(); toast(walkOpt.auto ? 'Auto speed on: ×' + walkScale().toFixed(1) + ' for this model' : 'Auto speed off'); } else if (a === 'stop') stopWalk();
     else if (a === 'slow' || a === 'fast') { walkOpt.speed = a === 'fast' ? Math.min(20, +(walkOpt.speed * 1.25).toFixed(2)) : Math.max(0.2, +(walkOpt.speed / 1.25).toFixed(2)); walkSave(); walkRib(); }
     e.target.closest('button')?.blur();
   });
   walkGrp.addEventListener('change', e => {
-    const t = e.target; if (t.id === 'weye') { walkEye(parseLen(t.value)); t.blur(); return; }
+    const t = e.target; if (t.id === 'weye') { walkEye(parseLen(t.value)); t.blur(); return; } if (t.id === 'wstep') { walkStepSet(parseLen(t.value)); t.blur(); return; }
     if (t.id === 'wcoll') walkOpt.coll = t.checked; walkSave(); walkRib(); t.blur();
   });
-  walkGrp.addEventListener('keydown', e => { if (e.target.id !== 'weye') return; e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = fmtLen(walkOpt.eye || EYE_H); e.target.blur(); } });
+  walkGrp.addEventListener('keydown', e => { if (e.target.id !== 'weye' && e.target.id !== 'wstep') return; e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = fmtLen(e.target.id === 'wstep' ? walkStep() : walkOpt.eye || EYE_H); e.target.blur(); } });
   $('walkhud').addEventListener('click', e => { if (e.target.closest('[data-wk2=guide]')) walkGuide(false); });
   cv.addEventListener('pointerdown', () => { if (walk) walkUnfocus(); }, true);
   walkRib();
@@ -194,7 +212,7 @@ function wire_camera_walk_storey() {
 
 function walkTick(now) {
   if (!walk) return; const dt = Math.min(0.1, (now - walk.t)/1000); walk.t = now;
-  const k = walk.keys, p = walk.pad, mul = k.has('shift') ? 3 : k.has('control') ? 0.3 : 1, sp = walkOpt.speed * mul, EH = walkOpt.eye || EYE_H;
+  const k = walk.keys, p = walk.pad, mul = k.has('shift') ? 3 : k.has('control') ? 0.3 : 1, sp = walkOpt.speed * walkScale() * mul, EH = walkOpt.eye || EYE_H;
   let f = 0, s = 0, u = 0;
   if (k.has('w') || k.has('arrowup') || p.has('f')) f += 1; if (k.has('s') || k.has('arrowdown') || p.has('b')) f -= 1;
   if (k.has('d')) s += 1; if (k.has('a')) s -= 1;
@@ -210,14 +228,14 @@ function walkTick(now) {
   else if (walkOpt.grav) {
     const fl = hitDist(pos, new THREE.Vector3(0, -1, 0), 60, nearMeshes(pos, 60).filter(m => m.userData.wb.min.y < pos.y));
     if (fl === Infinity) walk.vy = 0;
-    else if (fl < EH - 0.01) { if (EH - fl <= STEP_H + 0.05) pos.y += Math.min(EH - fl, 4 * dt); walk.vy = 0; }
+    else if (fl < EH - 0.01) { if (EH - fl <= walkStep() + 0.05) pos.y += Math.min(EH - fl, 4 * dt); walk.vy = 0; }
     else if (fl > EH + 0.01) { walk.vy = Math.max(walk.vy - 9.8 * dt, -20); pos.y += Math.max(walk.vy * dt, -(fl - EH)); }
     else walk.vy = 0;
   }
   camera.position.copy(pos);
   const look = new THREE.Vector3(-Math.sin(walk.yaw)*Math.cos(walk.pitch), Math.sin(walk.pitch), -Math.cos(walk.yaw)*Math.cos(walk.pitch));
   controls.target.copy(pos).add(look); redraw();
-  if (!walk.hudT || now - walk.hudT > 120) { walk.hudT = now; const h = $('walkhud'); if (h && !h.hidden) for (const el of h.querySelectorAll('[data-kc]')) el.classList.toggle('on', k.has(el.dataset.kc) || (el.dataset.kc === 'w' && k.has('arrowup')) || (el.dataset.kc === 's' && k.has('arrowdown'))); wmapTick(); const sp2 = walkGrp?.querySelector('#wspd'); if (sp2) sp2.textContent = (+walkOpt.speed.toFixed(1)) + ' m/s' + (mul !== 1 ? ' ×' + mul : ''); }
+  if (!walk.hudT || now - walk.hudT > 120) { walk.hudT = now; const h = $('walkhud'); if (h && !h.hidden) for (const el of h.querySelectorAll('[data-kc]')) el.classList.toggle('on', k.has(el.dataset.kc) || (el.dataset.kc === 'w' && k.has('arrowup')) || (el.dataset.kc === 's' && k.has('arrowdown'))); wmapTick(); const sp2 = walkGrp?.querySelector('#wspd'); if (sp2) sp2.textContent = (+(walkOpt.speed * walkScale()).toFixed(1)) + ' m/s' + (mul !== 1 ? ' ×' + mul : ''); }
   walk.raf = requestAnimationFrame(walkTick);
 }
 

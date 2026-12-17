@@ -1109,3 +1109,10 @@ body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
 .tstbox .tstit:focus{outline:2px solid var(--acc,#2f7ae5);outline-offset:1px}
 .tstbox .tstreopen{background:#d0453a;color:#fff;border-radius:8px;padding:0 6px;font-size:10.5px;font-weight:600;line-height:16px}
 .tstgrp .tgcp{min-height:20px;padding:0 6px;font-size:11px;margin-left:auto}
+/* Walk: auto speed, step height; More ▾: lens presets, 2-point perspective */
+.walkgrp .wauto{width:auto;padding:0 6px;font-size:11px;opacity:.6}.walkgrp .wauto.on{opacity:1;font-weight:700}
+.walkgrp .wstep input{width:76px}
+.navmenu .lensrow{display:flex;align-items:center;gap:6px;padding:2px 8px 6px}.navmenu .lensrow span{flex:1}
+.navmenu .lensrow button{display:inline-block;padding:3px 8px;border:1px solid var(--line,#ccd);border-radius:6px}
+.navmenu .lensrow button.on{border-color:var(--accent,#2b6cb0);color:var(--accent,#2b6cb0);font-weight:700}
+.navmenu .twoptrow{display:flex;align-items:center;gap:6px;padding:2px 8px 8px}
