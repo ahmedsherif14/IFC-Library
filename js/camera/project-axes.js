@@ -33,9 +33,9 @@ const axMig = new Set();
 function axWrite(p, rec) { p.axes = rec; if (!db) return; db.doc('projects/' + p.id).update({axes:rec, updatedAt:nowISO()}).catch(() => {}); }
 
 function axRec(did) {
-  const loc = {frame:did ? store.get('frame.' + did, null) : null, origin:did ? store.get('origin.' + did, null) : null};
+  const loc = {frame:did ? store.get('frame.' + did, null) : null, origin:did ? store.get('origin.' + did, null) : null, crs:did ? store.get('crs.' + did, null) : null};
   const p = axPDoc(); if (!p) return loc;
-  if (p.axes) return {frame:p.axes.frame || null, origin:p.axes.origin || null};
+  if (p.axes) return {frame:p.axes.frame || null, origin:p.axes.origin || null, crs:p.axes.crs || null};
   const f = loc.frame; if (did && !axMig.has(p.id) && ((f && (f.rx || f.ry || f.rz)) || loc.origin)) { axMig.add(p.id); axWrite(p, loc); }
   return loc;
 }
@@ -78,7 +78,7 @@ function orgDraw() {
 
 let orgPick = false;
 
-function orgSet(f, msg) { const k = orgKey(); if (!k) return; const was = orgOf(); if (JSON.stringify(was) !== JSON.stringify(f || null)) pushUndo(f ? 'Move project origin' : 'Reset project origin', () => orgSet(was), () => orgSet(f)); axPut('origin', f ? f.map(v => +(+v).toFixed(6)) : null); if (axSys !== 'project') setAxSys('project', true); orgDraw(); renderMarkups(); if (!$('frpanel').hidden) renderFramePanel(); if (msg) toast(msg); }
+function orgSet(f, msg) { const k = orgKey(); if (!k) return; const was = orgOf(); if (JSON.stringify(was) !== JSON.stringify(f || null)) { pushUndo(f ? 'Move project origin' : 'Reset project origin', () => orgSet(was), () => orgSet(f)); if (!UND.busy && axRec(active?.doc?.id).crs) axPut('crs', null); } axPut('origin', f ? f.map(v => +(+v).toFixed(6)) : null); if (axSys !== 'project') setAxSys('project', true); orgDraw(); renderMarkups(); if (!$('frpanel').hidden) renderFramePanel(); if (msg) toast(msg); }
 
 /* the switch: on the toolbar (View and Items tabs), on the on-screen tag, and in the panel */
 const axSeg = id => '<div class="seg2 axseg" data-axseg="' + id + '" title="Which axes the workspace follows"><button data-axs="global">Global</button><button data-axs="project">Project</button></div>';
@@ -107,6 +107,40 @@ function wire_camera_project_axes_4() {
   });
   /* the change handler of the angle boxes reads all three; in Global mode they hold the project values */
   $('frpanel').addEventListener('change', e => { if (/^fr[xyz]$/.test(e.target.id) && axSys === 'global') { axSys = 'project'; store.set('axSys', axSys); } }, true);
+}
+
+/* ================= survey point and true north from the IFC file =================
+   IfcMapConversion: map = Rz(rot)·file + (E, N, H), so project axes turned -rot about Z with the origin at the file point
+   that maps to (0, 0, 0) make project coordinates read as eastings, northings and height. Without one: true north from the
+   model's geometric context turns the plan so Y points north, and IfcSite RefElevation sets the height datum. */
+function axFromIfc() {
+  const L = active || views.find(v => v.role === 'view'); if (!L || L.modelID == null) return toast('Open a model first');
+  const mid = L.modelID, d = 180/Math.PI, r6 = v => +v.toFixed(6);
+  let frame = null, origin = null, crs = null;
+  const mc = typeof r3MapConv === 'function' ? r3MapConv(L) : null;
+  if (mc) {
+    let name = '';
+    for (const id of lidsOf(mid, WebIFC.IFCMAPCONVERSION || 0)) { const c = gl(mid, id), t = c && gl(mid, vv(c.TargetCRS)); name = String(vv(t?.Name) || '') + (vv(t?.Description) ? ' · ' + vv(t.Description) : ''); break; }
+    const c = Math.cos(-mc.rot), s = Math.sin(-mc.rot);
+    frame = {rx:0, ry:0, rz:r6(-mc.rot*d)}; origin = [r6(-(c*mc.E - s*mc.N)), r6(-(s*mc.E + c*mc.N)), r6(-mc.H)];
+    crs = {name:name || 'Map conversion (no CRS name)', src:'map', scale:mc.scale};
+  } else {
+    let tn = null;
+    for (const id of lidsOf(mid, WebIFC.IFCGEOMETRICREPRESENTATIONCONTEXT)) { const c = gl(mid, id), t = c && gl(mid, vv(c.TrueNorth)), r = [].concat(t?.DirectionRatios || []).map(x => +vv(x) || 0); if (r.length >= 2 && (r[0] || r[1])) { tn = r; break; } }
+    let el = 0, ll = typeof r3SiteLL === 'function' ? r3SiteLL(L) : null;
+    for (const id of lidsOf(mid, WebIFC.IFCSITE)) { const s = gl(mid, id), e = +vv(s?.RefElevation); if (isFinite(e) && e) { el = e * ifcLenScale(mid); break; } }
+    if (!tn && !el && !ll) return toast('This file has no survey point, true north or site location to read');
+    frame = {rx:0, ry:0, rz:tn ? r6(Math.atan2(-tn[0], tn[1])*d) : 0}; origin = el ? [0, 0, r6(-el)] : null;
+    crs = {name:ll ? 'Site ' + ll.la.toFixed(5) + '°, ' + ll.lo.toFixed(5) + '°' : 'True north from the file', src:'site'};
+  }
+  const was = {frame:{...(projFrame || F0)}, origin:orgOf(), crs:axRec(active?.doc?.id).crs};
+  const apply = r => { UND.busy = true; try { axPut('crs', r.crs); setFrame(r.frame); orgSet(r.origin); } finally { UND.busy = false; } };
+  apply({frame, origin, crs}); pushUndo('Project axes from the IFC file', () => apply(was), () => apply({frame, origin, crs}));
+  toast(crs.src === 'map' ? 'Project axes follow the survey point: ' + crs.name : 'Plan turned to true north' + (origin ? ', heights from the site elevation' : ''));
+}
+
+function wire_camera_project_axes_5() {
+  $('frpanel').addEventListener('click', e => { if (e.target.id === 'axifc') axFromIfc(); });
 }
 
 const AXC2 = {x:'#e5484d', y:'#2f9e44', z:'#2563eb'};

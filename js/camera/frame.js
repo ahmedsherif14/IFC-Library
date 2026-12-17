@@ -56,7 +56,7 @@ function wire_camera_frame_3() {
 
 function setFrame(f, save = true) {
   const nf = {rx:+f?.rx || 0, ry:+f?.ry || 0, rz:+f?.rz || 0}, was = {...(projFrame || F0)};
-  if (save && (was.rx !== nf.rx || was.ry !== nf.ry || was.rz !== nf.rz)) pushUndo(nf.rx || nf.ry || nf.rz ? 'Turn project axes' : 'Reset project axes', () => setFrame(was), () => setFrame(nf));
+  if (save && (was.rx !== nf.rx || was.ry !== nf.ry || was.rz !== nf.rz)) { pushUndo(nf.rx || nf.ry || nf.rz ? 'Turn project axes' : 'Reset project axes', () => setFrame(was), () => setFrame(nf)); if (!UND.busy && axRec(active?.doc?.id).crs) axPut('crs', null); }
   projFrame = nf;
   if (save && axSys === 'global' && axUserT()) { axSys = 'project'; store.set('axSys', axSys); toast('Switched to Project axes'); }
   if (axSys === 'global') { applyFrame(F0, false); if (save) axPut('frame', nf); }
@@ -74,7 +74,7 @@ const AXFIG = {
 
 function renderFramePanel() {
   const p = $('frpanel'); if (!p) return;
-  const pf = projFrame || F0, turned = !!(pf.rx || pf.ry || pf.rz), o = orgOf(), m = store.get('axMeth', 'lines') === 'angles' ? 'angles' : 'lines';
+  const crs = active?.doc?.id ? axRec(active.doc.id).crs : null, pf = projFrame || F0, turned = !!(pf.rx || pf.ry || pf.rz), o = orgOf(), m = store.get('axMeth', 'lines') === 'angles' ? 'angles' : 'lines';
   const ang = [['frz', 'rz', 'About Z (plan)'], ['frx', 'rx', 'Tilt about X'], ['fry', 'ry', 'Tilt about Y']];
   const dir = turned ? 'Turned ' + [pf.rz ? 'Z ' + pf.rz + '°' : '', pf.rx ? 'X ' + pf.rx + '°' : '', pf.ry ? 'Y ' + pf.ry + '°' : ''].filter(Boolean).join(' · ') : 'Same as global';
   const body = m === 'lines'
@@ -83,6 +83,7 @@ function renderFramePanel() {
   p.innerHTML = '<b>Project axes</b>' +
     '<div class="axnote">You are editing the <b>project</b> axes. The global (shared / file) axes and origin never change.</div>' +
     '<div class="axsw"><span>Workspace follows</span>' + axSeg('panel') + '</div>' +
+    '<div class="row axifc"><button id="axifc" title="Read the survey point (IfcMapConversion) or true north and site elevation from the file and set the project axes from them">From the IFC file</button><span class="mute">' + (crs ? crs.name.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;') : 'Survey point and true north') + '</span></div>' +
     '<section class="axsec"><div class="axhd"><b>Direction</b><span class="axst">' + dir + '</span>' + (turned ? '<button id="frrst" class="axrst" title="Reset the project direction to match the global axes">Reset</button>' : '') + '</div>' +
       '<div class="seg2 axmeth" role="tablist" aria-label="Method">' + [['lines', 'Pick 2 edges'], ['angles', 'Type angles']].map(([k, t]) => '<button data-axm="' + k + '"' + (k === m ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
       '<div class="axfig">' + AXFIG[m] + '<div class="axbody">' + body + '</div></div></section>' +
