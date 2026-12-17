@@ -41,7 +41,7 @@ const cmpSame = (sa, sb) => cmpGeoSame(sa, sb) && cmpAttrSame(sa, sb);
 function cmpRecalc() {
   if (!compare) return; const {head, base, showDel, fl} = compare;
   compare = cmpMatch(head, base); compare.showDel = showDel; if (fl) compare.fl = fl;
-  afterSceneChange(false); renderBanner();
+  afterSceneChange(false); renderBanner(); cmpLooks();
 }
 
 /* compare the active model with version baseN of baseDoc (default: another version of the same model; any library model works) */
@@ -52,8 +52,11 @@ const runCompare = (baseN, baseDoc) => guarded(async () => {
   const base = await loadModel(baseDoc, baseN, 'base');
   veil('Comparing ' + (head.doc.name || '') + ' V' + head.n + ' with ' + (baseDoc.id === head.doc.id ? '' : (baseDoc.name || '') + ' ') + 'V' + baseN + '…', ''); await new Promise(r => setTimeout(r, 30));
   compare = cmpMatch(head, base);
-  afterSceneChange(false); tab('view'); fitAll();
+  afterSceneChange(false); tab('view'); fitAll(); cmpLooks();
 });
+
+/* Colours has a 'Version change' rule that reads compare: repaint the colours when a comparison starts, changes or ends */
+const cmpLooks = () => { try { if (typeof scheduleLooks === 'function') scheduleLooks(); } catch {} };
 
 /* pairs every head item with its base item: by GlobalId first; then items whose GUID changed (a re-export, or two different
    models) by class + name + same shape and place, then by class + name when that name is the only one left on both sides, then by class + same shape and place (renamed too) */
@@ -143,6 +146,6 @@ function renderBanner() {
 }
 
 function exitCompare(quiet) {
-  if (compare) { const b = compare.base; compare = null; unloadModel(b); $('cmpban').hidden = true; if (!quiet) afterSceneChange(false); }
+  if (compare) { const b = compare.base; compare = null; unloadModel(b); $('cmpban').hidden = true; if (!quiet) afterSceneChange(false); cmpLooks(); }
   cxUI();
 }
