@@ -65,7 +65,7 @@ function wire_display_settings_4() {
     if (b.dataset.dv === 'ao') { dsp.ao = b.dataset.v; saveDsp(); redraw(); return renderDsp(); }
   });
   dspPop.addEventListener('input', e => { const k = e.target.dataset.dk; if (!k) return; const t = e.target; if (t.type === 'range') { const v = +t.value/100; dspSet(k, v); const sp = t.nextElementSibling; if (sp) sp.textContent = t.value + '%'; } else if (t.type === 'color') dspSet(k, t.value); });
-  dspPop.addEventListener('change', e => { const k = e.target.dataset.dk; if (!k) return; const t = e.target; if (t.type === 'checkbox') dspSet(k, t.checked); else if (t.tagName === 'SELECT') dspSet(k, t.value); else return; renderDsp(); });
+  dspPop.addEventListener('change', e => { const k = e.target.dataset.dk; if (!k) return; const t = e.target; if (t.type === 'checkbox') dspSet(k, t.checked); else if (t.tagName === 'SELECT' || t.type === 'date' || t.type === 'time' || t.type === 'number') dspSet(k, t.value); else return; renderDsp(); });
   addEventListener('pointerdown', e => { if (!dspIn && !dspPop.hidden && !dspPop.contains(e.target) && !e.target.closest('#dspbtn')) { dspPop.hidden = true; $('dspbtn').classList.remove('on'); } }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !dspIn && !dspPop.hidden) { dspPop.hidden = true; $('dspbtn').classList.remove('on'); e.stopImmediatePropagation(); } }, true);
   addEventListener('resize', () => { if (!dspPop.hidden) placeDsp(); });
@@ -284,6 +284,7 @@ function renderDsp() {
     '<label class="dspr"><span>While moving</span><select data-dk="edgeMove">' + o('hide', 'Hide (faster)', dsp.edgeMove) + o('keep', 'Keep', dsp.edgeMove) + '</select></label>' : '') +
     (aoSupported() ? '' : '<span class="mute">' + esc(AO.why) + '</span>') + '</div>' +
     '<div class="dsps"><b>Lighting</b><label class="chk">Brightness <input type="range" min="60" max="140" step="5" data-dk="light" value="' + Math.round(dsp.light*100) + '"> <span>' + Math.round(dsp.light*100) + '%</span></label></div>' +
+    sunHtml(o) +
     '<div class="dsps"><b>Panels</b><label class="chk"><input type="checkbox" data-dk="glass"' + (dsp.glass ? ' checked' : '') + '> Glass-style panels (frosted, see-through)</label></div>' +
     '<div class="dsps"><b>Picture</b><span class="mute">Save the view as a sharp PNG with the current display settings.</span>' +
     '<div class="row"><select data-dk="shotK" aria-label="Picture size" style="width:auto">' + o(2, '2\u00d7 screen', dsp.shotK) + o(4, '4\u00d7 screen', dsp.shotK) + '</select>' +

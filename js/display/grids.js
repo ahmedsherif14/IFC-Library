@@ -103,8 +103,11 @@ function gridSourcesAll() {
 function bubble(tag) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), t = String(tag || '?'), f = '600 24px Inter, system-ui, sans-serif'; x.font = f;
   const w = Math.max(44, Math.ceil(x.measureText(t).width) + 18), h = 44; c.width = w; c.height = h;
-  x.fillStyle = '#fff'; x.strokeStyle = dsp.gridCol; x.lineWidth = 3; x.beginPath(); x.roundRect(2, 2, w - 4, h - 4, (h - 4)/2); x.fill(); x.stroke();
-  x.fillStyle = '#0f172a'; x.font = f; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w/2, h/2 + 1);
+  const st = dsp.gridLblStyle || 'circle';   // circle (pill), box, or plain text with a halo
+  if (st !== 'plain') { x.fillStyle = '#fff'; x.strokeStyle = dsp.gridCol; x.lineWidth = 3; x.beginPath(); x.roundRect(2, 2, w - 4, h - 4, st === 'box' ? 4 : (h - 4)/2); x.fill(); x.stroke(); }
+  x.font = f; x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (st === 'plain') { x.lineWidth = 6; x.strokeStyle = 'rgba(255,255,255,.9)'; x.strokeText(t, w/2, h/2 + 1); x.fillStyle = dsp.gridCol; } else x.fillStyle = '#0f172a';
+  x.fillText(t, w/2, h/2 + 1);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, sizeAttenuation:false, transparent:true})); sp.userData.px = [w/2*0.62, h/2*0.62]; sp.renderOrder = 995; sp.raycast = () => {}; spriteScale(sp); return sp;
 }
@@ -115,7 +118,7 @@ function gridLevels() {   // heights (file metres) offered under "Show at"
 
 function gridsDirty() { gridSig = ''; }
 
-const gridSigNow = () => (dsp.grids ? '1' : '0') + views.map(L => L.k + (L.visible ? 'v' : 'h') + L.group.matrixWorld.elements.map(v => v.toFixed(4)).join(',')).join('|') + '|' + (gridDoc()?.updatedAt || '') + (gridImp?.project === projOf() ? 'i' : '') + dsp.gridAt + dsp.gridTop + dsp.gridCol + (dsp.gridSrc || 'all') + (dsp.gridOff || []).join(',') + '|' + (dsp.levels ? 'L' : '');
+const gridSigNow = () => (dsp.grids ? '1' : '0') + views.map(L => L.k + (L.visible ? 'v' : 'h') + L.group.matrixWorld.elements.map(v => v.toFixed(4)).join(',')).join('|') + '|' + (gridDoc()?.updatedAt || '') + (gridImp?.project === projOf() ? 'i' : '') + dsp.gridAt + dsp.gridTop + dsp.gridCol + (dsp.gridSrc || 'all') + (dsp.gridOff || []).join(',') + '|' + (dsp.levels ? 'L' : '') + (dsp.gridLblStyle || '');
 
 function wire_display_grids() {
   setInterval(() => { if (!views.length && !gridG.children.length) return; const s = gridSigNow(); if (s !== gridSig) { gridSig = s; try { buildGrids(); } catch (err) { console.warn(err); } try { buildLevels(); } catch (err) { console.warn(err); } if (!$('dsppop').hidden) renderDsp(); } }, 500);
@@ -148,7 +151,7 @@ function wire_display_grids_2() {
 let GRIDDEF;
 
 function wire_display_grids_3() {
-  GRIDDEF = {gridMode:dsp.gridAt && dsp.gridAt !== 'grid' ? 'fixed' : 'own', gridColA:'#e5484d', gridColB:'#16a34a', gridLabels:'both', gridLbl:1, gridSrc:'all', gridOff:[], levels:false};
+  GRIDDEF = {gridMode:dsp.gridAt && dsp.gridAt !== 'grid' ? 'fixed' : 'own', gridColA:'#e5484d', gridColB:'#16a34a', gridLabels:'both', gridLbl:1, gridSrc:'all', gridOff:[], levels:false, gridLblStyle:'circle'};
   for (const [k, v] of Object.entries(GRIDDEF)) if (dsp[k] === undefined) dsp[k] = v;
   setInterval(() => { if (!dsp.grids || !views.length || !['below', 'above', 'both', 'all'].includes(dsp.gridMode)) return; const s = JSON.stringify(gridPlan()); if (s !== gridPlanSig) { try { buildGrids(); } catch (err) { console.warn(err); } } }, 700);
   gridGroup = ribGroup('view', tbBtn('gr-on', 'grid', 'Grids', 'Show or hide grid lines (G)') +
@@ -176,6 +179,8 @@ function wire_display_grids_3() {
 
 const gridMats = new Map();
 
+const gridMatD = col => { const k = 'd' + col; let m = gridMats.get(k); if (!m) { const r = sceneBox && !sceneBox.isEmpty() ? sceneBox.getSize(new THREE.Vector3()).length() : 40; m = new THREE.LineDashedMaterial({color:new THREE.Color(col), transparent:true, opacity:0.8, dashSize:r/120, gapSize:r/200}); gridMats.set(k, m); } m.depthTest = !dsp.gridTop; return m; };
+
 const gridMat = col => { let m = gridMats.get(col); if (!m) { m = new THREE.LineBasicMaterial({color:new THREE.Color(col), transparent:true, opacity:0.9}); gridMats.set(col, m); } m.depthTest = !dsp.gridTop; return m; };
 
 function gridCamZ() { return fileXYZ(camera.position)[2]; }
@@ -198,14 +203,14 @@ function buildGrids() {
   clearGroup(gridG); gridSegs = []; gridG.visible = !!dsp.grids && views.length > 0; if (!gridG.visible) return redraw();
   const plan = gridPlan(); gridPlanSig = JSON.stringify(plan);
   for (const lvl of plan) {
-    const mat = gridMat(lvl.col);
+    const mat = lvl.main ? gridMat(lvl.col) : gridMatD(lvl.col);   // levels above / below the current one are dashed
     for (const src of gridSources()) {
       const up = IFC2W(0, 0, 1).transformDirection(src.T).normalize(), toW = p => IFC2W(p[0], p[1], lvl.z ?? p[2]).applyMatrix4(src.T);
       for (const a of src.g.axes) {
         if (a.tag && gridOffSet().has(a.tag)) continue;   // hidden in Options › Axes
         const W = a.pts.map(toW), pos = [];
         for (let i = 1; i < W.length; i++) { pos.push(...W[i-1].toArray(), ...W[i].toArray()); if (!lvl.main) continue; const d = W[i].clone().sub(W[i-1]); d.addScaledVector(up, -d.dot(up)); if (d.lengthSq() < 1e-10) continue; d.normalize(); gridSegs.push({tag:a.tag, a:W[i-1], b:W[i], dir:d, up, n:d.clone().cross(up).normalize()}); }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const l = new THREE.LineSegments(g, mat); l.renderOrder = 990; l.raycast = () => {}; gridG.add(l);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const l = new THREE.LineSegments(g, mat); if (!lvl.main) l.computeLineDistances(); l.renderOrder = 990; l.raycast = () => {}; gridG.add(l);
         if (a.tag && lvl.main && dsp.gridLabels !== 'none') { const ends = dsp.gridLabels === 'start' ? [W[0]] : dsp.gridLabels === 'end' ? [W[W.length - 1]] : [W[0], W[W.length - 1]]; for (const p of ends) { const b = bubble(a.tag); b.userData.px = b.userData.px.map(v => v * dsp.gridLbl); spriteScale(b); b.position.copy(p); gridG.add(b); } }
       }
     }
@@ -240,6 +245,7 @@ function renderGrPop() {
       '</div><div class="gract"><button data-gx="axall">Show all</button></div></details>' : '') +
     '<label class="grchk"><input type="checkbox" data-gk="levels"' + (dsp.levels ? ' checked' : '') + '><span>Level markers (storey name and height)</span></label>' +
     row('Labels', '<select data-gk="gridLabels">' + o('both', 'Both ends', dsp.gridLabels) + o('start', 'Start', dsp.gridLabels) + o('end', 'End', dsp.gridLabels) + o('none', 'None', dsp.gridLabels) + '</select>') +
+    row('Label style', '<select data-gk="gridLblStyle">' + o('circle', 'Circle', dsp.gridLblStyle) + o('box', 'Box', dsp.gridLblStyle) + o('plain', 'Text only', dsp.gridLblStyle) + '</select>') +
     row('Label size', '<input type="range" min="50" max="180" step="10" data-gk="gridLbl" value="' + Math.round(dsp.gridLbl*100) + '">') +
     '<label class="grchk"><input type="checkbox" data-gk="gridTop"' + (dsp.gridTop ? ' checked' : '') + '><span>Draw over the model</span></label>' +
     '<label class="grchk"><input type="checkbox" data-gk="gridSnap"' + (dsp.gridSnap ? ' checked' : '') + '><span>Measure snaps to grids</span></label><hr>' +

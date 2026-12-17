@@ -53,6 +53,7 @@ const PARTS = [
   'display/grids.js',
   'display/settings.js',
   'display/speed.js',
+  'display/sun.js',
   'library/backup.js',
   'library/coordination.js',
   'library/list.js',

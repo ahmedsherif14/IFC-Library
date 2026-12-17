@@ -312,6 +312,7 @@ wire_ui_tool_windows_5();
 wire_ui_dock_guides_5();
 wire_display_settings_9();
 wire_display_presets();
+wire_display_sun();
 wire_ui_onscreen_4();
 wire_ui_dock_tree();
 wire_ui_dock_tree_2();

@@ -102,6 +102,7 @@ How the files are built:
 | `display/grids.js` | 18.7 | grids: read from IFC, draw, levels, grid window | lidsOf, ifcLenScale, axis2M, placeM, curvePts, readGrids, gridSources, bubble, gridLevels, gridsDirty, importGrids, removeImportedGrids, gridCamZ, gridPlan, … |
 | `display/settings.js` | 20.3 | display settings: background, light, glass, Display window | s2l, ruleText, bgPair, applyLight, placeDsp, dspSet, setGlass, lgFit, lgBehind, dspHome, renderDsp |
 | `display/speed.js` | 0.8 | lighter drawing while navigating |  |
+| `display/sun.js` | 7 | sun shadows from date, time, latitude and IFC true north; ground plane | sunPos, applySun, buildGround, sunHtml |
 
 ## library/
 
