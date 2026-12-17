@@ -91,19 +91,19 @@ function parseSchedXml(doc) {
    A schedule only on this device (older versions) is copied up the first time the project opens. */
 function r3SchSync() {
   const p = r3Proj(), d = r3DbDoc('schedules'), ready = !db || R3.dbLoaded?.schedules; if (R3.sch.proj === p && (d ? d.updatedAt === R3.sch.at : R3.sch.checked === ready)) return;
-  let s = d; if (!s) { const old = r3Get('sch.' + p, null); s = old ? {file:old.file || '', acts:old.acts || [], field:old.field ?? r3Get('schf.' + p, ''), manual:old.manual || r3Get('schm.' + p, {})} : null; if (s?.acts.length && db && ready) r3SchSave(s); }
+  let s = d; if (!s) { const old = r3Get('sch.' + p, null); s = old ? {file:old.file || '', acts:old.acts || [], field:old.field ?? r3Get('schf.' + p, ''), manual:old.manual || r3Get('schm.' + p, {}), anim:old.anim || {}} : null; if (s?.acts.length && db && ready) r3SchSave(s); }
   R3.sch.checked = ready; // copy up only once the project's schedules have arrived, so a newer shared one is never overwritten
   const same = R3.sch.proj === p && R3.sch.file === (s?.file || '') && R3.sch.acts.length === (s?.acts || []).length;
-  Object.assign(R3.sch, {proj:p, at:s?.updatedAt || null, acts:s?.acts || [], file:s?.file || '', field:s?.field || '', manual:s?.manual || {}, link:null}); if (!same) R3.sch.date = null;
+  Object.assign(R3.sch, {proj:p, at:s?.updatedAt || null, acts:s?.acts || [], file:s?.file || '', field:s?.field || '', manual:s?.manual || {}, anim:s?.anim || {}, link:null}); if (!same) R3.sch.date = null;
 }
 
 const R3SCH_MAX = 700000; // bytes of activities kept in one database document
 
 function r3SchSave(c) {
-  c = c || {file:R3.sch.file, acts:R3.sch.acts, field:R3.sch.field, manual:R3.sch.manual};
+  c = c || {file:R3.sch.file, acts:R3.sch.acts, field:R3.sch.field, manual:R3.sch.manual, anim:R3.sch.anim};
   let acts = c.acts.slice(0, 20000).map(a => ({code:a.code ?? '', id:a.id ?? '', ...(a.alt?.length ? {alt:a.alt} : {}), name:a.name || '', start:a.start ?? null, end:a.end ?? null, wbs:a.wbs || '', pct:a.pct || 0}));
   if (JSON.stringify(acts).length > R3SCH_MAX) { toast('This schedule is too big to share; only the first activities are kept for the project'); while (acts.length && JSON.stringify(acts).length > R3SCH_MAX) acts = acts.slice(0, Math.floor(acts.length * 0.8)); }
-  return r3DbSave('schedules', 'sch', {file:c.file || '', acts, field:c.field || '', manual:c.manual || {}}).then(d => { R3.sch.at = d.updatedAt; return d; });
+  return r3DbSave('schedules', 'sch', {file:c.file || '', acts, field:c.field || '', manual:c.manual || {}, anim:c.anim || {}}).then(d => { R3.sch.at = d.updatedAt; return d; });
 }
 
 function r3SchLink() { // element key → activity
@@ -119,14 +119,52 @@ function r3SchRange() { let lo = Infinity, hi = -Infinity; for (const a of R3.sc
 
 function r3SchApply() {
   if (!R3.sch.on) return; const link = R3.sch.link || r3SchLink(), d = R3.sch.date; r3Over.clear(); r3OverWhy = 'sched'; r3Ghost = false;
-  let done = 0, wip = 0, todo = 0;
-  for (const [k, a] of link) { if (!meshByKey.has(k)) continue; if (a.end != null && a.end <= d) done++; else if (a.start != null && a.start <= d) { wip++; r3Over.set(k, matWip); } else { todo++; r3Over.set(k, matGhost); } }
+  let done = 0, wip = 0, todo = 0; const hide = new Set(), mv = new Map();
+  for (const [k, a] of link) { const m = meshByKey.get(k); if (!m) continue;
+    const an = R3.sch.anim?.[r3SchAk(a)], st = a.start ?? a.end, en = a.end ?? a.start, f = st == null ? 1 : d < st ? -1 : d >= en ? 2 : (d - st) / Math.max(1, en - st);
+    if (f === 2) done++; else if (f >= 0) wip++; else todo++;
+    if (!an) { if (f === 2) continue; r3Over.set(k, f >= 0 ? matWip : matGhost); continue; }
+    if (an.t === 'appear') { if (f < 0) hide.add(k); else if (f < 2) r3Over.set(k, matWip); }
+    else if (an.t === 'disappear') { if (f === 2) hide.add(k); else r3Over.set(k, f >= 0 ? matWip : matGhost); }
+    else if (an.t === 'fade') { if (f < 0) hide.add(k); else if (f < 2) r3Over.set(k, r3SchFade(m, f)); }
+    else if (an.t === 'fadeout') { if (f === 2) hide.add(k); else if (f >= 0) r3Over.set(k, r3SchFade(m, 1 - f)); }
+    else if (an.t === 'move') { if (f < 0) hide.add(k); else if (f < 2) mv.set(k, 1 - f); } }
+  r3SchAnimSet(hide, mv);
   R3.sch.counts = {done, wip, todo}; paint(); r3ChipUi();
 }
+
+/* ---------- task animations: appear, disappear, move in along a vector, fade in / out (saved per activity in the schedule doc: anim) ---------- */
+const R3SCHAN = [['', 'None (colour by progress)'], ['appear', 'Appear at its start'], ['disappear', 'Disappear at its finish (temporary works)'], ['move', 'Move in along a vector'], ['fade', 'Fade in while under way'], ['fadeout', 'Fade out while under way']];
+const r3SchAk = a => String(a.code || a.id || a.name || '');
+const r3SchFadeC = new Map();
+function r3SchFade(m, f) {
+  const base = lookMat(m.userData.key) || baseMat(m), st = Math.max(1, Math.round(f * 10)), id = base.uuid + ':' + st;
+  let x = r3SchFadeC.get(id); if (!x) { x = base.clone(); x.transparent = true; x.opacity = (base.opacity ?? 1) * st / 10; x.depthWrite = false; r3SchFadeC.set(id, x); if (r3SchFadeC.size > 600) r3SchFadeC.delete(r3SchFadeC.keys().next().value); }
+  return x;
+}
+/* hidden elements go in seqHide and moves in xpl (the explode offsets); only the keys this tool put there are touched */
+function r3SchAnimSet(hide, mv) {
+  const S = R3.sch, oldH = S.hid || new Set(), oldM = S.mvd || new Set(); let vis = false;
+  for (const k of oldH) if (!hide.has(k)) { seqHide.delete(k); vis = true; } for (const k of hide) if (!seqHide.has(k)) { seqHide.add(k); vis = true; } S.hid = hide;
+  const touch = new Set([...oldM, ...mv.keys()]);
+  for (const k of oldM) if (!mv.has(k)) xpl.delete(k);
+  for (const [k, f] of mv) { const v = S.anim[r3SchAk(S.link.get(k))]?.v || [0, 0, 0]; xpl.set(k, new THREE.Vector3(v[0], v[2], -v[1]).applyQuaternion(FQ).multiplyScalar(f)); }
+  S.mvd = new Set(mv.keys());
+  if (touch.size) { xplStamp++; for (const k of touch) { const m = meshByKey.get(k); if (m) setMeshMatrix(m, moves.get(k)?.W || new THREE.Matrix4()); } }
+  if (vis) applyVis(); else if (touch.size) { computeAnchors(); refreshEdges(); redraw(); }
+}
+function r3SchAnimClear() { if (R3.sch?.hid?.size || R3.sch?.mvd?.size) r3SchAnimSet(new Set(), new Map()); }
 
 function r3SchStop() { clearInterval(R3.sch.play); R3.sch.play = 0; }
 
 const r3D = t => t == null ? '' : new Date(t).toISOString().slice(0, 10);
+
+function r3SchAnimHtml() {
+  const a = R3.sch.acts[R3.sch.ai]; if (!a) return ''; const an = R3.sch.anim[r3SchAk(a)] || {}, v = an.v || [0, 0, 0], n = Object.keys(R3.sch.anim).length;
+  return '<div class="r3row"><span class="mute">Animation</span><select id="r3schan" style="flex:1 1 180px">' + R3SCHAN.map(([k, l]) => '<option value="' + k + '"' + ((an.t || '') === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
+    (an.t === 'move' ? '<div class="r3row"><span class="mute">Comes in from (m)</span>' + ['East', 'North', 'Up'].map((l, i) => '<input data-r3schv="' + i + '" inputmode="decimal" value="' + v[i] + '" title="' + l + '" aria-label="' + l + '" style="flex:0 1 60px">').join('') + '<span class="mute">E, N, up</span></div>' : '') +
+    '<p class="mute" style="margin:2px 0">Plays on the elements linked to this activity as the date moves.' + (n ? ' ' + n + ' activit' + (n === 1 ? 'y has' : 'ies have') + ' an animation (▶ in the list).' : '') + '</p>';
+}
 
 function schedHtml() {
   r3SchSync();
@@ -135,7 +173,8 @@ function schedHtml() {
     '<div class="r3row"><label class="ic" style="cursor:pointer">Load schedule<input id="r3schf" type="file" accept=".xer,.xml" hidden></label>' + (A.length ? '<span class="mute">' + esc(R3.sch.file) + ' · ' + A.length + ' activities</span>' : '') + '</div>';
   if (!A.length) return h;
   h += '<h3>Link</h3><div class="r3row"><label class="mute" style="flex:1 1 100%">Property holding the activity ID or name <input id="r3schfld" list="r3schfl" value="' + esc(R3.sch.field) + '" placeholder="e.g. Identity Data.Phase or Pset.ActivityID"></label><datalist id="r3schfl">' + flds.slice(0, 1500).map(f => '<option value="' + esc(f) + '">').join('') + '</datalist></div>' +
-    '<div class="r3row"><select id="r3scha" style="flex:1 1 200px">' + A.slice(0, 3000).map((a, i) => '<option value="' + i + '">' + esc((a.code || a.id || '') + ' · ' + a.name) + '</option>').join('') + '</select><button data-r3sch="assign"' + (sel.size ? '' : ' disabled') + '>Assign selection</button><button data-r3sch="unassign"' + (sel.size ? '' : ' disabled') + '>Unassign</button></div>' +
+    '<div class="r3row"><select id="r3scha" style="flex:1 1 200px">' + A.slice(0, 3000).map((a, i) => '<option value="' + i + '"' + (i === R3.sch.ai ? ' selected' : '') + '>' + (R3.sch.anim[r3SchAk(a)] ? '▶ ' : '') + esc((a.code || a.id || '') + ' · ' + a.name) + '</option>').join('') + '</select><button data-r3sch="assign"' + (sel.size ? '' : ' disabled') + '>Assign selection</button><button data-r3sch="unassign"' + (sel.size ? '' : ' disabled') + '>Unassign</button></div>' +
+    r3SchAnimHtml() +
     '<p class="mute">' + link.size + ' element(s) linked to ' + new Set(link.values()).size + ' activit' + (new Set(link.values()).size === 1 ? 'y' : 'ies') + '.</p>';
   if (rg && link.size) { if (R3.sch.date == null) R3.sch.date = rg[0]; const day = 864e5, c = R3.sch.counts;
     h += '<h3>Progress on ' + r3D(R3.sch.date) + '</h3><div class="r3row"><input id="r3schd" type="range" min="' + Math.floor(rg[0] / day) + '" max="' + Math.ceil(rg[1] / day) + '" value="' + Math.round(R3.sch.date / day) + '" style="flex:1 1 200px"><input id="r3schdi" type="date" value="' + r3D(R3.sch.date) + '" style="width:auto;flex:none"></div>' +
@@ -155,6 +194,11 @@ function wire_analyse_schedule_2() {
         if (!acts.length) throw new Error('no activities found'); R3.sch.acts = acts; R3.sch.file = fl.name; R3.sch.link = null; R3.sch.date = null; r3SchSave(); toast(acts.length + ' activities loaded'); r3Rerender('sched');
       } catch (err) { toast('Could not read that schedule: ' + err.message); } t.value = ''; }
     else if (t.id === 'r3schfld') { R3.sch.field = t.value.trim(); r3SchSave(); R3.sch.link = null; if (R3.sch.on) { r3SchLink(); r3SchApply(); } r3Rerender('sched'); }
+    else if (t.id === 'r3scha') { R3.sch.ai = +t.value; r3Rerender('sched'); }
+    else if (t.id === 'r3schan' || t.dataset.r3schv) { const a = R3.sch.acts[R3.sch.ai]; if (!a) return; const k = r3SchAk(a), cur = R3.sch.anim[k] || {};
+      if (t.id === 'r3schan') { if (t.value) R3.sch.anim[k] = {t:t.value, ...(t.value === 'move' ? {v:cur.v || [0, 0, 10]} : {})}; else delete R3.sch.anim[k]; }
+      else { const v = [...(cur.v || [0, 0, 0])]; v[+t.dataset.r3schv] = parseFloat(t.value) || 0; R3.sch.anim[k] = {...cur, v}; }
+      R3.sch.anim = {...R3.sch.anim}; r3SchSave(); if (R3.sch.on) r3SchApply(); r3Rerender('sched'); }
     else if (t.id === 'r3schdi' && t.value) { R3.sch.date = Date.parse(t.value + 'T12:00:00Z'); r3SchApply(); r3Rerender('sched'); }
   });
   $('p-more').addEventListener('input', e => { if (e.target.id === 'r3schd') { R3.sch.date = +e.target.value * 864e5 + 432e5; const di = $('r3schdi'); if (di) di.value = r3D(R3.sch.date); r3SchApply(); clearTimeout(R3.sch.rt); R3.sch.rt = setTimeout(() => r3Rerender('sched'), 250); } });
