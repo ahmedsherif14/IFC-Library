@@ -22,6 +22,8 @@ function setPhone(on, quiet) {
   document.body.classList.toggle('phone', !!on); document.body.classList.remove('sheet-up'); if (!quiet) store.set('phoneSet', !!on);
   renderer.setPixelRatio(Math.min(devicePixelRatio, on ? 1.5 : 2)); resize(); const c = $('phonechk'); if (c) c.checked = !!on;
   if (!quiet) toast(on ? 'Phone mode on: tap Panel to show lists and properties' : 'Phone mode off');
+  /* on touch devices this runs while the page loads, before the panel layout exists: the panels wiring lays them out for phone mode itself */
+  if (!pLay) return;
   pApply(); renderPnl();
   sfApply();
   ptApply();
