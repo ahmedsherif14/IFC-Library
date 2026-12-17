@@ -1133,3 +1133,7 @@ body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
 .shrow .op .shthumb{width:28px;height:22px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:3px}
 .shrow .op .shthumb.wait{background:linear-gradient(90deg,var(--line),transparent,var(--line));opacity:.5}
 .shrow .op .shthumb.none{visibility:hidden}
+/* Compare: grouped Changes list (headers double as a bar chart) and counts on timeline steps */
+.cxg{display:grid;grid-template-columns:12px minmax(60px,auto) 1fr auto;gap:6px;align-items:center;padding:4px 2px;margin-top:4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:12.5px}
+.cxg b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cxbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--line) 50%,transparent)}.cxbar i{display:block;height:100%}.cx-reid{background:#64748b}
+.r3pg .tlcnt{display:flex;gap:2px;align-items:center;font-size:10px;opacity:.85;margin-top:1px}.r3pg .tlcnt i{width:6px;height:6px;border-radius:1px;display:inline-block;margin-left:3px}.r3pg button{display:inline-flex;flex-direction:column;align-items:center}
