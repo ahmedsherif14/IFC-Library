@@ -11,18 +11,19 @@ let pendingCmt = null;
 let moreSec;
 
 function wire_comments_dashboard() {
-  moreSec = store.get('moreSec', 'dash');
+  moreSec = store.get('moreSec', 'clash'); if (moreSec === 'dash') moreSec = 'clash';   // All comments lives in the Comments tab now
+  cmtAll = store.get('cmtAll', false);
   dash = {level:'', room:'', type:'', pri:'', trade:'', age:'', charts:true, ...store.get('dash', {project:'', model:'', status:'active', who:'', q:''})};
-  $('p-more').addEventListener('click', e => { const t = e.target.closest('[data-msec]'); if (t) { moreSec = t.dataset.msec; store.set('moreSec', moreSec); renderMore(); } });
-  $('p-more').addEventListener('change', e => {
+  moreOn('click', e => { const t = e.target.closest('[data-msec]'); if (t) { moreSec = t.dataset.msec; store.set('moreSec', moreSec); renderMore(); } });
+  moreOn('change', e => {
     const t = e.target, m = {dproj:'project', dmodel:'model', dstat:'status', dwho:'who', dlev:'level', droom:'room', dtype:'type', dpri:'pri'}[t.id];
     if (t.dataset?.rpt) { const k = t.dataset.rpt; if (k === 'who') dash.who = t.value; else dash.rpt = {...rptOpt(), [k]:t.type === 'checkbox' ? t.checked : t.value}; store.set('dash', dash); renderMore(); return; }
     if (m) { dash[m] = t.value; if (m === 'project') dash.model = ''; if (m === 'level') dash.room = ''; store.set('dash', dash); renderMore(); }
     if (t.id === 'phonechk') setPhone(t.checked);
     if (t.id === 'bcff' && t.files[0]) { importBcf(t.files[0]); t.value = ''; }
   });
-  $('p-more').addEventListener('input', e => { if (e.target.id === 'dq') { dash.q = e.target.value; store.set('dash', dash); const l = $('dashlist'); if (l) l.innerHTML = dashListHtml(); } });
-  $('p-more').addEventListener('click', e => {
+  moreOn('input', e => { if (e.target.id === 'dq') { dash.q = e.target.value; store.set('dash', dash); const l = $('dashlist'); if (l) l.innerHTML = dashListHtml(); } });
+  moreOn('click', e => {
     const t = e.target.closest('button,[data-dgo]') || e.target;
     if (t.dataset.dgo) { const c = allCmts.find(x => x.id === t.dataset.dgo); if (c) openComment(c); }
     else if (t.dataset.dlink) copyText(APP_URL + '#' + t.dataset.dlink, 'Link copied');
@@ -39,8 +40,8 @@ function wire_comments_dashboard() {
   });
   $('p-cmts').addEventListener('click', e => { const t = e.target.closest('[data-clink]'); if (t) copyText(APP_URL + '#' + t.dataset.clink, 'Link copied'); });
   exp = store.get('exp', {scope:'sel', props:true, qty:false});
-  $('p-more').addEventListener('change', e => { const t = e.target; if (t.id === 'xsc') exp.scope = t.value; else if (t.id === 'xprops') exp.props = t.checked; else if (t.id === 'xqty') exp.qty = t.checked; else return; store.set('exp', exp); });
-  $('p-more').addEventListener('click', e => { const t = e.target; if (t.id === 'xgo') exportCsv(); else if (t.id === 'xtbl') exportCsv(true); else if (t.id === 'xlink') selectionLink(); });
+  moreOn('change', e => { const t = e.target; if (t.id === 'xsc') exp.scope = t.value; else if (t.id === 'xprops') exp.props = t.checked; else if (t.id === 'xqty') exp.qty = t.checked; else return; store.set('exp', exp); });
+  moreOn('click', e => { const t = e.target; if (t.id === 'xgo') exportCsv(); else if (t.id === 'xtbl') exportCsv(true); else if (t.id === 'xlink') selectionLink(); });
 }
 
 let dash;
@@ -48,13 +49,36 @@ let dash;
 /* ---------- More tab ---------- */
 const MORE = [['dash', 'Comments'], ['clash', 'Clashes'], ['qto', 'Quantities'], ['export', 'Export'], ['seq', 'Sequence'], ['xpl', 'Explode']];
 
+/* the Analyse window's listeners also serve the All comments dashboard in the Comments tab (#p-cdash): one handler, two hosts */
+function moreOn(type, fn) { $('p-more').addEventListener(type, fn); $('p-cdash').addEventListener(type, fn); }
+
+/* Comments tab: This model | All comments (tool placement: the dashboard is a list you browse, so it sits with the comments) */
+let cmtAll = false;
+function cmtModeApply() {
+  const m = $('p-cmode'); if (!m || m.hidden) return;
+  m.innerHTML = '<div class="seg2"><button data-cmode="one"' + (cmtAll ? '' : ' class="on"') + '>This model</button><button data-cmode="all"' + (cmtAll ? ' class="on"' : '') + '>All comments</button></div>';
+  $('p-cmts').hidden = cmtAll; $('p-cdash').hidden = !cmtAll;
+  if (cmtAll) renderDash(); else renderComments();
+}
+function wire_comments_dashboard_cmode() {
+  $('p-cmode').addEventListener('click', e => { const b = e.target.closest('[data-cmode]'); if (!b) return; cmtAll = b.dataset.cmode === 'all'; store.set('cmtAll', cmtAll); cmtModeApply(); });
+}
+function renderDash() {
+  const p = $('p-cdash'); if (!p || p.hidden) return;
+  const ae = document.activeElement; if (p.contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName) && ae.type !== 'checkbox' && ae.type !== 'range') { const l = $('dashlist'); if (l) l.innerHTML = dashListHtml(); return; }
+  p.innerHTML = dashHtml();
+}
+
 function renderMore() {
+  renderDash();   // the dashboard's filters and buttons call renderMore()
+  if (moreSec === 'dash') moreSec = 'clash';
   const p = $('p-more'); if (!p || p.hidden) return;
   if (p.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox' && document.activeElement.type !== 'range') { if (moreSec === 'dash') { const l = $('dashlist'); if (l) l.innerHTML = dashListHtml(); } return; }
   let h = '<div class="seg2 moreseg">' + MORE.map(([k, l]) => '<button data-msec="' + k + '"' + (k === moreSec ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>';
   h += ({dash:dashHtml, clash:clashHtml, qto:qtoHtml, export:exportHtml, seq:seqHtml, xpl:xplHtml, share:shareHtml, timeline:timelineHtml, sketch:sketchHtml, takeoff:takeoffHtml, ids:idsHtml, health:healthHtml, cost:costHtml, sched:schedHtml, ovl:ovlHtml, ifcset:ifcsetHtml}[moreSec] || dashHtml)();
   h += '<textarea id="morecopy" rows="3" hidden readonly aria-label="Text to copy"></textarea>';
   p.innerHTML = h;
+  try { twMoreTitle(moreSec); } catch {}   // ui/tool-windows.js: the window is named after the tool
 }
 
 /* ---------- comments dashboard: every comment in the library ---------- */
@@ -173,8 +197,8 @@ function asgSelect(c) { return '<select data-asg="' + esc(c.id) + '" aria-label=
 let exp;
 
 function wire_comments_dashboard_2() {
-  $('p-more').addEventListener('change', e => { const t = e.target; if (t.id === 'qsc') qto.scope = t.value; else if (t.id === 'qby') qto.by = t.value; else if (t.id === 'qrate') qto.rate = t.value; else return; store.set('qto', qto); });
-  $('p-more').addEventListener('click', e => {
+  moreOn('change', e => { const t = e.target; if (t.id === 'qsc') qto.scope = t.value; else if (t.id === 'qby') qto.by = t.value; else if (t.id === 'qrate') qto.rate = t.value; else return; store.set('qto', qto); });
+  moreOn('click', e => {
     const t = e.target.closest('button') || e.target;
     if (t.id === 'qgo') { qto.by = $('qby').value || 'Class'; qto.rate = $('qrate').value; store.set('qto', qto); runQto(); }
     else if (t.dataset.qsel && qtoRes) { setSel(qtoRes.rows[+t.dataset.qsel].keys); fitSel(); }

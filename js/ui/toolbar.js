@@ -92,8 +92,15 @@ function wire_ui_toolbar_9() {
   setRib(ribTab, true);
 }
 
-/* Search, Review and Analyse move from the side panel to the toolbar; their panels still open in the side panel */
-const TOOLG = {search: [['find', 'Find items']], review: [['cmts', 'This model'], ['more:dash', 'All comments'], ['more:clash', 'Clashes'], ['more:sketch', 'Sketch'], ['more:timeline', 'Versions'], ['more:share', 'Share']], analyse: [['look', 'Colours'], ['more:qto', 'Quantities'], ['more:takeoff', 'Takeoff'], ['more:cost', 'Cost'], ['more:ids', 'Model check'], ['more:health', 'Model health'], ['more:seq', '4D sequence'], ['more:sched', 'Schedule'], ['more:ovl', 'Site overlay'], ['more:xpl', 'Explode'], ['more:export', 'Export'], ['more:ifcset', 'IFC settings']]};
+/* tools whose pages live in the side panel's Analyse host (comments/dashboard.js renderMore): group id → [ribbon tab, group label, [[page, button label]]].
+   Each tool has one home tab (AGENTS.md › Where a tool goes); a ribbon tab never switches the side panel by itself */
+const TOOLG = {
+  review: ['review', 'Comments and clashes', [['cmts', 'Comments'], ['more:dash', 'All comments'], ['more:clash', 'Clashes'], ['more:share', 'Share']]],
+  analyse: ['analyse', 'Analyse', [['look', 'Colours'], ['more:qto', 'Quantities'], ['more:cost', 'Cost'], ['more:ids', 'Model check'], ['more:health', 'Model health'], ['more:seq', '4D sequence'], ['more:sched', 'Schedule'], ['more:ovl', 'Site overlay']]],
+  takeoff: ['measure', 'PDF sheets', [['more:takeoff', 'Takeoff']]],
+  explode: ['view', 'Explode', [['more:xpl', 'Explode']]],
+  versions: ['compare', 'History', [['more:timeline', 'Versions']]],
+  files: ['items', 'Files', [['more:export', 'Export']]]};
 
 const TOOLOF = {};
 

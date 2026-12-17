@@ -252,7 +252,7 @@ function renderComments() {
   }
   if (lookUses('Comment status')) scheduleLooks();
   tryPendingCmt();
-  if (!$('p-more').hidden && moreSec === 'dash') renderMore();
+  renderDash();   // All comments in the Comments tab
 }
 
 function computeAnchors() {

@@ -2,7 +2,7 @@
 /* ui/settings.js: Settings window */
 
 /* ---------- Settings: one window with a section list on the left, opened from the ⚙ at the top right of the toolbar or the side panel's header ---------- */
-const SETSEC = [['general', 'General'], ['panels', 'Panels and layout'], ['units', 'Units and measuring'], ['nav', 'Navigation and views'], ['keys', 'Keyboard shortcuts']];
+const SETSEC = [['general', 'General'], ['panels', 'Panels and layout'], ['units', 'Units and measuring'], ['nav', 'Navigation and views'], ['ifc', 'IFC files'], ['keys', 'Keyboard shortcuts']];
 
 let setSec = 'general';
 
@@ -88,6 +88,7 @@ function wire_ui_settings_7() {
   setDlg.addEventListener('click', e => { const b = e.target.closest('button[data-sset="resetall"]'); if (!b) return;
     if (b.dataset.armed) return stateResetAll(); b.dataset.armed = '1'; b.textContent = 'Click again to reset'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Reset all…'; b.classList.remove('danger'); } }, 4000); });
   setDlg.addEventListener('click', e => {
+    if (e.target.closest('[data-ifcset]')) { setDlg.hidden = true; tab('more:ifcset'); return; }
     if (e.target.id === 'kadd') { const id = $('kcmd').value, k = $('kkey').value; if (!id || !k) return toast('Choose a command and press the keys'); keymap[k] = id; store.set('keymap', keymap); renderSet(); toast(k + ' added'); }
     const d = e.target.closest('[data-kdel]'); if (d) { delete keymap[d.dataset.kdel]; store.set('keymap', keymap); renderSet(); }
   });
@@ -129,6 +130,8 @@ function renderSet() {
     sRow('Walk / fly: collision', sChk('wcoll', walkOpt.coll), 'Stops you going through walls. Space switches between walking and flying.') +
     sRow('Show section planes', sChk('planes', showPlanes), 'Draws the section planes in the 3D view.') +
     sRow('Snap when aligning sheets', sChk('snap', snapOn), 'Snaps to PDF lines, points and intersections.');
+  else if (setSec === 'ifc') h = '<h3>IFC files</h3>' +
+    sRow('IFC settings', '<button data-ifcset>Open IFC settings</button>', 'The parameters this project cares about: pinned ones show first in Properties, ticked ones become CSV columns, plus saved presets.');
   else if (setSec === 'keys') { const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''), C = mac ? '⌘' : 'Ctrl+';
     h = '<h3>Keyboard shortcuts</h3><table class="setkeys">' + [[C + 'H', 'Hide selected'], [C + 'I', 'Isolate selected'], [C + 'Shift+H', 'Unhide all'], ['H / I / R', 'Hide, isolate, reset (single keys)'], ['Click', 'Select'], ['Ctrl+click', 'Add to selection'], ['Shift+click', 'Remove from selection'], ['Drag a box', 'Select many'], ['Esc', 'Close this window']].map(([a, b]) => '<tr><td><kbd>' + esc(a) + '</kbd></td><td>' + esc(b) + '</td></tr>').join('') + '</table>'; }
   else if (setSec === 'look') h = '<h3>Appearance</h3>' + themeRows() +

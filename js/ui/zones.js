@@ -2,13 +2,13 @@
 /* ui/zones.js: tab strips and zones (older docking layer the tree builds on) */
 
 /* ================= side panel: two tab strips; any tab goes in either strip, floats over the 3D view, or hides ================= */
-const ZK = ['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments', 'colours', 'analyse', 'props', 'selection'];
+const ZK = ['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'comments', 'props', 'selection'];   // side tabs: lists you browse (AGENTS.md › Where a tool goes)
 
 let Z;
 
 function wire_ui_zones() {
   Z = store.get('zones2', null);
-  if (!Z || !Array.isArray(Z.A) || !Array.isArray(Z.B)) Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments', 'colours', 'analyse'], B:['props', 'selection'], actA:'library', actB:'props', split:store.get('split', 0.58)};
+  if (!Z || !Array.isArray(Z.A) || !Array.isArray(Z.B)) Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'comments'], B:['props', 'selection'], actA:'library', actB:'props', split:store.get('split', 0.58)};
   Z.A = Z.A.filter(k => ZK.includes(k));
   Z.B = Z.B.filter(k => ZK.includes(k) && !Z.A.includes(k));
   for (const k of ZK) if (!Z.A.includes(k) && !Z.B.includes(k)) (k === 'props' || k === 'selection' ? Z.B : Z.A).push(k);
@@ -46,7 +46,7 @@ function zStripBadges() { for (const k of ['comments', 'selection']) { const b =
 function zRefresh(k) { const p = pOf(k); if (p) pRefresh(p); }
 
 /* every way of opening a panel goes through the strips */
-const T2K = {models:'library', view:'models', viewpoints:'viewpoints', tree:'tree', sheets:'sheets', find:'search', cmts:'comments', look:'colours', more:'analyse', props:'props', sel:'selection', sets:'sets'};
+const T2K = {models:'library', view:'models', viewpoints:'viewpoints', tree:'tree', sheets:'sheets', find:'search', cmts:'comments', look:'colours', more:'analyse', props:'props', sel:'selection', sets:'search'};
 
 function wire_ui_zones_2() {
   pTabs = false;
@@ -95,8 +95,7 @@ function wire_ui_zones_3() {
       }
       return f(sc, c);
     }; }
-  /* ---------- where to turn the working axes: also on the Measure tab and in Settings ---------- */
-  { const a = $('ms-angle'); if (a) a.insertAdjacentHTML('afterend', '<button id="ms-axes" class="tb" title="Project axes: turn the X, Y, Z used for dimensions, moves and the view cube (View only)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M5 19V5" stroke="#2563eb"/><path d="M5 19h14" stroke="#e5484d"/><path d="M5 19l8-8" stroke="#2f9e44"/></svg><span>Axes</span></button>'); }
+  /* ---------- where to turn the working axes: View › Axes is its one ribbon home; Settings links to it with [data-axes] ---------- */
   document.addEventListener('click', e => { if (e.target.closest?.('#ms-axes,[data-axes]')) { e.preventDefault(); setDlg.hidden = true; $('frbtn').click(); } });
 }
 
@@ -107,7 +106,7 @@ const zClr = () => zWrap.querySelectorAll('.zdropb,.zdropz').forEach(x => x.clas
 /* menu: every panel, with where it is and quick moves */
 let zPop;
 
-function zReset() { Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments', 'colours', 'analyse'], B:['props', 'selection'], actA:'library', actB:'props', split:0.58}; zSave(); pLay = {}; pSave(); document.querySelectorAll('.fwin').forEach(w => w.hidden = true); pApply(); zApply(); renderPnl?.(); toast('Layout reset'); }
+function zReset() { Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'comments'], B:['props', 'selection'], actA:'library', actB:'props', split:0.58}; zSave(); pLay = {}; pSave(); document.querySelectorAll('.fwin').forEach(w => w.hidden = true); pApply(); zApply(); renderPnl?.(); toast('Layout reset'); }
 
 function wire_ui_zones_7() {
   zLegacyApply(zoneInZ);

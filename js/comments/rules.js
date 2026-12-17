@@ -57,7 +57,7 @@ function autoHtml() {
 }
 
 function wire_comments_rules() {
-  $('p-more').addEventListener('click', async e => {
+  moreOn('click', async e => {
     const t = e.target.closest('button'); if (!t) return; const project = dash.project || active?.doc.project || UNSORTED;
     if (t.id === 'rladd') {
       const r = {id:uid('r-'), at:nowISO(), on:$('rlon').value, name:$('rlname').value.trim(), if:{type:$('rlt').value, pri:$('rlp').value, level:$('rll').value.trim(), trade:$('rltr').value},

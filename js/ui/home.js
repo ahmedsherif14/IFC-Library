@@ -11,7 +11,8 @@ function wire_ui_home() {
     set('hide', 'hide', 'Hide', 'Hide the selected items (H or Ctrl+H)'); set('iso', 'iso', 'Isolate', 'Hide everything except the selection; press again to show the rest (I or Ctrl+I)'); set('reset', 'show', 'Show all', 'Show everything again: undo hide, isolate and class filters (R or Ctrl+Shift+H)');
     const vis = $('hide').closest('.tgp');
     ribGroup('home', tbBtn('hs-all', 'all', 'All', 'Select everything visible (Ctrl+A). Drag in the view: left to right selects what is inside, right to left what it touches; Alt+drag works in Orbit and Pan too') + tbBtn('hs-none', 'none', 'None', 'Clear the selection (Esc)') + tbBtn('hs-inv', 'inv', 'Invert', 'Select what is visible and not selected, and drop the rest') + tbBtn('hs-same', 'same', 'Same ▾', 'Select all items with the same class, type, name, material or storey as the selection'), 'Selection', vis);
-    ribGroup('home', tbBtn('hp-props', 'props', 'Properties', 'Show the Properties tab') + tbBtn('hp-tree', 'tree', 'Tree', 'Show the selection tree') + tbBtn('hp-sets', 'sets', 'Sets', 'Show saved sets'), 'Panels');
+    { const old = $('pnlbtn')?.closest('.tgp'), pg = ribGroup('view', tbBtn('hp-props', 'props', 'Properties', 'Show the Properties tab') + tbBtn('hp-tree', 'tree', 'Tree', 'Show the selection tree') + tbBtn('hp-sets', 'sets', 'Sets', 'Show saved sets'), 'Panels', old);
+      if (old) { pg.querySelector('.tbs').prepend($('pnlbtn')); old.remove(); } }   // View › Panels is the one place to show panels
   }
   $('h-undo').onclick = undo;
   $('h-redo').onclick = redo;
@@ -21,7 +22,7 @@ function wire_ui_home() {
   $('hs-same').onclick = e => { if (!sel.size) return toast('Select an item first'); const r = $('hs-same').getBoundingClientRect(); sameMenu(r.left, r.bottom + 4); };
   $('hp-props').onclick = () => zShow('props');
   $('hp-tree').onclick = () => zShow('tree');
-  $('hp-sets').onclick = () => zShow('sets');
+  $('hp-sets').onclick = () => zShow('search');   // sets live in the Search tab
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'a' && !typing() && views.length && document.activeElement?.closest?.('.side,.fwin') == null) { e.preventDefault(); $('hs-all').click(); } });
 }
 

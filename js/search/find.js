@@ -101,7 +101,7 @@ function wire_search_find() {
     else if (t.dataset.crm != null) { find.conds.splice(+t.dataset.crm, 1); if (!find.conds.length) find.conds.push({f:'', op:'=', v:''}); store.set('find', find); renderFind(); }
     else if (t.id === 'fgo') runFind(find); else if (t.id === 'fgoadd') runFind(find, 'add');
     else if (t.id === 'ftable' || t.id === 'r3stable') { e.preventDefault(); searchTable(findRes || []); }
-    else if (t.id === 'fcolour') { e.preventDefault(); if (lkFromSearch()) zShow('colours'); }
+    else if (t.id === 'fcolour') { e.preventDefault(); if (lkFromSearch()) tab('look'); }
     else if (t.id === 'fiso') { e.preventDefault(); $('iso').click(); } else if (t.id === 'fhide') { e.preventDefault(); $('hide').click(); }
     else if (t.id === 'savesearch' || t.id === 'savesel') {
       if (!ensureDb()) return; const name = $('setname').value.trim(); if (!name) { $('setname').focus(); return toast('Name the set first'); }
@@ -164,7 +164,7 @@ function findSimilar(f, v, add) {
 
 /* sets list moves out of the Search tab */
 function setsHtml() {
-  return '<p class="mute" style="margin-top:10px">Saved sets are in the <a href="#" data-gosets>Sets</a> tab.</p>';
+  return '';   // saved sets show right below, in the same tab
 }
 
 function renderFind() {

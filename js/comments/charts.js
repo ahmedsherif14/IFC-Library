@@ -65,7 +65,7 @@ function chClashHtml() {
 }
 
 function wire_comments_charts() {
-  $('p-more').addEventListener('click', e => {
+  moreOn('click', e => {
     const t = e.target.closest('[data-chk],[data-chtog],[data-chclear],[data-chck]'); if (!t) return;
     if (t.dataset.chtog != null) dash.charts = !dash.charts;
     else if (t.dataset.chclear != null) { for (const [k] of CH_DIMS) if (k !== 'status') dash[k] = ''; }

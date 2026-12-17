@@ -2,17 +2,18 @@
 /* ui/panels.js: floating panels, side panel position, status bar */
 
 function wire_ui_panels() {
-  for (const [g, ps] of Object.entries(TOOLG)) for (const [k, l] of ps) TOOLOF[k] = [g, l];
+  for (const [g, [, , ps]] of Object.entries(TOOLG)) for (const [k, l] of ps) TOOLOF[k] = [g, l];
 }
 
 function wire_ui_panels_2() {
-  RIB.splice(0, RIB.length, ['home', 'Home'], ['view', 'View'], ['section', 'Section'], ['measure', 'Measure'], ['search', 'Search'], ['review', 'Review'], ['analyse', 'Analyse'], ['all', 'All tools']);
+  /* one home per tool, tabs in the order of work (tool placement rules in AGENTS.md); Compare and Model join later */
+  RIB.splice(0, RIB.length, ['home', 'Home'], ['view', 'View'], ['section', 'Section'], ['measure', 'Measure'], ['review', 'Review'], ['analyse', 'Analyse']);
 }
 
 function wire_ui_panels_3() {
-  for (const [g, ps] of Object.entries(TOOLG)) {
-    const d = document.createElement('div'); d.className = 'tgp'; d.dataset.rib = g;
-    d.innerHTML = '<div class="tbs rbrow">' + ps.map(([k, l]) => '<button class="rbb" data-tool="' + k + '">' + l + '</button>').join('') + '</div><small>' + (g === 'search' ? 'Search' : g === 'review' ? 'Comments and clashes' : 'Analyse') + '</small>';
+  for (const [g, [rib, label, ps]] of Object.entries(TOOLG)) {
+    const d = document.createElement('div'); d.className = 'tgp'; d.dataset.rib = rib; d.dataset.toolG = g;
+    d.innerHTML = '<div class="tbs rbrow">' + ps.map(([k, l]) => '<button class="rbb" data-tool="' + k + '">' + l + '</button>').join('') + '</div><small>' + label + '</small>';
     toolsEl.appendChild(d);
   }
 }
@@ -25,8 +26,8 @@ function wire_ui_panels_4() {
 }
 
 function wire_ui_panels_5() {
-  RIB.splice(RIB.findIndex(x => x[0] === 'search'), 0, ['compare', 'Compare']);
-  { const d = document.createElement('div'); d.className = 'tgp'; d.dataset.rib = 'compare'; d.innerHTML = '<div class="tbs rbrow"><button class="rbb" data-tool="cmp">Compare versions…</button></div><small>Compare</small>'; toolsEl.insertBefore(d, toolsEl.querySelector('.tgp[data-rib="search"]')); }
+  RIB.splice(RIB.findIndex(x => x[0] === 'analyse'), 0, ['compare', 'Compare']);
+  { const d = document.createElement('div'); d.className = 'tgp'; d.dataset.rib = 'compare'; d.innerHTML = '<div class="tbs rbrow"><button class="rbb" data-tool="cmp">Compare versions…</button></div><small>Compare</small>'; toolsEl.insertBefore(d, toolsEl.querySelector('.tgp[data-tool-g]')); }
 }
 
 function wire_ui_panels_6() {
@@ -60,9 +61,7 @@ const PANELS = [
   {k: 'tree', t: 'Tree', g: 'g-tree', tab: 'tree', els: ['treesw', 'p-tree', 'p-cls']},
   {k: 'sheets', t: 'Sheets', g: 'g-sheets', tab: 'sheets', els: ['p-sheets']},
   {k: 'search', t: 'Search', g: 'g-find', tab: 'find', els: ['p-find']},
-  {k: 'comments', t: 'Comments', g: 'g-cmts', tab: 'cmts', els: ['p-cmts']},
-  {k: 'colours', t: 'Colours', g: 'g-look', tab: 'look', els: ['p-look']},
-  {k: 'analyse', t: 'Analyse', g: 'g-more', tab: 'more', els: ['p-more']},
+  {k: 'comments', t: 'Comments', g: 'g-cmts', tab: 'cmts', els: ['p-cmode', 'p-cmts', 'p-cdash']},
   {k: 'props', t: 'Properties', els: ['propsBox']}];
 
 let pLay, fwZ;
@@ -256,7 +255,7 @@ function pRefresh(p) {
   if (p.k === 'library') renderList(); else if (p.k === 'models' || p.k === 'viewpoints') renderView();
   else if (p.k === 'tree') { $('treesw').hidden = false; $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; renderTree(); revealSoon(); }
   else if (p.k === 'sheets') renderSheets();
-  else if (p.k === 'search') renderFind(); else if (p.k === 'comments') renderComments(); else if (p.k === 'colours') renderLooks(); else if (p.k === 'analyse') renderMore();
+  else if (p.k === 'search') { renderFind(); renderSetsPanel(); } else if (p.k === 'comments') cmtModeApply(); else if (p.k === 'colours') renderLooks(); else if (p.k === 'analyse') renderMore();
 }
 
 /* the side tab strip shows only docked panels; floated ones keep their window open whatever tab is picked.
@@ -325,6 +324,7 @@ function pPlace(p) {
     const fw = fwEl(p), body = fw.querySelector('.fwbody'); fw.hidden = false;
     for (const id of p.els) { const el = $(id); if (el && el.parentElement !== body) body.appendChild(el); if (el) el.hidden = false; }
     if (p.k === 'tree') { $('p-tree').hidden = treeMode !== 'str'; $('p-cls').hidden = treeMode !== 'cls'; }
+    if (p.k === 'comments') cmtModeApply();
   } else {
     if (w) w.hidden = true;
     for (const id of p.els) { const el = $(id), h = pHome.get(id); if (el && h && el.parentElement !== h.parent) h.parent.insertBefore(el, h.next && h.next.parentElement === h.parent ? h.next : null); }

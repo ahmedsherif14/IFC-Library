@@ -24,7 +24,7 @@ function wire_ui_tabs() {
 /* shows one side panel (the side-panel layout under the dock tree; start-up uses it before the dock exists) */
 function sidePanelShow(n) {
   tabs.forEach(t => $('t-'+t).classList.toggle('on', t === n));
-  ['models','view','find','cmts','sheets','look','more'].forEach(t => $('p-'+t).hidden = t !== n);
+  ['models','view','find','cmts','sheets'].forEach(t => $('p-'+t).hidden = t !== n);   // Colours and Analyse are tool windows now
   $('treesw').hidden = n !== 'tree'; $('p-tree').hidden = !(n === 'tree' && treeMode === 'str'); $('p-cls').hidden = !(n === 'tree' && treeMode === 'cls');
   if (n === 'tree') revealSoon(); if (n === 'find') renderFind(); if (n === 'sheets') renderSheets(); if (n === 'look') renderLooks(); if (n === 'more') renderMore();
 }
@@ -65,7 +65,7 @@ function wire_ui_tabs_5() {
 }
 
 function wire_ui_tabs_6() {
-  ribEl.addEventListener('click', e => { const b = e.target.closest('[data-rib-t]'); if (!b) return; const g = b.dataset.ribT; if (TOOLG[g] && TOOLOF[toolPanel]?.[0] !== g) tab(toolLast[g] && TOOLOF[toolLast[g]] ? toolLast[g] : TOOLG[g][0][0]); });
+  /* a ribbon tab only shows its tools; it no longer switches the side panel (tool placement rules, AGENTS.md) */
 }
 
 /* picking a tab whose panel floats brings its window forward instead of emptying the side panel */
@@ -116,7 +116,11 @@ function wire_ui_tabs_9() {
 
 function tab(n) {
   n = String(n);
+  /* Comments from the ribbon = this model; All comments = the dashboard in the same tab */
+  if (n === 'more:dash' || n === 'cmts') { cmtAll = n !== 'cmts'; store.set('cmtAll', cmtAll); n = 'cmts'; }
   if (n.startsWith('more:')) { moreSec = n.slice(5); store.set('moreSec', moreSec); n = 'more'; }
+  /* Colours and the Analyse tools are tool windows: opening one turns the tool on, then shows its window or tab */
+  if (n === 'look' || n === 'more') { const b = $(n === 'look' ? 'p-look' : 'p-more'); if (b.hidden) b.hidden = false; twShut.delete(T2K[n]); zShow(T2K[n]); return n === 'look' ? renderLooks() : renderMore(); }
   const k = T2K[n]; if (k) return zShow(k);
   /* a name with no dock panel: show it in the side panel, unless its panel floats (bring it forward) or is hidden */
   const p = pByTab(n);
