@@ -65,7 +65,7 @@ function wire_ui_tabs_5() {
 }
 
 function wire_ui_tabs_6() {
-  ribEl.addEventListener('click', e => { const b = e.target.closest('[data-rib-t]'); if (!b) return; const g = b.dataset.ribT; if (TOOLG[g] && TOOLOF[toolPanel]?.[0] !== g) tab(toolLast[g] && TOOLOF[toolLast[g]] ? toolLast[g] : TOOLG[g][0][0]); });
+  /* a ribbon tab only shows its tools; it no longer switches the side panel (tool placement rules, AGENTS.md) */
 }
 
 /* picking a tab whose panel floats brings its window forward instead of emptying the side panel */

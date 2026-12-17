@@ -85,19 +85,18 @@ function trScale(fv) {
 const trNum = v => { v = String(v || '').replace(',', '.').replace('−', '-').replace(/[°×x]/g, '').trim(); return v === '' ? NaN : +v; };
 
 function wire_move_transform_panel_2() {
-  /* the Items tab of the toolbar: transform tools in one place */
-  if (!RIB.some(r => r[0] === 'items')) RIB.splice(RIB.findIndex(r => r[0] === 'all'), 0, ['items', 'Items']);
+  /* the Model tab of the toolbar (key 'items'): transform tools in one place; Axes live on View › Axes */
+  if (!RIB.some(r => r[0] === 'items')) RIB.push(['items', 'Model']);
   { const I = {move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', rot:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>', sc:'<rect x="3" y="11" width="10" height="10" rx="1"/><path d="M14 3h7v7M21 3l-9 9"/>', rs:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'};
     ribGroup('items', tbBtn('it-move', I.move, 'Move', 'Move the selected items on screen') + tbBtn('it-rot', I.rot, 'Rotate', 'Turn the selected items about X, Y or Z') + tbBtn('it-sc', I.sc, 'Scale', 'Scale the selected items, the same on all axes or per axis'), 'Transform');
     ribGroup('items', tbBtn('it-rsel', I.rs, 'Reset selected', 'Put the selected items back where the file has them') + tbBtn('it-rall', I.rs, 'Reset all', 'Undo every on-screen change'), 'Reset');
-    ribGroup('items', '<div class="axsel1">' + axSeg('items') + '</div>' + tbBtn('it-axes', '<path d="M4 20V4M4 20h16M4 20l11-11"/>', 'Project axes', 'Turn the project axes or place a project origin'), 'Axes');
     const mvb = $('mv'); if (mvb && mvb.closest('[data-rib="review"]')) mvb.style.display = 'none';
+    { const fg = toolsEl.querySelector('.tgp[data-tool-g="files"]'); if (fg) toolsEl.appendChild(fg); }   // Files (Export) after the transform groups
     setRib(ribTab, true); axUI();
   }
   document.addEventListener('click', e => {
-    const b = e.target.closest('#it-move,#it-rot,#it-sc,#it-rsel,#it-rall,#it-axes'); if (!b) return;
+    const b = e.target.closest('#it-move,#it-rot,#it-sc,#it-rsel,#it-rall'); if (!b) return;
     if (b.id === 'it-move') trOpen('move'); else if (b.id === 'it-rot') trOpen('rot'); else if (b.id === 'it-sc') trOpen('sc');
-    else if (b.id === 'it-axes') { if ($('frpanel').hidden) $('frbtn').click(); }
     else if (b.id === 'it-rsel') { const k = [...sel].filter(q => moves.has(q)); if (!k.length) return toast('None of the selected items were moved'); resetMoves(k); afterMoves(); toast('Reset ' + plural(k.length, 'item')); }
     else if (b.id === 'it-rall') { if (!moves.size) return toast('Nothing was moved'); resetMoves([...moves.keys()]); afterMoves(); toast('Every on-screen change undone'); }
   });

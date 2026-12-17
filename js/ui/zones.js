@@ -95,8 +95,7 @@ function wire_ui_zones_3() {
       }
       return f(sc, c);
     }; }
-  /* ---------- where to turn the working axes: also on the Measure tab and in Settings ---------- */
-  { const a = $('ms-angle'); if (a) a.insertAdjacentHTML('afterend', '<button id="ms-axes" class="tb" title="Project axes: turn the X, Y, Z used for dimensions, moves and the view cube (View only)"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M5 19V5" stroke="#2563eb"/><path d="M5 19h14" stroke="#e5484d"/><path d="M5 19l8-8" stroke="#2f9e44"/></svg><span>Axes</span></button>'); }
+  /* ---------- where to turn the working axes: View › Axes is its one ribbon home; Settings links to it with [data-axes] ---------- */
   document.addEventListener('click', e => { if (e.target.closest?.('#ms-axes,[data-axes]')) { e.preventDefault(); setDlg.hidden = true; $('frbtn').click(); } });
 }
 

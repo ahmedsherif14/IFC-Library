@@ -2,17 +2,18 @@
 /* ui/panels.js: floating panels, side panel position, status bar */
 
 function wire_ui_panels() {
-  for (const [g, ps] of Object.entries(TOOLG)) for (const [k, l] of ps) TOOLOF[k] = [g, l];
+  for (const [g, [, , ps]] of Object.entries(TOOLG)) for (const [k, l] of ps) TOOLOF[k] = [g, l];
 }
 
 function wire_ui_panels_2() {
-  RIB.splice(0, RIB.length, ['home', 'Home'], ['view', 'View'], ['section', 'Section'], ['measure', 'Measure'], ['search', 'Search'], ['review', 'Review'], ['analyse', 'Analyse'], ['all', 'All tools']);
+  /* one home per tool, tabs in the order of work (tool placement rules in AGENTS.md); Compare and Model join later */
+  RIB.splice(0, RIB.length, ['home', 'Home'], ['view', 'View'], ['section', 'Section'], ['measure', 'Measure'], ['review', 'Review'], ['analyse', 'Analyse']);
 }
 
 function wire_ui_panels_3() {
-  for (const [g, ps] of Object.entries(TOOLG)) {
-    const d = document.createElement('div'); d.className = 'tgp'; d.dataset.rib = g;
-    d.innerHTML = '<div class="tbs rbrow">' + ps.map(([k, l]) => '<button class="rbb" data-tool="' + k + '">' + l + '</button>').join('') + '</div><small>' + (g === 'search' ? 'Search' : g === 'review' ? 'Comments and clashes' : 'Analyse') + '</small>';
+  for (const [g, [rib, label, ps]] of Object.entries(TOOLG)) {
+    const d = document.createElement('div'); d.className = 'tgp'; d.dataset.rib = rib; d.dataset.toolG = g;
+    d.innerHTML = '<div class="tbs rbrow">' + ps.map(([k, l]) => '<button class="rbb" data-tool="' + k + '">' + l + '</button>').join('') + '</div><small>' + label + '</small>';
     toolsEl.appendChild(d);
   }
 }
@@ -25,8 +26,8 @@ function wire_ui_panels_4() {
 }
 
 function wire_ui_panels_5() {
-  RIB.splice(RIB.findIndex(x => x[0] === 'search'), 0, ['compare', 'Compare']);
-  { const d = document.createElement('div'); d.className = 'tgp'; d.dataset.rib = 'compare'; d.innerHTML = '<div class="tbs rbrow"><button class="rbb" data-tool="cmp">Compare versions…</button></div><small>Compare</small>'; toolsEl.insertBefore(d, toolsEl.querySelector('.tgp[data-rib="search"]')); }
+  RIB.splice(RIB.findIndex(x => x[0] === 'analyse'), 0, ['compare', 'Compare']);
+  { const d = document.createElement('div'); d.className = 'tgp'; d.dataset.rib = 'compare'; d.innerHTML = '<div class="tbs rbrow"><button class="rbb" data-tool="cmp">Compare versions…</button></div><small>Compare</small>'; toolsEl.insertBefore(d, toolsEl.querySelector('.tgp[data-tool-g]')); }
 }
 
 function wire_ui_panels_6() {
