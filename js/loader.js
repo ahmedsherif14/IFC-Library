@@ -62,6 +62,7 @@ const PARTS = [
   'library/audit.js',
   'library/transmittals.js',
   'library/naming.js',
+  'library/manage.js',
   'library/viewpoints.js',
   'library/views.js',
   'measure/folders.js',

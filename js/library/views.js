@@ -51,10 +51,10 @@ const openSavedView = v => guarded(async () => {
 function wire_library_views() {
   fqWatch('vp', () => { const vp = $('p-vp'); if (!vp) return; const st = vp.scrollTop; vp.innerHTML = savedViewsHtml(); vp.scrollTop = st; });
   addEventListener('hashchange', () => route());
-  $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) addFile(f); };   // cleared so picking the same file again (a new version) still fires
+  $('file').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; bkFiles(fs); };   // cleared so picking the same file again (a new version) still fires
   addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); $('drop').classList.add('hot'); } });
   addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').classList.remove('hot'); });
-  addEventListener('drop', e => { $('drop').classList.remove('hot'); if (e.target.closest?.('.thumbs-drop')) return; const f = e.dataTransfer?.files?.[0]; if (f && IFC_RE.test(f.name)) { e.preventDefault(); addFile(f); } else if (f && (/\.pdf$/i.test(f.name) || f.type === 'application/pdf')) { e.preventDefault(); tab('sheets'); addSheets(f); } else if (f) e.preventDefault(); });
+  addEventListener('drop', e => { $('drop').classList.remove('hot'); if (e.target.closest?.('.thumbs-drop')) return; const f = e.dataTransfer?.files?.[0]; if (f && IFC_RE.test(f.name)) { e.preventDefault(); bkFiles(e.dataTransfer.files); } else if (f && (/\.pdf$/i.test(f.name) || f.type === 'application/pdf')) { e.preventDefault(); tab('sheets'); addSheets(f); } else if (f) e.preventDefault(); });
 }
 
 /* compress in 1 MB steps so the card can show a real percent and the page stays responsive */
@@ -100,12 +100,12 @@ async function addVersion(d, f, note) {
   } catch (err) { toast('Upload failed: ' + err.message); }
 }
 
-async function addFile(f) {
+async function addFile(f, asNew) {
   const msg = $('upmsg');
   try {
     msg.textContent = 'Uploading…';
     const v = await uploadIfc(f), id = uid('m-'), name = v.fileName.replace(/\.ifc$/i,'').replace(/[_ -]*Rev\d+$/i,'');
-    const same = docs.find(d => (d.project || UNSORTED) === ($('uptarget').value || UNSORTED) && baseName(d).toLowerCase() === name.replace(/[^\w.-]+/g,'_').toLowerCase());
+    const same = asNew ? null : docs.find(d => (d.project || UNSORTED) === ($('uptarget').value || UNSORTED) && baseName(d).toLowerCase() === name.replace(/[^\w.-]+/g,'_').toLowerCase());
     if (same) { msg.textContent = ''; const vs = versionsOf(same), n = (vs[vs.length-1]?.n || 0) + 1; await db.doc('models/' + same.id).update({versions:[...vs, {n, ...v, source:'Uploaded by hand'}], updatedAt:nowISO()}); toast('Matched ' + same.name + ' — saved as V' + n + ' (open it from the Library when you need it)'); auditLog(same.id, 'version', {n}); nmWarn(v.fileName, same.project || UNSORTED); renderList(); return; }
     await db.doc('models/' + id).set({name, project:$('uptarget').value || UNSORTED, description:'', versions:[{n:1, ...v, source:'Uploaded by hand'}], status:'wip', statusLog:[{s:'wip', at:v.addedAt}], addedAt:v.addedAt, updatedAt:v.addedAt});
     auditLog(id, 'upload', {n:1, note:v.fileName});

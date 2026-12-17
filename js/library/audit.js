@@ -19,7 +19,7 @@ async function auditLog(modelId, t, extra = {}) {
   try { await db.doc('audit/' + modelId).set(auditMap.get(modelId)); } catch (e) { console.warn('audit', e); }
 }
 
-const AUDIT_T = {upload: 'Added to the library', version: 'New version', status: 'Status', download: 'Downloaded', transmittal: 'Sent in', trash: 'Moved to the Trash', restore: 'Restored', purge: 'Deleted forever'};
+const AUDIT_T = {upload: 'Added to the library', version: 'New version', status: 'Status', download: 'Downloaded', transmittal: 'Sent in', trash: 'Moved to the Trash', restore: 'Restored', purge: 'Deleted forever', note: 'Note changed'};
 
 /* History block in the model's ⋯ form */
 function auditHtml(d) {

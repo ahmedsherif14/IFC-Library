@@ -1036,6 +1036,10 @@ body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-f
 .tstbox .tstnew{background:var(--acc,#2f7ae5);color:#fff;border-radius:8px;padding:0 6px;font-size:10.5px;font-weight:600;line-height:16px}
 .tstcatrow .tstnewbtn.on{background:var(--acc,#2f7ae5);color:#fff}
 .tstbox .fqbox{margin:4px 0 0}
+/* library management: version notes, sort bar, bulk upload (library/manage.js) */
+.vndiff{font-style:normal;font-size:11px;color:var(--mute);background:var(--soft,#eef3f5);border-radius:8px;padding:0 6px;white-space:nowrap}.vrow .ic[data-vnedit]{width:auto;padding:0 4px}.vnedit{display:flex;gap:4px;flex:1 1 100%}.vnedit input{flex:1;min-width:0}
+.msbar{display:flex;gap:6px;margin:2px 0 4px}.msbar select{flex:1;min-width:0}.fh [data-msrclr]{margin-left:auto;width:auto;padding:0 6px;font-size:11px}
+.bkpage h2{margin:0 0 4px}.bktab{width:100%;border-collapse:collapse;margin:8px 0}.bktab th,.bktab td{text-align:left;padding:4px 6px;border-bottom:1px solid #e5e7eb;font-size:13px}.bktab select{width:100%}#bknote{width:100%;margin:4px 0}
 /* Compare: change rules, and old values shown under changed properties */
 .cmprules summary{cursor:pointer;font-weight:600}.cmprules[open]{display:grid;gap:6px}.cmprules .rbl input{width:100%}
 .cmpchg td{background:color-mix(in srgb,#f59e0b 12%,transparent)}.cmpold{font-size:11.5px;color:var(--mute,#6b7280);text-decoration:line-through}

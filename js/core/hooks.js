@@ -10,7 +10,7 @@ function extrasAfterScene() {
   if (seqSt && !views.length) seqStop();
   if (walk && !views.length) stopWalk();
   if (clashRes) clashRes.rows = clashRes.rows.filter(x => meshByKey.has(x.a) && meshByKey.has(x.b));
-  if (compare && !compare.pdone) { try { compareProps(); renderBanner(); } catch (err) { console.warn(err); } }
+  if (compare && !compare.pdone) { try { compareProps(); renderBanner(); vnFromCompare(compare); } catch (err) { console.warn(err); } }
   qtoRes = null; renderMore(); if (!$('sbs').hidden) { sbHead(); sbDraw(); }
 }
 
