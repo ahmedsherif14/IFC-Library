@@ -13,6 +13,7 @@ function palBuild() {
     add(p.t, 'Panel', () => { if (pMode(p.k) === 'hide') pSet(p.k, 'dock'); if (p.tab) tab(p.tab); else zShow(p.k); }, 'p:' + p.k);
   }
   for (const [k, t] of SETSEC) add('Settings: ' + t, 'Settings', () => openSet(k), 's:' + k);
+  if (typeof wsAll !== 'undefined') for (const n of wsNames()) add('Workspace: ' + n, 'Layout', () => wsApply(n), 'ws:' + n);
   for (const [k, t] of RIB) add('Ribbon: ' + t, 'Toolbar tab', () => setRib(k), 'r:' + k);
   return out;
 }

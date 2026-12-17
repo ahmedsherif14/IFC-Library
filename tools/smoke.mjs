@@ -98,6 +98,19 @@ await step('model data API (window.IFCLIB)', async () => { const A = window.IFCL
   const s = A.summary(); if (!s.length || !s[0].elements) throw new Error('summary empty'); const cls = Object.keys(s[0].classes)[0]; const els = A.elements({class: cls}); if (!els.length) throw new Error('no ' + cls + ' elements');
   const e = A.element(els[0].key); if (!e || !e.Class) throw new Error('element() empty'); A.models(); A.projects(); A.loaded(); A.comments(); A.issues(); await A.clashes();
   if (A.select(els.slice(0, 2).map(x => x.key)) !== Math.min(2, els.length)) throw new Error('select failed'); A.select([]); JSON.stringify([s, els.slice(0, 5), e]); return els.length + ' ' + cls; });
+await step('workspaces: save two layouts and switch back', async () => { const w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s);
+  q('.ribset')?.click(); await w(200); q('[data-ssec="panels"]').click(); await w(150);
+  const save = async n => { q('#wsname').value = n; q('[data-ws="save"]').click(); await w(150); };
+  const mode = () => q('[data-sset="pnl:library"].on')?.dataset.v;
+  await save('smoke A'); const a = mode(); q('[data-sset="pnl:library"][data-v="' + (a === 'float' ? 'dock' : 'float') + '"]').click(); await w(300); const b = mode(); await save('smoke B');
+  q('#wssel').value = 'smoke A'; q('[data-ws="use"]').click(); await w(400); if (mode() !== a) throw new Error('A did not come back: ' + mode());
+  q('#wssel').value = 'smoke B'; q('[data-ws="use"]').click(); await w(400); if (mode() !== b) throw new Error('B did not come back: ' + mode());
+  q('#wssel').value = 'smoke A'; q('[data-ws="use"]').click(); await w(300);
+  for (const n of ['smoke A', 'smoke B']) { q('#wssel').value = n; const d = q('[data-ws="del"]'); d.click(); d.click(); await w(150); }
+  q('[data-setdone]')?.click(); await w(150); return a + ' → ' + b + ' → ' + a; });
+await step('status bar and icon-button labels', async () => { const t = document.querySelector('.stb .stx')?.textContent || ''; if (!/selected/i.test(t)) throw new Error('status bar: "' + t + '"');
+  const bad = [...document.querySelectorAll('button')].filter(b => b.offsetParent && !/[\p{L}\p{N}]/u.test(b.textContent || '') && !b.getAttribute('aria-label') && !b.getAttribute('aria-labelledby')).map(b => b.id || b.className || b.outerHTML.slice(0, 40));
+  if (bad.length) throw new Error(bad.length + ' icon buttons without a name: ' + bad.slice(0, 6).join(', ')); return t; });
 await step('folded rail: every fly-out opens below the toolbar', async () => { const w = ms => new Promise(r => setTimeout(r, ms)); window.__sideSize?.('min'); await w(300); const bar = document.getElementById('bar').getBoundingClientRect().bottom, bad = []; let n = 0;
   for (const b of document.querySelectorAll('.dkrail button[data-dkr]')) { b.click(); await w(120); n++; const f = document.getElementById('dkFly'); if (f.hidden) continue; if (f.getBoundingClientRect().top < bar - 1) bad.push(b.dataset.dkr + ' under toolbar'); if (!f.querySelector('.dkflbody').children.length) bad.push(b.dataset.dkr + ' empty'); }
   document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); window.__sideSize?.('normal'); await w(300); if (bad.length) throw new Error(bad.join(', ')); return n + ' tabs'; });
