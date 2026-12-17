@@ -325,6 +325,7 @@ wire_camera_project_axes_3();
 wire_camera_project_axes_4();
 wire_camera_project_axes_5();
 wire_camera_project_axes_6();
+wire_camera_project_axes_7();
 wire_move_transform_panel();
 wire_move_transform_panel_2();
 wire_measure_list_12();

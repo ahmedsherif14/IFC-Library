@@ -107,7 +107,7 @@ function wire_camera_project_axes_3() {
 
 function wire_camera_project_axes_4() {
   $('frpanel').addEventListener('click', e => {
-    if (e.target.id === 'orgpick') { if (lpk) lpStop(); orgPick = true; cv.classList.add('picking'); toast('Click a point on the model for the project origin (Esc cancels)'); }
+    if (e.target.id === 'orgpick') { if (lpk) lpStop(); if (p3k) p3Stop(); orgPick = true; cv.classList.add('picking'); toast('Click a point on the model for the project origin (Esc cancels)'); }
     else if (e.target.id === 'orgrst') orgSet(null, 'The project origin is back at the file’s own origin');
   });
   /* the change handler of the angle boxes reads all three; in Global mode they hold the project values */
@@ -207,6 +207,68 @@ function wire_camera_project_axes_6() {
   });
   $('frpanel').addEventListener('change', e => { if (e.target.id === 'axsyspick' && e.target.value) axSysUse(e.target.value); });
   $('frpanel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'axsysname') axSysSave(e.target.value); });
+}
+
+/* ================= one undo step for a change of direction, origin (and optionally CRS / named systems) ================= */
+function axApplyAll(r, label) {
+  const cur = axRec(active?.doc?.id), was = {frame:{...(projFrame || F0)}, origin:orgOf(), crs:cur.crs || null, sys:cur.sys || null};
+  const apply = x => { UND.busy = true; try { if ('sys' in x) axPut('sys', x.sys || null); axPut('crs', x.crs || null); setFrame(x.frame || F0); orgSet(x.origin || null); } finally { UND.busy = false; } };
+  apply(r); pushUndo(label, () => apply(was), () => apply(r));
+}
+
+/* pick 3 points: origin, a point along X, a point on the XY plane */
+let p3k = null;
+const p3G = new THREE.Group();
+const p3File = p => { const L = active || views.find(v => v.role === 'view'); const M = anchor ? anchor.clone().multiply(xfMatrix(L?.doc)).invert() : new THREE.Matrix4(); const q = p.clone().applyMatrix4(M); return [q.x, -q.z, q.y]; };
+const p3At = (x, y) => (typeof SNAP !== 'undefined' ? SNAP.at(x, y) : snapAt(x, y)) || (h => h && {p:h.point.clone()})(pick(x, y));
+function p3Stop() { p3k = null; cv.classList.remove('picking'); clearGroup(p3G); try { SNAP.hide(); } catch {} redraw(); }
+function p3Draw() { clearGroup(p3G); if (!p3k?.pts.length) return redraw(); const c = ['#ff2e7e', '#e5484d', '#2f9e44']; p3k.pts.forEach((p, i) => { const L = labelSprite(String(i + 1), false, c[i]); L.position.copy(p); p3G.add(L); }); if (p3k.pts.length > 1) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(p3k.pts), new THREE.LineBasicMaterial({color:0xff2e7e, depthTest:false})); l.renderOrder = 1002; p3G.add(l); } redraw(); }
+
+function p3Finish() {
+  const [o, a, b] = p3k.pts.map(p3File).map(v => new THREE.Vector3(...v)); p3Stop();
+  const X = a.clone().sub(o); if (X.lengthSq() < 1e-10) return toast('The first two points are the same; try again');
+  X.normalize(); const Y = b.clone().sub(o); Y.addScaledVector(X, -Y.dot(X)); if (Y.lengthSq() < 1e-10) return toast('The third point is on the X line; pick one off it'); Y.normalize();
+  const Z = X.clone().cross(Y); if (Z.z < 0) { Z.negate(); Y.negate(); }
+  const eu = new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z), 'ZYX'), deg = v => +(v * 180/Math.PI).toFixed(4);
+  axApplyAll({frame:{rx:deg(eu.x), ry:deg(eu.y), rz:deg(eu.z)}, origin:[o.x, o.y, o.z].map(v => +v.toFixed(6)), crs:null}, 'Project axes from 3 points');
+  toast('Project axes set from 3 points');
+}
+
+/* export / import as JSON (direction, origin, CRS and the named systems) */
+async function axExport() {
+  const cur = axRec(active?.doc?.id), data = {type:'ifc-library-project-axes', version:1, project:active?.doc?.project || '', frame:{...(projFrame || F0)}, origin:orgOf(), crs:cur.crs || null, systems:cur.sys || []};
+  if (await saveFile(String(data.project || 'project').replace(/[^\w.-]+/g, '_') + '-axes.json', JSON.stringify(data, null, 2), 'application/json')) toast('Project axes exported');
+}
+
+function axImport(file) {
+  file.text().then(t => { const d = JSON.parse(t); if (d?.type !== 'ifc-library-project-axes') throw new Error('not a project axes file');
+    const num3 = v => Array.isArray(v) && v.length === 3 && v.every(x => isFinite(+x)) ? v.map(Number) : null, fr = f => ({rx:+f?.rx || 0, ry:+f?.ry || 0, rz:+f?.rz || 0});
+    const sys = (Array.isArray(d.systems) ? d.systems : []).filter(s => s?.name).map(s => ({name:String(s.name), frame:fr(s.frame), origin:num3(s.origin), crs:s.crs || null}));
+    axApplyAll({frame:fr(d.frame), origin:num3(d.origin), crs:d.crs || null, sys}, 'Import project axes'); toast('Imported project axes' + (sys.length ? ' and ' + sys.length + ' saved systems' : ''));
+  }).catch(e => toast('Could not import: ' + e.message));
+}
+
+function wire_camera_project_axes_7() {
+  scene.add(p3G);
+  addEventListener('pointermove', e => { if (!p3k || e.target !== cv) return; const h = p3At(e.clientX, e.clientY); try { h ? SNAP.show(h) : SNAP.hide(); } catch {} }, true);
+  addEventListener('pointerdown', e => {
+    if (!p3k || e.target !== cv || e.button !== 0) return; e.stopImmediatePropagation(); e.preventDefault();
+    const h = p3At(e.clientX, e.clientY); if (!h) return toast('Click on the model');
+    p3k.pts.push(h.p.clone()); p3Draw();
+    if (p3k.pts.length === 3) return p3Finish();
+    toast(p3k.pts.length === 1 ? 'Now click a point along the X axis' : 'Now click any point on the XY plane');
+  }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && p3k) { e.stopImmediatePropagation(); p3Stop(); toast('Cancelled'); } }, true);
+  new MutationObserver(() => { if ($('frpanel').hidden && p3k) p3Stop(); }).observe($('frpanel'), {attributes:true, attributeFilter:['hidden']});
+  $('frpanel').addEventListener('click', e => {
+    const t = e.target, id = t.id;
+    if (id === 'p3pick') { if (lpk) lpStop(); orgPick = false; p3k = {pts:[]}; cv.classList.add('picking'); toast('Click the origin point (Esc cancels)'); }
+    else if (t.dataset.axrot) { const pf = projFrame || F0; setFrame({...pf, rz:((pf.rz + +t.dataset.axrot) % 360 + 540) % 360 - 180}); }
+    else if (t.dataset.axz != null) { const pf = projFrame || F0; setFrame({...pf, rz:+t.dataset.axz}); }
+    else if (id === 'axexp') axExport();
+    else if (id === 'aximp') $('aximpf').click();
+  });
+  $('frpanel').addEventListener('change', e => { if (e.target.id === 'aximpf' && e.target.files?.[0]) { axImport(e.target.files[0]); e.target.value = ''; } });
 }
 
 const AXC2 = {x:'#e5484d', y:'#2f9e44', z:'#2563eb'};
