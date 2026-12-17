@@ -166,6 +166,47 @@ function r3SchAnimHtml() {
     '<p class="mute" style="margin:2px 0">Plays on the elements linked to this activity as the date moves.' + (n ? ' ' + n + ' activit' + (n === 1 ? 'y has' : 'ies have') + ' an animation (▶ in the list).' : '') + '</p>';
 }
 
+/* ---------- 4D Gantt strip: activities with dates as bars under the date slider ----------
+   Colour at the slider date: grey not started, blue done, and while under way green when the activity's % complete is at or
+   ahead of the time gone, red when behind (orange when the schedule has no % complete at all). Click a bar: select its elements;
+   Shift+click: link the selection to it. Click the strip elsewhere: move the date there. */
+function r3GanttHtml(rg, link) {
+  const A = R3.sch.acts, d = R3.sch.date, span = Math.max(1, rg[1] - rg[0]), X = t => ((t - rg[0]) / span * 100);
+  const n = new Map(); for (const a of link.values()) n.set(a, (n.get(a) || 0) + 1);
+  const rows = A.map((a, i) => ({a, i})).filter(r => r.a.start != null || r.a.end != null).sort((p, q) => (p.a.start ?? p.a.end) - (q.a.start ?? q.a.end) || ((n.get(q.a) || 0) - (n.get(p.a) || 0)));
+  const shown = (R3.sch.gAll ? rows : rows.filter(r => n.has(r.a))).slice(0, 80), anyPct = A.some(a => a.pct > 0), H = 9, gap = 3;
+  if (!shown.length) return '';
+  const col = a => { const st = a.start ?? a.end, en = a.end ?? a.start; if (d < st) return '#94a3b8'; if (d >= en) return a.pct >= 100 || !anyPct ? '#3b82f6' : '#e11d48';
+    if (!anyPct) return '#f59e0b'; const plan = (d - st) / Math.max(1, en - st); return a.pct / 100 >= plan - 0.05 ? '#16a34a' : '#e11d48'; };
+  let svg = '<svg id="r3gantt" viewBox="0 0 100 ' + (shown.length * (H + gap) + gap) + '" preserveAspectRatio="none" style="width:100%;height:' + Math.min(320, shown.length * 14 + 6) + 'px;display:block;cursor:pointer;background:var(--bg2, rgba(127,127,127,.06));border-radius:4px">';
+  shown.forEach(({a, i}, j) => { const st = a.start ?? a.end, en = a.end ?? a.start, x = X(st), w = Math.max(0.6, X(en) - x), y = gap + j * (H + gap);
+    svg += '<rect data-r3gt="' + i + '" x="' + x.toFixed(2) + '" y="' + y + '" width="' + w.toFixed(2) + '" height="' + H + '" rx="1" fill="' + col(a) + '"' + (i === R3.sch.ai ? ' stroke="#111" stroke-width="0.4"' : '') + ' opacity="' + (n.has(a) ? 1 : 0.45) + '"><title>' + esc((a.code || '') + ' ' + a.name + ' · ' + r3D(a.start) + ' → ' + r3D(a.end) + (a.pct ? ' · ' + a.pct + '% done' : '') + ' · ' + (n.get(a) || 0) + ' element(s)') + '</title></rect>'; });
+  svg += '<line x1="' + X(d).toFixed(2) + '" x2="' + X(d).toFixed(2) + '" y1="0" y2="10000" stroke="#111" stroke-width="0.3" vector-effect="non-scaling-stroke"/></svg>';
+  return '<h3>Gantt</h3>' + svg + '<div class="r3row"><span class="mute" style="flex:1">Click a bar to select its elements, Shift+click to link the selection to it. Green ahead, red behind, grey not started, blue done.</span><label class="chk"><input type="checkbox" id="r3gall"' + (R3.sch.gAll ? ' checked' : '') + '> All activities</label></div>';
+}
+
+/* ---------- 5D: cost of each activity from its linked elements (Cost tool rates), spread evenly over its dates ---------- */
+function r3CashFlow(rg, link) {
+  const rows = r3CostCur().rows || [], by = new Map(); let total = 0, unpriced = 0;
+  for (const [k, a] of link) { if (!meshByKey.has(k)) continue; const q = r3ItemQty(k), r = q && r3RateFor(rows, q); if (!r || !(+r.rate)) { unpriced++; continue; }
+    const amt = {count:1, length:q.len, area:q.area, volume:q.vol, weight:q.wt != null ? q.wt / 1000 : null}[r.basis || 'count']; if (amt == null) { unpriced++; continue; }
+    const c = amt * +r.rate; by.set(a, (by.get(a) || 0) + c); total += c; }
+  const N = 60, pts = []; for (let i = 0; i <= N; i++) { const t = rg[0] + (rg[1] - rg[0]) * i / N; let v = 0;
+    for (const [a, c] of by) { const st = a.start ?? a.end, en = a.end ?? a.start; v += c * (t >= en ? 1 : t <= st ? 0 : (t - st) / Math.max(1, en - st)); } pts.push([t, v]); }
+  const at = t => { let v = 0; for (const [a, c] of by) { const st = a.start ?? a.end, en = a.end ?? a.start; v += c * (t >= en ? 1 : t <= st ? 0 : (t - st) / Math.max(1, en - st)); } return v; };
+  return {by, total, unpriced, pts, at};
+}
+function r3CashHtml(rg, link) {
+  const cf = r3CashFlow(rg, link), cur = r3CostCur().currency || '', m = v => Math.round(v).toLocaleString() + ' ' + cur;
+  if (!cf.total) return '<h3>Cash flow</h3><p class="mute">Set unit rates in Analyse › Cost to see the cost of the linked elements over time.</p>';
+  const X = t => (t - rg[0]) / Math.max(1, rg[1] - rg[0]) * 100, Y = v => 40 - v / cf.total * 38, d = R3.sch.date, now = cf.at(d);
+  const line = cf.pts.map(([t, v], i) => (i ? 'L' : 'M') + X(t).toFixed(2) + ' ' + Y(v).toFixed(2)).join(' ');
+  return '<h3>Cash flow</h3><svg viewBox="0 0 100 42" preserveAspectRatio="none" style="width:100%;height:110px;display:block;background:var(--bg2, rgba(127,127,127,.06));border-radius:4px">' +
+    '<path d="' + line + ' L100 40 L0 40 Z" fill="rgba(59,130,246,.15)"/><path d="' + line + '" fill="none" stroke="#3b82f6" stroke-width="1.2" vector-effect="non-scaling-stroke"/>' +
+    '<line x1="' + X(d).toFixed(2) + '" x2="' + X(d).toFixed(2) + '" y1="0" y2="42" stroke="#111" stroke-width="0.3" vector-effect="non-scaling-stroke"/><circle cx="' + X(d).toFixed(2) + '" cy="' + Y(now).toFixed(2) + '" r="1.2" fill="#e11d48"/></svg>' +
+    '<p class="mute" style="margin:2px 0">By ' + r3D(d) + ': <b>' + m(now) + '</b> of ' + m(cf.total) + ' (' + Math.round(now / cf.total * 100) + '%) spent, from ' + cf.by.size + ' activities' + (cf.unpriced ? '; ' + cf.unpriced + ' linked element(s) have no rate' : '') + '. <button class="ic" data-r3sch="cashcsv">CSV</button></p>';
+}
+
 function schedHtml() {
   r3SchSync();
   const A = R3.sch.acts, rg = r3SchRange(), link = A.length ? (R3.sch.link || r3SchLink()) : new Map(), flds = fieldList();
@@ -180,6 +221,7 @@ function schedHtml() {
     h += '<h3>Progress on ' + r3D(R3.sch.date) + '</h3><div class="r3row"><input id="r3schd" type="range" min="' + Math.floor(rg[0] / day) + '" max="' + Math.ceil(rg[1] / day) + '" value="' + Math.round(R3.sch.date / day) + '" style="flex:1 1 200px"><input id="r3schdi" type="date" value="' + r3D(R3.sch.date) + '" style="width:auto;flex:none"></div>' +
       '<div class="r3row"><button data-r3sch="show" class="' + (R3.sch.on ? 'on' : '') + '">' + (R3.sch.on ? 'Showing' : 'Show on model') + '</button><button data-r3sch="play">' + (R3.sch.play ? 'Pause' : 'Play') + '</button><button data-r3sch="off"' + (R3.sch.on ? '' : ' disabled') + '>Stop</button></div>' +
       (R3.sch.on && c ? '<p class="mute">Built: ' + c.done + ' · in progress: ' + c.wip + ' (orange) · not started: ' + c.todo + ' (grey)</p>' : '');
+    h += r3GanttHtml(rg, link) + r3CashHtml(rg, link);
     const now = A.filter(a => a.start != null && a.start <= R3.sch.date && (a.end == null || a.end > R3.sch.date)).slice(0, 12);
     if (now.length) h += '<table class="kv r3t2"><tr><th>Under way</th><th>Finish</th></tr>' + now.map(a => '<tr><td>' + esc((a.code || '') + ' ' + a.name) + '</td><td>' + r3D(a.end) + '</td></tr>').join('') + '</table>'; }
   else if (!rg) h += '<p class="r3warn">The activities have no dates.</p>';
@@ -194,6 +236,7 @@ function wire_analyse_schedule_2() {
         if (!acts.length) throw new Error('no activities found'); R3.sch.acts = acts; R3.sch.file = fl.name; R3.sch.link = null; R3.sch.date = null; r3SchSave(); toast(acts.length + ' activities loaded'); r3Rerender('sched');
       } catch (err) { toast('Could not read that schedule: ' + err.message); } t.value = ''; }
     else if (t.id === 'r3schfld') { R3.sch.field = t.value.trim(); r3SchSave(); R3.sch.link = null; if (R3.sch.on) { r3SchLink(); r3SchApply(); } r3Rerender('sched'); }
+    else if (t.id === 'r3gall') { R3.sch.gAll = t.checked; r3Rerender('sched'); }
     else if (t.id === 'r3scha') { R3.sch.ai = +t.value; r3Rerender('sched'); }
     else if (t.id === 'r3schan' || t.dataset.r3schv) { const a = R3.sch.acts[R3.sch.ai]; if (!a) return; const k = r3SchAk(a), cur = R3.sch.anim[k] || {};
       if (t.id === 'r3schan') { if (t.value) R3.sch.anim[k] = {t:t.value, ...(t.value === 'move' ? {v:cur.v || [0, 0, 10]} : {})}; else delete R3.sch.anim[k]; }
@@ -203,7 +246,10 @@ function wire_analyse_schedule_2() {
   });
   $('p-more').addEventListener('input', e => { if (e.target.id === 'r3schd') { R3.sch.date = +e.target.value * 864e5 + 432e5; const di = $('r3schdi'); if (di) di.value = r3D(R3.sch.date); r3SchApply(); clearTimeout(R3.sch.rt); R3.sch.rt = setTimeout(() => r3Rerender('sched'), 250); } });
   $('p-more').addEventListener('click', e => {
+    const g = e.target.closest?.('#r3gantt'); if (g) { r3GanttClick(e, g); return; }
     const t = e.target.closest('[data-r3sch]'); if (!t) return; const a = t.dataset.r3sch;
+    if (a === 'cashcsv') { const rg = r3SchRange(); if (!rg) return; const cf = r3CashFlow(rg, R3.sch.link || r3SchLink()), cur = r3CostCur().currency || '';
+      saveFile('CashFlow_' + fnSafe(projOf()) + '_' + today() + '.csv', toCsv([['Date', 'Cumulative cost (' + cur + ')'], ...cf.pts.map(([t2, v]) => [r3D(t2), Math.round(v)]), [], ['Activity', 'Name', 'Start', 'Finish', 'Cost (' + cur + ')'], ...[...cf.by].map(([x, c]) => [x.code || x.id, x.name, r3D(x.start), r3D(x.end), Math.round(c)])]), 'text/csv'); return; }
     if (a === 'assign' || a === 'unassign') { const act = R3.sch.acts[+$('r3scha').value]; let n = 0; for (const k of sel) { const g = entryOf(k).GlobalId; if (!g) continue; if (a === 'assign' && act) R3.sch.manual[g] = act.code || act.id; else delete R3.sch.manual[g]; n++; }
       r3SchSave(); R3.sch.link = null; toast(n + ' element(s) ' + (a === 'assign' ? 'linked' : 'unlinked')); if (R3.sch.on) { r3SchLink(); r3SchApply(); } }
     else if (a === 'show') { if (typeof seqStop === 'function' && seqSt) seqStop(); R3.sch.on = true; r3SchLink(); r3SchApply(); }
@@ -212,4 +258,14 @@ function wire_analyse_schedule_2() {
       const step = Math.max(864e5, (rg[1] - rg[0]) / 120); R3.sch.play = setInterval(() => { R3.sch.date = Math.min(rg[1], R3.sch.date + step); r3SchApply(); r3Rerender('sched'); if (R3.sch.date >= rg[1]) { r3SchStop(); r3Rerender('sched'); } }, 400); } }
     r3Rerender('sched');
   });
+}
+
+function r3GanttClick(e, g) {
+  const bar = e.target.closest('[data-r3gt]');
+  if (!bar) { const rg = r3SchRange(), r = g.getBoundingClientRect(); if (!rg || !r.width) return; R3.sch.date = rg[0] + (rg[1] - rg[0]) * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); r3SchApply(); r3Rerender('sched'); return; }
+  const i = +bar.dataset.r3gt, a = R3.sch.acts[i]; if (!a) return; R3.sch.ai = i;
+  if (e.shiftKey) { if (!sel.size) return toast('Select elements first, then Shift+click the activity'); let n = 0; for (const k of sel) { const gid = entryOf(k).GlobalId; if (gid) { R3.sch.manual[gid] = a.code || a.id; n++; } }
+    r3SchSave(); R3.sch.link = null; r3SchLink(); if (R3.sch.on) r3SchApply(); toast(n + ' element(s) linked to ' + (a.code || '') + ' ' + a.name); }
+  else { const ks = [...(R3.sch.link || r3SchLink())].filter(([, x]) => x === a).map(([k]) => k); if (ks.length) { setSel(ks); fitSel(); } else toast('No elements linked to ' + a.name + ' yet. Select some and Shift+click the bar'); }
+  r3Rerender('sched');
 }
