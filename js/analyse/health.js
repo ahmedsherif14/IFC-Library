@@ -17,19 +17,28 @@ function r3Health(L) {
 
 /* ---------- health score (0-100) and its history per model ----------
    Each check takes off points by the share of elements it flags: proxies 20, not on a level 20, no type 15, no property sets 15,
-   no name 10, no material 10, duplicate GlobalIds 10. The score of each version is kept on this device (key hscore.<model>). */
+   no name 10, no material 10, duplicate GlobalIds 10. The score of each version is shared with the project (db health/<project>:
+   {models:{<model id>:[{n, at, score}]}}), with a copy on this device. */
 const R3HW = [['proxy', 20, 'Proxies'], ['noStorey', 20, 'Not on a level'], ['noType', 15, 'No type'], ['noPset', 15, 'No property sets'], ['noName', 10, 'No name'], ['noMat', 10, 'No material'], ['dupe', 10, 'Duplicate GlobalIds']];
 function r3HScore(L) {
   const x = r3Health(L), n = Math.max(1, x.els); if (x.score != null) return x.score;
   x.score = Math.max(0, Math.round(100 - R3HW.reduce((s, [k, w]) => s + w * Math.min(1, x[k].length / n), 0)));
-  const id = 'hscore.' + (L.doc.id || L.doc.name || ''), hist = r3Get(id, []).filter(y => y.n !== L.n);
-  hist.push({n:L.n, at:nowISO(), score:x.score}); hist.sort((a, b) => a.n - b.n); r3Put(id, hist.slice(-30)); x.hist = hist.slice(-30);
-  return x.score;
+  x.hist = r3HSave(L, x.score); return x.score;
 }
+function r3HSave(L, score, tries = 0) {
+  /* wait for the project's shared histories before writing, so other models' histories are never overwritten */
+  if (db && !R3.dbLoaded?.health) { if (tries < 30) setTimeout(() => r3HSave(L, score, tries + 1), 1000); return [{n:L.n, at:nowISO(), score}]; }
+  const mid = L.doc.id || L.doc.name || '', doc = r3DbDoc('health') || r3Get('hscore.' + r3Proj(), null) || {models:{}}, old = (doc.models || {})[mid] || r3Get('hscore.' + mid, []);
+  const was = old.find(y => y.n === L.n); if (was && was.score === score) return old;
+  const hist = [...old.filter(y => y.n !== L.n), {n:L.n, at:nowISO(), score}].sort((a, b) => a.n - b.n).slice(-30);
+  r3DbSave('health', 'hscore', {models:{...(doc.models || {}), [mid]:hist}}); if (tries) r3Rerender('health'); return hist;
+}
+/* the shared history arrives after the score is first worked out: pick it up when drawing */
+const r3HHistOf = L => (r3DbDoc('health')?.models || {})[L.doc.id || L.doc.name || ''] || r3Health(L).hist || [];
 const r3HCol = s => s >= 85 ? '#16a34a' : s >= 65 ? '#d97706' : '#e11d48';
 function r3HHist(L) {
-  const hs = r3Health(L).hist || []; if (hs.length < 2) return '';
-  return '<div class="r3row" style="align-items:flex-end;gap:3px" title="Score of each version opened on this device">' + hs.map(y => '<span style="display:inline-flex;flex-direction:column;align-items:center;font-size:10.5px"><span style="width:16px;height:' + Math.max(2, Math.round(y.score * 0.3)) + 'px;background:' + r3HCol(y.score) + ';border-radius:2px" title="V' + y.n + ': ' + y.score + '"></span>V' + y.n + '</span>').join('') + '</div>';
+  const hs = r3HHistOf(L); if (hs.length < 2) return '';
+  return '<div class="r3row" style="align-items:flex-end;gap:3px" title="Score of each version, shared with the project">' + hs.map(y => '<span style="display:inline-flex;flex-direction:column;align-items:center;font-size:10.5px"><span style="width:16px;height:' + Math.max(2, Math.round(y.score * 0.3)) + 'px;background:' + r3HCol(y.score) + ';border-radius:2px" title="V' + y.n + ': ' + y.score + '"></span>V' + y.n + '</span>').join('') + '</div>';
 }
 
 /* ---------- printable QA report: health, model check (IDS) and clash summary, as one HTML file to print or keep ---------- */
@@ -39,7 +48,7 @@ function r3QaReport() {
   let h = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>QA report ' + e(projOf()) + '</title><style>body{font:13px/1.45 system-ui,sans-serif;margin:24px;color:#111}h1{font-size:20px;margin:0}h2{font-size:15px;margin:22px 0 6px;border-bottom:1px solid #ccc}table{border-collapse:collapse;width:100%;margin:4px 0}td,th{border:1px solid #ddd;padding:3px 6px;text-align:left}td.n,th.n{text-align:right}.mute{color:#666}.sc{font-size:22px;font-weight:700}@media print{button{display:none}h2{break-after:avoid}}</style></head><body>' +
     '<button onclick="print()" style="float:right">Print</button><h1>QA report · ' + e(projOf()) + '</h1><p class="mute">' + e(new Date().toLocaleString()) + ' · ' + ls.map(L => e(labelOf(L))).join(', ') + '</p>';
   h += '<h2>Model health</h2><table><tr><th>Model</th><th class="n">Score</th><th class="n">Elements</th>' + R3HW.map(w => '<th class="n">' + w[2] + '</th>').join('') + '<th>History</th></tr>' +
-    ls.map(L => { const x = r3Health(L), sc = r3HScore(L); return '<tr><td>' + e(labelOf(L)) + '</td><td class="n sc" style="color:' + r3HCol(sc) + '">' + sc + '</td><td class="n">' + x.els + '</td>' + R3HW.map(w => '<td class="n">' + x[w[0]].length + '</td>').join('') + '<td>' + (x.hist || []).map(y => 'V' + y.n + ' ' + y.score).join(' · ') + '</td></tr>'; }).join('') + '</table>';
+    ls.map(L => { const x = r3Health(L), sc = r3HScore(L); return '<tr><td>' + e(labelOf(L)) + '</td><td class="n sc" style="color:' + r3HCol(sc) + '">' + sc + '</td><td class="n">' + x.els + '</td>' + R3HW.map(w => '<td class="n">' + x[w[0]].length + '</td>').join('') + '<td>' + r3HHistOf(L).map(y => 'V' + y.n + ' ' + y.score).join(' · ') + '</td></tr>'; }).join('') + '</table>';
   const R = R3.ids?.res;
   h += '<h2>Model check (IDS)</h2>' + (R ? '<p class="mute">' + R.n + ' items checked ' + e(new Date(R.at).toLocaleString()) + '</p><table><tr><th>Rule</th><th class="n">Applies</th><th class="n">Pass</th><th class="n">Fail</th><th>Why</th></tr>' +
     R.rows.map(r => '<tr><td>' + e(r.name) + '</td><td class="n">' + r.app + '</td><td class="n">' + r.pass.length + '</td><td class="n">' + (r.specFail && !r.app ? '✕' : r.fail.length) + '</td><td>' + e(r.specFail && !r.app ? r.specFail : [...new Set([...r.why.values()])].slice(0, 3).join(' · ')) + '</td></tr>').join('') + '</table>' : '<p class="mute">Not run in this session (Analyse › Model check › Run check).</p>');
