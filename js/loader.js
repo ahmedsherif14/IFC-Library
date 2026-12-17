@@ -94,6 +94,7 @@ const PARTS = [
   'search/select-more.js',
   'search/smart.js',
   'sections/cut.js',
+  'sections/cutview.js',
   'sections/handles.js',
   'sections/panel.js',
   'sections/planes.js',

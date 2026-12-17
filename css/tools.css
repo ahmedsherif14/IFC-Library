@@ -727,6 +727,15 @@ body .setdsp .dsppop.dspin{display:block!important;gap:0!important}
 #secpanel [hidden]{display:none!important}
 #secpanel .sxaddm{min-width:250px}
 .sxctx{min-width:250px}.sxctx .sxc3{margin:2px 4px}
+/* sections: snap row and the 2D cut view window (sections/cutview.js) */
+.sxsnap select{flex:1;min-width:0}#sxw-snap.on{background:#fde68a}
+.sxcvr{padding:2px 0}.sxcvr button{width:100%}
+.cvbox{display:flex;flex-direction:column;gap:6px;min-width:300px;height:100%;min-height:260px;padding:8px;box-sizing:border-box}
+.cvbox[hidden]{display:none}
+.cvbar{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.cvbar .cvsp{flex:1}.cvbar button.cvon{background:#dbeafe;border-color:#2563eb;color:#1e3a8a}
+.cvwrap{position:relative;flex:1;min-height:200px;border:1px solid #e2e8f0;border-radius:6px;overflow:hidden}
+#cv-c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#cv-c:active{cursor:grabbing}
+.cvnote{position:absolute;left:10px;top:8px;right:10px;pointer-events:none}
 /* add-section cube + list (round 35) */
 .sxc3{display:flex;align-items:center;gap:12px;padding:4px 2px}
 .sxq-sc{width:78px;height:78px;perspective:700px;flex:none;margin:0 6px;cursor:grab;user-select:none;touch-action:none}
