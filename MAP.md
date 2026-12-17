@@ -71,6 +71,7 @@ How the files are built:
 | `comments/issues.js` | 9 | issue workflow: type (issue, RFI, clash, note), priority, due, trade; stamps and companies per project (`projects/<id>.stamps/.companies`); assignee person or company; one issue per clash group with status synced back to the clashes | issTypeOf, issTags, issFieldsHtml, issRead, issApplyStamp, issAsgOptions, issAsgVal, issSetupHtml, issClashHtml, issClashBatch, issClashSync |
 | `comments/charts.js` | 6 | Charts in More > Comments: counts by status, type, priority, trade, assignee, level, room, age; click a bar to filter (dashFilter(skip)); clashes by status and level | chHtml, chBars, chClashHtml, chAgeBin |
 | `comments/rules.js` | 6 | issue automations kept on projects/<id>.rules: on create or status change set assignee / priority / trade, add a note, flag for attention (`attn`); `ruleSt` = status the rules last saw | ruleRun, ruleMatch, ruleText, autoHtml |
+| `comments/team.js` | 10 | "I am" name kept on the device (cmtMe), @mentions with suggestions (comment `mentions`, `byName`, thread `who`), Mine filter, unread badges (cmtSeen / cmtSeenBase on the device), Status colours switch (Colours preset p:cmt), what changed on a comment's items since its version (runCompare + guidMap) | cmtPeople, cmtMentions, cmtMentionHtml, cmtAtSuggest, cmtMine, cmtUnread, cmtSeen, cmtBadge, cmtTeamHtml, cmtStatusColours, cmtVerHtml, cmtVerChanges |
 
 ## compare/
 

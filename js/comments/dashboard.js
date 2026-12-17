@@ -146,7 +146,7 @@ async function openComment(c) {
 function tryPendingCmt() {
   if (!pendingCmt) return; const c = comments.find(x => x.id === pendingCmt); if (!c || !cmtModel(c)) return;
   pendingCmt = null; const s = statusOf(c);
-  const show = {active:s !== 'closed', open:s === 'open', review:s === 'review', closed:s === 'closed', all:true}[cFilter];
+  const show = {active:s !== 'closed', open:s === 'open', review:s === 'review', closed:s === 'closed', mine:cmtMine(c), all:true}[cFilter];
   if (!show) { cFilter = 'all'; store.set('cfilter2', cFilter); }
   tab('cmts'); renderComments(); showComment(c);
 }

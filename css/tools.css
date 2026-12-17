@@ -958,6 +958,13 @@ body:not(.phone) .pane p.mute,body:not(.phone) .pane>.mute{font-size:12px}
 .mkbtxt{position:absolute;z-index:8;width:220px!important;max-width:40%;box-sizing:border-box;font:600 15px system-ui,sans-serif;padding:3px 6px;border:1px dashed currentColor;border-radius:6px;background:#fffe;min-width:140px}
 #r3sk.draw.pick{cursor:default}
 .rptopt{margin-top:6px}.rptopt>.mute{font-size:12px;margin-bottom:3px}.rptopt select{flex:1 1 120px;min-width:0}.rptopt .row{justify-content:flex-start}.rptopt label{flex:none!important;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;margin-right:12px;white-space:nowrap}.rptopt label input{margin:0;width:auto!important;flex:none}.rptopt label span{flex:none}
+/* comments: I am, @mentions, unread (comments/team.js) */
+.cmteam{margin-top:4px;align-items:center}.cmteam select{flex:1 1 110px;min-width:0}.cmteam label{font-size:12px}
+.cmnew{flex:none;font:700 10px/1 system-ui;color:#fff;background:#e11d48;border-radius:9px;padding:3px 6px;margin-right:4px}
+.cmat{color:var(--acc,#2563eb);font-weight:600}.cmat.me{background:color-mix(in srgb,var(--acc,#2563eb) 14%,transparent);border-radius:4px;padding:0 2px}
+.cmtu{display:inline-block;min-width:16px;margin-left:4px;padding:1px 5px;border-radius:9px;background:var(--mute,#888);color:#fff;font:700 10px/14px system-ui;text-align:center}.cmtu.me{background:#e11d48}.cmtu[hidden]{display:none}
+.cmver{font-size:12px;margin:2px 0 4px}.cmver button{min-height:24px!important;font-size:12px!important;padding:1px 8px!important;margin-left:4px}
+.zpop.cmtat{min-width:160px;z-index:60}.zpop.cmtat button.on{background:var(--hover,rgba(0,0,0,.06))}
 .item.sv .vpmk{position:relative;opacity:.55}.item.sv .vpmk:hover,.item.sv .vpmk.has{opacity:1}.item.sv .vpmk.has{color:#e11d48}
 .item.sv .vpmk em{position:absolute;right:-2px;top:-3px;font:600 9px/1 system-ui;font-style:normal;background:#e11d48;color:#fff;border-radius:7px;padding:1px 3px}
 #mkbar[hidden]{display:none}
