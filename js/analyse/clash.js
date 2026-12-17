@@ -60,7 +60,7 @@ function r3Trade(k) {
 
 /* ================= clash tests, groups and per clash status =================
    Data shape (Comments & review builds issues from it, keep it stable):
-   - db `clashtests/<project>`: {tests:[CKTEST], updatedAt}. CKTEST = {id, name, a, b, kind:'hard'|'clear'|'dup'|'miss', tol, gap (mm, strings), exp (classes expected per level, kind miss),
+   - db `clashtests/<project>`: {tests:[CKTEST], updatedAt}. CKTEST = {id, name, a, b, kind:'hard'|'clear'|'dup'|'miss', tol, gap (mm, strings), exp (classes expected per level, kind miss), auto ('' | 'version' | 'daily' | 'weekly': runs by itself while the app is open),
      ignore:{system, touching, type}, group:[keys]}. a / b are stable scope refs: 'vis', 'sel', 'find', 's:<set id>', 'md:<model doc id or file name>'.
    - db `clashes/<project>__<test id>` (test id 'quick', 'quick-dup' or 'quick-miss' for runs without a saved test): {test, items:{<clash id>: CKREC}, runs:[{at, models, counts}], updatedAt}.
      CKREC = {id, a:{model, guid, name, cls}, b:{...}, kind ('hard'|'inside'|'clear'|'dup'|'dupPos'|'gone'|'nocls'; gone and nocls have no b item, a level as a for nocls), d (m), level, system, st:'new'|'active'|'reviewed'|'approved'|'resolved',
@@ -106,11 +106,12 @@ async function ckLoadState(force) {
   r3Rerender('clash');
 }
 
+/* the records are copied now (another test may be picked before the write), the device copy is written at once, the db write is batched per test */
 function ckSaveState() {
-  clearTimeout(CK.t); const sid = ckStateId();
-  CK.t = setTimeout(async () => {
-    const items = {}; let n = 0; for (const [id, r] of CK.state) { if (++n > 4000) break; items[id] = r; }
-    const d = {test:CK.test || 'quick', items, runs:CK.runs.slice(-10), updatedAt:nowISO()}; r3Put('ckst.' + sid, d);
+  const sid = ckStateId(), items = {}; let n = 0; for (const [id, r] of CK.state) { if (++n > 4000) break; items[id] = {...r}; }
+  const d = {test:CK.test || 'quick', items, runs:CK.runs.slice(-10).map(x => ({...x})), updatedAt:nowISO()}; r3Put('ckst.' + sid, d);
+  const T = CK.t ||= {}; clearTimeout(T[sid]);
+  T[sid] = setTimeout(async () => { delete T[sid];
     if (db) try { await db.doc('clashes/' + sid).set({...d, project:projOf()}); } catch (err) { toast('Clash status saved on this device only (' + err.message + ')'); }
   }, 500);
 }
@@ -233,7 +234,7 @@ async function runClash() {
 
 /* pick a saved test: its groups, settings and remembered clashes */
 function ckPick(id) {
-  CK.test = id || null; R3.ck.test = CK.test; r3Put('ckui', R3.ck); clashRes = null; CK.loaded = '';
+  CK.test = id || null; if (id && R3.ck.unseen?.[id] && !CK.autoRun) { delete R3.ck.unseen[id]; ckBadge(); } R3.ck.test = CK.test; r3Put('ckui', R3.ck); clashRes = null; CK.loaded = '';
   const t = ckTestOf(id);
   if (t) { const a = ckScope(t.a), b = ckScope(t.b); Object.assign(clash, {kind:t.kind || 'hard', tol:t.tol ?? '10', gap:t.gap ?? '50', exp:t.exp ?? 'IfcSlab'}); if (a) clash.a = a; if (b) clash.b = b; store.set('clash', clash);
     R3.ck.ignore = {...(t.ignore || {})}; R3.ck.group = [...(t.group || [])]; if (!a || !b) toast('Open ' + ckRefName(!a ? t.a : t.b) + ' to run this test'); }
@@ -279,8 +280,9 @@ function clashHtml() {
   if (CK.loaded !== ckStateId()) ckLoadState();
   const o = (v, l, cur) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>', ig = R3.ck.ignore || {}, tests = ckTests(), t = ckTestOf(CK.test);
   let h = '<h3>Clash detection</h3>' +
-    '<div class="r3row"><span class="mute">Test</span><select id="cktest" style="flex:1 1 160px">' + o('', 'Quick test (not saved)', CK.test || '') + tests.map(x => o(esc(x.id), esc(x.name), CK.test)).join('') + '</select>' +
+    '<div class="r3row"><span class="mute">Test</span><select id="cktest" style="flex:1 1 160px">' + o('', 'Quick test (not saved)', CK.test || '') + tests.map(x => o(esc(x.id), esc(x.name) + ckStamp(x), CK.test)).join('') + '</select>' +
     (t ? '<button id="cksave" title="Save the settings below into this test">Save</button><button class="ic" id="ckdel" title="Delete this test and its clash history">✕</button>' : '') + '</div>' +
+    (t ? '<div class="r3row"><span class="mute">Run by itself</span><select id="ckauto" style="flex:1 1 150px">' + CKAUTO.map(([v, l]) => o(v, l, t.auto || '')).join('') + '</select></div>' : '') +
     '<div class="r3row"><input id="ckname" placeholder="Name, e.g. Structure vs MEP" style="flex:1 1 140px"><button id="cksaveas">Save as new test</button></div>' +
     '<div class="row"><span class="mute" style="width:20px">A</span><select id="cka" style="flex:1">' + scopeOptions(clash.a) + '</select></div>' +
     (clash.kind === 'miss' ? '' : '<div class="row" style="margin-top:4px"><span class="mute" style="width:20px">B</span><select id="ckb" style="flex:1">' + scopeOptions(clash.b) + '</select></div>') +
@@ -292,7 +294,7 @@ function clashHtml() {
     '<div class="row" style="margin-top:6px">' + (clashJob ? '<button id="ckstop" class="danger">Cancel</button><progress id="ckbar" max="1" value="' + (clashJob.frac || 0) + '" style="flex:1 1 80px"></progress><span class="mute" id="ckprog">' + esc(clashJob.msg || 'Working…') + '</span>' : '<button id="ckgo" class="on">' + (CK.runs.length ? 'Run again' : 'Run clash test') + '</button>') + '</div>';
   const last = CK.runs[CK.runs.length - 1];
   if (last && !clashRes && !clashJob) { const now = r3VL().filter(L => L.visible).map(L => (L.doc.name || '') + ' V' + L.n).join(', ');
-    h += '<p class="mute">Last run ' + esc(fmtDate(last.at)) + ' on ' + esc(last.models.join(', ')) + ': ' + last.counts.found + ' found.' + (now && now !== last.models.join(', ') ? ' <b class="r3warn">Other versions are open now: run again to update.</b>' : '') + '</p>'; }
+    h += '<p class="mute">Last run ' + esc(ckWhen(last.at)) + (last.auto ? ' (scheduled)' : '') + ' on ' + esc(last.models.join(', ')) + ': ' + last.counts.found + ' found.' + (now && now !== last.models.join(', ') ? ' <b class="r3warn">Other versions are open now: run again to update.</b>' : '') + '</p>'; }
   if (clashJob) return h;
   const r = clashRes;
   if (r) h += '<p class="mute">' + r.rows.length + (r.kind === 'miss' ? ' missing in ' + esc(r.an) + (r.notes?.length ? ' (' + esc(r.notes.join('; ')) + ')' : '') : (r.kind === 'dup' ? ' duplicate' + (r.rows.length === 1 ? '' : 's') : ' clash' + (r.rows.length === 1 ? '' : 'es')) + ' between ' + esc(r.an) + ' and ' + esc(r.bn)) + (r.capped ? ' (very dense items were sampled, so a few may be missed)' : '') + (r.skipped ? '; ' + r.skipped + ' pair(s) skipped by the ignore rules' : '') + '.' +
@@ -501,4 +503,52 @@ async function runMissing() {
   clashRes = {rows, capped:false, stopped, skipped:0, an:scopeName(clash.a), bn:'', kind:'miss', at:nowISO(), notes};
   const c = ckMerge(rows, stopped); Object.assign(clashRes, c); clashRes.hadPrev = CK.runs.length > 1 || c.nAct > 0;
   toast((stopped ? 'Stopped · ' : '') + rows.length + ' missing found'); renderMore();
+}
+
+/* ---------- scheduled runs ----------
+   The app runs only while it is open, so a saved test can run by itself: when a newer version of a model it covers is open,
+   or once a day / week when the project is opened (if its last run is older than that). Due tests run one after another
+   in the clash worker while the clash panel is closed; new clashes found that way show as a badge on the Clashes button. */
+const CKAUTO = [['', 'Manual only'], ['version', 'When a newer version is open'], ['daily', 'Daily, when the project is open'], ['weekly', 'Weekly, when the project is open']];
+const ckWhen = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString(undefined, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}); };
+function ckStamp(t) {
+  const r = ckAllOf(t.id)?.runs?.slice(-1)[0], n = R3.ck.unseen?.[t.id] || 0;
+  return (r ? ' · ran ' + ckWhen(r.at) : '') + (n ? ' · ' + n + ' new' : '') + (t.auto ? ' ⟳' : '');
+}
+function ckBadge() {
+  const p = r3Proj(), n = ckTests().reduce((s, t) => s + (R3.ck.unseen?.[t.id] || 0), 0);
+  document.querySelectorAll('[data-tool="more:clash"]').forEach(b => { let e = b.querySelector('.ckbadge'); if (!n) { e?.remove(); return; }
+    if (!e) { e = document.createElement('span'); e.className = 'ckbadge'; e.style.cssText = 'margin-left:4px;padding:0 5px;border-radius:8px;background:#e11d48;color:#fff;font-size:10.5px;font-weight:600;line-height:15px'; b.appendChild(e); }
+    e.textContent = n; e.title = n + ' new clash' + (n === 1 ? '' : 'es') + ' from scheduled runs in ' + p; });
+}
+/* model name → highest version open now, and in a run's model list ("Name V3") */
+const ckVers = list => { const m = new Map(); for (const s of list) { const x = /^(.*) V(\d+)$/.exec(s); if (x) m.set(x[1], Math.max(m.get(x[1]) || 0, +x[2])); } return m; };
+function ckDue(t, now) {
+  const r = ckAllOf(t.id)?.runs?.slice(-1)[0]; if (!t.auto) return false; if (!r) return true;
+  if (t.auto === 'daily' || t.auto === 'weekly') return Date.now() - Date.parse(r.at) > (t.auto === 'daily' ? 864e5 : 7 * 864e5);
+  const was = ckVers(r.models || []); for (const [nm, n] of ckVers(now)) if (n > (was.get(nm) || 0)) return true; return false;
+}
+async function ckAutoCheck() {
+  if (clashJob || CK.autoRun || !views.length || (typeof loading !== 'undefined' && loading)) return;
+  if (moreSec === 'clash' && !$('p-more')?.hidden) return; // not while the person is looking at the clash panel
+  const p = r3Proj(), tests = ckTests().filter(t => t.auto); if (!tests.length) return;
+  if (CK.allP !== p || !CK.all) { ckLoadAll(); return; }
+  const now = r3VL().filter(L => L.visible).map(L => (L.doc.name || '') + ' V' + L.n), sig = p + '|' + now.join(',');
+  const due = tests.filter(t => !CK.autoTried.has(t.id + '|' + sig) && ckScope(t.a) && (t.kind === 'miss' || ckScope(t.b)) && ckDue(t, now)); if (!due.length) return;
+  CK.autoRun = true; const prev = CK.test, prevClash = {...clash}, prevUi = {ignore:{...(R3.ck.ignore || {})}, group:[...(R3.ck.group || [])]}; let found = 0;
+  try {
+    for (const t of due) { CK.autoTried.add(t.id + '|' + sig); if (moreSec === 'clash' && !$('p-more')?.hidden) break;
+      ckPick(t.id); await runClash(); const r = clashRes; if (!r || r.stopped) continue;
+      const last = CK.runs[CK.runs.length - 1]; if (last) { last.auto = true; ckSaveState(); }
+      if (r.nNew) { (R3.ck.unseen ||= {})[t.id] = (R3.ck.unseen[t.id] || 0) + r.nNew; found += r.nNew; } }
+  } catch (err) { console.warn('Scheduled clash run', err); }
+  finally { ckPick(prev); if (!prev) Object.assign(R3.ck, prevUi); Object.assign(clash, prevClash); store.set('clash', clash); CK.autoRun = false; r3Put('ckui', R3.ck); ckBadge(); }
+  toast('Scheduled clash run' + (due.length > 1 ? 's' : '') + ': ' + due.map(t => t.name).join(', ') + (found ? ' · ' + found + ' new' : ' · nothing new'));
+}
+function wire_analyse_clash_5() {
+  CK.autoTried = new Set();
+  $('p-more').addEventListener('change', async e => { if (e.target.id !== 'ckauto' || !CK.test) return;
+    const tests = ckTests().map(t => t.id === CK.test ? {...t, auto:e.target.value} : t); await ckSaveTests(tests);
+    toast(e.target.value ? 'This test now runs by itself: ' + CKAUTO.find(x => x[0] === e.target.value)[1].toLowerCase() : 'This test runs only when you press Run'); renderMore(); });
+  setInterval(() => { ckBadge(); ckAutoCheck(); }, 10000);
 }

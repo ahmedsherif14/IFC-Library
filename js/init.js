@@ -192,6 +192,7 @@ wire_analyse_shared_3();
 wire_analyse_clash_2();
 wire_analyse_clash_3();
 wire_analyse_clash_4();
+wire_analyse_clash_5();
 wire_analyse_shared_4();
 wire_analyse_quantities_2();
 wire_analyse_quantities_3();
