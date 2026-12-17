@@ -28,14 +28,14 @@ function wire_comments_comments() {
     if (t.dataset.esave && c && ensureDb()) {
       const k = 'e' + c.id, text = (drafts[k] ?? c.text).trim(); t.disabled = true;
       try {
-        const images = await uploadDraftImgs(k), upd = {text, images, ...issRead('ie' + c.id + '-'), editedAt:nowISO()};
+        const images = await uploadDraftImgs(k), upd = {text, images, ...issRead('ie' + c.id + '-'), editedAt:nowISO(), mentions:[...new Set([...cmtMentions(text, c.project), ...threadOf(c).flatMap(m => cmtMentions(m.text, c.project))])]};
         if ($('edsel-' + c.id)?.checked) { const cL = cmtModel(c) || active; const ids = [...sel].map(parseKey).filter(x => x.L === cL).map(x => x.id); upd.elements = ids.slice(0, 500).map(id => { const l = lineOf(cL, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(cL, id)}; }); upd.elementCount = ids.length; upd.version = cL.n; const lo = cmtLocFor(cL, ids); if (lo) upd.loc = lo; }
         if ($('edmk-' + c.id)?.checked) { upd.markups = markupData(); upd.camera = {pos:camera.position.toArray(), target:controls.target.toArray(), ortho}; }
         if ($('edsk-' + c.id)?.checked) upd.sketch = skData(); else if ($('edskx-' + c.id)?.checked) upd.sketch = null;
         const removed = (c.images || []).filter(i => !images.some(x => x.assetId === i.assetId));
         await db.doc('comments/' + c.id).update(upd);
         if (assets) for (const i of removed) await assets.delete(i.assetId).catch(() => {});
-        clearDraft(k); cEdit = null; toast('Comment #' + c.n + ' updated'); renderComments();
+        cmtSeen(c.id); clearDraft(k); cEdit = null; toast('Comment #' + c.n + ' updated'); renderComments();
       } catch (err) { t.disabled = false; toast('Could not save: ' + err.message); }
       return;
     }
@@ -43,10 +43,10 @@ function wire_comments_comments() {
       const k = 'r' + c.id, text = (drafts[k] || '').trim(); if (!text && !(draftImgs[k] || []).length) return $('rp-' + c.id)?.focus();
       t.disabled = true;
       try {
-        const images = await uploadDraftImgs(k), msg = {by:'you', text, at:nowISO(), ...(images.length ? {images} : {})};
-        const upd = {thread:[...(c.thread || []), msg]}; if (t.dataset.reopen) { upd.status = 'open'; upd.reopenedAt = nowISO(); }
+        const images = await uploadDraftImgs(k), msg = {by:'you', text, at:nowISO(), ...(cmtMeName ? {who:cmtMeName} : {}), ...(images.length ? {images} : {})}, ment = [...new Set([...(c.mentions || []), ...cmtMentions(text, c.project)])];
+        const upd = {thread:[...(c.thread || []), msg], ...(ment.length ? {mentions:ment} : {})}; if (t.dataset.reopen) { upd.status = 'open'; upd.reopenedAt = nowISO(); }
         await db.doc('comments/' + c.id).update(upd);
-        clearDraft(k); cReply = null; toast(t.dataset.reopen ? 'Sent — comment reopened for Claude' : 'Reply added'); renderComments();
+        cmtSeen(c.id); clearDraft(k); cReply = null; toast(t.dataset.reopen ? 'Sent — comment reopened for Claude' : 'Reply added'); renderComments();
       } catch (err) { t.disabled = false; toast('Could not send: ' + err.message); }
       return;
     }
@@ -119,9 +119,9 @@ function compose() {
       const images = [];
       for (const p of pendingImgs) { const a = await assets.upload(p.blob); images.push({assetId:a.id, name:p.name}); }
       const els = ids.slice(0, 500).map(id => { const l = lineOf(L, id); return {id, guid:val(l.GlobalId), name:val(l.Name), cls:ifcClass(L, id)}; });
-      const n = cmtNextN(L.doc.id);
-      await db.doc('comments/' + uid('c-')).set({modelId:L.doc.id, modelName:L.doc.name || '', project:L.doc.project || UNSORTED, version:L.n, fileName:L.ver.fileName || '', n, text, status:'open', images, elements:els, elementCount:ids.length,
-        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...(sections.length ? {sections:sxPack()} : {}), ...(cmtLocFor(L, ids) ? {loc:cmtLocFor(L, ids)} : {}), ...cmtVisFor(L), ...($('csk')?.checked ? {sketch:skData()} : {}), ...($('casg')?.value ? issAsgVal($('casg').value) : {}), ...issRead('ci'), createdAt:nowISO()});
+      const n = cmtNextN(L.doc.id), nid = uid('c-'), ment = cmtMentions(text, L.doc.project);
+      await db.doc('comments/' + nid).set({modelId:L.doc.id, modelName:L.doc.name || '', project:L.doc.project || UNSORTED, version:L.n, fileName:L.ver.fileName || '', n, text, status:'open', images, elements:els, elementCount:ids.length,
+        camera:{pos:camera.position.toArray(), target:controls.target.toArray(), ortho}, markups:markupData(), ...(sections.length ? {sections:sxPack()} : {}), ...(cmtLocFor(L, ids) ? {loc:cmtLocFor(L, ids)} : {}), ...cmtVisFor(L), ...($('csk')?.checked ? {sketch:skData()} : {}), ...($('casg')?.value ? issAsgVal($('casg').value) : {}), ...issRead('ci'), ...(cmtMeName ? {byName:cmtMeName} : {}), ...(ment.length ? {mentions:ment} : {}), createdAt:nowISO()}); cmtSeen(nid);
       composing = false; pendingImgs.forEach(p => URL.revokeObjectURL(p.url)); pendingImgs = []; renderProps(); tab('cmts'); toast('Comment #' + n + ' saved');
     } catch (err) { $('csave').disabled = false; toast('Could not save: ' + err.message); }
   };
@@ -209,18 +209,18 @@ function drawPins() {
 /* recolour when comments change, if the profile depends on them */
 function renderComments() {
   const act = comments.filter(c => statusOf(c) !== 'closed'), rv = comments.filter(c => statusOf(c) === 'review');
-  $('cmtn').textContent = act.length ? ' ' + act.length : '';
+  $('cmtn').textContent = act.length ? ' ' + act.length : ''; cmtBadge();
   const p = $('p-cmts');
   if (!active?.doc.id) p.innerHTML = '<p class="mute">Open a library model to review it with comments.</p>';
   else {
     const focusId = document.activeElement?.id, caret = document.activeElement?.selectionStart;
-    const f = {active:c => statusOf(c) !== 'closed', open:c => statusOf(c) === 'open', review:c => statusOf(c) === 'review', closed:c => statusOf(c) === 'closed', all:() => true}[cFilter] || (() => true);
+    const f = {active:c => statusOf(c) !== 'closed', open:c => statusOf(c) === 'open', review:c => statusOf(c) === 'review', closed:c => statusOf(c) === 'closed', mine:cmtMine, all:() => true}[cFilter] || (() => true);
     const list = comments.filter(f), opt = (v,l) => '<option value="' + v + '"' + (cFilter === v ? ' selected' : '') + '>' + l + '</option>';
     p.innerHTML = '<p class="mute" style="margin:0 0 6px">' + esc(cmtMulti() ? (curCoord()?.name || 'All models in the view') : labelOf(active)) + (rv.length ? ' · <b style="color:var(--ink)">' + rv.length + ' awaiting your review</b>' : '') + '</p>' +
-      '<div class="row"><select id="cfil" aria-label="Filter comments" style="flex:1 1 120px">' + opt('active','Open + to review') + opt('open','Open') + opt('review','To review') + opt('closed','Closed') + opt('all','All') + '</select><button id="ccopy"' + (comments.some(c => statusOf(c) === 'open') ? '' : ' disabled') + '>Copy for Claude</button></div>' +
+      '<div class="row"><select id="cfil" aria-label="Filter comments" style="flex:1 1 120px">' + opt('active','Open + to review') + opt('open','Open') + opt('review','To review') + opt('closed','Closed') + opt('mine', 'Mine' + (cmtMeName ? ' (' + esc(cmtMeName) + ')' : ': pick your name')) + opt('all','All') + '</select><button id="ccopy"' + (comments.some(c => statusOf(c) === 'open') ? '' : ' disabled') + '>Copy for Claude</button></div>' + cmtTeamHtml() +
       (list.length ? list.map(c => {
         const s = statusOf(c), id = esc(c.id), imgs = (c.images || []).filter(i => safeId(i.assetId)), th = threadOf(c);
-        let h = '<div class="cm ' + s + '" id="cm-' + id + '"><div class="hd"><span class="no">' + (c.n||'?') + '</span><span>' + (cmtMulti() ? '<b>' + esc(c.modelName || '') + '</b> · ' : '') + esc(fmtDate(c.createdAt)) + (c.version ? ' · on V' + c.version : '') + ' · ' + (c.elementCount || c.elements?.length || 0) + ' el.' + ((c.markups || []).length ? ' · ' + c.markups.length + ' meas.' : '') + (c.sketch?.strokes?.length ? ' · markup' : '') + (c.editedAt ? ' · edited' : '') + (c.assignee ? ' · → ' + esc(c.assignee) : '') + (c.sheet ? ' · on sheet ' + esc(c.sheet.number || c.sheet.name || '') : '') + '</span><span class="st ' + s + '" style="margin-left:auto">' + (s === 'review' ? 'To review' : ST[s]) + '</span></div>' + (c.attn ? '<div class="cmattn" style="margin:3px 0 0 26px"><span class="isst late">Needs attention</span> <span class="mute" style="font-size:12px">' + esc(c.attn.why || '') + '</span> <button class="ic" data-attnok="' + id + '" title="Clear the flag">Done</button></div>' : '') + (cmtLocText(c) || issTags(c) ? '<div class="mute cmloc" style="font-size:12px;margin:3px 0 0 26px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">' + (issTags(c) ? '<span class="isstags" style="margin:0">' + issTags(c) + '</span>' : '') + (cmtLocText(c) ? '<span title="Level and rooms of its items">' + esc(cmtLocText(c)) + '</span>' : '') + '</div>' : '');
+        let h = '<div class="cm ' + s + '" id="cm-' + id + '"><div class="hd"><span class="no">' + (c.n||'?') + '</span>' + cmtNewTag(c) + '<span>' + (cmtMulti() ? '<b>' + esc(c.modelName || '') + '</b> · ' : '') + esc(fmtDate(c.createdAt)) + (c.version ? ' · on V' + c.version : '') + ' · ' + (c.elementCount || c.elements?.length || 0) + ' el.' + ((c.markups || []).length ? ' · ' + c.markups.length + ' meas.' : '') + (c.sketch?.strokes?.length ? ' · markup' : '') + (c.editedAt ? ' · edited' : '') + (c.assignee ? ' · → ' + esc(c.assignee) : '') + (c.sheet ? ' · on sheet ' + esc(c.sheet.number || c.sheet.name || '') : '') + '</span><span class="st ' + s + '" style="margin-left:auto">' + (s === 'review' ? 'To review' : ST[s]) + '</span></div>' + (c.attn ? '<div class="cmattn" style="margin:3px 0 0 26px"><span class="isst late">Needs attention</span> <span class="mute" style="font-size:12px">' + esc(c.attn.why || '') + '</span> <button class="ic" data-attnok="' + id + '" title="Clear the flag">Done</button></div>' : '') + (cmtLocText(c) || issTags(c) ? '<div class="mute cmloc" style="font-size:12px;margin:3px 0 0 26px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">' + (issTags(c) ? '<span class="isstags" style="margin:0">' + issTags(c) + '</span>' : '') + (cmtLocText(c) ? '<span title="Level and rooms of its items">' + esc(cmtLocText(c)) + '</span>' : '') + '</div>' : '');
         if (cEdit === c.id) {
           const k = 'e' + c.id; if (!draftImgs[k]) draftImgs[k] = imgs.map(i => ({assetId:i.assetId, name:i.name}));
           const selN = [...sel].filter(x => parseKey(x).L === (cmtModel(c) || active)).length;
@@ -232,9 +232,9 @@ function renderComments() {
             (c.sketch?.strokes?.length ? '<label class="cls"><input type="checkbox" id="edskx-' + id + '"><span>Remove the markup from this comment</span></label>' : '') +
             '<div class="row"><button class="on" data-esave="' + id + '">Save changes</button><button data-ecancel="' + id + '">Cancel</button></div>';
         } else {
-          h += '<p>' + esc(c.text) + '</p>' + thumbHtml(imgs);
+          h += '<p>' + cmtMentionHtml(c.text, c.mentions) + '</p>' + thumbHtml(imgs) + cmtVerHtml(c);
         }
-        if (th.length) h += '<div class="thread">' + th.map(m => '<div class="msg ' + (m.by === 'claude' ? 'cl' : 'me') + '"><div class="who">' + (m.by === 'claude' ? 'Claude' + (m.v ? ' · V' + m.v : '') : m.by === 'rule' ? 'Automation' : 'You') + (m.at ? ' · ' + esc(fmtDate(m.at)) : '') + '</div><div>' + esc(m.text) + '</div>' + thumbHtml((m.images || []).filter(i => safeId(i.assetId))) + '</div>').join('') + '</div>';
+        if (th.length) h += '<div class="thread">' + th.map(m => '<div class="msg ' + (m.by === 'claude' ? 'cl' : 'me') + '"><div class="who">' + (m.by === 'claude' ? 'Claude' + (m.v ? ' · V' + m.v : '') : m.by === 'rule' ? 'Automation' : esc(m.who || 'You')) + (m.at ? ' · ' + esc(fmtDate(m.at)) : '') + '</div><div>' + cmtMentionHtml(m.text, c.mentions) + '</div>' + thumbHtml((m.images || []).filter(i => safeId(i.assetId))) + '</div>').join('') + '</div>';
         if (cReply === c.id) {
           const k = 'r' + c.id;
           h += '<textarea id="rp-' + id + '" data-draft="' + k + '" rows="3" placeholder="' + (s === 'review' ? 'What still needs to change? Sending reopens it for Claude.' : 'Add a note for Claude') + '">' + esc(drafts[k] || '') + '</textarea>' + imgPickerHtml(k) +
@@ -281,6 +281,7 @@ function showComment(c) {
     if (c.camera?.pos) flyTo(new THREE.Vector3(...c.camera.pos), new THREE.Vector3(...c.camera.target)); else fitSel();
     tab('cmts'); $('cm-' + c.id)?.scrollIntoView({block:'nearest'});
   }
+  if (cmtUnread(c)) { cmtSeen(c.id); renderComments(); }
   if (!skShow(c.sketch, 'comment #' + (c.n || '?')) && /^comment #/.test(R3.sk.fromView || '')) { R3.sk.strokes = []; R3.sk.fromView = null; R3.sk.hiddenByMove = false; r3SkDraw(); r3Rerender('sketch'); }
 }
 

@@ -36,6 +36,7 @@ const PARTS = [
   'comments/issues.js',
   'comments/charts.js',
   'comments/rules.js',
+  'comments/team.js',
   'compare/compare.js',
   'compare/props.js',
   'compare/tab.js',
