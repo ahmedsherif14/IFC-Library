@@ -178,6 +178,9 @@ body.uh-cube #cube,body.uh-home #home,body.uh-mk #mkbox,body.uh-sec #secbox,body
 .grpop .grrow select,.grpop .grrow input[type=range]{width:100%;min-width:0;margin:0;box-sizing:border-box}
 .grpop .grchk{display:flex!important;align-items:center;gap:8px;padding:4px 0;margin:0;cursor:pointer}.grpop .grchk input{flex:none;margin:0;width:auto;accent-color:var(--acc)}
 .grpop .gract{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:2px 0}.grpop .gract>*{text-align:center;margin:0}
+.grpop .grgo{display:flex;gap:6px;padding:4px 0}.grpop .grgo input{flex:1;min-width:0}
+.grpop .grax summary{cursor:pointer;padding:4px 0;font-size:12.5px}.grpop .graxl{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0;max-height:140px;overflow:auto}
+.grpop .graxl button{min-height:24px;padding:2px 8px;font-size:12px;border:1px solid var(--line);border-radius:6px;opacity:.55}.grpop .graxl button.on{opacity:1;border-color:var(--acc)}
 .grpop .grnote{margin:6px 0 2px;font-size:12px;line-height:1.35}.grpop h4{margin:2px 0 6px}
 /* display window groups */
 .dsppop details.dspd{border-top:1px solid var(--line);padding:4px 0}.dsppop details.dspd>summary{cursor:pointer;font-weight:600;padding:4px 2px;list-style:none;display:flex;align-items:center;gap:6px}.dsppop details.dspd>summary::before{content:'▸';font-size:11px;transition:transform .15s}.dsppop details.dspd[open]>summary::before{transform:rotate(90deg)}

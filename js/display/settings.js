@@ -8,7 +8,7 @@ function s2l(c) { return c <= 0.04045 ? c/12.92 : Math.pow((c + 0.055)/1.055, 2.
    // IFC colours are sRGB; the renderer works in linear light
 
 /* ---------- display settings ---------- */
-const DSP0 = {bg:'auto', bg1:'#f4f6f8', bg2:'#c9d4dc', grad:true, ao:'still', aoQ:'high', aoK:0.7, light:1, glass:true, fastNav:'auto', pr:'auto', navGlass:'simple', edges:false, edgeCol:'#1f2937', edgeW:1, edgeA:30, edgeMove:'hide', autoPerf:'on', fpsShow:false, grids:false, gridTop:true, gridCol:'#2563eb', gridAt:'grid', gridSnap:true};
+const DSP0 = {bg:'auto', bg1:'#f4f6f8', bg2:'#c9d4dc', grad:true, ao:'still', aoQ:'high', aoK:0.7, light:1, glass:true, fastNav:'auto', pr:'auto', navGlass:'simple', edges:false, edgeCol:'#1f2937', edgeW:1, edgeA:30, edgeMove:'hide', autoPerf:'on', fpsShow:false, shotK:2, shotT:false, grids:false, gridTop:true, gridCol:'#2563eb', gridAt:'grid', gridSnap:true};
 
 let dsp;
 
@@ -211,11 +211,35 @@ function dspUsePreset(k, quiet) {
   if (!quiet) toast('Display: ' + (k[0] === 'u' ? dspUserP[p][+k.slice(1)].name : DSP_BUILTIN.find(b => b[0] === k)[1]) + ' (kept for ' + p + ')');
 }
 
+/* ================= high-resolution picture: the 3D view drawn again at 2× or 4× its pixels (shading, edges, grids included),
+   on the view's background or transparent ================= */
+async function dspShot() {
+  const k = +dsp.shotK || 2, pr0 = renderer.getPixelRatio(), W = cv.clientWidth, H = cv.clientHeight, pr = Math.min(Math.max(1, devicePixelRatio)*k, 8192/Math.max(W, H));
+  let blob;
+  try {
+    renderer.setPixelRatio(pr); renderer.render(scene, camera);
+    const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; const x = out.getContext('2d');
+    if (!dsp.shotT) {
+      const pair = bgPair(); if (pair && !(dsp.bg === 'custom' && dsp.bgStyle && dsp.bgStyle !== 'grad' && dsp.bgStyle !== 'solid')) { const g = x.createLinearGradient(0, 0, 0, out.height); g.addColorStop(0, pair[0]); g.addColorStop(1, pair[1]); x.fillStyle = g; }
+      else x.fillStyle = getComputedStyle(stage).backgroundColor || '#ffffff';
+      x.fillRect(0, 0, out.width, out.height);
+    }
+    x.drawImage(cv, 0, 0);
+    try { if (typeof lkLegendDraw === 'function') lkLegendDraw(x, out.width, out.height); } catch (err) { console.warn(err); }   // the colour legend (colours/), a DOM overlay
+    blob = await new Promise(r => out.toBlob(r, 'image/png'));
+  } finally { renderer.setPixelRatio(pr0); try { resize(); } catch {} redraw(); }
+  if (!blob) return toast('The picture could not be made (too large for this browser)');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (active?.doc?.name || 'view').replace(/[^\w.-]+/g, '_') + ' ' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.png';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Picture saved (' + Math.round(cv.clientWidth*pr) + ' \u00d7 ' + Math.round(cv.clientHeight*pr) + ' px)');
+}
+
 function wire_display_presets() {
   dspUserP = store.get('dspPresets', {}); dspPick = store.get('dspPick', {});
   dspPop.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.dpre) { e.stopImmediatePropagation(); dspUsePreset(b.dataset.dpre); }
+    if (b.dataset.dshot !== undefined) { e.stopImmediatePropagation(); if (!views.length) return toast('Open a model first'); dspShot().catch(err => toast('Picture failed: ' + err.message)); }
+    else if (b.dataset.dpre) { e.stopImmediatePropagation(); dspUsePreset(b.dataset.dpre); }
     else if (b.dataset.dpsave !== undefined) {
       e.stopImmediatePropagation(); const p = projOf(), list = dspUserP[p] ||= [], v = {}; for (const k of DSP_PK) if (dsp[k] !== undefined) v[k] = dsp[k];
       list.push({name:'Mine ' + (list.length + 1), v}); if (list.length > 6) list.shift(); store.set('dspPresets', dspUserP);
@@ -261,6 +285,10 @@ function renderDsp() {
     (aoSupported() ? '' : '<span class="mute">' + esc(AO.why) + '</span>') + '</div>' +
     '<div class="dsps"><b>Lighting</b><label class="chk">Brightness <input type="range" min="60" max="140" step="5" data-dk="light" value="' + Math.round(dsp.light*100) + '"> <span>' + Math.round(dsp.light*100) + '%</span></label></div>' +
     '<div class="dsps"><b>Panels</b><label class="chk"><input type="checkbox" data-dk="glass"' + (dsp.glass ? ' checked' : '') + '> Glass-style panels (frosted, see-through)</label></div>' +
+    '<div class="dsps"><b>Picture</b><span class="mute">Save the view as a sharp PNG with the current display settings.</span>' +
+    '<div class="row"><select data-dk="shotK" aria-label="Picture size" style="width:auto">' + o(2, '2\u00d7 screen', dsp.shotK) + o(4, '4\u00d7 screen', dsp.shotK) + '</select>' +
+    '<label class="chk"><input type="checkbox" data-dk="shotT"' + (dsp.shotT ? ' checked' : '') + '> Transparent background</label></div>' +
+    '<div class="row"><button data-dshot>Save picture</button></div></div>' +
     '<div class="dsps"><b>Performance</b>' +
     '<label class="dspr"><span>Resolution</span><select data-dk="pr">' + o('auto', 'Sharp', dsp.pr) + o('1.5', 'Balanced', dsp.pr) + o('1', 'Fast', dsp.pr) + '</select></label>' +
     '<label class="dspr"><span>Lower resolution while moving</span><select data-dk="fastNav" title="Auto: only for big models">' + o('auto', 'Auto', dsp.fastNav) + o('on', 'Always', dsp.fastNav) + o('off', 'Never', dsp.fastNav) + '</select></label>' +

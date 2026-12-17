@@ -58,7 +58,7 @@ void main() {
       const lowRes = AO.moving && fastNavOn();
       if (lowRes && !AO.low) { AO.low = true; AO.pr = renderer.getPixelRatio(); const lo = perfLvl >= 3 ? 0.75 : 1; if (AO.pr > lo) renderer.setPixelRatio(lo); }
       else if (!lowRes && AO.low) { AO.low = false; if (AO.pr && renderer.getPixelRatio() !== AO.pr) renderer.setPixelRatio(AO.pr); }
-      if (gridG.visible) gridG.traverse(o => { if (o.isSprite) spriteScale(o); });
+      if (gridG.visible) gridG.traverse(o => { if (o.isSprite) spriteScale(o); }); if (levG.visible) levG.traverse(o => { if (o.isSprite) spriteScale(o); });
       draw(sc, cam);
       const slow = AO.moving && perfLvl >= 1, wantAO = dsp.ao !== 'off' && !(dsp.ao === 'still' && AO.moving) && !slow, wantE = !!dsp.edges && !(AO.moving && dsp.edgeMove !== 'keep') && !slow;
       if (!views.length || (!wantAO && !wantE) || !aoSupported()) return;

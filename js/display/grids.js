@@ -115,10 +115,11 @@ function gridLevels() {   // heights (file metres) offered under "Show at"
 
 function gridsDirty() { gridSig = ''; }
 
-const gridSigNow = () => (dsp.grids ? '1' : '0') + views.map(L => L.k + (L.visible ? 'v' : 'h') + L.group.matrixWorld.elements.map(v => v.toFixed(4)).join(',')).join('|') + '|' + (gridDoc()?.updatedAt || '') + (gridImp?.project === projOf() ? 'i' : '') + dsp.gridAt + dsp.gridTop + dsp.gridCol + (dsp.gridSrc || 'all');
+const gridSigNow = () => (dsp.grids ? '1' : '0') + views.map(L => L.k + (L.visible ? 'v' : 'h') + L.group.matrixWorld.elements.map(v => v.toFixed(4)).join(',')).join('|') + '|' + (gridDoc()?.updatedAt || '') + (gridImp?.project === projOf() ? 'i' : '') + dsp.gridAt + dsp.gridTop + dsp.gridCol + (dsp.gridSrc || 'all') + (dsp.gridOff || []).join(',') + '|' + (dsp.levels ? 'L' : '');
 
 function wire_display_grids() {
-  setInterval(() => { if (!views.length && !gridG.children.length) return; const s = gridSigNow(); if (s !== gridSig) { gridSig = s; try { buildGrids(); } catch (err) { console.warn(err); } if (!$('dsppop').hidden) renderDsp(); } }, 500);
+  setInterval(() => { if (!views.length && !gridG.children.length) return; const s = gridSigNow(); if (s !== gridSig) { gridSig = s; try { buildGrids(); } catch (err) { console.warn(err); } try { buildLevels(); } catch (err) { console.warn(err); } if (!$('dsppop').hidden) renderDsp(); } }, 500);
+  levG.renderOrder = 991; scene.add(levG);
 }
 
 async function importGrids(file) {
@@ -147,7 +148,7 @@ function wire_display_grids_2() {
 let GRIDDEF;
 
 function wire_display_grids_3() {
-  GRIDDEF = {gridMode:dsp.gridAt && dsp.gridAt !== 'grid' ? 'fixed' : 'own', gridColA:'#e5484d', gridColB:'#16a34a', gridLabels:'both', gridLbl:1, gridSrc:'all'};
+  GRIDDEF = {gridMode:dsp.gridAt && dsp.gridAt !== 'grid' ? 'fixed' : 'own', gridColA:'#e5484d', gridColB:'#16a34a', gridLabels:'both', gridLbl:1, gridSrc:'all', gridOff:[], levels:false};
   for (const [k, v] of Object.entries(GRIDDEF)) if (dsp[k] === undefined) dsp[k] = v;
   setInterval(() => { if (!dsp.grids || !views.length || !['below', 'above', 'both', 'all'].includes(dsp.gridMode)) return; const s = JSON.stringify(gridPlan()); if (s !== gridPlanSig) { try { buildGrids(); } catch (err) { console.warn(err); } } }, 700);
   gridGroup = ribGroup('view', tbBtn('gr-on', 'grid', 'Grids', 'Show or hide grid lines (G)') +
@@ -162,6 +163,11 @@ function wire_display_grids_3() {
   for (const [id, k] of [['gr-col', 'gridCol'], ['gr-cola', 'gridColA'], ['gr-colb', 'gridColB']]) $(id).oninput = e => { gridMats.clear(); gridSet(k, e.target.value); };
   $('gr-more').onclick = e => { e.stopPropagation(); popToggle(grPop, $('gr-more'), renderGrPop); };
   grPop.addEventListener('change', e => { const k = e.target.dataset.gk; if (!k) return; gridSet(k, e.target.type === 'checkbox' ? e.target.checked : k === 'gridLbl' ? +e.target.value/100 : e.target.value); });
+  grPop.addEventListener('click', e => {
+    const ax = e.target.closest('[data-gax]'); if (ax) { const off = gridOffSet(), t = ax.dataset.gax; off.has(t) ? off.delete(t) : off.add(t); gridSet('gridOff', [...off]); return; }
+    if (e.target.closest('[data-gx="axall"]')) return gridSet('gridOff', []);
+    if (e.target.closest('[data-gx="go"]')) return gridGo($('grgo').value);
+  });
   grPop.addEventListener('click', e => { if (e.target.closest('[data-gx="rm"]')) { removeImportedGrids().then(() => popClose(grPop)); } });
   addEventListener('keydown', e => { if (e.key.toLowerCase() === 'g' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing() && views.length && !walk) $('gr-on').click(); });
   setInterval(() => { if (views.length) gridUI(); }, 1500);
@@ -196,6 +202,7 @@ function buildGrids() {
     for (const src of gridSources()) {
       const up = IFC2W(0, 0, 1).transformDirection(src.T).normalize(), toW = p => IFC2W(p[0], p[1], lvl.z ?? p[2]).applyMatrix4(src.T);
       for (const a of src.g.axes) {
+        if (a.tag && gridOffSet().has(a.tag)) continue;   // hidden in Options › Axes
         const W = a.pts.map(toW), pos = [];
         for (let i = 1; i < W.length; i++) { pos.push(...W[i-1].toArray(), ...W[i].toArray()); if (!lvl.main) continue; const d = W[i].clone().sub(W[i-1]); d.addScaledVector(up, -d.dot(up)); if (d.lengthSq() < 1e-10) continue; d.normalize(); gridSegs.push({tag:a.tag, a:W[i-1], b:W[i], dir:d, up, n:d.clone().cross(up).normalize()}); }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); const l = new THREE.LineSegments(g, mat); l.renderOrder = 990; l.raycast = () => {}; gridG.add(l);
@@ -222,15 +229,85 @@ function gridSet(k, v) { dsp[k] = v; saveDsp(); if (k === 'gridMode' && v === 'f
 
 function renderGrPop() {
   const o = (v, l, c) => '<option value="' + esc(v) + '"' + (String(v) === String(c) ? ' selected' : '') + '>' + esc(l) + '</option>', imp = gridImp?.project === projOf() ? gridImp : gridDoc();
+  const off = gridOffSet(), tags = views.length ? [...new Set(gridSources().flatMap(x => x.g.axes.map(a => a.tag)).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, {numeric:true})) : [];
   const srcs = views.length ? gridSourcesAll() : [], row = (l, c) => '<div class="grrow"><span>' + l + '</span>' + c + '</div>';
   grPop.innerHTML = '<h4>Grid options</h4>' +
     row('Source', '<select data-gk="gridSrc" title="Which file\u2019s grid lines to show">' + o('all', srcs.length > 1 ? 'All (' + srcs.length + ' files)' : 'All', dsp.gridSrc) + srcs.map(x => o(x.key, x.name + ' \u00b7 ' + x.g.axes.length + ' lines', dsp.gridSrc)).join('') + '</select>') +
     (views.length && !srcs.length ? '<p class="mute grnote">The open models have no IFC grids. Import them from a separate IFC below.</p>' : '') +
+    '<div class="grgo"><input id="grgo" type="search" placeholder="Go to a crossing, e.g. A-3" aria-label="Go to grid crossing" autocomplete="off"><button data-gx="go">Go</button></div>' +
+    (tags.length ? '<details class="grax"' + (grAxOpen ? ' open' : '') + '><summary>Axes <span class="mute">(' + (tags.length - off.size) + ' of ' + tags.length + ' shown)</span></summary><div class="graxl">' +
+      tags.map(t => '<button data-gax="' + esc(t) + '" class="' + (off.has(t) ? '' : 'on') + '" title="Show or hide axis ' + esc(t) + '">' + esc(t) + '</button>').join('') +
+      '</div><div class="gract"><button data-gx="axall">Show all</button></div></details>' : '') +
+    '<label class="grchk"><input type="checkbox" data-gk="levels"' + (dsp.levels ? ' checked' : '') + '><span>Level markers (storey name and height)</span></label>' +
     row('Labels', '<select data-gk="gridLabels">' + o('both', 'Both ends', dsp.gridLabels) + o('start', 'Start', dsp.gridLabels) + o('end', 'End', dsp.gridLabels) + o('none', 'None', dsp.gridLabels) + '</select>') +
     row('Label size', '<input type="range" min="50" max="180" step="10" data-gk="gridLbl" value="' + Math.round(dsp.gridLbl*100) + '">') +
     '<label class="grchk"><input type="checkbox" data-gk="gridTop"' + (dsp.gridTop ? ' checked' : '') + '><span>Draw over the model</span></label>' +
     '<label class="grchk"><input type="checkbox" data-gk="gridSnap"' + (dsp.gridSnap ? ' checked' : '') + '><span>Measure snaps to grids</span></label><hr>' +
     '<div class="gract"><label class="btnl" for="gridfile2">Import grids from an IFC\u2026</label><input id="gridfile2" type="file" accept=".ifc" hidden>' + (imp ? '<button data-gx="rm">Remove imported \u201c' + esc(imp.name || 'grids') + '\u201d</button>' : '') + '</div>' +
     '<p class="mute grnote">Modes follow Navisworks: the level below / above the camera changes as you move up and down.</p>';
+  $('grgo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); gridGo(e.target.value); } };
+  grPop.querySelector('.grax')?.addEventListener('toggle', e => { grAxOpen = e.target.open; });
   $('gridfile2').onchange = e => { const f = e.target.files[0]; if (f) importGrids(f); e.target.value = ''; popClose(grPop); };
+}
+
+/* ================= grids: hide single axes, go to a crossing (“A-3”), level markers ================= */
+let grAxOpen = false;
+
+const gridOffSet = () => new Set(dsp.gridOff || []);
+
+/* "A-3", "A/3", "A 3", "A3": two axis tags; the crossing of their lines is framed from the current direction */
+function gridGo(q) {
+  q = String(q || '').trim(); if (!q) return;
+  if (!dsp.grids) { gridSet('grids', true); }
+  try { buildGrids(); } catch {}
+  const segsOf = t => gridSegs.filter(g => g.tag.toLowerCase() === t.toLowerCase()), tags = [...new Set(gridSegs.map(g => g.tag))];
+  let pair = null;
+  for (let i = 1; i < q.length && !pair; i++) {   // try every split point, so tags with dashes still work
+    const a = q.slice(0, i).replace(/[-\/,\s×x]+$/i, ''), b = q.slice(i).replace(/^[-\/,\s×x]+/i, '');
+    if (a && b && segsOf(a).length && segsOf(b).length) pair = [a, b];
+  }
+  const hid = [...gridOffSet()].filter(t => q.toLowerCase().includes(t.toLowerCase()));
+  if (!pair && hid.length) return toast('Axis ' + hid.join(', ') + ' is hidden: show it in Options \u203a Axes');
+  if (!pair) return toast(tags.length ? 'No crossing “' + q + '”. Axes: ' + tags.slice(0, 20).join(', ') : 'No grid lines are shown');
+  let best = null;
+  for (const s1 of segsOf(pair[0])) for (const s2 of segsOf(pair[1])) {
+    const den = s1.dir.dot(s2.n); if (Math.abs(den) < 1e-6) continue;
+    const t = s2.a.clone().sub(s1.a).dot(s2.n)/den, P = s1.a.clone().addScaledVector(s1.dir, t), len = s1.a.distanceTo(s1.b);
+    const out = Math.max(0, -t, t - len); if (!best || out < best.out) best = {P, out};
+  }
+  if (!best) return toast('Axes ' + pair[0] + ' and ' + pair[1] + ' are parallel');
+  const r = Math.max(2, (sceneBox && !sceneBox.isEmpty() ? sceneBox.getSize(new THREE.Vector3()).length() : 40)/25);
+  fitBox(new THREE.Box3().setFromCenterAndSize(best.P, new THREE.Vector3(r, r, r)));
+  toast('Grid ' + pair[0] + ' / ' + pair[1]); popClose(grPop);
+}
+
+const levG = new THREE.Group();
+
+const levMat = new THREE.LineDashedMaterial({color:0x475569, dashSize:0.4, gapSize:0.25, transparent:true, opacity:0.85, depthTest:false});
+
+function levTag(text) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), f = '600 22px Inter, system-ui, sans-serif'; x.font = f;
+  const w = Math.ceil(x.measureText(text).width) + 22, h = 36; c.width = w; c.height = h;
+  x.fillStyle = 'rgba(255,255,255,.92)'; x.strokeStyle = '#475569'; x.lineWidth = 2; x.beginPath(); x.roundRect(1, 1, w - 2, h - 2, 6); x.fill(); x.stroke();
+  x.fillStyle = '#0f172a'; x.font = f; x.textBaseline = 'middle'; x.fillText(text, 11, h/2 + 1);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, sizeAttenuation:false, transparent:true})); sp.center.set(0, 0.5); sp.userData.px = [w*0.55, h*0.55]; sp.renderOrder = 996; sp.raycast = () => {}; spriteScale(sp); return sp;
+}
+
+/* each storey of the open models: a dashed line along one edge of the model at that height, with its name and elevation */
+function buildLevels() {
+  clearGroup(levG); levG.visible = !!dsp.levels && views.length > 0 && sceneBox && !sceneBox.isEmpty(); if (!levG.visible) return redraw();
+  const seen = new Set(), B = sceneBox, size = B.getSize(new THREE.Vector3());
+  for (const L of views) if (L.role === 'view' && L.visible) {
+    let g = gridCache.get(L.k); if (!g) { g = readGrids(L.modelID); gridCache.set(L.k, g); }
+    const T = L.group.matrixWorld.clone().multiply(L.coord), up = IFC2W(0, 0, 1).transformDirection(T).normalize();
+    for (const st of g.storeys || []) {
+      const key = st.name + '@' + st.z.toFixed(3); if (seen.has(key)) continue; seen.add(key);
+      const P = IFC2W(0, 0, st.z).applyMatrix4(T), c0 = new THREE.Vector3(B.max.x, B.min.y, B.max.z), c = c0.clone().addScaledVector(up, P.clone().sub(c0).dot(up));
+      const a = c.clone().add(new THREE.Vector3(-size.x*0.25, 0, 0)), b = c.clone().add(new THREE.Vector3(size.x*0.04, 0, 0));
+      const geo = new THREE.BufferGeometry().setFromPoints([a, b]), ln = new THREE.Line(geo, levMat); ln.computeLineDistances(); ln.renderOrder = 991; ln.raycast = () => {}; levG.add(ln);
+      const sp = levTag(st.name + '  ' + (st.z >= 0 ? '+' : '') + fmtLen(st.z, true)); sp.position.copy(b); levG.add(sp);
+    }
+  }
+  redraw();
 }
