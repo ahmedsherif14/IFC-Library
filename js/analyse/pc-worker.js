@@ -2,7 +2,7 @@
    A module file, NOT in loader.js PARTS. It runs two ways (same pattern as model/geo-worker.js):
    - as a Web Worker (point-clouds.js starts it): message {file, keep} → {type:'prog', label, frac} … then {type:'done', cloud} or {type:'error', message};
    - imported on the page when a worker cannot start: point-clouds.js calls readCloud(file, keep, onProg).
-   cloud = {leaves:[{pos Float32Array, rgb Uint8Array|null, it Uint8Array|null, n, c:[x,y,z], r}], hasCol, hasInt, lbox:[6], o:[3], n, total, fmt}.
+   cloud = {leaves:[{pos Float32Array, rgb Uint8Array|null, it Uint8Array|null, cls Uint8Array|null (LAS classification), n, c:[x,y,z], r}], hasCol, hasInt, hasCls, lbox:[6], o:[3], n, total, fmt}.
    Each leaf is shuffled, so its first k points are an even sample of it. Positions are relative to o. */
 
 let KEEP = 15e6, PROG = () => {};
@@ -25,15 +25,15 @@ const ga = (el, n) => el.attrs[n] ?? null;
 
 /* ---------- sink: keeps an even sample of at most KEEP points while a file streams in ---------- */
 function pcSink(total) { const cap = Math.max(1000, Math.round(KEEP)), step = Math.max(1, Math.ceil((total || 0) / cap)), m = Math.min(cap, Math.max(1000, Math.ceil((total || 0) / step) + 16));
-  return {step, cap, m, i:0, k:0, o:null, pos:new Float32Array(m * 3), col:new Uint16Array(m * 3), it:new Float32Array(m), hasCol:false, hasInt:false, total:total || 0}; }
+  return {step, cap, m, i:0, k:0, o:null, pos:new Float32Array(m * 3), col:new Uint16Array(m * 3), it:new Float32Array(m), cls:new Uint8Array(m), hasCol:false, hasInt:false, hasCls:false, total:total || 0}; }
 
-function pcGrow(s) { const m = Math.min(s.cap, s.m * 2), g = (A, w) => { const B = new A.constructor(m * w); B.set(A.subarray(0, s.k * w)); return B; }; s.pos = g(s.pos, 3); s.col = g(s.col, 3); s.it = g(s.it, 1); s.m = m; }
+function pcGrow(s) { const m = Math.min(s.cap, s.m * 2), g = (A, w) => { const B = new A.constructor(m * w); B.set(A.subarray(0, s.k * w)); return B; }; s.pos = g(s.pos, 3); s.col = g(s.col, 3); s.it = g(s.it, 1); s.cls = g(s.cls, 1); s.m = m; }
 
 function pcAdd(s, x, y, z) { // returns the slot for colour / intensity, or -1
   if (!(isFinite(x) && isFinite(y) && isFinite(z))) return -1;
   if (s.k >= s.m && s.m < s.cap) pcGrow(s); // the count was a guess: make room
   if (s.k >= s.m) { // at the limit: keep every other point and double the step
-    const h = Math.ceil(s.k / 2); for (let j = 0; j < h; j++) { const a = j * 3, b = j * 6; s.pos[a] = s.pos[b]; s.pos[a + 1] = s.pos[b + 1]; s.pos[a + 2] = s.pos[b + 2]; s.col[a] = s.col[b]; s.col[a + 1] = s.col[b + 1]; s.col[a + 2] = s.col[b + 2]; s.it[j] = s.it[j * 2]; }
+    const h = Math.ceil(s.k / 2); for (let j = 0; j < h; j++) { const a = j * 3, b = j * 6; s.pos[a] = s.pos[b]; s.pos[a + 1] = s.pos[b + 1]; s.pos[a + 2] = s.pos[b + 2]; s.col[a] = s.col[b]; s.col[a + 1] = s.col[b + 1]; s.col[a + 2] = s.col[b + 2]; s.it[j] = s.it[j * 2]; s.cls[j] = s.cls[j * 2]; }
     s.k = h; s.step *= 2; if ((s.i - 1) % s.step) return -1; }
   if (!s.o) s.o = [x, y, z]; const k = s.k++, j = k * 3; s.pos[j] = x - s.o[0]; s.pos[j + 1] = y - s.o[1]; s.pos[j + 2] = z - s.o[2]; return k;
 }
@@ -46,11 +46,11 @@ async function pcReadLas(f) {
   let n = dv.getUint32(107, true); if (!n && minor >= 4 && dv.byteLength > 255) n = Number(dv.getBigUint64(247, true));
   const sx = dv.getFloat64(131, true), sy = dv.getFloat64(139, true), sz = dv.getFloat64(147, true), ox = dv.getFloat64(155, true), oy = dv.getFloat64(163, true), oz = dv.getFloat64(171, true);
   const rgbAt = {2:20, 3:28, 5:28, 7:30, 8:30, 10:30}[fmt]; n = Math.min(n, Math.floor((f.size - off) / len));
-  const s = pcSink(n); s.hasCol = rgbAt != null; s.hasInt = true; s.fmt = 'LAS 1.' + minor; const per = Math.max(1, Math.floor((32 << 20) / len));
+  const s = pcSink(n); s.hasCol = rgbAt != null; s.hasInt = true; s.hasCls = true; s.fmt = 'LAS 1.' + minor; const per = Math.max(1, Math.floor((32 << 20) / len));
   for (let i0 = 0; i0 < n; i0 += per) {
     const i1 = Math.min(n, i0 + per), v = new DataView(await f.slice(off + i0 * len, off + i1 * len).arrayBuffer());
     for (let i = i0; i < i1; i++) { if (s.i++ % s.step) continue; const b = (i - i0) * len, k = pcAdd(s, v.getInt32(b, true) * sx + ox, v.getInt32(b + 4, true) * sy + oy, v.getInt32(b + 8, true) * sz + oz); if (k < 0) continue;
-      s.it[k] = v.getUint16(b + 12, true); if (rgbAt != null) { const j = k * 3; s.col[j] = v.getUint16(b + rgbAt, true); s.col[j + 1] = v.getUint16(b + rgbAt + 2, true); s.col[j + 2] = v.getUint16(b + rgbAt + 4, true); } }
+      s.it[k] = v.getUint16(b + 12, true); s.cls[k] = fmt < 6 ? v.getUint8(b + 15) & 31 : v.getUint8(b + 16); if (rgbAt != null) { const j = k * 3; s.col[j] = v.getUint16(b + rgbAt, true); s.col[j + 1] = v.getUint16(b + rgbAt + 2, true); s.col[j + 2] = v.getUint16(b + rgbAt + 4, true); } }
     pcProg('Reading', i1 / n); await pcYield(); }
   return s;
 }
@@ -174,20 +174,20 @@ async function pcReadLaz(f) {
   const z = new M.LASZip(); let pp = 0;
   try {
     z.open(fp, buf.length); const n = z.getCount(), len = z.getPointLength(), fmt = z.getPointFormat() & 0x3f, rgbAt = {2:20, 3:28, 5:28, 7:30, 8:30, 10:30}[fmt]; pp = M._malloc(len);
-    const s = pcSink(n); s.hasCol = rgbAt != null; s.hasInt = true; s.fmt = 'LAZ 1.' + minor; let dv = new DataView(M.HEAPU8.buffer), t0 = performance.now();
+    const s = pcSink(n); s.hasCol = rgbAt != null; s.hasInt = true; s.hasCls = true; s.fmt = 'LAZ 1.' + minor; let dv = new DataView(M.HEAPU8.buffer), t0 = performance.now();
     for (let i = 0; i < n; i++) { z.getPoint(pp); if (s.i++ % s.step) continue; if (dv.buffer !== M.HEAPU8.buffer) dv = new DataView(M.HEAPU8.buffer);
       const k = pcAdd(s, dv.getInt32(pp, true) * sx + ox, dv.getInt32(pp + 4, true) * sy + oy, dv.getInt32(pp + 8, true) * sz + oz); if (k < 0) continue;
-      s.it[k] = dv.getUint16(pp + 12, true); if (rgbAt != null) { const j = k * 3; s.col[j] = dv.getUint16(pp + rgbAt, true); s.col[j + 1] = dv.getUint16(pp + rgbAt + 2, true); s.col[j + 2] = dv.getUint16(pp + rgbAt + 4, true); }
+      s.it[k] = dv.getUint16(pp + 12, true); s.cls[k] = fmt < 6 ? dv.getUint8(pp + 15) & 31 : dv.getUint8(pp + 16); if (rgbAt != null) { const j = k * 3; s.col[j] = dv.getUint16(pp + rgbAt, true); s.col[j + 1] = dv.getUint16(pp + rgbAt + 2, true); s.col[j + 2] = dv.getUint16(pp + rgbAt + 4, true); }
       if ((i & 65535) === 0 && performance.now() - t0 > 200) { pcProg('Reading', i / n); await pcYield(); t0 = performance.now(); } }
     return s;
   } finally { try { z.delete(); } catch {} if (pp) M._free(pp); M._free(fp); }
 }
 
 /* ---------- level-of-detail cells ---------- */
-function pcLeaf(pos, rgb, it, n) { let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+function pcLeaf(pos, rgb, it, n, cls) { let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
   for (let i = 0; i < n * 3; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
   const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]; let r = 0; for (let i = 0; i < n * 3; i += 3) { const d = (pos[i] - c[0]) ** 2 + (pos[i + 1] - c[1]) ** 2 + (pos[i + 2] - c[2]) ** 2; if (d > r) r = d; }
-  return {pos, rgb, it, n, c, r:Math.sqrt(r)}; }
+  return {pos, rgb, it, cls, n, c, r:Math.sqrt(r)}; }
 
 function pcPartition(s) {
   const N = s.k, P = s.pos, idx = new Uint32Array(N), tmp = new Uint32Array(N), mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
@@ -195,11 +195,11 @@ function pcPartition(s) {
   let cmax = 0; if (s.hasCol) for (let i = 0; i < N * 3; i++) if (s.col[i] > cmax) cmax = s.col[i]; const hasCol = s.hasCol && cmax > 0, ck = cmax > 255 ? 257 : 1;
   let i0 = 0, i1 = 1; if (s.hasInt) { let a = Infinity, b = -Infinity; for (let i = 0; i < N; i++) { const v = s.it[i]; if (v < a) a = v; if (v > b) b = v; }
     if (b > a) { const H = new Uint32Array(1024), w = (b - a) / 1023; for (let i = 0; i < N; i++) H[Math.round((s.it[i] - a) / w)]++; let c = 0, lo = 0, hi = 1023; for (; lo < 1023 && (c += H[lo]) < N * 0.01; lo++); c = 0; for (; hi > 0 && (c += H[hi]) < N * 0.01; hi--); i0 = a + lo * w; i1 = a + Math.max(hi, lo + 1) * w; } }
-  const hasInt = s.hasInt && i1 > i0, leaves = [], LEAF = 50000;
+  const hasInt = s.hasInt && i1 > i0, leaves = [], LEAF = 50000; let hasCls = false; if (s.hasCls) for (let i = 1; i < N; i++) if (s.cls[i] !== s.cls[0]) { hasCls = true; break; }
   const leaf = (lo, hi) => { const n = hi - lo; for (let i = hi - 1; i > lo; i--) { const j = lo + Math.floor(Math.random() * (i - lo + 1)), t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
-    const pos = new Float32Array(n * 3), rgb = hasCol ? new Uint8Array(n * 3) : null, it = hasInt ? new Uint8Array(n) : null;
-    for (let a = 0; a < n; a++) { const p = idx[lo + a], b = p * 3, c = a * 3; pos[c] = P[b]; pos[c + 1] = P[b + 1]; pos[c + 2] = P[b + 2]; if (rgb) { rgb[c] = s.col[b] / ck; rgb[c + 1] = s.col[b + 1] / ck; rgb[c + 2] = s.col[b + 2] / ck; } if (it) it[a] = Math.max(0, Math.min(255, 255 * (s.it[p] - i0) / (i1 - i0))); }
-    leaves.push(pcLeaf(pos, rgb, it, n)); };
+    const pos = new Float32Array(n * 3), rgb = hasCol ? new Uint8Array(n * 3) : null, it = hasInt ? new Uint8Array(n) : null, cls = hasCls ? new Uint8Array(n) : null;
+    for (let a = 0; a < n; a++) { const p = idx[lo + a], b = p * 3, c = a * 3; pos[c] = P[b]; pos[c + 1] = P[b + 1]; pos[c + 2] = P[b + 2]; if (rgb) { rgb[c] = s.col[b] / ck; rgb[c + 1] = s.col[b + 1] / ck; rgb[c + 2] = s.col[b + 2] / ck; } if (it) it[a] = Math.max(0, Math.min(255, 255 * (s.it[p] - i0) / (i1 - i0))); if (cls) cls[a] = s.cls[p]; }
+    leaves.push(pcLeaf(pos, rgb, it, n, cls)); };
   const part = (lo, hi, a, b, d) => {
     if (hi - lo <= LEAF || d >= 18) return leaf(lo, hi);
     const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], oc = i => { const p = idx[i] * 3; return (P[p] >= c[0] ? 1 : 0) | (P[p + 1] >= c[1] ? 2 : 0) | (P[p + 2] >= c[2] ? 4 : 0); };
@@ -208,7 +208,7 @@ function pcPartition(s) {
     for (let o = 0; o < 8; o++) if (st[o + 1] > st[o]) part(st[o], st[o + 1], [o & 1 ? c[0] : a[0], o & 2 ? c[1] : a[1], o & 4 ? c[2] : a[2]], [o & 1 ? b[0] : c[0], o & 2 ? b[1] : c[1], o & 4 ? b[2] : c[2]], d + 1);
   };
   if (N) part(0, N, mn, mx, 0);
-  return {leaves, hasCol, hasInt, lbox:[...mn, ...mx], o:s.o, n:N, total:Math.max(s.total, s.i), fmt:s.fmt || ''};
+  return {leaves, hasCol, hasInt, hasCls, lbox:[...mn, ...mx], o:s.o, n:N, total:Math.max(s.total, s.i), fmt:s.fmt || ''};
 }
 
 
@@ -221,7 +221,7 @@ export async function readCloud(f, keep, onProg) {
   return pcPartition(s);
 }
 
-export const cloudTransfer = c => c.leaves.flatMap(L => [L.pos.buffer, L.rgb?.buffer, L.it?.buffer].filter(Boolean));
+export const cloudTransfer = c => c.leaves.flatMap(L => [L.pos.buffer, L.rgb?.buffer, L.it?.buffer, L.cls?.buffer].filter(Boolean));
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   self.onmessage = async e => { const {file, keep, id} = e.data || {};
