@@ -113,7 +113,7 @@ function wire_measure_tools_2() {
     for (const k of MX) $('ms-' + k).onclick = () => setMeasure(measureMode === k ? null : k);
     $('ms-vol').onclick = () => { const ks = [...sel].filter(k => meshByKey.get(k)?.visible); if (!ks.length) return toast('Select the elements to measure first'); let v = 0; const bx = new THREE.Box3();
       for (const k of ks) { const m = meshByKey.get(k), T = triWorld(m); let s = 0; for (let i = 0; i < T.length; i += 9) s += (T[i]*(T[i+4]*T[i+8] - T[i+5]*T[i+7]) - T[i+1]*(T[i+3]*T[i+8] - T[i+5]*T[i+6]) + T[i+2]*(T[i+3]*T[i+7] - T[i+4]*T[i+6]))/6; v += Math.abs(s); bx.union(m.userData.wb); }
-      addMarkup({type:'vol', pts:[bx.getCenter(new THREE.Vector3()).toArray()], n:+v.toFixed(9)}); toast('Volume of ' + ks.length + ' item' + (ks.length === 1 ? '' : 's') + ': ' + fmtVol(v)); };
+      addMarkup({type:'vol', pts:[bx.getCenter(new THREE.Vector3()).toArray()], n:+v.toFixed(9), ...(ks.length === 1 ? mkIfcQ(ks[0], 'vol') : {})}); toast('Volume of ' + ks.length + ' item' + (ks.length === 1 ? '' : 's') + ': ' + fmtVol(v)); };
   }
   cv.addEventListener('dblclick', e => { if (measureMode === 'poly' || measureMode === 'area') { e.stopImmediatePropagation(); mxFinish(); } else if (measureMode) e.stopImmediatePropagation(); }, true);
   addEventListener('keydown', e => { if (e.key === 'Enter' && (measureMode === 'poly' || measureMode === 'area') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); mxFinish(); } });

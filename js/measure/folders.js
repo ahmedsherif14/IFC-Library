@@ -14,7 +14,7 @@ function wire_measure_folders() {
 
 let mkFolderCol, mkFolders;
 
-const mkColOf = m => m?.col || (m?.folder && mkFolderCol[m.folder]) || null;
+const mkColOf = m => m?.col || mkTolCol(m) || (m?.folder && mkFolderCol[m.folder]) || null;
 
 const mkLineMats = new Map();
 

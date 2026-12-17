@@ -237,7 +237,7 @@ function mkMenu(m, at) {
     '<label class="mkpl">Name<input data-mm="name" value="' + esc(m.name || '') + '" placeholder="e.g. Slab edge to grid A" maxlength="80"></label>' +
     '<div class="mkpbtns"><button data-mm="iso">' + (isoOne ? 'Show all' : 'Isolate') + '</button><button data-mm="hide">' + (m.hid ? 'Show' : 'Hide') + '</button></div>' +
     '<label class="mkpl">Folder<select data-mm3="fold"><option value="">No folder</option>' + folders.map(f => '<option value="' + esc(f) + '"' + (m.folder === f ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '<option value="\u0001">＋ New folder…</option></select></label>' +
-    '<h4>Appearance</h4><div class="mkpcol"><label>Colour <input type="color" data-mm2="col" value="' + esc(m.col || mkColOf(m) || '#ff2e7e') + '"></label>' + (m.col ? '<button data-mm2="nocol" title="Use the folder colour, or the default pink">Reset</button>' : '') + '</div>' +
+    mkTolHtml(m) + '<h4>Appearance</h4><div class="mkpcol"><label>Colour <input type="color" data-mm2="col" value="' + esc(m.col || mkColOf(m) || '#ff2e7e') + '"></label>' + (m.col ? '<button data-mm2="nocol" title="Use the folder colour, or the default pink">Reset</button>' : '') + '</div>' +
     '<label class="chk mkplab" title="When off, the 3D label shows only the value"><input type="checkbox" data-mm2="lab"' + (m.nolab ? '' : ' checked') + '> Number and name on the 3D label</label><hr>' +
     '<button data-mm="del" class="danger">Delete</button>';
   popUnder(mkPop, at, {right: true});

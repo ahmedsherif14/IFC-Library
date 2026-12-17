@@ -89,7 +89,7 @@ const seg = (pts, m = mLine) => { const l = new THREE.Line(new THREE.BufferGeome
 
 function clearGroup(g) { for (const o of [...g.children]) { g.remove(o); o.traverse(x => { x.geometry?.dispose(); if (x.isSprite) { x.material.map !== dotTex && x.material.map !== ringTex && x.material.map?.dispose(); x.material.dispose(); } }); } }
 
-const markupData = () => markups.map(m => ({type:m.type, pts:m.pts, ...(m.n ? {n:m.n} : {}), ...(m.ax ? {ax:m.ax} : {}), ...(m.raw ? {raw:m.raw} : {}), ...(m.name ? {name:m.name} : {}), ...(m.folder ? {folder:m.folder} : {}), ...(m.hid ? {hid:true} : {}), ...(m.ref ? {ref:true} : {}), ...(m.face ? {face:true} : {})}));
+const markupData = () => markups.map(m => ({type:m.type, pts:m.pts, ...(m.n ? {n:m.n} : {}), ...(m.ax ? {ax:m.ax} : {}), ...(m.raw ? {raw:m.raw} : {}), ...(m.name ? {name:m.name} : {}), ...(m.folder ? {folder:m.folder} : {}), ...(m.hid ? {hid:true} : {}), ...(m.ref ? {ref:true} : {}), ...(m.face ? {face:true} : {}), ...(m.ifc ? {ifc:m.ifc} : {}), ...(m.tgt != null ? {tgt:m.tgt, tol:m.tol || 0} : {})}));
 
 const MNAME = {dist:'Distance', perp:'Perpendicular', angle:'Angle'};
 
@@ -290,7 +290,7 @@ function measureClick(x, y) {
     if (!s) return toast('Click on the model');
     if (measureMode === 'slope' && slopeShift && !mPts.length) { if (!slopeFace(s)) toast('Shift+click a face'); return updatePreview(s); }
     if (measureMode === 'pt' || measureMode === 'elev') return addMarkup({type:measureMode, pts:[s.p.toArray()]});
-    if (measureMode === 'farea') { const a = faceArea(s.hit); if (!a) return toast('No flat face there'); return addMarkup({type:'farea', pts:[s.hit.point.toArray()], n:+a.toFixed(9)}); }
+    if (measureMode === 'farea') { const a = faceArea(s.hit); if (!a) return toast('No flat face there'); return addMarkup({type:'farea', pts:[s.hit.point.toArray()], n:+a.toFixed(9), ...mkIfcQ(s.hit.object.userData.key, 'area')}); }
     if (measureMode === 'rad') {
       if (!mPts.length) { const c = cylFit(s.hit.object, s.hit.point); if (c) return addMarkup({type:'rad', pts:[c.c, c.p, c.n].map(v => v.toArray())}); }
       mPts.push(s.p); if (mPts.length < 3) { toast('Point ' + mPts.length + ' of 3 on the round edge'); return updatePreview(s); }

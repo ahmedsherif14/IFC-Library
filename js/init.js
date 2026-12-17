@@ -373,6 +373,7 @@ wire_measure_autosave();
 wire_measure_snap_engine();
 wire_measure_clearance();
 wire_measure_chain_slope();
+wire_measure_tolerance();
 wire_ui_workspace();
 wire_core_api();
 wire_core_boot();

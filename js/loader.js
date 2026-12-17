@@ -76,6 +76,7 @@ const PARTS = [
   'measure/autosave.js',
   'measure/clearance.js',
   'measure/chain-slope.js',
+  'measure/tolerance.js',
   'model/batching.js',
   'model/ifc-settings.js',
   'model/in-view.js',
