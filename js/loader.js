@@ -85,6 +85,8 @@ const PARTS = [
   'model/properties.js',
   'model/rooms.js',
   'model/relations.js',
+  'model/pset-names.js',
+  'model/custom-props.js',
   'model/transform.js',
   'model/tree.js',
   'move/gizmo.js',

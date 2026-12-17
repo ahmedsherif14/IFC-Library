@@ -5,6 +5,8 @@
 function r3Boot() {
   for (const col of ['checks', 'rates', 'ifcsettings', 'schedules', 'clashtests', 'health']) db.collection(col).onSnapshot(s => { const m = new Map(); for (const d of s.docs) m.set(d.id, d.data()); R3.db[col] = m; (R3.dbLoaded ||= {})[col] = true;
     r3Rerender({checks:'ids', rates:'cost', ifcsettings:'ifcset', schedules:'sched', clashtests:'clash', health:'health'}[col]); if (col === 'ifcsettings' && R3.pv.mode === 'clear' && sel.size === 1) renderProps(); }, () => {});
+  db.collection('ifcpresets').onSnapshot(s => { IFP = new Map(s.docs.map(d => [d.id, d.data()])); r3Rerender('ifcset'); }, () => {});   /* model/ifc-settings.js presets */
+  db.collection('customprops').onSnapshot(s => { CP.docs = new Map(s.docs.map(d => [d.id, d.data()])); cpChanged(); }, () => {});   /* model/custom-props.js */
 }
 
 function wire_core_boot() {

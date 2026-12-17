@@ -3,12 +3,22 @@
 
 /* ================= classes + tree ================= */
 function renderClasses() {
-  const rows = [...classes].sort((a,b) => b[1].n - a[1].n);
-  $('p-cls').innerHTML = rows.length ? rows.map(([c,o]) => '<div class="cls"><input type="checkbox" aria-label="Show ' + esc(c) + '" data-c="' + esc(c) + '"' + (o.on ? ' checked' : '') + '><span>' + esc(prettyClass(c)) + '</span><em>' + o.n + '</em><button class="ic" data-pick="' + esc(c) + '" title="Select all of this class">Select</button></div>').join('') : '<p class="mute">Open a model to toggle IFC classes.</p>';
+  const LS = views.filter(L => L.role === 'view'), per = new Map();
+  for (const m of meshByKey.values()) { const L = m.userData.L; if (L?.role !== 'view') continue; const o = per.get(L) || per.set(L, new Map()).get(L), c = m.userData.cls, x = o.get(c) || o.set(c, {n:0, v:0}).get(c); x.n++; if (m.visible) x.v++; }
+  const row = (c, x) => { const o = classes.get(c) || {on:true}; return '<div class="cls"><input type="checkbox" aria-label="Show ' + esc(prettyClass(c)) + '" data-c="' + esc(c) + '"' + (o.on ? ' checked' : '') + '><span>' + esc(prettyClass(c)) + '</span><em title="' + x.v + ' shown, ' + (x.n - x.v) + ' hidden">' + (x.v === x.n ? x.n : x.v + ' / ' + x.n) + '</em><button class="ic" data-pick="' + esc(c) + '" title="Select all of this class">Select</button></div>'; };
+  if (!LS.length || !per.size) { $('p-cls').innerHTML = '<p class="mute">Open a model to toggle IFC classes.</p>'; return; }
+  $('p-cls').innerHTML = '<p class="mute clsnote">Counts: shown / all. A class box turns the class on or off in every model.</p>' + LS.filter(L => per.has(L)).map(L => { const o = per.get(L), rs = [...o].sort((a, b) => b[1].n - a[1].n), n = rs.reduce((t, r) => t + r[1].n, 0), v = rs.reduce((t, r) => t + r[1].v, 0);
+    return '<div class="clsm"><div class="clsh"><b>' + esc(labelOf(L)) + '</b><em>' + v + ' shown · ' + (n - v) + ' hidden</em></div>' + rs.map(([c, x]) => row(c, x)).join('') + '</div>'; }).join('');
 }
 
+/* the counts change with what is shown: refresh them when the list is looked at */
+let clsT = 0;
+const clsSoon = () => { clearTimeout(clsT); clsT = setTimeout(() => { if (!$('p-cls').hidden && !$('p-cls').matches(':focus-within')) renderClasses(); }, 120); };
+
 function wire_model_tree() {
-  $('p-cls').addEventListener('change', e => { const c = classes.get(e.target.dataset.c); if (c) { c.on = e.target.checked; applyVis(); } });
+  $('p-cls').addEventListener('change', e => { const c = classes.get(e.target.dataset.c); if (c) { c.on = e.target.checked; applyVis(); setTimeout(renderClasses, 0); } });
+  $('p-cls').addEventListener('pointerenter', clsSoon);
+  $('tm-cls')?.addEventListener('click', () => setTimeout(renderClasses, 0));
   $('p-cls').addEventListener('click', e => { const c = e.target.dataset.pick; if (c) setSel([...meshByKey.values()].filter(m => m.visible && m.userData.cls === c && m.userData.L.role === 'view').map(m => m.userData.key), e.ctrlKey || e.metaKey ? 'add' : 'replace'); });
   $('p-tree').addEventListener('click', e => {
     treeClick = true;
