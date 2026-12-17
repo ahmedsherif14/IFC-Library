@@ -109,6 +109,8 @@ How the files are built:
 | `library/share.js` | 1.5 | share panel | shareHtml |
 | `library/status.js` | 4 | model status WIP / Shared / Published / Archived, owner approval of Publish; viewers see Published by default (display filter) | mStatus, mStatusPill, mStatusForm, mStatusShows, setMStatus |
 | `library/trash.js` | 4 | Trash for models and projects: deletedAt, Restore, Delete forever (record + files); boot.js calls trashSplit | trashSplit, trashModel, trashProject, restoreModel, purgeModel, trashHtml |
+| `library/audit.js` | 4 | per-model event log (`audit/<modelId>`): upload, version, status, download, transmittal, trash/restore/purge; History block in model info | auditLog, auditHtml, auditEnsure |
+| `library/transmittals.js` | 4 | numbered transmittals (TR-001) of models, versions and sheets to recipients, printable sheet, zip download, For me list, acknowledge | trHtml, trCreate, trSheetShow, trZip |
 | `library/viewpoints.js` | 16 | Viewpoints tab: folders and rows on the same classes as the Measurements list (`mkfold`, `mkft`, `mkfin`, `mkrow`), ⋯ menus (`vpMenu`, `vpFolderMenu`), quick save, update | vpFolders, vpTarget, vpNextName, vpQuickSave, vpUpdate, vpSetFolders, vpNewFolder, vpRenameFolder, vpDeleteFolder, vpMove, countVis, vpUse, vpExtras, vpSaved, … |
 | `library/views.js` | 19.7 | saved views (like NWF) | saveView, sameModelsAs, uploadIfc, addVersion, addFile, openSavePanel, viewEditClick, captureView |
 

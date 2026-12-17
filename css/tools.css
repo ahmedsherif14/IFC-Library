@@ -630,7 +630,12 @@ body.navmoving.lg:not(.navglasskeep) :is(.side,.bar,.stb,.fwin,#dkR,#dkB,.dkfly)
 .strow,.cocls{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}.strow button,.cocls button{min-height:28px;padding:0 11px;font-size:12.5px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink)}
 .strow button.on,.cocls button.on{background:var(--acc);border-color:var(--acc);color:#fff}.stlog{font-size:11.5px;margin:2px 0 6px}.stnote{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .comods{display:flex;flex-direction:column;gap:2px;max-height:180px;overflow:auto;margin-bottom:4px}.fh .conew{margin-left:auto;font-size:12px;font-weight:500}.fh:has(.conew){display:flex;align-items:center;gap:6px}
-.item.trash .op{cursor:default}.item.trash .ic{font-size:12px;width:auto;padding:0 8px}.trashrow .fop{color:var(--mute)}
+.item.trash .op{cursor:default}
+.audit{margin:6px 0}.audit summary{cursor:pointer;font-size:13px;font-weight:600}.audit summary em{font-style:normal;color:var(--mute);margin-left:4px}.audit ul{list-style:none;margin:4px 0;padding:0;max-height:220px;overflow:auto}.audit li{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0;border-bottom:1px solid var(--line)}
+.trpick{display:flex;align-items:center;gap:6px}.trpick .chk{flex:1;min-width:0}.trpick select{width:auto}.libfilt #trme{flex:1;min-width:120px}.trrow.mine{border-color:var(--acc)}
+.trsheet{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px}.trpage{background:#fff;color:#111;width:min(820px,100%);border-radius:10px;padding:20px 26px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.trpage h1{font-size:20px;margin:0 0 10px}.trpage table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}.trpage th,.trpage td{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top}.trpage th{background:#f3f3f3;font-weight:600}.trtools{display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px}
+@media print{body.trprinting>*:not(#trsheet){display:none!important}body.trprinting .trsheet{position:static;background:none;padding:0}body.trprinting .trpage{box-shadow:none;width:auto}body.trprinting .trtools{display:none}}.item.trash .ic{font-size:12px;width:auto;padding:0 8px}.trashrow .fop{color:var(--mute)}
 body.lg .veil.ldcard>div{background:linear-gradient(135deg,var(--gl-a),var(--gl-b) 55%,var(--gl-c));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 /* snap list as a dropdown box */
 .mksnapd.snapdd{flex:1;min-width:0;position:relative}

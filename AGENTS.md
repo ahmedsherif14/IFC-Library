@@ -62,7 +62,7 @@ The artifact also serves `lib/three.module.min.js`, `lib/OrbitControls.js`, `lib
 `lib/web-ifc.wasm`. Third-party and unchanged: never edit, read or publish them.
 
 ## Data (lives in the artifact's database, not in this repo)
-Collections: projects, models, comments, views, sets, looks, sheets, coords, checks, rates, ifcsettings, tests, schedules, clashtests, clashes
+Collections: projects, models, comments, views, sets, looks, sheets, coords, checks, rates, ifcsettings, tests, schedules, clashtests, clashes, transmittals, audit
 (a new collection needs a db rule in the artifact declaration before it works live).
 `tests` is the in-app checklist: `{order, round, area, cat, check, how, result: todo|pass|partly|fail, note, reply?,
 stage?, ui?}`. `cat` is the fix category (see `ISSUES.md`). Issues the user reports with the picker carry `ui`

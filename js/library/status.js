@@ -30,6 +30,7 @@ function mStatusForm(d) {
 async function setMStatus(d, s, note) {
   const log = [...(d.statusLog || []), {s, at: nowISO(), by: R3.me?.role || '', ...(note ? {note} : {})}].slice(-20);
   await db.doc('models/' + d.id).update({status: s, publishReq: null, statusLog: log, updatedAt: nowISO()});
+  auditLog(d.id, 'status', {note: mStatusLabel(s) + (note ? ' (' + note + ')' : '')});
 }
 
 function wire_library_status() {
@@ -43,12 +44,13 @@ function wire_library_status() {
         const s = b.dataset.stset; if (s === mStatus(d) && !d.publishReq) return;
         if (s === 'published' && !R3.me?.owner && R3.me?.known) {
           await db.doc('models/' + d.id).update({publishReq: {at: nowISO(), by: R3.me?.role || ''}, statusLog: [...(d.statusLog || []), {s: 'published', at: nowISO(), note: 'requested'}].slice(-20)});
+          auditLog(d.id, 'status', {note: 'Publishing requested'});
           return toast('Publishing requested: the library owner approves it');
         }
         await setMStatus(d, s); toast(d.name + ': ' + mStatusLabel(s));
       }
       else if (b.dataset.stok != null) { await setMStatus(d, 'published', 'approved'); toast('Approved: ' + d.name + ' is Published'); }
-      else if (b.dataset.stno != null) { await db.doc('models/' + d.id).update({publishReq: null, statusLog: [...(d.statusLog || []), {s: mStatus(d), at: nowISO(), note: 'publishing rejected'}].slice(-20)}); toast('Publishing request rejected'); }
+      else if (b.dataset.stno != null) { await db.doc('models/' + d.id).update({publishReq: null, statusLog: [...(d.statusLog || []), {s: mStatus(d), at: nowISO(), note: 'publishing rejected'}].slice(-20)}); auditLog(d.id, 'status', {note: 'Publishing rejected'}); toast('Publishing request rejected'); }
     } catch (err) { toast('Could not change the status: ' + err.message); }
   }, true);
 }
