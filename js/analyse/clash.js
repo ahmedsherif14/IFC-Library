@@ -107,8 +107,11 @@ async function ckLoadState(force) {
 }
 
 /* the records are copied now (another test may be picked before the write), the device copy is written at once, the db write is batched per test */
+/* Colours can colour by clash status (it reads clashRes), so tell it after a run, a status change or a test pick */
+const ckLooks = () => { if (typeof scheduleLooks === 'function') try { scheduleLooks(); } catch (err) { console.warn(err); } };
+
 function ckSaveState() {
-  const sid = ckStateId(), items = {}; let n = 0; for (const [id, r] of CK.state) { if (++n > 4000) break; items[id] = {...r}; }
+  ckLooks(); const sid = ckStateId(), items = {}; let n = 0; for (const [id, r] of CK.state) { if (++n > 4000) break; items[id] = {...r}; }
   const d = {test:CK.test || 'quick', items, runs:CK.runs.slice(-10).map(x => ({...x})), updatedAt:nowISO()}; r3Put('ckst.' + sid, d);
   const T = CK.t ||= {}; clearTimeout(T[sid]);
   T[sid] = setTimeout(async () => { delete T[sid];
@@ -238,7 +241,7 @@ function ckPick(id) {
   const t = ckTestOf(id);
   if (t) { const a = ckScope(t.a), b = ckScope(t.b); Object.assign(clash, {kind:t.kind || 'hard', tol:t.tol ?? '10', gap:t.gap ?? '50', exp:t.exp ?? 'IfcSlab'}); if (a) clash.a = a; if (b) clash.b = b; store.set('clash', clash);
     R3.ck.ignore = {...(t.ignore || {})}; R3.ck.group = [...(t.group || [])]; if (!a || !b) toast('Open ' + ckRefName(!a ? t.a : t.b) + ' to run this test'); }
-  ckLoadState(true); renderMore();
+  ckLoadState(true); renderMore(); ckLooks();
 }
 
 async function ckSaveTest(name) {
