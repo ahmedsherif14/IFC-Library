@@ -1116,3 +1116,11 @@ body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
 .navmenu .lensrow button{display:inline-block;padding:3px 8px;border:1px solid var(--line,#ccd);border-radius:6px}
 .navmenu .lensrow button.on{border-color:var(--accent,#2b6cb0);color:var(--accent,#2b6cb0);font-weight:700}
 .navmenu .twoptrow{display:flex;align-items:center;gap:6px;padding:2px 8px 8px}
+
+/* Smart search history and saved quick searches (search/smart.js) */
+.sshist{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px}
+.sschip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden;max-width:100%}
+.sschip.pin{border-color:var(--acc)}
+.sschip button.ic{border:0;background:none;min-height:24px;margin:0;padding:0 8px;font-size:12px;font-weight:400;border-radius:0}
+.sschip .sst{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sschip button.ssx{padding:0 6px;color:var(--mute)}.sschip button.ic:hover{background:var(--line)}

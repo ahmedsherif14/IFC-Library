@@ -10,7 +10,7 @@ function wire_ui_home() {
     set('fit', 'fit', 'Fit all', 'Zoom to fit everything (double-click the middle button)'); set('fitsel', 'fitsel', 'Zoom sel', 'Zoom to the selection (F)');
     set('hide', 'hide', 'Hide', 'Hide the selected items (H or Ctrl+H)'); set('iso', 'iso', 'Isolate', 'Hide everything except the selection; press again to show the rest (I or Ctrl+I)'); set('reset', 'show', 'Show all', 'Show everything again: undo hide, isolate and class filters (R or Ctrl+Shift+H)');
     const vis = $('hide').closest('.tgp');
-    ribGroup('home', tbBtn('hs-all', 'all', 'All', 'Select everything visible (Ctrl+A)') + tbBtn('hs-none', 'none', 'None', 'Clear the selection (Esc)') + tbBtn('hs-inv', 'inv', 'Invert', 'Select what is visible and not selected, and drop the rest') + tbBtn('hs-same', 'same', 'Same ▾', 'Select all items with the same class, type, name, material or storey as the selection'), 'Selection', vis);
+    ribGroup('home', tbBtn('hs-all', 'all', 'All', 'Select everything visible (Ctrl+A). Drag in the view: left to right selects what is inside, right to left what it touches; Alt+drag works in Orbit and Pan too') + tbBtn('hs-none', 'none', 'None', 'Clear the selection (Esc)') + tbBtn('hs-inv', 'inv', 'Invert', 'Select what is visible and not selected, and drop the rest') + tbBtn('hs-same', 'same', 'Same ▾', 'Select all items with the same class, type, name, material or storey as the selection'), 'Selection', vis);
     ribGroup('home', tbBtn('hp-props', 'props', 'Properties', 'Show the Properties tab') + tbBtn('hp-tree', 'tree', 'Tree', 'Show the selection tree') + tbBtn('hp-sets', 'sets', 'Sets', 'Show saved sets'), 'Panels');
   }
   $('h-undo').onclick = undo;

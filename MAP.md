@@ -167,7 +167,7 @@ How the files are built:
 |---|---|---|---|
 | `search/find.js` | 16.1 | search (find items) and search sets | buildIndex, test, runFind, fieldList, valuesFor, findSimilar |
 | `search/sets-panel.js` | 13 | Selection and Sets panels | setKeys, projSets, setMembership, selItems, newSet, updSet, mergeItems, renderSetsPanel, sure, renderSelPanel |
-| `search/select-more.js` | 9 | more ways to select: connected / hosted / host items from the IFC relations (relGraph per model, cached on L.rel), same room (locOf), inside the section box or planes (Home > In box), hover highlight + name · class tooltip (right-click > Hover highlight turns it off) | relGraph, relPick, relCounts, selRel, roomsOfSel, selSameRoom, selInSections, hovAt, hovClear, hovSet |
+| `search/select-more.js` | 9 | more ways to select: connected / hosted / host items from the IFC relations (relGraph per model, cached on L.selRel), same room (locOf), inside the section box or planes (Home > In box), hover highlight + name · class tooltip (right-click > Hover highlight turns it off) | relGraph, relPick, relCounts, selRel, roomsOfSel, selSameRoom, selInSections, hovAt, hovClear, hovSet |
 | `search/smart.js` | 17.1 | smart search: plain-language parser and helpers | r3Words, r3Friendly, r3PsetTitle, r3FieldsEnding, r3FieldsLike, r3StoreyMatch, r3ToUnits, smartParse, smartTest, r3SmartCtx, r3SmartRun |
 
 ## sections/
