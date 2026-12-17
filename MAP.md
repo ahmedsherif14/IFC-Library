@@ -114,6 +114,7 @@ How the files are built:
 | `library/audit.js` | 4 | per-model event log (`audit/<modelId>`): upload, version, status, download, transmittal, trash/restore/purge; History block in model info | auditLog, auditHtml, auditEnsure |
 | `library/transmittals.js` | 4 | numbered transmittals (TR-001) of models, versions and sheets to recipients, printable sheet, zip download, For me list, acknowledge | trHtml, trCreate, trSheetShow, trZip |
 | `library/naming.js` | 4 | per-project file naming standard (projects.naming {on, pattern}, ISO 19650 default): warns on upload, ⚠ name pill, "Names that don't match" filter, form in project info | nmCheck, nmWarn, nmForm, nmSave, nmPill, nmFiltHtml |
+| `library/manage.js` | 4 | version notes editable after upload + change counts from Compare (v.diff, hook in core/hooks.js), model sort/status filter, Recent list (store recentM, openDoc), bulk upload with confirmed matches (#bkbox) | vnRowExtra, vnFromCompare, msApply, msBarHtml, msRecentHtml, bkFiles, bkOpen, bkGo |
 | `library/viewpoints.js` | 16 | Viewpoints tab: folders and rows on the same classes as the Measurements list (`mkfold`, `mkft`, `mkfin`, `mkrow`), ⋯ menus (`vpMenu`, `vpFolderMenu`), quick save, update | vpFolders, vpTarget, vpNextName, vpQuickSave, vpUpdate, vpSetFolders, vpNewFolder, vpRenameFolder, vpDeleteFolder, vpMove, countVis, vpUse, vpExtras, vpSaved, … |
 | `library/views.js` | 19.7 | saved views (like NWF) | saveView, sameModelsAs, uploadIfc, addVersion, addFile, openSavePanel, viewEditClick, captureView |
 

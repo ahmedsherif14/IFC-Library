@@ -242,7 +242,7 @@ async function guarded(fn) {
 let routeWait = false;
 
 const openDoc = (d, n) => guarded(async () => {
-  currentCoord = null; currentView = null;
+  currentCoord = null; currentView = null; msRecent(d.id);
   exitCompare(true); [...views].forEach(unloadModel); hidden.clear(); isoSet = null; sel.clear(); setMarkups([]);
   active = await loadModel(d, n); afterSceneChange(true);
 });

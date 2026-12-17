@@ -80,7 +80,7 @@ function editForm(d, names) {
   const vs = versionsOf(d), tipN = vs[vs.length-1]?.n;
   return '<div class="edit" data-for="' + esc(d.id) + '"><label for="en">Name (no version — versions are tracked below)</label><input id="en" value="' + esc(d.name || '') + '"><label for="ep">Project</label><select id="ep">' + names.map(n => '<option' + (n === (d.project || UNSORTED) ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select><label for="ed">Notes</label><textarea id="ed" rows="2">' + esc(d.description || '') + '</textarea>' + mStatusForm(d) + auditHtml(d) +
     '<div class="row"><button data-msave>Save</button><button data-cancel>Close</button><button class="danger" data-mdel title="Moves it to the Trash; restore it from the Library home">Delete model</button></div>' +
-    '<label>Versions</label>' + vs.slice().reverse().map(v => '<div class="vrow" data-n="' + v.n + '"><b>V' + v.n + '</b><span>' + esc([fmtDate(v.addedAt), fmtSize(v.sizeBytes), v.rev ? 'file ' + v.rev : '', v.note || v.source].filter(Boolean).join(' · ')) + (v.n === tipN ? ' · latest' : '') + '</span><button data-vview>View</button>' + (vs.length > 1 ? '<button data-vcmp title="Compare this version with the latest">Compare</button>' : '') + '<button data-vdl>Download</button>' + (v.n === tipN ? '' : '<button data-vrestore title="Make this the latest version again (adds a new version)">Restore</button>') + '</div>').join('') +
+    '<label>Versions</label>' + vs.slice().reverse().map(v => '<div class="vrow" data-n="' + v.n + '"><b>V' + v.n + '</b><span>' + esc([fmtDate(v.addedAt), fmtSize(v.sizeBytes), v.rev ? 'file ' + v.rev : '', v.note || v.source].filter(Boolean).join(' · ')) + (v.n === tipN ? ' · latest' : '') + '</span>' + vnRowExtra(d, v, vs[vs.indexOf(v) - 1]?.n) + '<button data-vview>View</button>' + (vs.length > 1 ? '<button data-vcmp title="Compare this version with the latest">Compare</button>' : '') + '<button data-vdl>Download</button>' + (v.n === tipN ? '' : '<button data-vrestore title="Make this the latest version again (adds a new version)">Restore</button>') + '</div>').join('') +
     '<div class="row" style="margin-top:6px"><label class="f" style="font-size:13px;color:var(--ink);text-decoration:underline;cursor:pointer" for="vfile">Upload new version…</label><input id="vfile" type="file" accept=".ifc,.ifczip,.zip" hidden><input id="vnote" placeholder="What changed (optional)" style="flex:1 1 160px"></div><span class="mute">You can also drop an .ifc / .ifczip onto the model row.</span></div>';
 }
 
@@ -200,10 +200,10 @@ function renderList() {
           if (editing === 'p:' + p) h += projEdit(p, total);
         }
         if (!names.length) h = '<p class="mute">No projects yet. Make one with + Project, or ask Claude in any chat to “add this IFC to my IFC Library”.</p>' + trashHtml();
-        else h = '<p class="mute" style="margin:2px 0 6px">Each project holds its models and coordination models (sets of models you open together). Drag a model onto a project to move it.</p>' + h + trashHtml();
+        else h = '<p class="mute" style="margin:2px 0 6px">Each project holds its models and coordination models (sets of models you open together). Drag a model onto a project to move it.</p>' + msRecentHtml(mnames) + h + trashHtml();
       }
     } else {
-      const p = libProj, st = projStats(p), ms = st.ms.filter(match).filter(mStatusShows).filter(nmShows), hiddenN = st.ms.filter(d => !mStatusShows(d)).length;
+      const p = libProj, st = projStats(p), ms = msApply(st.ms.filter(match).filter(mStatusShows).filter(nmShows)), hiddenN = st.ms.filter(d => !mStatusShows(d)).length;
       h += '<div class="crumb grp" data-p="' + esc(p) + '"><button class="ic" data-up title="Back to all projects">‹ Projects</button><span class="mute">/</span><b class="nm">' + esc(p) + '</b><button class="ic" data-pedit title="Rename or delete project">⋯</button></div>';
       if (editing === 'p:' + p) h += projEdit(p, projTotal(p, st));
       const cosAll = coordDocs.filter(inProj(p)), cos = cosAll.filter(c => !q || (c.name || '').toLowerCase().includes(q));
@@ -211,7 +211,7 @@ function renderList() {
       if (libFilt.co) h += '<h3 class="fh">Coordination models <em>' + cosAll.length + '</em>' + (R3.me?.edit !== false ? '<button class="ic conew" data-conew title="New coordination set: pick models, leave out classes">＋ Set</button>' : '') + '</h3>' + (editing === 'co:new' ? coEditForm({project: p}) : '') + (cos.map(coRow).join('') || '<p class="mute">' + (q && cosAll.length ? 'No coordination models match.' : 'None yet. Open a model, add others in the Models tab, then save them as a coordination model.') + '</p>');
       if (!libFilt.co && !libFilt.m) h += '<p class="mute">Both lists are turned off. Click a chip above to show it.</p>';
       if (libFilt.m && (hiddenN || stAll)) h += '<p class="mute stnote">' + (stAll ? 'Showing models in every status. ' : hiddenN + ' model' + (hiddenN === 1 ? ' is' : 's are') + ' not published yet. ') + '<button class="ic" data-stall>' + (stAll ? 'Show published only' : 'Show them') + '</button></p>';
-      if (libFilt.m) h += nmFiltHtml(st.ms);
+      if (libFilt.m) h += nmFiltHtml(st.ms) + msBarHtml(st.ms.length);
       if (libFilt.m) h += '<h3 class="fh">Models <em>' + ms.length + '</em></h3>' + (ms.map(d => modelRow(d, mnames)).join('') || '<p class="mute">' + (q ? 'No models match.' : 'No models yet. Drop an .ifc above to add one to this project.') + '</p>');
       h += trHtml(p);
     }
