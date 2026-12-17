@@ -24,16 +24,21 @@ function wire_tests_checklist() {
   tWin.id = 'tstbox';
   tWin.hidden = true;
   tWin.innerHTML = '<div class="tsthd"><span class="tstsum mute"></span><button class="ic" data-tcopy title="Copy the open items shown below as a short brief for Claude (paste it in the chat)">⧉ Copy for Claude</button></div>' +
-    '<div class="tstbar"><div class="tstprog"><i></i></div><div class="seg2 tstfil"></div><div class="tstcatrow"><select class="tstcatsel" title="Show one fix category"></select></div></div><div class="tstlist"></div>';
+    '<div class="tstbar"><div class="tstprog"><i></i></div><div class="seg2 tstfil"></div><div class="tstcatrow"><select class="tstcatsel" title="Show one fix category"></select><button class="tstnewbtn" data-tnew title="Show only items Claude added or changed since you last tested them">New only</button><button class="tstseenbtn" data-tseen title="Clear the New badges: count everything shown as seen">Mark seen</button></div>' + fqHtml('tests', 'Search checks, notes, replies, ids') + '</div><div class="tstlist"></div>';
   $('stage').appendChild(tWin);
   tBtn.onclick = () => tShow(tWin.hidden || (typeof pMode === 'function' && pMode('tests') === 'hide'));
   T_STN = Object.fromEntries(T_ST.map(([k], i) => [k, i]));
   { const old = {todo: 'test', bad: 'fix', plan: 'planned'}; if (old[tFilter]) tFilter = old[tFilter]; }
   tByRound = store.get('testsByRound', false);
+  tNewOnly = store.get('testsNewOnly', false);
+  tSeen = store.get('testsSeen', null);
+  fqWatch('tests', tRender);
   tWin.querySelector('.tstcatsel').addEventListener('change', e => { tCat = e.target.value; store.set('testsCat', tCat); tRender(); });
   tWin.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tcopy != null) return tCopy(tests.filter(t => tShows(t, tFilter) && tInCat(t) && /fix|retest|test|planned/.test(tSt(t))));
+    if (b.dataset.tnew != null) { tNewOnly = !tNewOnly; store.set('testsNewOnly', tNewOnly); return tRender(); }
+    if (b.dataset.tseen != null) { for (const t of tests) if (tShows(t, tFilter) && tInCat(t) && tMatch(t)) tMarkSeen(t); tSaveSeen(); return tRender(); }
     if (b.dataset.tgrp != null) { tByRound = !tByRound; store.set('testsByRound', tByRound); return tRender(); }
     if (b.dataset.tf) { tFilter = b.dataset.tf; store.set('testsFilter', tFilter); return tRender(); }
     const it = b.closest('.tstit'); if (!it) return; const t = tests.find(x => x.id === it.dataset.tid); if (!t) return;
@@ -54,6 +59,8 @@ function wire_tests_checklist() {
       if (!db) return setTimeout(go, 400);
       db.collection('tests').onSnapshot(s => {
         tests = s.docs.map(x => ({id: x.id, ...x.data()})).sort((a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || String(a.check || '').localeCompare(String(b.check || '')));
+        /* first run on this device: count items you already tested as seen, so New starts with what changed after your result */
+        if (!tSeen) { tSeen = {}; for (const t of tests) if (t.updatedAt && !tNew(t)) tSeen[t.id] = tSig(t); tSaveSeen(); }
         const ae = document.activeElement; if (ae?.classList?.contains('tstnote') && tWin.contains(ae)) return tBadge();   // don't wipe a note while typing
         tRender();
       }, () => {});
@@ -124,7 +131,9 @@ function tRender() {
     '<button data-tgrp class="tstgrpbtn' + (tByRound ? ' on' : '') + '" title="Group the list by round instead of by status">By round</button>';
   if (!T_FIL.some(([k]) => k === tFilter)) tFilter = 'all';
   tCatUI();
-  const show = tests.filter(t => tShows(t, tFilter) && tInCat(t));
+  const nNew = tests.filter(t => tShows(t, tFilter) && tInCat(t) && tNew(t)).length;
+  { const nb = tWin.querySelector('.tstnewbtn'); nb.classList.toggle('on', tNewOnly); nb.textContent = 'New only' + (nNew ? ' · ' + nNew : ''); tWin.querySelector('.tstseenbtn').hidden = !nNew; }
+  const show = tests.filter(t => tShows(t, tFilter) && tInCat(t) && tMatch(t) && (!tNewOnly || tNew(t)));
   const key = t => tByRound ? (t.round || 'Other') : tSt(t);
   if (!tByRound) show.sort((a, b) => T_STN[tSt(a)] - T_STN[tSt(b)]);   // stable: keeps the round order inside each status
   let h = '', grp = null;
@@ -136,19 +145,19 @@ function tRender() {
       else { const d = T_ST[T_STN[st]]; h += '<div class="tstgrp st-' + st + '"><span><i class="tstdot"></i>' + d[1] + '</span><span class="mute">' + show.filter(x => tSt(x) === st).length + '</span></div><div class="tstgdesc mute">' + d[2] + '</div>'; }
     }
     const r = tRes(t), noteOpen = tOpenNotes.has(t.id) || !!t.note || st === 'fix';
-    h += '<div class="tstit r-' + r + ' st-' + st + '" data-tid="' + esc(t.id) + '"><div class="tsttop"><div class="tsttx"><div class="tsttags"><span class="tststage">' + T_ST[T_STN[st]][1] + '</span>' +
+    h += '<div class="tstit r-' + r + ' st-' + st + '" data-tid="' + esc(t.id) + '"><div class="tsttop"><div class="tsttx"><div class="tsttags">' + (tNew(t) ? '<span class="tstnew" title="Claude added or changed this since you last tested it">New</span>' : '') + '<span class="tststage">' + T_ST[T_STN[st]][1] + '</span>' +
       (tCatOf(t) ? '<span class="tstarea tstcat" title="Fix category' + (t.area && t.area !== tCatOf(t) ? ' (area: ' + esc(t.area) + ')' : '') + '">' + esc(tCatOf(t)) + '</span>' : '') + (!tByRound && t.round ? '<span class="tstround">' + esc(String(t.round).split(':')[0]) + '</span>' : '') + '</div><b>' + esc(t.check) + '</b>' +
       (t.how ? '<div class="tsthow">' + esc(t.how) + '</div>' : '') + (t.reply ? '<div class="tstrep"><b>Claude:</b> ' + esc(t.reply) + '</div>' : '') + '</div><div class="tstres">' +
       T_RES.map(([k, ic, l]) => '<button data-tr="' + k + '" class="' + k + (r === k ? ' on' : '') + '" title="' + l + (r === k ? ' (your result)' : '') + '">' + ic + '</button>').join('') + '<button data-tcp class="tcp" title="Copy this item as a short brief for Claude">⧉</button><button data-tarch class="tarch' + (t.archived ? ' on' : '') + '" title="' + (t.archived ? 'Unarchive: bring it back' : 'Archive: put it aside (not needed or not now). Not the same as fixed') + '">' + (t.archived ? '↩' : '🗄') + '</button></div></div>' +
       (tHold.has(t.id) && tStage(t) !== st ? '<div class="tstpend"><span>Your result: <b>' + ({pass:'Pass', partly:'Partly', fail:'Fail', todo:'none'}[r]) + '</b>' + (t.archived ? ' · archived' : '') + '. Moves to “' + T_ST[T_STN[tStage(t)]][1] + '” when you are done.</span><button class="tstdone">Done</button></div>' : '') + (noteOpen ? '<textarea class="tstnote" rows="2" placeholder="What went wrong? (Claude reads this)">' + esc(t.note || '') + '</textarea>' : '<button class="tstaddn">+ note</button>') + '</div>';
   }
-  tWin.querySelector('.tstlist').innerHTML = h || '<p class="mute" style="padding:10px">' + (tests.length ? 'Nothing here with this filter.' : db ? 'No tests yet. Ask Claude to add a checklist.' : 'Connecting to the library…') + '</p>';
+  tWin.querySelector('.tstlist').innerHTML = h || '<p class="mute" style="padding:10px">' + (tests.length ? (fqOn('tests') ? 'No checks match the search.' : tNewOnly ? 'Nothing new since your last test.' : 'Nothing here with this filter.') : db ? 'No tests yet. Ask Claude to add a checklist.' : 'Connecting to the library…') + '</p>';
   tBadge();
 }
 
 function tBadge() { const live = tests.filter(t => !/planned|split|archived/.test(tStage(t))), todo = live.filter(t => /test|retest|fix/.test(tStage(t))).length; tBtn.querySelector('span').textContent = tests.length ? 'Tests' + (todo ? ' · ' + todo + ' open' : ' ✓') : 'Tests'; tBtn.title = 'Test checklist: ' + todo + ' item(s) to test or fix'; }
 
-const tWrite = (id, data) => { if (!db) return toast('Library storage is not reachable'); db.doc('tests/' + id).update({...data, updatedAt: nowISO()}).catch(e => toast('Could not save: ' + e.message)); };
+const tWrite = (id, data) => { { const t = tests.find(x => x.id === id); if (t) { const was = tNew(t); tMarkSeen(t); tSaveSeen(); if (was) tRender(); } } if (!db) return toast('Library storage is not reachable'); db.doc('tests/' + id).update({...data, updatedAt: nowISO()}).catch(e => toast('Could not save: ' + e.message)); };
 
 /* ---------- Round 32: fix categories (t.cat) and short briefs for Claude ----------
    Each category owns a set of files (ISSUES.md in the repo). The issue picker uses the same table to guess the category
@@ -202,3 +211,18 @@ function tCopy(list) {
   const head = 'IFC Library checklist, ' + list.length + ' item(s)' + (tCat ? ' in ' + tCat : '') + '. Repo ahmedsherif14/ifc-library, files per category in ISSUES.md.';
   copyText([head, ...list.map(tBrief), ...(errLog.length ? [errText()] : [])].join('\n\n'), 'Copied ' + list.length + ' item(s) for Claude');
 }
+
+/* ---------- 17 Dec: search and "changed since my last test" ----------
+   tSeen (this device) keeps, per item, a short signature of what Claude writes (stage, stageAt, reply, round, check, how).
+   Your own result, note or archive stores it; an item is New when its signature differs from the stored one,
+   or when you have never tested it and it is waiting for a test. Mark seen clears the badges shown. */
+let tNewOnly, tSeen;
+const tSig = t => { const s = [t.stage, t.stageAt, t.reply, t.round, t.check, t.how].map(x => x ?? '').join('\u0001'); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+function tNew(t) {
+  if (/planned|split|archived|pass/.test(tSt(t))) return false;
+  if (tSeen && t.id in tSeen) return tSeen[t.id] !== tSig(t);
+  return tSt(t) === 'retest' || (tSt(t) === 'test' && !t.updatedAt);
+}
+const tMarkSeen = t => { if (tSeen) tSeen[t.id] = tSig(t); };
+const tSaveSeen = () => { try { store.set('testsSeen', tSeen); } catch {} };
+const tMatch = t => fqHit('tests', t.id, t.check, t.how, t.note, t.reply, t.area, t.cat, t.round);

@@ -194,7 +194,7 @@ How the files are built:
 
 | File | KB | What it holds | Main functions |
 |---|---|---|---|
-| `tests/checklist.js` | 15 | test checklist content; a dockable tool window (key `tests` in ui/tool-windows.js); fix categories, Copy for Claude | tShow, tStage, tRender, tBadge, tCatUI, tBrief, tCopy |
+| `tests/checklist.js` | 15 | test checklist content; a dockable tool window (key `tests` in ui/tool-windows.js); fix categories, Copy for Claude, search box (filterbox key `tests`), New badge + New only (per-device seen signatures) | tShow, tStage, tRender, tBadge, tCatUI, tBrief, tCopy, tNew, tSig, tMatch |
 | `tests/issues.js` | 18 | your own issues in the test checklist; the picker records likely files, element HTML, category, 3D screenshot (`ctx`) | tiTarget, tiSel, tiPath, tiDescribe, tiContext, tiCatHint, tiPickStart, tiPickStop, tiGo, tiStart, tiSave, tiFormRender |
 
 ## ui/

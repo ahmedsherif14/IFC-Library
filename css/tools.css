@@ -1028,3 +1028,8 @@ body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-f
 /* walk: storey name after PgUp / PgDn or a double-click teleport */
 .wstorey{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:6;pointer-events:none;padding:8px 18px;border-radius:10px;background:rgba(20,24,32,.78);color:#fff;font-size:20px;font-weight:600;letter-spacing:.02em;box-shadow:0 4px 18px rgba(0,0,0,.25);transition:opacity .4s}
 .wstorey.gone{opacity:0}
+
+/* 17 Dec: checklist New badge, New only and search */
+.tstbox .tstnew{background:var(--acc,#2f7ae5);color:#fff;border-radius:8px;padding:0 6px;font-size:10.5px;font-weight:600;line-height:16px}
+.tstcatrow .tstnewbtn.on{background:var(--acc,#2f7ae5);color:#fff}
+.tstbox .fqbox{margin:4px 0 0}
