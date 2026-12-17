@@ -300,6 +300,7 @@ wire_ui_zones_7();
 wire_ui_tool_windows_5();
 wire_ui_dock_guides_5();
 wire_display_settings_9();
+wire_display_presets();
 wire_ui_onscreen_4();
 wire_ui_dock_tree();
 wire_ui_dock_tree_2();

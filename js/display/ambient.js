@@ -56,11 +56,11 @@ void main() {
       const sig = camSig(), now = performance.now();
       if (sig !== AO.sig) { AO.sig = sig; AO.moving = true; AO.still = now; clearTimeout(AO.t); AO.t = setTimeout(() => { AO.moving = false; redraw(); }, 220); }
       const lowRes = AO.moving && fastNavOn();
-      if (lowRes && !AO.low) { AO.low = true; AO.pr = renderer.getPixelRatio(); if (AO.pr > 1) renderer.setPixelRatio(1); }
+      if (lowRes && !AO.low) { AO.low = true; AO.pr = renderer.getPixelRatio(); const lo = perfLvl >= 3 ? 0.75 : 1; if (AO.pr > lo) renderer.setPixelRatio(lo); }
       else if (!lowRes && AO.low) { AO.low = false; if (AO.pr && renderer.getPixelRatio() !== AO.pr) renderer.setPixelRatio(AO.pr); }
       if (gridG.visible) gridG.traverse(o => { if (o.isSprite) spriteScale(o); });
       draw(sc, cam);
-      const wantAO = dsp.ao !== 'off' && !(dsp.ao === 'still' && AO.moving), wantE = !!dsp.edges && !(AO.moving && dsp.edgeMove !== 'keep');
+      const slow = AO.moving && perfLvl >= 1, wantAO = dsp.ao !== 'off' && !(dsp.ao === 'still' && AO.moving) && !slow, wantE = !!dsp.edges && !(AO.moving && dsp.edgeMove !== 'keep') && !slow;
       if (!views.length || (!wantAO && !wantE) || !aoSupported()) return;
       try { aoND(draw, !!dsp.edges); if (wantAO) aoShade(draw); if (wantE) edgeRun(draw); } catch (err) { AO.ok = false; AO.why = 'Ambient shading and edges stopped: ' + err.message; console.warn(err); }
     };

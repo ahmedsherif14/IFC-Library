@@ -121,6 +121,9 @@ body.side-min:not(.phone) #zones .zstrip em{display:none}
 .dsppop{position:fixed;z-index:60;width:320px;max-height:calc(100vh - 90px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.22);display:grid;gap:8px;font-size:13px}
 .dsphd{display:flex;align-items:center;justify-content:space-between}.dsphd b{font-family:"Space Grotesk",Inter,sans-serif;font-size:15px}
 .dsps{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:8px}.dsps>b{font-size:12.5px}.dsps .mute{font-size:12px;line-height:1.35}.dsps .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.dsps .chk{margin:2px 0}.dsps input[type=range]{flex:1;min-width:90px}
+/* Display › Presets and the FPS badge */
+.dsps .dspre{gap:4px}.dsps .dspre button{flex:1 1 auto;font-size:12.5px;padding:4px 8px;min-height:28px}.dsps .dspre button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.fpsb{position:absolute;right:12px;bottom:40px;z-index:6;pointer-events:none;font:600 11.5px Inter,system-ui,sans-serif;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--panel) 85%,transparent);border:1px solid var(--line);color:var(--ink)}.fpsb.slow{color:#b42318;border-color:#f4b4ad}
 /* Display › Performance: label left, drop-down right, both shrink to fit */
 .dsps .dspr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:8px;margin:2px 0}.dsps .dspr select{width:100%;min-width:0;margin:0}
 .dsps input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}

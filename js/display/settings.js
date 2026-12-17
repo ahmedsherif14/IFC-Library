@@ -8,7 +8,7 @@ function s2l(c) { return c <= 0.04045 ? c/12.92 : Math.pow((c + 0.055)/1.055, 2.
    // IFC colours are sRGB; the renderer works in linear light
 
 /* ---------- display settings ---------- */
-const DSP0 = {bg:'auto', bg1:'#f4f6f8', bg2:'#c9d4dc', grad:true, ao:'still', aoQ:'high', aoK:0.7, light:1, glass:true, fastNav:'auto', pr:'auto', navGlass:'simple', edges:false, edgeCol:'#1f2937', edgeW:1, edgeA:30, edgeMove:'hide', grids:false, gridTop:true, gridCol:'#2563eb', gridAt:'grid', gridSnap:true};
+const DSP0 = {bg:'auto', bg1:'#f4f6f8', bg2:'#c9d4dc', grad:true, ao:'still', aoQ:'high', aoK:0.7, light:1, glass:true, fastNav:'auto', pr:'auto', navGlass:'simple', edges:false, edgeCol:'#1f2937', edgeW:1, edgeA:30, edgeMove:'hide', autoPerf:'on', fpsShow:false, grids:false, gridTop:true, gridCol:'#2563eb', gridAt:'grid', gridSnap:true};
 
 let dsp;
 
@@ -98,7 +98,7 @@ function wire_display_settings_6() {
 let dspOpen;
 
 function wire_display_settings_7() {
-  dspOpen = store.get('dspOpen', {Background:true});
+  dspOpen = store.get('dspOpen', {Background:true}); dspOpen.Presets ??= true;
   bgPresets = store.get('bgPresets', []);
   
   dspPop.addEventListener('toggle', e => { const d = e.target; if (d.classList?.contains('dspd')) { dspOpen[d.dataset.t] = d.open; store.set('dspOpen', dspOpen); } }, true);
@@ -183,6 +183,50 @@ function wire_display_settings_9() {
 /* Settings › Appearance: the display options (background, shading, lighting, glass, grids) sit right in the pane */
 let dspIn = false;
 
+/* ================= display presets: three built in, plus your own saved for the open project; the last one you pick is
+   applied again when that project opens ================= */
+const DSP_PK = ['bg', 'bg1', 'bg2', 'bg3', 'bgStyle', 'grad', 'ao', 'aoQ', 'aoK', 'light', 'glass', 'lg', 'edges', 'edgeCol', 'edgeW', 'edgeA', 'edgeMove', 'pr', 'fastNav', 'navGlass'];
+
+const DSP_BUILTIN = [
+  ['coord', 'Coordination', 'Light background, shading when still, thin edges', {bg:'light', ao:'still', aoQ:'high', aoK:0.7, light:1, glass:true, lg:false, edges:true, edgeCol:'#1f2937', edgeW:1, edgeA:30, edgeMove:'hide', pr:'auto', fastNav:'auto', navGlass:'simple'}],
+  ['present', 'Presentation', 'Sky background, shading always, liquid glass, no edges', {bg:'sky', ao:'always', aoQ:'high', aoK:0.9, light:1.1, glass:true, lg:true, edges:false, pr:'auto', fastNav:'auto', navGlass:'keep'}],
+  ['fast', 'Fast', 'Plain background, no shading or edges, lower resolution', {bg:'light', ao:'off', light:1, glass:false, lg:false, edges:false, pr:'1', fastNav:'on', navGlass:'simple'}]];
+
+let dspUserP, dspPick, dspPickProj = null;
+
+function dspPresetsHtml() {
+  dspUserP ??= store.get('dspPresets', {}); dspPick ??= store.get('dspPick', {});
+  const p = projOf(), mine = dspUserP[p] || [], cur = dspPick[p];
+  return '<div class="dsps"><b>Presets</b><div class="row dspre">' + DSP_BUILTIN.map(([k, l, t]) => '<button data-dpre="' + k + '" title="' + esc(t) + '"' + (cur === k ? ' class="on"' : '') + '>' + esc(l) + '</button>').join('') +
+    mine.map((m, i) => '<button data-dpre="u' + i + '" title="Saved for ' + esc(p) + ' (right-click to delete)"' + (cur === 'u' + i ? ' class="on"' : '') + '>' + esc(m.name) + '</button>').join('') + '</div>' +
+    '<div class="row"><button data-dpsave>Save current for ' + esc(p) + '</button></div><span class="mute">The preset you pick is used again whenever ' + esc(p) + ' opens.</span></div>';
+}
+
+function dspApplyAll() { applyBg(); applyLight(); applyGlass(); applyPerf(); redraw(); }
+
+function dspUsePreset(k, quiet) {
+  const p = projOf(), v = k[0] === 'u' ? (dspUserP[p] || [])[+k.slice(1)]?.v : DSP_BUILTIN.find(b => b[0] === k)?.[3]; if (!v) return;
+  for (const key of DSP_PK) if (key in v) dsp[key] = v[key];
+  saveDsp(); dspPick[p] = k; store.set('dspPick', dspPick); dspApplyAll(); if (!dspPop.hidden) renderDsp();
+  if (!quiet) toast('Display: ' + (k[0] === 'u' ? dspUserP[p][+k.slice(1)].name : DSP_BUILTIN.find(b => b[0] === k)[1]) + ' (kept for ' + p + ')');
+}
+
+function wire_display_presets() {
+  dspUserP = store.get('dspPresets', {}); dspPick = store.get('dspPick', {});
+  dspPop.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.dpre) { e.stopImmediatePropagation(); dspUsePreset(b.dataset.dpre); }
+    else if (b.dataset.dpsave !== undefined) {
+      e.stopImmediatePropagation(); const p = projOf(), list = dspUserP[p] ||= [], v = {}; for (const k of DSP_PK) if (dsp[k] !== undefined) v[k] = dsp[k];
+      list.push({name:'Mine ' + (list.length + 1), v}); if (list.length > 6) list.shift(); store.set('dspPresets', dspUserP);
+      dspPick[p] = 'u' + (list.length - 1); store.set('dspPick', dspPick); renderDsp(); toast('Saved for ' + p);
+    }
+  }, true);
+  dspPop.addEventListener('contextmenu', e => { const b = e.target.closest('[data-dpre^="u"]'); if (!b) return; e.preventDefault(); const p = projOf(), i = +b.dataset.dpre.slice(1); (dspUserP[p] || []).splice(i, 1); if (dspPick[p]?.[0] === 'u') delete dspPick[p]; store.set('dspPresets', dspUserP); store.set('dspPick', dspPick); renderDsp(); });
+  /* a project opens: use its preset */
+  setInterval(() => { if (!views.length) return; const p = projOf(); if (p === dspPickProj) return; dspPickProj = p; if (dspPick[p]) dspUsePreset(dspPick[p], true); }, 1000);
+}
+
 function dspHome() { if (!dspIn) return; dspIn = false; dspPop.classList.remove('dspin'); document.body.appendChild(dspPop); dspPop.hidden = true; $('dspbtn')?.classList.remove('on'); }
 
 function applyGlass() {
@@ -199,6 +243,7 @@ function renderDsp() {
   const ae = document.activeElement; if (dspPop.contains(ae) && (ae.type === 'range' || ae.type === 'color')) return;
   const o = (v, l, c) => '<option value="' + esc(v) + '"' + (String(v) === String(c) ? ' selected' : '') + '>' + esc(l) + '</option>';
   dspPop.innerHTML = '<div class="dsphd"><b>Display</b><button class="ic" data-dx="close" aria-label="Close">✕</button></div>' +
+    dspPresetsHtml() +
     '<div class="dsps"><b>Background</b><div class="bgsw">' + BGP.map(([k, l, c]) => '<button data-bg="' + k + '" title="' + esc(l) + '" class="' + (dsp.bg === k ? 'on' : '') + '" style="background:' + (c ? (c[0] === c[1] ? c[0] : 'linear-gradient(180deg,' + c[0] + ',' + c[1] + ')') : 'var(--vp)') + '"><span>' + esc(l) + '</span></button>').join('') +
     '<button data-bg="custom" class="' + (dsp.bg === 'custom' ? 'on' : '') + '" style="background:linear-gradient(180deg,' + dsp.bg1 + ',' + (dsp.grad ? dsp.bg2 : dsp.bg1) + ')"><span>Custom</span></button></div>' +
     (dsp.bg === 'custom' ? '<div class="row"><label class="chk">Top <input type="color" data-dk="bg1" value="' + esc(dsp.bg1) + '"></label><label class="chk"><input type="checkbox" data-dk="grad"' + (dsp.grad ? ' checked' : '') + '> Gradient</label>' + (dsp.grad ? '<label class="chk">Bottom <input type="color" data-dk="bg2" value="' + esc(dsp.bg2) + '"></label>' : '') + '</div>' : '') + '</div>' +
@@ -220,6 +265,9 @@ function renderDsp() {
     '<label class="dspr"><span>Resolution</span><select data-dk="pr">' + o('auto', 'Sharp', dsp.pr) + o('1.5', 'Balanced', dsp.pr) + o('1', 'Fast', dsp.pr) + '</select></label>' +
     '<label class="dspr"><span>Lower resolution while moving</span><select data-dk="fastNav" title="Auto: only for big models">' + o('auto', 'Auto', dsp.fastNav) + o('on', 'Always', dsp.fastNav) + o('off', 'Never', dsp.fastNav) + '</select></label>' +
     '<label class="dspr"><span>Glass while moving</span><select data-dk="navGlass">' + o('simple', 'Simplify', dsp.navGlass) + o('keep', 'Keep', dsp.navGlass) + '</select></label>' +
+    '<label class="dspr"><span>Auto performance</span><select data-dk="autoPerf" title="Steps quality down while the view moves slowly, and back up when it is smooth">' + o('on', 'On', dsp.autoPerf) + o('off', 'Off', dsp.autoPerf) + '</select></label>' +
+    '<label class="chk"><input type="checkbox" data-dk="fpsShow"' + (dsp.fpsShow ? ' checked' : '') + '> Show FPS while moving</label>' +
+    (perfLvl ? '<span class="mute">Auto is on step ' + perfLvl + ': ' + PERF_TXT[perfLvl].toLowerCase() + '.</span>' : '') +
     '<span class="mute">Sharp draws at up to 2\u00d7 screen pixels, Balanced 1.5\u00d7, Fast 1\u00d7. Simplify drops the glass blur while the view moves. Ambient shading “When still” or Off is fastest.</span></div>';
   /* each section folds (or becomes plain rows inside Settings) */
   for (const sec of [...dspPop.querySelectorAll(':scope > .dsps')]) {
