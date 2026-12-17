@@ -8,7 +8,7 @@ let Z;
 
 function wire_ui_zones() {
   Z = store.get('zones2', null);
-  if (!Z || !Array.isArray(Z.A) || !Array.isArray(Z.B)) Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments', 'colours', 'analyse'], B:['props', 'selection'], actA:'library', actB:'props', split:store.get('split', 0.58)};
+  if (!Z || !Array.isArray(Z.A) || !Array.isArray(Z.B)) Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments'], B:['props', 'selection'], actA:'library', actB:'props', split:store.get('split', 0.58)};
   Z.A = Z.A.filter(k => ZK.includes(k));
   Z.B = Z.B.filter(k => ZK.includes(k) && !Z.A.includes(k));
   for (const k of ZK) if (!Z.A.includes(k) && !Z.B.includes(k)) (k === 'props' || k === 'selection' ? Z.B : Z.A).push(k);
@@ -106,7 +106,7 @@ const zClr = () => zWrap.querySelectorAll('.zdropb,.zdropz').forEach(x => x.clas
 /* menu: every panel, with where it is and quick moves */
 let zPop;
 
-function zReset() { Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments', 'colours', 'analyse'], B:['props', 'selection'], actA:'library', actB:'props', split:0.58}; zSave(); pLay = {}; pSave(); document.querySelectorAll('.fwin').forEach(w => w.hidden = true); pApply(); zApply(); renderPnl?.(); toast('Layout reset'); }
+function zReset() { Z = {A:['library', 'models', 'viewpoints', 'tree', 'sheets', 'search', 'sets', 'comments'], B:['props', 'selection'], actA:'library', actB:'props', split:0.58}; zSave(); pLay = {}; pSave(); document.querySelectorAll('.fwin').forEach(w => w.hidden = true); pApply(); zApply(); renderPnl?.(); toast('Layout reset'); }
 
 function wire_ui_zones_7() {
   zLegacyApply(zoneInZ);

@@ -55,6 +55,7 @@ function renderMore() {
   h += ({dash:dashHtml, clash:clashHtml, qto:qtoHtml, export:exportHtml, seq:seqHtml, xpl:xplHtml, share:shareHtml, timeline:timelineHtml, sketch:sketchHtml, takeoff:takeoffHtml, ids:idsHtml, health:healthHtml, cost:costHtml, sched:schedHtml, ovl:ovlHtml, ifcset:ifcsetHtml}[moreSec] || dashHtml)();
   h += '<textarea id="morecopy" rows="3" hidden readonly aria-label="Text to copy"></textarea>';
   p.innerHTML = h;
+  try { twMoreTitle(moreSec); } catch {}   // ui/tool-windows.js: the window is named after the tool
 }
 
 /* ---------- comments dashboard: every comment in the library ---------- */

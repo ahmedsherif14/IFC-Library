@@ -24,6 +24,11 @@ function wire_ui_tool_windows() {
     empty:'The test checklist is closed.', act:['Open checklist', () => tShow(true)], close:() => tShow(false)},
   {k:'cutview', t:'Cut view', box:'cvbox', w:560, on:() => !$('cvbox').hidden,   // js/sections/cutview.js
     empty:'The 2D cut view is closed.', act:['Open cut view', () => cvOpen(true)], close:() => cvOpen(false)},
+  /* Colours and the Analyse tools are tools, not lists to browse, so they open as windows (AGENTS.md › Where a tool goes) */
+  {k:'colours', t:'Colours', box:'p-look', w:380, on:() => !$('p-look').hidden,   // js/colours/profiles.js
+    empty:'Colours is closed.', act:['Open Colours', () => tab('look')], close:() => { $('p-look').hidden = true; }},
+  {k:'analyse', t:'Analyse', box:'p-more', w:440, on:() => !$('p-more').hidden,   // js/comments/dashboard.js renderMore hosts every Analyse page
+    empty:'No Analyse tool is open. Pick one on the Analyse tab.', act:['Open', () => tab('more')], close:() => { $('p-more').hidden = true; }},
   {k:'table', t:'Table', box:'tblbox', w:640, on:() => !$('tblbox').hidden,   // js/ui/table.js
     empty:'No table open. Open one from search results, Measurements, Takeoff or the properties export.', act:['Open Search', () => zShow('search')], close:() => tableClose()},
 ].filter(T => $(T.box));
@@ -39,11 +44,20 @@ function wire_ui_tool_windows() {
     pHome.set(host.id, {parent:host.parentElement, next:host.nextElementSibling});
     if (!ZK.includes(T.k)) ZK.push(T.k);
     if (!Z.A.includes(T.k) && !Z.B.includes(T.k)) Z.B.push(T.k);
-    if (!pLay[T.k]) { const st = $('stage').getBoundingClientRect(); pLay[T.k] = {mode:'float', x:Math.max(10, Math.round(st.width - (T.w || 360) - 20 - i * 28)), y:210 + i * 28, w:T.w || 360, h:Math.min(420, Math.round(st.height - 260))}; }
+    if (!pLay[T.k]) { const st = $('stage').getBoundingClientRect(); pLay[T.k] = {mode:'float', x:Math.max(10, Math.round(st.width - (T.w || 360) - 20 - i * 28)), y:120 + (i % 8) * 28, w:T.w || 360, h:Math.min(420, Math.round(st.height - 260))}; }
   });
 }
 
 const twOf = k => TOOLW.find(T => T.k === k);
+
+/* the Analyse window takes the name of the tool it shows (Clashes, Quantities…), on its title bar and its tab */
+const TW_PAGE = {ifcset:'IFC settings', sketch:'Sketch', dash:'All comments', timeline:'Versions', takeoff:'Takeoff', xpl:'Explode', export:'Export'};
+function twTitle(k, t) {
+  const P = typeof pOf === 'function' && pOf(k); if (!P || P.t === t) return; P.t = t;
+  const hb = document.querySelector('.fwin[data-fw="' + k + '"] .fwhd b'); if (hb) hb.textContent = t;
+  try { dkSig = {}; dkRender(); } catch {}
+}
+const twMoreTitle = sec => twTitle('analyse', TOOLOF['more:' + sec]?.[1] || TW_PAGE[sec] || 'Analyse');
 
 const twWas = new Map();
 

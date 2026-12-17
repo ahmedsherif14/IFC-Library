@@ -62,8 +62,6 @@ const PANELS = [
   {k: 'sheets', t: 'Sheets', g: 'g-sheets', tab: 'sheets', els: ['p-sheets']},
   {k: 'search', t: 'Search', g: 'g-find', tab: 'find', els: ['p-find']},
   {k: 'comments', t: 'Comments', g: 'g-cmts', tab: 'cmts', els: ['p-cmts']},
-  {k: 'colours', t: 'Colours', g: 'g-look', tab: 'look', els: ['p-look']},
-  {k: 'analyse', t: 'Analyse', g: 'g-more', tab: 'more', els: ['p-more']},
   {k: 'props', t: 'Properties', els: ['propsBox']}];
 
 let pLay, fwZ;
