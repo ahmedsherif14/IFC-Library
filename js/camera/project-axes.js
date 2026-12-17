@@ -36,10 +36,10 @@ function axWrite(p, rec) { p.axes = rec; if (!db) return; db.doc('projects/' + p
 const axMem = {};
 
 function axRec(did) {
-  if (!did) return {frame:axMem.frame || null, origin:axMem.origin || null, crs:axMem.crs || null, sys:axMem.sys || null};
-  const loc = {frame:did ? store.get('frame.' + did, null) : null, origin:did ? store.get('origin.' + did, null) : null, crs:did ? store.get('crs.' + did, null) : null, sys:did ? store.get('sys.' + did, null) : null};
+  if (!did) return {frame:axMem.frame || null, origin:axMem.origin || null, crs:axMem.crs || null, sys:axMem.sys || null, north:axMem.north || 0};
+  const loc = {frame:did ? store.get('frame.' + did, null) : null, origin:did ? store.get('origin.' + did, null) : null, crs:did ? store.get('crs.' + did, null) : null, sys:did ? store.get('sys.' + did, null) : null, north:did ? store.get('north.' + did, 0) : 0};
   const p = axPDoc(); if (!p) return loc;
-  if (p.axes) return {frame:p.axes.frame || null, origin:p.axes.origin || null, crs:p.axes.crs || null, sys:p.axes.sys || null};
+  if (p.axes) return {frame:p.axes.frame || null, origin:p.axes.origin || null, crs:p.axes.crs || null, sys:p.axes.sys || null, north:+p.axes.north || 0};
   const f = loc.frame; if (did && !axMig.has(p.id) && ((f && (f.rx || f.ry || f.rz)) || loc.origin)) { axMig.add(p.id); axWrite(p, loc); }
   return loc;
 }
@@ -138,9 +138,9 @@ function axFromIfc() {
     frame = {rx:0, ry:0, rz:tn ? r6(Math.atan2(-tn[0], tn[1])*d) : 0}; origin = el ? [0, 0, r6(-el)] : null;
     crs = {name:ll ? 'Site ' + ll.la.toFixed(5) + '°, ' + ll.lo.toFixed(5) + '°' : 'True north from the file', src:'site'};
   }
-  const was = {frame:{...(projFrame || F0)}, origin:orgOf(), crs:axRec(active?.doc?.id).crs};
-  const apply = r => { UND.busy = true; try { axPut('crs', r.crs); setFrame(r.frame); orgSet(r.origin); } finally { UND.busy = false; } };
-  apply({frame, origin, crs}); pushUndo('Project axes from the IFC file', () => apply(was), () => apply({frame, origin, crs}));
+  const north = frame.rz, was = {frame:{...(projFrame || F0)}, origin:orgOf(), crs:axRec(active?.doc?.id).crs, north:axRec(active?.doc?.id).north};
+  const apply = r => { UND.busy = true; try { axPut('crs', r.crs); axPut('north', r.north || 0); setFrame(r.frame); orgSet(r.origin); } finally { UND.busy = false; } };
+  apply({frame, origin, crs, north}); pushUndo('Project axes from the IFC file', () => apply(was), () => apply({frame, origin, crs, north}));
   toast(crs.src === 'map' ? 'Project axes follow the survey point: ' + crs.name : 'Plan turned to true north' + (origin ? ', heights from the site elevation' : ''));
 }
 
@@ -184,16 +184,24 @@ function axTick(force) {
   const ax = orgG.children.find(c => c.userData.orgAx);
   if (ax && orgG.visible) { const s = Math.max(0.05, 0.06 * (camera.isOrthographicCamera ? (camera.top - camera.bottom) / camera.zoom : camera.position.distanceTo(ax.position))); if (force || Math.abs(s - axLastS) > axLastS * 0.04) { ax.scale.setScalar(s); axLastS = s; redraw(); } }
   const n = $('axnorth'); if (!n) return;
-  const pf = projFrame || F0, show = axSys === 'project' && views.length > 0 && !!pf.rz && !$('cube')?.hidden;
+  const show = views.length > 0 && !$('cube')?.hidden && store.get('axNorthShow', true);
   n.hidden = !show; if (!show) return;
-  const crs = axRec(active?.doc?.id).crs, a = crs ? pf.rz * Math.PI/180 : 0, N = IFC2W(-Math.sin(a), Math.cos(a), 0);
+  const nd = +axRec(active?.doc?.id).north || 0, a = nd * Math.PI/180, N = IFC2W(-Math.sin(a), Math.cos(a), 0);
   const t = controls.target.clone(), p0 = t.clone().project(camera), p1 = t.clone().add(N).project(camera), ang = Math.atan2(p1.x - p0.x, p1.y - p0.y) * 180/Math.PI;
   n.firstChild.style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
-  n.title = crs ? 'North (' + crs.name + ')' : 'File north (+Y). The project axes are turned ' + pf.rz + '°';
+  n.title = 'True north: ' + (nd ? nd + '° from the global Y axis' : 'the global Y axis') + '. Set it in Project axes; right-click to hide.';
 }
 
 function wire_camera_project_axes_6() {
   $('cube')?.insertAdjacentHTML('beforeend', '<div id="axnorth" hidden style="position:absolute;left:-30px;top:52px;width:26px;height:26px;pointer-events:auto;cursor:help"><svg viewBox="0 0 26 26" style="width:26px;height:26px;display:block"><circle cx="13" cy="13" r="12" fill="var(--panel)" stroke="var(--line)"/><path d="M13 3l5 13-5-3-5 3z" fill="#e5484d"/><text x="13" y="24" text-anchor="middle" font-size="7" font-weight="700" fill="currentColor">N</text></svg></div>');
+  $('axnorth')?.addEventListener('contextmenu', e => { e.preventDefault(); store.set('axNorthShow', false); toast('North arrow hidden. Show it again from Project axes'); if (!$('frpanel').hidden) renderFramePanel(); });
+  $('frpanel').addEventListener('change', e => {
+    if (e.target.id === 'axnshow') { store.set('axNorthShow', e.target.checked); return; }
+    if (e.target.id !== 'axnorthdeg') return;
+    let v = +e.target.value || 0; v = ((v % 360) + 540) % 360 - 180; v = +v.toFixed(4); const was = +axRec(active?.doc?.id).north || 0; if (v === was) return;
+    const set = x => { axPut('north', x); if (!$('frpanel').hidden) renderFramePanel(); };
+    set(v); pushUndo('Set true north', () => set(was), () => set(v));
+  });
   const loop = () => { try { axTick(); } catch {} requestAnimationFrame(loop); }; requestAnimationFrame(loop);
   let raf = 0, down = null;
   cv.addEventListener('pointermove', e => { if ($('frpanel').hidden || orgPick || lpk) return; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => axCoordAt(e.clientX, e.clientY, false)); });
@@ -211,8 +219,8 @@ function wire_camera_project_axes_6() {
 
 /* ================= one undo step for a change of direction, origin (and optionally CRS / named systems) ================= */
 function axApplyAll(r, label) {
-  const cur = axRec(active?.doc?.id), was = {frame:{...(projFrame || F0)}, origin:orgOf(), crs:cur.crs || null, sys:cur.sys || null};
-  const apply = x => { UND.busy = true; try { if ('sys' in x) axPut('sys', x.sys || null); axPut('crs', x.crs || null); setFrame(x.frame || F0); orgSet(x.origin || null); } finally { UND.busy = false; } };
+  const cur = axRec(active?.doc?.id), was = {frame:{...(projFrame || F0)}, origin:orgOf(), crs:cur.crs || null, sys:cur.sys || null, north:+cur.north || 0};
+  const apply = x => { UND.busy = true; try { if ('sys' in x) axPut('sys', x.sys || null); if ('north' in x) axPut('north', +x.north || 0); axPut('crs', x.crs || null); setFrame(x.frame || F0); orgSet(x.origin || null); } finally { UND.busy = false; } };
   apply(r); pushUndo(label, () => apply(was), () => apply(r));
 }
 
@@ -236,7 +244,7 @@ function p3Finish() {
 
 /* export / import as JSON (direction, origin, CRS and the named systems) */
 async function axExport() {
-  const cur = axRec(active?.doc?.id), data = {type:'ifc-library-project-axes', version:1, project:active?.doc?.project || '', frame:{...(projFrame || F0)}, origin:orgOf(), crs:cur.crs || null, systems:cur.sys || []};
+  const cur = axRec(active?.doc?.id), data = {type:'ifc-library-project-axes', version:1, project:active?.doc?.project || '', frame:{...(projFrame || F0)}, origin:orgOf(), crs:cur.crs || null, north:+cur.north || 0, systems:cur.sys || []};
   if (await saveFile(String(data.project || 'project').replace(/[^\w.-]+/g, '_') + '-axes.json', JSON.stringify(data, null, 2), 'application/json')) toast('Project axes exported');
 }
 
@@ -244,7 +252,7 @@ function axImport(file) {
   file.text().then(t => { const d = JSON.parse(t); if (d?.type !== 'ifc-library-project-axes') throw new Error('not a project axes file');
     const num3 = v => Array.isArray(v) && v.length === 3 && v.every(x => isFinite(+x)) ? v.map(Number) : null, fr = f => ({rx:+f?.rx || 0, ry:+f?.ry || 0, rz:+f?.rz || 0});
     const sys = (Array.isArray(d.systems) ? d.systems : []).filter(s => s?.name).map(s => ({name:String(s.name), frame:fr(s.frame), origin:num3(s.origin), crs:s.crs || null}));
-    axApplyAll({frame:fr(d.frame), origin:num3(d.origin), crs:d.crs || null, sys}, 'Import project axes'); toast('Imported project axes' + (sys.length ? ' and ' + sys.length + ' saved systems' : ''));
+    axApplyAll({frame:fr(d.frame), origin:num3(d.origin), crs:d.crs || null, north:+d.north || 0, sys}, 'Import project axes'); toast('Imported project axes' + (sys.length ? ' and ' + sys.length + ' saved systems' : ''));
   }).catch(e => toast('Could not import: ' + e.message));
 }
 
