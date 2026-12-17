@@ -163,6 +163,26 @@ async function pcReadPly(f) {
   return s;
 }
 
+
+/* ---------- LAZ through laz-perf (WebAssembly, js/analyse/vendor): the whole file goes into its memory, points are decoded in order ---------- */
+async function pcReadLaz(f) {
+  if (f.size > 1.5e9) throw new Error('This LAZ file is over 1.5 GB; save it as LAS or E57, or split it');
+  const hd = new DataView(await f.slice(0, 400).arrayBuffer()); if (String.fromCharCode(hd.getUint8(0), hd.getUint8(1), hd.getUint8(2), hd.getUint8(3)) !== 'LASF') throw new Error('Not a LAZ file');
+  const minor = hd.getUint8(25), sx = hd.getFloat64(131, true), sy = hd.getFloat64(139, true), sz = hd.getFloat64(147, true), ox = hd.getFloat64(155, true), oy = hd.getFloat64(163, true), oz = hd.getFloat64(171, true);
+  pcProg('Starting the LAZ reader'); const M = await (await import('./vendor/laz-perf.js')).default({locateFile:n => new URL('./vendor/' + n, import.meta.url).href});
+  const buf = new Uint8Array(await f.arrayBuffer()), fp = M._malloc(buf.length); if (!fp) throw new Error('not enough memory for this LAZ file'); M.HEAPU8.set(buf, fp);
+  const z = new M.LASZip(); let pp = 0;
+  try {
+    z.open(fp, buf.length); const n = z.getCount(), len = z.getPointLength(), fmt = z.getPointFormat() & 0x3f, rgbAt = {2:20, 3:28, 5:28, 7:30, 8:30, 10:30}[fmt]; pp = M._malloc(len);
+    const s = pcSink(n); s.hasCol = rgbAt != null; s.hasInt = true; s.fmt = 'LAZ 1.' + minor; let dv = new DataView(M.HEAPU8.buffer), t0 = performance.now();
+    for (let i = 0; i < n; i++) { z.getPoint(pp); if (s.i++ % s.step) continue; if (dv.buffer !== M.HEAPU8.buffer) dv = new DataView(M.HEAPU8.buffer);
+      const k = pcAdd(s, dv.getInt32(pp, true) * sx + ox, dv.getInt32(pp + 4, true) * sy + oy, dv.getInt32(pp + 8, true) * sz + oz); if (k < 0) continue;
+      s.it[k] = dv.getUint16(pp + 12, true); if (rgbAt != null) { const j = k * 3; s.col[j] = dv.getUint16(pp + rgbAt, true); s.col[j + 1] = dv.getUint16(pp + rgbAt + 2, true); s.col[j + 2] = dv.getUint16(pp + rgbAt + 4, true); }
+      if ((i & 65535) === 0 && performance.now() - t0 > 200) { pcProg('Reading', i / n); await pcYield(); t0 = performance.now(); } }
+    return s;
+  } finally { try { z.delete(); } catch {} if (pp) M._free(pp); M._free(fp); }
+}
+
 /* ---------- level-of-detail cells ---------- */
 function pcLeaf(pos, rgb, it, n) { let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
   for (let i = 0; i < n * 3; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
@@ -195,7 +215,7 @@ function pcPartition(s) {
 /* ---------- entry ---------- */
 export async function readCloud(f, keep, onProg) {
   KEEP = Math.max(1000, +keep || 15e6); PROG = onProg || (() => {}); const name = f.name.toLowerCase(); let s;
-  if (/\.e57$/.test(name)) s = await pcReadE57(f); else if (/\.las$/.test(name)) s = await pcReadLas(f); else if (/\.ply$/.test(name)) s = await pcReadPly(f); else s = await pcReadText(f);
+  if (/\.e57$/.test(name)) s = await pcReadE57(f); else if (/\.laz$/.test(name)) s = await pcReadLaz(f); else if (/\.las$/.test(name)) s = await pcReadLas(f); else if (/\.ply$/.test(name)) s = await pcReadPly(f); else s = await pcReadText(f);
   if (!s.k) throw new Error('no points found');
   pcProg('Building detail levels'); await pcYield();
   return pcPartition(s);

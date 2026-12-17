@@ -22,7 +22,7 @@ const PARTS = [
   'camera/projection.js',
   'camera/walk.js',
   'camera/navmodes.js',
-  'camera/xr.js',
+  'camera/xr.js', 'camera/minimap.js',
   'colours/by-sets.js',
   'colours/overrides.js',
   'colours/palette.js',

@@ -32,8 +32,8 @@ function r3Col(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = Str
 /* ---------- level of detail: the cloud is cut into octree cells of up to 50k points, each shuffled, so drawing the first k points of a cell is an even sample of it ---------- */
 function pcMat() {
   const m = new THREE.PointsMaterial({size:R3.ov.size, sizeAttenuation:false, vertexColors:true, clippingPlanes:activePlanes});
-  m.onBeforeCompile = sh => { sh.uniforms.uHide = PC.U.uHide; sh.uniforms.uRound = PC.U.uRound;
-    sh.vertexShader = 'attribute float pdev;\nuniform float uHide;\n' + sh.vertexShader.replace(/}\s*$/, '  if (uHide > 0.0 && abs(pdev) <= uHide) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n}\n');
+  m.onBeforeCompile = sh => { sh.uniforms.uHide = PC.U.uHide; sh.uniforms.uRound = PC.U.uRound; sh.uniforms.uCrop = PC.U.uCrop; sh.uniforms.uCMin = PC.U.uCMin; sh.uniforms.uCMax = PC.U.uCMax;
+    sh.vertexShader = 'attribute float pdev;\nuniform float uHide;\nuniform float uCrop;\nuniform vec3 uCMin;\nuniform vec3 uCMax;\n' + sh.vertexShader.replace(/}\s*$/, '  if (uHide > 0.0 && abs(pdev) <= uHide) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n  if (uCrop > 0.5) { vec3 wq = (modelMatrix * vec4(position, 1.0)).xyz; if (any(lessThan(wq, uCMin)) || any(greaterThan(wq, uCMax))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }\n}\n');
     sh.fragmentShader = 'uniform float uRound;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n  if (uRound > 0.5) { vec2 pq = 2.0 * gl_PointCoord - 1.0; if (dot(pq, pq) > 1.0) discard; }'); };
   m.customProgramCacheKey = () => 'r3pc'; r3Mats.push(m); return m;
 }
@@ -51,14 +51,14 @@ function pcShow(cl, name, place) { // place: {csys, unit, nudge (16 numbers)} fr
   const al = !place?.nudge && pcRef()?.doc?.pcAlign?.[name]?.nudge;
   R3.ov.cloud = {...b, name, nudge:place?.nudge ? new THREE.Matrix4().fromArray(place.nudge) : al ? new THREE.Matrix4().fromArray(al) : null, dev:null, saved:place?.saved || null};
   if (al) setTimeout(() => toast('Placed ' + name + ' where it was aligned on this model'), 0); R3.ov.dev = null; scene.add(b.obj);
-  PC.mode = b.hasCol ? 'rgb' : b.hasInt ? 'int' : 'height'; r3CloudPlace(); pcRecolor();
+  PC.mode = b.hasCol ? 'rgb' : b.hasInt ? 'int' : 'height'; PC.slice.at = null; r3CloudPlace(); pcRecolor(); pcCropApply();
 }
 
 function pcWorldBox() { const c = R3.ov.cloud; if (!c) return new THREE.Box3(); c.obj.updateMatrixWorld(true); return c.lbox.clone().applyMatrix4(c.obj.matrixWorld); }
 
 const pcFr = new THREE.Frustum(), pcPM = new THREE.Matrix4(), pcS = new THREE.Sphere(), pcSig = new Float64Array(32);
 const pcM = new THREE.Matrix4();
-function pcFollow(c) { pcM.copy(r3CloudMatrix()); if (pcM.equals(c.obj.matrix)) return; c.obj.matrix.copy(pcM); c.obj.matrixWorldNeedsUpdate = true; c.obj.updateMatrixWorld(true); pcStale(c); if (PC.mode === 'height') pcRecolor(); }
+function pcFollow(c) { pcM.copy(r3CloudMatrix()); if (pcM.equals(c.obj.matrix)) return; setTimeout(pcCropApply, 0); c.obj.matrix.copy(pcM); c.obj.matrixWorldNeedsUpdate = true; c.obj.updateMatrixWorld(true); pcStale(c); if (PC.mode === 'height') pcRecolor(); }
 function pcStale(c) { if (!c.dev) return; PC.run++; c.dev.busy = false; c.dev.stale = true; PC.busy = ''; setTimeout(() => r3Rerender('ovl'), 0); }
 
 function pcLod(cam) {
@@ -70,7 +70,8 @@ function pcLod(cam) {
   pcPM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); pcFr.setFromProjectionMatrix(pcPM);
   const H = renderer.domElement.clientHeight || 800, persp = !!cam.isPerspectiveCamera, kP = persp ? H / (2 * Math.tan(cam.fov * Math.PI / 360)) : H * cam.zoom / Math.max(1e-9, cam.top - cam.bottom), cp = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld);
   const vis = []; let all = 0;
-  for (const L of c.leaves) { pcS.copy(L.obj.geometry.boundingSphere).applyMatrix4(c.obj.matrixWorld); if (!pcFr.intersectsSphere(pcS)) { L.obj.visible = false; continue; }
+  const cb = PC.U.uCrop.value ? new THREE.Box3(PC.U.uCMin.value, PC.U.uCMax.value) : null;
+  for (const L of c.leaves) { pcS.copy(L.obj.geometry.boundingSphere).applyMatrix4(c.obj.matrixWorld); if (!pcFr.intersectsSphere(pcS) || (cb && !cb.intersectsSphere(pcS))) { L.obj.visible = false; continue; }
     const d = persp ? Math.max(pcS.center.distanceTo(cp) - pcS.radius, pcS.radius * 0.05, 1e-3) : 1, px = Math.min(pcS.radius * kP / d, H * 2); L.w = px * px; vis.push(L); all += L.n; }
   let k = Infinity; if (all > budget) { let lo = 0, hi = 1; while (vis.reduce((t, L) => t + Math.min(L.n, L.w * hi), 0) < budget && hi < 1e12) hi *= 4;
     for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; if (vis.reduce((t, L) => t + Math.min(L.n, L.w * m), 0) > budget) hi = m; else lo = m; } k = lo; }
@@ -113,7 +114,6 @@ function r3CloudPlace() { const c = R3.ov.cloud; if (!c) return; c.obj.matrixAut
 async function r3CloudLoad(f) {
   const name = f.name.toLowerCase();
   if (/\.(rcs|rcp)$/.test(name)) throw new Error('ReCap RCS / RCP is a closed Autodesk format that no browser can read. In ReCap use Export, choose E57 (or PTS), and load that file here');
-  if (/\.laz$/.test(name)) throw new Error('LAZ (compressed) files are not supported; export as E57 or LAS');
   PC.busy = 'Reading'; r3Rerender('ovl');
   try { const cl = await pcRead(f); pcProg('Building detail levels'); await pcYield(); if (/\.e57$/.test(name)) R3.ov.unit = 1; pcShow(cl, f.name, null); }
   finally { PC.busy = ''; }
@@ -186,7 +186,7 @@ async function pcOpenSaved(L) { // full copy from this browser if it matches, el
   finally { PC.busy = ''; r3Rerender('ovl'); }
 }
 
-function r3CloudDrop() { const c = R3.ov.cloud; if (!c) return; if (PC.al?.on) pcAlStop(); PC.run++; scene.remove(c.obj); for (const L of c.leaves) { L.obj.geometry.dispose(); const i = r3Mats.indexOf(L.obj.material); if (i >= 0) r3Mats.splice(i, 1); L.obj.material.dispose(); } R3.ov.cloud = null; R3.ov.dev = null; PC.U.uHide.value = 0; redraw(); }
+function r3CloudDrop() { const c = R3.ov.cloud; if (!c) return; if (PC.al?.on) pcAlStop(); PC.run++; scene.remove(c.obj); for (const L of c.leaves) { L.obj.geometry.dispose(); const i = r3Mats.indexOf(L.obj.material); if (i >= 0) r3Mats.splice(i, 1); L.obj.material.dispose(); } R3.ov.cloud = null; R3.ov.dev = null; PC.U.uHide.value = 0; PC.U.uCrop.value = 0; redraw(); }
 
 function r3CloudOntoModel() {
   const c = R3.ov.cloud; if (!c) return; const before = c.nudge ? c.nudge.clone() : null; c.nudge = null; r3CloudPlace(); const cb = pcWorldBox(), mb = new THREE.Box3();
@@ -197,6 +197,19 @@ function r3CloudOntoModel() {
 }
 
 /* ---------- deviation: signed distance from each point to the nearest face of the visible model, refined in 16 passes so a full picture shows within seconds ---------- */
+function pcAreas(A, AC) { // the 5 busiest cells of points out of tolerance, neighbours merged
+  const L = [...A.values()].filter(a => a.n >= 20).sort((a, b) => b.n - a.n), out = [];
+  for (const a of L) { const c = [a.x / a.n, a.y / a.n, a.z / a.n], o = out.find(b => Math.hypot(b.c[0] - c[0], b.c[1] - c[1], b.c[2] - c[2]) < AC * 2.5);
+    if (o) { const n = o.n + a.n; for (let e = 0; e < 3; e++) o.c[e] = (o.c[e] * o.n + c[e] * a.n) / n; o.n = n; o.sum += a.sum; if (Math.abs(a.max) > Math.abs(o.max)) o.max = a.max; o.r = Math.max(o.r, AC); continue; }
+    if (out.length < 12) out.push({c, n:a.n, sum:a.sum, max:a.max, r:AC}); }
+  return out.sort((a, b) => b.n - a.n).slice(0, 5).map(a => ({...a, mean:a.sum / a.n}));
+}
+
+function pcReport() { const c = R3.ov.cloud, d = c?.dev; if (!d) return ''; const n = Math.max(1, d.done), pc = v => (100 * v / n).toFixed(1) + '%';
+  return ['Point cloud deviation report', 'Cloud: ' + c.name + ' (' + c.n.toLocaleString() + ' points shown' + (d.crop ? ', cropped' : '') + ')', 'Model: ' + (pcRef()?.doc?.name || ''), 'Tolerance: ' + fmtLen(d.tol), 'Checked: ' + d.done.toLocaleString() + ' points',
+    'Within tolerance: ' + pc(d.within), 'Within 3× tolerance: ' + pc(d.near), 'Further: ' + pc(d.out), 'No model face nearby: ' + pc(d.far),
+    'Worst areas:', ...(d.areas || []).map((a, i) => '  ' + (i + 1) + '. ' + a.n.toLocaleString() + ' points out, worst ' + (a.max > 0 ? '+' : '') + fmtLen(a.max) + ', average ' + (a.mean > 0 ? '+' : '') + fmtLen(a.mean) + ' (+ in front of the model, − behind)')].join('\n'); }
+
 async function r3CloudDeviation() {
   const c = R3.ov.cloud; if (!c) return; const run = ++PC.run, tol = Math.max(0.001, +R3.ov.tol || 0.03), cell = Math.max(tol * 6, 0.2), H = new Map(), tris = [], nrm = [];
   const cb = pcWorldBox().expandByScalar(cell), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), tb = new THREE.Box3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
@@ -212,17 +225,17 @@ async function r3CloudDeviation() {
   const st = c.dev = R3.ov.dev = {within:0, near:0, out:0, far:0, done:0, tol, busy:true, stale:false}; for (const L of c.leaves) { L.dev.fill(1e9); L.obj.geometry.attributes.pdev.needsUpdate = true; }
   PC.mode = 'dev'; pcRecolor(); r3Rerender('ovl');
   const T = new THREE.Triangle(), q = new THREE.Vector3(), cp = new THREE.Vector3(), bp = new THREE.Vector3(), Mw = c.obj.matrixWorld, total = c.n; let t0 = performance.now();
-  const PASSES = 16;
+  const PASSES = 16, crop = PC.U.uCrop.value ? new THREE.Box3(PC.U.uCMin.value.clone(), PC.U.uCMax.value.clone()) : null, AC = Math.max(0.5, tol * 20), A = new Map(); st.crop = !!crop;
   for (let ps = 0; ps < PASSES; ps++) {
     for (const L of c.leaves) { const pos = L.obj.geometry.attributes.position, i0 = Math.floor(L.n * ps / PASSES), i1 = Math.floor(L.n * (ps + 1) / PASSES);
-      for (let i = i0; i < i1; i++) { q.fromBufferAttribute(pos, i).applyMatrix4(Mw); const cx = Math.floor(q.x / cell), cy = Math.floor(q.y / cell), cz = Math.floor(q.z / cell); let best = Infinity, bt = -1;
+      for (let i = i0; i < i1; i++) { q.fromBufferAttribute(pos, i).applyMatrix4(Mw); if (crop && !crop.containsPoint(q)) { L.dev[i] = 1e9; continue; } const cx = Math.floor(q.x / cell), cy = Math.floor(q.y / cell), cz = Math.floor(q.z / cell); let best = Infinity, bt = -1;
         for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (let z = cz - 1; z <= cz + 1; z++) { const l = H.get(x + ',' + y + ',' + z); if (!l) continue;
           for (const t of l) { T.a.fromArray(tris, t); T.b.fromArray(tris, t + 3); T.c.fromArray(tris, t + 6); T.closestPointToPoint(q, cp); const dd = cp.distanceToSquared(q); if (dd < best) { best = dd; bt = t; bp.copy(cp); } } }
-        let dv; if (bt < 0) { dv = 1e6; st.far++; } else { const n3 = bt / 3, sg = (q.x - bp.x) * nrm[n3] + (q.y - bp.y) * nrm[n3 + 1] + (q.z - bp.z) * nrm[n3 + 2] < 0 ? -1 : 1, dist = Math.sqrt(best); dv = sg * dist; if (dist <= tol) st.within++; else if (dist <= tol * 3) st.near++; else st.out++; }
+        let dv; if (bt < 0) { dv = 1e6; st.far++; } else { const n3 = bt / 3, sg = (q.x - bp.x) * nrm[n3] + (q.y - bp.y) * nrm[n3 + 1] + (q.z - bp.z) * nrm[n3 + 2] < 0 ? -1 : 1, dist = Math.sqrt(best); dv = sg * dist; if (dist > tol) { const k = Math.floor(q.x / AC) + ',' + Math.floor(q.y / AC) + ',' + Math.floor(q.z / AC); let a = A.get(k); if (!a) A.set(k, a = {n:0, x:0, y:0, z:0, max:0, sum:0}); a.n++; a.x += q.x; a.y += q.y; a.z += q.z; a.sum += dv; if (dist > Math.abs(a.max)) a.max = dv; } if (dist <= tol) st.within++; else if (dist <= tol * 3) st.near++; else st.out++; }
         L.dev[i] = dv; st.done++;
         if ((st.done & 1023) === 0 && performance.now() - t0 > 40) { await pcYield(); if (run !== PC.run || R3.ov.cloud !== c) return; t0 = performance.now(); } }
       L.obj.geometry.attributes.pdev.needsUpdate = true; }
-    pcProg('Checking deviation', st.done / total); if (PC.mode === 'dev') pcRecolor(); r3Rerender('ovl'); await pcYield(); if (run !== PC.run || R3.ov.cloud !== c) return; }
+    st.areas = pcAreas(A, AC); pcProg('Checking deviation', st.done / total); if (PC.mode === 'dev') pcRecolor(); r3Rerender('ovl'); await pcYield(); if (run !== PC.run || R3.ov.cloud !== c) return; }
   st.busy = false; PC.busy = ''; r3Rerender('ovl');
 }
 
@@ -309,10 +322,36 @@ function wire_pc_align() {
   addEventListener('keydown', e => { if (e.key === 'Escape' && PC.al?.on) pcAlStop(); });
 }
 
+/* ---------- crop box and slice: points outside a world box are not drawn (shader), measured or snapped ---------- */
+const PCAX = ['x', 'y', 'z'], PCAXN = ['Across X', 'Plan (height)', 'Across Y'];
+function pcCropBox() { const c = R3.ov.cloud; if (!c) return null; const wb = pcWorldBox(), lo = wb.min.toArray(), hi = wb.max.toArray(), mn = [...lo], mx = [...hi];
+  if (PC.crop.on) for (let e = 0; e < 3; e++) { const w = hi[e] - lo[e]; mn[e] = lo[e] + w * PC.crop.lo[e]; mx[e] = lo[e] + w * PC.crop.hi[e]; }
+  if (PC.slice.on) { const e = PC.slice.axis, at = PC.slice.at ?? (lo[e] + hi[e]) / 2, h = Math.max(0.001, +PC.slice.th || 0.1) / 2; mn[e] = Math.max(mn[e], at - h); mx[e] = Math.min(mx[e], at + h); }
+  return {mn, mx, lo, hi}; }
+const pcCropped = p => PC?.U.uCrop.value > 0 && (p.x < PC.U.uCMin.value.x || p.y < PC.U.uCMin.value.y || p.z < PC.U.uCMin.value.z || p.x > PC.U.uCMax.value.x || p.y > PC.U.uCMax.value.y || p.z > PC.U.uCMax.value.z); // used by the snap engine
+function pcCropApply() { const b = (PC.crop.on || PC.slice.on) && pcCropBox(); PC.U.uCrop.value = b ? 1 : 0; if (b) { PC.U.uCMin.value.fromArray(b.mn); PC.U.uCMax.value.fromArray(b.mx); } redraw(); }
+function pcStoreys() { const L = pcRef(); if (!L) return []; let g = null; try { g = gridCache.get(L.k) || readGrids(L.modelID); } catch { return []; }
+  const M = L.group.matrixWorld.clone().multiply(L.coord).multiply(C_IFC); return (g?.storeys || []).map(s => ({name:s.name, y:new THREE.Vector3(0, 0, s.z).applyMatrix4(M).y})); }
+function pcSliceLook() { setView(['right', 'top', 'front'][PC.slice.axis]); }
+
+function pcCropHtml() {
+  const b = pcCropBox(); if (!b) return ''; const r = (id, v) => '<input type="range" id="' + id + '" title="' + (id[5] === 'l' ? 'From' : 'To') + '" min="0" max="1000" value="' + Math.round(v * 1000) + '" style="flex:1 1 70px;min-width:50px">';
+  let h = '<h3>Crop and slice</h3><div class="r3row"><label class="chk" title="Show only the points inside a box"><input type="checkbox" id="r3pccrop"' + (PC.crop.on ? ' checked' : '') + '> Crop box</label><label class="chk" title="Show a thin slab of the cloud, like a plan or section cut"><input type="checkbox" id="r3pcslice"' + (PC.slice.on ? ' checked' : '') + '> Slice</label>' + (PC.crop.on || PC.slice.on ? '<button data-r3pc="cropreset">Reset</button>' : '') + '</div>';
+  if (PC.crop.on) h += ['X', 'Height', 'Y'].map((n, e) => '<div class="r3row" style="margin:2px 0"><span class="mute" style="width:46px">' + n + '</span>' + r('r3pccl' + e, PC.crop.lo[e]) + r('r3pcch' + e, PC.crop.hi[e]) + '</div>').join('');
+  if (PC.slice.on) { const e = PC.slice.axis, at = PC.slice.at ?? (b.lo[e] + b.hi[e]) / 2, st = e === 1 ? pcStoreys() : [];
+    h += '<div class="r3row"><label class="mute">Slice ' + '<select id="r3pcsax" style="width:auto">' + PCAXN.map((n, i) => '<option value="' + i + '"' + (i === e ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label><label class="mute">Thickness (m) <input id="r3pcsth" type="number" min="0.005" step="0.01" value="' + PC.slice.th + '" style="width:64px;flex:none"></label></div>' +
+      '<div class="r3row"><input type="range" id="r3pcsat" min="' + b.lo[e] + '" max="' + b.hi[e] + '" step="' + Math.max(0.001, (b.hi[e] - b.lo[e]) / 1000) + '" value="' + at + '" style="flex:1"><span class="mute" id="r3pcsatv">' + fmtLen(at - b.lo[e]) + ' from ' + (e === 1 ? 'the bottom' : 'the edge') + '</span></div>' +
+      '<div class="r3row">' + (st.length ? '<label class="mute">At storey <select id="r3pcsst" style="width:auto"><option value="">…</option>' + st.map(s => '<option value="' + s.y + '">' + esc(s.name) + '</option>').join('') + '</select></label>' : '') + '<button data-r3pc="slook">Look straight at it</button></div>'; }
+  return h;
+}
+
+function pcAreasHtml(d) { if (!d.areas?.length) return ''; const sg = v => (v > 0 ? '+' : '') + fmtLen(v);
+  return '<p style="margin:6px 0 2px"><b>Worst areas</b> <span class="mute">(most points out of tolerance)</span></p>' + d.areas.map((a, i) => '<div class="r3row" style="margin:1px 0"><span>' + (i + 1) + '. ' + a.n.toLocaleString() + ' pts, worst <span class="' + (a.max > 0 ? 'r3bad' : '') + '">' + sg(a.max) + '</span>, avg ' + sg(a.mean) + '</span><button class="ic" data-r3pc="area" data-i="' + i + '">Zoom</button></div>').join('') + '<div class="r3row"><button data-r3pc="report" title="Copy a short text report to paste in an email or comment">Copy report</button></div>'; }
+
 /* ---------- panel (Analyse > Site overlay) ---------- */
 function pcHtml() {
   const o = R3.ov, c = o.cloud, dv = c?.dev, sel = (id, opts, v) => '<select id="' + id + '" style="width:auto">' + opts.map(([k, l]) => '<option value="' + k + '"' + (String(v) === String(k) ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
-  let h = '<h3>Point cloud</h3><p class="mute" style="margin:0 0 6px">E57, LAS, PTS, XYZ, PLY or TXT, any size. From ReCap use <b>Export › E57</b> (RCS / RCP is a closed Autodesk format browsers cannot read). Big clouds are drawn with level of detail: lighter while you move, full detail when you stop. Stays on this device.</p>' +
+  let h = '<h3>Point cloud</h3><p class="mute" style="margin:0 0 6px">E57, LAS, LAZ, PTS, XYZ, PLY or TXT, any size. From ReCap use <b>Export › E57</b> (RCS / RCP is a closed Autodesk format browsers cannot read). Big clouds are drawn with level of detail: lighter while you move, full detail when you stop. Stays on this device.</p>' +
     '<div class="r3row"><label class="ic" style="cursor:pointer">' + (c ? 'Change point cloud' : 'Load point cloud') + '<input id="r3ovc" type="file" accept=".e57,.las,.laz,.pts,.xyz,.txt,.csv,.ply,.rcs,.rcp" hidden></label>' + (c ? '<span class="mute">' + esc(c.name) + ' · ' + c.n.toLocaleString() + (c.total > c.n ? ' of ' + c.total.toLocaleString() : '') + ' points · ' + esc(c.fmt) + '</span><button class="ic" data-r3pc="drop">Remove</button>' : '') + '</div>' +
     (PC.busy ? '<p class="mute" id="r3pcbusy">' + esc(PC.busy) + '</p>' : '');
   if (!c) return h + '<div class="r3row"><label class="mute">Keep up to ' + sel('r3pckeep', [[5e6, '5 million'], [15e6, '15 million'], [30e6, '30 million']], PC.keep) + ' points <span title="More points need more memory: about 20 MB per million">ⓘ</span></label></div>';
@@ -322,13 +361,13 @@ function pcHtml() {
     (pcRef()?.doc?.id ? '<div class="r3row"><button data-r3pc="save" title="Opens again with this model: all points in this browser, a lighter copy on other devices">' + (c.saved ? 'Update saved cloud' : 'Save with model') + '</button>' + (c.saved ? '<button data-r3pc="forget">Don\'t save</button><span class="mute">' + (c.saved.local ? 'Saved in this browser' : 'Saved with the model' + (c.saved.savedN ? ' (' + c.saved.savedN.toLocaleString() + ' points for other devices)' : '')) + '</span>' : '') + '</div>' : '') +
     '<div class="r3row"><label class="mute">Colour ' + sel('r3pcmode', pcModes(c), PC.mode) + '</label><label class="mute">Size <input id="r3ovsz" type="range" min="1" max="8" value="' + o.size + '" style="width:70px;flex:none"></label></div>' +
     '<div class="r3row"><label class="mute">Detail ' + sel('r3pcdet', [['light', 'Light'], ['balanced', 'Balanced'], ['high', 'High']], PC.det) + '</label><label class="chk" title="Bigger points where the cloud is thinned, so surfaces stay solid"><input type="checkbox" id="r3pcfill"' + (PC.fill ? ' checked' : '') + '> Fill gaps</label><label class="chk"><input type="checkbox" id="r3pcround"' + (PC.round ? ' checked' : '') + '> Round points</label></div>' +
-    '<h3>Compare with the model</h3><div class="r3row"><label class="mute">Tolerance (m) <input id="r3ovtol" type="number" step="0.005" min="0.001" value="' + o.tol + '" style="width:70px;flex:none"></label>' + (dv?.busy ? '<button data-r3pc="stop">Stop</button>' : '<button data-r3pc="dev" class="on">' + (dv ? 'Check again' : 'Check deviation') + '</button>') + '</div>';
+    pcCropHtml() + '<h3>Compare with the model</h3><div class="r3row"><label class="mute">Tolerance (m) <input id="r3ovtol" type="number" step="0.005" min="0.001" value="' + o.tol + '" style="width:70px;flex:none"></label>' + (dv?.busy ? '<button data-r3pc="stop">Stop</button>' : '<button data-r3pc="dev" class="on">' + (dv ? 'Check again' : 'Check deviation') + '</button>') + '</div>';
   if (dv) { const n = Math.max(1, dv.done), pc = v => (100 * v / n).toFixed(1) + '%', t = dv.tol;
     h += '<div style="margin:4px 0 2px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgb(37,70,235),rgb(56,189,248) 30%,rgb(34,197,94) 30%,rgb(34,197,94) 70%,rgb(250,204,21) 70%,rgb(220,38,38))"></div>' +
       '<div class="mute" style="display:flex;justify-content:space-between;font-size:11px"><span>−' + fmtLen(3 * t) + '</span><span>−' + fmtLen(t) + '</span><span>0</span><span>+' + fmtLen(t) + '</span><span>+' + fmtLen(3 * t) + '</span></div>' +
       (dv.stale ? '<p class="r3warn" style="margin:4px 0">The cloud or the model moved since this check. Press Check again.</p>' : '') +
       '<p style="margin:4px 0">' + pc(dv.within) + ' within ' + fmtLen(t) + ' <span class="mute">(green) · ' + pc(dv.near) + ' within ' + fmtLen(3 * t) + ' · ' + pc(dv.out) + ' further · ' + pc(dv.far) + ' with no model face nearby (purple). ' + dv.done.toLocaleString() + ' points' + (dv.busy ? ' so far' : '') + '. + is in front of the model face, − behind it.</span></p>' +
-      '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pchide"' + (PC.hide ? ' checked' : '') + '> Show only points out of tolerance</label></div>'; }
+      '<div class="r3row"><label class="chk"><input type="checkbox" id="r3pchide"' + (PC.hide ? ' checked' : '') + '> Show only points out of tolerance</label></div>' + (dv.busy ? '' : pcAreasHtml(dv)); }
   return h + '<p class="mute" style="margin:4px 0 0">Tip: Section › Box or Plane cuts the cloud and the model together, for a clean slice to compare.</p>';
 }
 
@@ -344,7 +383,7 @@ function pcAutoOpen() { // once per model and session: open the cloud saved with
 }
 
 function wire_analyse_point_clouds() {
-  PC = Object.assign({keep:15e6, det:'balanced', fill:true, round:true}, store.get('pcOpt', {}), {mode:'rgb', hide:false, U:{uHide:{value:0}, uRound:{value:1}}, run:0, moving:false, t:0, busy:'', hidL:null, drawn:0, tried:new Set()});
+  PC = Object.assign({keep:15e6, det:'balanced', fill:true, round:true}, store.get('pcOpt', {}), {mode:'rgb', hide:false, U:{uHide:{value:0}, uRound:{value:1}, uCrop:{value:0}, uCMin:{value:new THREE.Vector3()}, uCMax:{value:new THREE.Vector3()}}, crop:{on:false, lo:[0, 0, 0], hi:[1, 1, 1]}, slice:{on:false, axis:1, at:null, th:0.1}, run:0, moving:false, t:0, busy:'', hidL:null, drawn:0, tried:new Set()});
   PC.keep = Math.min(3e7, Math.max(1e6, +PC.keep || 15e6)); if (!PCDET[PC.det]) PC.det = 'balanced'; PC.U.uRound.value = PC.round ? 1 : 0; wire_pc_align();
   { const f = renderer.render.bind(renderer);
     renderer.render = function (sc, cam) { if (sc === scene) { if (R3.ov?.cloud) { try { pcLod(cam); } catch (err) { console.warn('point cloud', err); } } else pcAutoOpen(); } return f(sc, cam); }; }
@@ -363,9 +402,16 @@ function wire_analyse_point_clouds() {
     else if (t.id === 'r3pchide') { PC.hide = t.checked; pcRecolor(); }
     else if (t.id === 'r3pcshow' && c) { c.obj.visible = t.checked; redraw(); }
     else if (t.id === 'r3pcmodel') pcSetModel(t.checked);
+    else if (t.id === 'r3pccrop') { PC.crop.on = t.checked; pcCropApply(); r3Rerender('ovl'); }
+    else if (t.id === 'r3pcslice') { PC.slice.on = t.checked; if (t.checked && PC.slice.at == null) { const b = pcCropBox(); if (b) PC.slice.at = (b.lo[PC.slice.axis] + b.hi[PC.slice.axis]) / 2; } pcCropApply(); r3Rerender('ovl'); }
+    else if (t.id === 'r3pcsax') { PC.slice.axis = +t.value; const b = pcCropBox(); PC.slice.at = b ? (b.lo[PC.slice.axis] + b.hi[PC.slice.axis]) / 2 : null; pcCropApply(); r3Rerender('ovl'); }
+    else if (t.id === 'r3pcsth') { PC.slice.th = Math.max(0.005, +t.value || 0.1); pcCropApply(); }
+    else if (t.id === 'r3pcsst' && t.value) { PC.slice.at = +t.value + 1.2; pcCropApply(); r3Rerender('ovl'); }
     else if (t.id === 'r3pclevel' && PC.al) { PC.al.level = t.checked; pcAlFit(); r3Rerender('ovl'); }
   });
-  $('p-more').addEventListener('input', e => { if (e.target.id === 'r3ovsz' && R3.ov.cloud) { R3.ov.size = +e.target.value; redraw(); } });
+  $('p-more').addEventListener('input', e => { const t = e.target; if (t.id === 'r3ovsz' && R3.ov.cloud) { R3.ov.size = +t.value; redraw(); }
+    else if (/^r3pcc[lh]\d$/.test(t.id)) { const e2 = +t.id.slice(-1), lo = t.id[5] === 'l', v = +t.value / 1000; if (lo) PC.crop.lo[e2] = Math.min(v, PC.crop.hi[e2] - 0.001); else PC.crop.hi[e2] = Math.max(v, PC.crop.lo[e2] + 0.001); pcCropApply(); }
+    else if (t.id === 'r3pcsat') { PC.slice.at = +t.value; pcCropApply(); const b = pcCropBox(), v = $('r3pcsatv'); if (b && v) v.textContent = fmtLen(PC.slice.at - b.lo[PC.slice.axis]) + ' from ' + (PC.slice.axis === 1 ? 'the bottom' : 'the edge'); } });
   $('p-more').addEventListener('click', e => {
     const t = e.target.closest('[data-r3pc]'); if (!t) return; const a = t.dataset.r3pc, c = R3.ov.cloud;
     if (a === 'drop') { pcSetModel(true); r3CloudDrop(); }
@@ -374,6 +420,10 @@ function wire_analyse_point_clouds() {
     else if (a === 'forget') { pcForget(); return; }
     else if (a === 'unnudge' && c?.nudge) { const before = c.nudge.clone(); pcSetNudge(c, null); pushUndo('Reset point cloud position', () => pcSetNudge(c, before), () => pcSetNudge(c, null)); }
     else if (a === 'alstart') pcAlStart();
+    else if (a === 'cropreset') { PC.crop = {on:false, lo:[0, 0, 0], hi:[1, 1, 1]}; PC.slice.on = false; pcCropApply(); }
+    else if (a === 'slook') pcSliceLook();
+    else if (a === 'area' && c?.dev?.areas) { const ar = c.dev.areas[+t.dataset.i]; if (ar) { const v = new THREE.Vector3(...ar.c); fitBox(new THREE.Box3(v.clone().subScalar(ar.r * 1.5), v.clone().addScalar(ar.r * 1.5))); } return; }
+    else if (a === 'report' && c?.dev) { const txt = pcReport(); (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast('Report copied'), () => { prompt?.('Copy the report', txt); }); return; }
     else if (a === 'alstop') pcAlStop();
     else if (a === 'alapply') pcAlApply();
     else if (a === 'alundo' && PC.al) { if (PC.al.pend) PC.al.pend = null; else PC.al.pairs.pop(); PC.al.wait = 'cloud'; pcAlFit(); }

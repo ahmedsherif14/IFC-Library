@@ -1068,3 +1068,21 @@ body.glass:not(.lg) .bar :is(.tgp,.ribtabs){background:none!important;backdrop-f
 .shbulk{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 6px;margin:4px 0;border:1px solid var(--acc,#2563eb);border-radius:8px;background:color-mix(in srgb,var(--acc,#2563eb) 8%,transparent)}
 .shbulk b{flex:1 1 auto;font-size:12.5px}
 .shrow.shpicked{background:color-mix(in srgb,var(--acc,#2563eb) 14%,transparent);box-shadow:inset 3px 0 0 var(--acc,#2563eb)}
+/* More ▾: camera slots and field of view */
+.navmenu h4 small{font-weight:400;opacity:.65;margin-left:6px}
+.navmenu .camslots{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;padding:2px 8px 6px}
+.navmenu .camslots button{display:block;padding:4px 0;text-align:center;border:1px solid var(--line,#ccd);border-radius:6px;opacity:.55}
+.navmenu .camslots button.on{opacity:1;font-weight:700;border-color:var(--accent,#2b6cb0);color:var(--accent,#2b6cb0)}
+.navmenu .fovrow{display:flex;align-items:center;gap:8px;padding:4px 8px 6px}
+.navmenu .fovrow input{flex:1;min-width:90px}
+.navmenu .fovrow output{width:38px;text-align:right}
+.navmenu .fovrow button{display:inline-block;padding:2px 6px}
+.cube.cubeedge .f{box-shadow:inset 0 0 0 7px rgba(43,108,176,.32)}
+/* walk: storey map (M) */
+.wmap{position:absolute;right:calc(14px + var(--cubeoff,0px));bottom:44px;z-index:6;width:220px;background:var(--panel,#fff);border:1px solid var(--line,#ccd);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);overflow:hidden}
+.wmap .wmh{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px 4px 10px;font-size:12px}
+.wmap .wmh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wmap .wmc{position:relative;width:220px;height:220px;background:rgba(127,127,127,.08)}
+.wmap .wmc canvas{position:absolute;inset:0;width:100%;height:100%}
+.wmap .wmc canvas+canvas{cursor:crosshair}
+body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}

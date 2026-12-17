@@ -73,3 +73,32 @@ function wire_camera_cube_2() {
   if (window.ResizeObserver) new ResizeObserver(cubeFit).observe(stage);
   new MutationObserver(cubeFit).observe(document.body, {attributes:true, attributeFilter:['class']});
 }
+
+/* ================= view cube edges and corners: the outer band of a face turns to the edge or corner view (faces stay in scene.js) ================= */
+function cubeHit(e) { // → direction in frame coords, or null when the click is on the middle of a face
+  const r = $('cube').getBoundingClientRect(), px = e.clientX - r.left - r.width/2, py = e.clientY - r.top - r.height/2;
+  const R = new THREE.Matrix4().extractRotation(camera.matrixWorldInverse).multiply(frameM), h = 32; let best = null;
+  for (const [n, u, v] of Object.values(FACES)) {
+    const N = new THREE.Vector3(...n).applyMatrix4(R); if (N.z <= 0.05) continue;
+    const C = new THREE.Vector3(...n).multiplyScalar(h).applyMatrix4(R), U = new THREE.Vector3(...u).multiplyScalar(h).applyMatrix4(R), V = new THREE.Vector3(...v).multiplyScalar(h).applyMatrix4(R);
+    const x = px - C.x, y = -py - C.y, det = U.x*V.y - U.y*V.x; if (Math.abs(det) < 1e-6) continue;   // screen y is down, cube y is up
+    const a = (x*V.y - y*V.x) / det, b = (U.x*y - U.y*x) / det; if (Math.abs(a) > 1.02 || Math.abs(b) > 1.02) continue;
+    if (!best || N.z > best.z) best = {z:N.z, n, u, v, a, b};
+  }
+  if (!best) return null; const E = 0.6, d = new THREE.Vector3(...best.n);
+  if (Math.abs(best.a) > E) d.addScaledVector(new THREE.Vector3(...best.u), Math.sign(best.a));
+  if (Math.abs(best.b) > E) d.addScaledVector(new THREE.Vector3(...best.v), Math.sign(best.b));
+  return d.manhattanLength() > 1.01 ? d.normalize() : null;
+}
+
+function wire_camera_cube_3() {
+  const cb = $('cube'); if (!cb) return;
+  cb.addEventListener('click', e => {
+    if (e.target.closest('#axnorth')) return; const d = cubeHit(e); if (!d) return;
+    e.stopImmediatePropagation(); if (walk) stopWalk();
+    const dir = d.applyQuaternion(FQ).normalize(), dist = camera.position.distanceTo(controls.target); autoProj('home');
+    flyTo(controls.target.clone().addScaledVector(dir, dist), controls.target.clone());
+  }, true);
+  cb.addEventListener('pointermove', e => { const d = cubeHit(e); cb.classList.toggle('cubeedge', !!d); });
+  cb.addEventListener('pointerleave', () => cb.classList.remove('cubeedge'));
+}
