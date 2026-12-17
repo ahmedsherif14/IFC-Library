@@ -277,6 +277,13 @@ function wire_colours_profiles() {
     if (t.id === 'lkcopy') { const c = currentProfile(); if (!c) return; const sets = c.colorBy === 'Set', rules = sets ? projSets().map((x, i) => normRule({type:'set', set:x.name, color:MK_PAL[i % MK_PAL.length]})) : (c.rules || []).map(normRule);
       lkDraft = {id:uid('lk-'), name:(c.name || 'Profile') + ' (copy)', project:projOf(), auto:false, colorBy:sets ? '' : (c.colorBy || ''), rest:c.rest || 'keep', rules:JSON.parse(JSON.stringify(rules)), saved:false}; lkOpen = -1; lookSel = lkDraft.id; scheduleLooks(); return renderLooks(); }
     if (t.id === 'lkreset') return setLook('');
+    if (t.id === 'lkexp') { const c = currentProfile(); if (!c) return; const out = {ifcLibraryProfile:1, name:c.name || 'Profile', colorBy:c.colorBy || '', rest:c.rest || 'keep', rules:(c.rules || []).map(normRule)};
+      return saveFile(fnSafe((c.name || 'profile') + '_colour-profile') + '.json', new Blob([JSON.stringify(out, null, 2)], {type:'application/json'}), 'application/json').then(ok => ok && toast('Profile exported')); }
+    if (t.id === 'lkimp') { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+      inp.onchange = async () => { const f = inp.files?.[0]; if (!f) return; try { const j = JSON.parse(await f.text()); if (!Array.isArray(j.rules) && !j.colorBy) throw new Error('not a colour profile');
+        const rules = (j.rules || []).slice(0, 200).map(normRule).map(r => ({...r, color:/^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '#ff2e7e', opacity:Math.max(0, Math.min(1, +r.opacity || 0))}));
+        lkDraft = {id:uid('lk-'), name:String(j.name || 'Imported profile').slice(0, 80), project:projOf(), auto:false, colorBy:String(j.colorBy || ''), rest:['keep', 'grey', 'hide'].includes(j.rest) ? j.rest : 'keep', rules, saved:false}; lkOpen = -1; lookSel = lkDraft.id; scheduleLooks(); renderLooks(); toast('Imported: check it, then Save');
+      } catch (err) { toast('Could not import: ' + err.message); } }; return inp.click(); }
     if (mrow && t.closest('[data-mtc]')) { const b = t.closest('[data-mtc]'); return colPick(b, mrow.dataset.mc, c => { if (!c) return; mrow.dataset.mc = c; b.style.setProperty('--c', c); mrow.querySelector('input[type=range]').dispatchEvent(new Event('input', {bubbles:true})); saveMatEdits(); }); }
     if (t.id === 'ovc') return colPick(t, ovCol, c => { if (!c) return; ovCol = c; store.set('ovCol', c); t.style.setProperty('--c', c); });
     if (!lkDraft) return;
@@ -358,7 +365,7 @@ function renderLooks(keepFocus) {
   else if (unindexed.length) { p.innerHTML = '<p class="mute">Reading materials and properties…</p>'; setTimeout(() => { unindexed.forEach(buildIndex); renderLooks(); }, 20); }
   else {
     const cur = currentProfile(), custom = cur && !cur.id.startsWith('p:');
-    let h = '<h3 title="A list of rules: items matching conditions, or a saved set, each with a colour and transparency. Only this viewer changes.">Appearance profile</h3><div class="row lktop"><select id="lksel" style="flex:1 1 180px">' + profileOptions() + '</select>' + (custom ? '<button id="lkedit">Edit</button>' : cur && !lkDraft ? '<button id="lkcopy" title="Start a new profile from this one">Copy</button>' : '') + '<button id="lknew">＋ New</button>' + (lookSel ? '<button id="lkreset" title="Back to the file colours">Reset</button>' : '') + '</div>' +
+    let h = '<h3 title="A list of rules: items matching conditions, or a saved set, each with a colour and transparency. Only this viewer changes.">Appearance profile</h3><div class="row lktop"><select id="lksel" style="flex:1 1 180px">' + profileOptions() + '</select>' + (custom ? '<button id="lkedit">Edit</button>' : cur && !lkDraft ? '<button id="lkcopy" title="Start a new profile from this one">Copy</button>' : '') + '<button id="lknew">＋ New</button>' + (lookSel ? '<button id="lkreset" title="Back to the file colours">Reset</button>' : '') + (cur && !lkDraft ? '<button class="ic mkb" id="lkexp" title="Export this profile as a JSON file">⤓</button>' : '') + '<button class="ic mkb" id="lkimp" title="Import a profile from a JSON file (into this project)">⤒</button>' + '</div>' +
       '<span class="lknote"></span><div id="lklegend">' + legendHtml() + '</div>';
     if (lkDraft) h += draftHtml();
     h += materialHtml();
