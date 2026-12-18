@@ -136,7 +136,7 @@ function wire_ui_toolbar_14() {
 function wire_ui_toolbar_15() {
   /* View tab › Panels: show, hide, float or dock each panel */
   { const g = document.createElement('div'); g.className = 'tgp'; g.dataset.rib = 'view';
-    g.innerHTML = '<div class="tbs"><button class="tb" id="pnlbtn" title="Panels: show, hide, float or dock the side tabs and Properties"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M3 9h6"/></svg></button></div><small>Panels</small>';
+    g.innerHTML = '<div class="tbs"><button class="tb" id="pnlbtn" title="Panels: show, hide, float or dock the side tabs and Properties"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M3 9h6"/></svg><span>Layout</span></button></div><small>Panels</small>';
     barEl.querySelector('.tools').appendChild(g); setRib(ribTab, true); }
 }
 

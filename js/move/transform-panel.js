@@ -86,7 +86,7 @@ const trNum = v => { v = String(v || '').replace(',', '.').replace('−', '-').r
 
 function wire_move_transform_panel_2() {
   /* the Model tab of the toolbar (key 'items'): transform tools in one place; Axes live on View › Axes */
-  if (!RIB.some(r => r[0] === 'items')) RIB.push(['items', 'Model']);
+  if (!RIB.some(r => r[0] === 'items')) { const q = RIB.findIndex(r => r[0] === 'qa'); RIB.splice(q < 0 ? RIB.length : q, 0, ['items', 'Model']); }
   { const I = {move:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', rot:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>', sc:'<rect x="3" y="11" width="10" height="10" rx="1"/><path d="M14 3h7v7M21 3l-9 9"/>', rs:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'};
     ribGroup('items', tbBtn('it-move', I.move, 'Move', 'Move the selected items on screen') + tbBtn('it-rot', I.rot, 'Rotate', 'Turn the selected items about X, Y or Z') + tbBtn('it-sc', I.sc, 'Scale', 'Scale the selected items, the same on all axes or per axis'), 'Transform');
     ribGroup('items', tbBtn('it-rsel', I.rs, 'Reset selected', 'Put the selected items back where the file has them') + tbBtn('it-rall', I.rs, 'Reset all', 'Undo every on-screen change'), 'Reset');
