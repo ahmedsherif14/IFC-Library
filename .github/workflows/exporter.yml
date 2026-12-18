@@ -1,0 +1,42 @@
+# Builds the IFC Library exporters (Revit + AutoCAD, every version) and the core tests.
+# The installable package is attached to each run as the "IfcLibraryExport" artifact.
+name: Exporter
+on:
+  push:
+    paths: ['exporter/**', '.github/workflows/exporter.yml']
+  pull_request:
+    paths: ['exporter/**', '.github/workflows/exporter.yml']
+  workflow_dispatch:
+
+jobs:
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Core checks
+        run: dotnet run --project exporter/tests/CoreTests -c Release -- "$RUNNER_TEMP/out"
+      - name: Open the output with web-ifc (the app's IFC reader)
+        run: |
+          mkdir -p "$RUNNER_TEMP/wi" && cd "$RUNNER_TEMP/wi" && npm init -y >/dev/null && npm i web-ifc --silent
+          cp "$GITHUB_WORKSPACE/exporter/tests/check-ifc.mjs" . && node check-ifc.mjs "$RUNNER_TEMP/out/sample.ifc"
+
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Build all versions
+        shell: pwsh
+        run: ./exporter/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IfcLibraryExport
+          path: exporter/dist/IfcLibraryExport

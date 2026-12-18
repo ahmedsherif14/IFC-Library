@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AutoCAD autoloader bundle. Folder layout (see exporter/README.md):
+     %AppData%\Autodesk\ApplicationPlugins\IfcLibraryExport.bundle\PackageContents.xml
+     %AppData%\Autodesk\ApplicationPlugins\IfcLibraryExport.bundle\Contents\<year>\IfcLibraryExport.AutoCAD.dll (+ Core dll) -->
+<ApplicationPackage SchemaVersion="1.0" AppVersion="1.0.0" Name="IFC Library Export"
+    Description="Standard IFC export for the IFC Library app" Author="IFC Library"
+    ProductCode="{8E2D6B3C-4F7A-4C1E-9B5D-2A6F0C7E3D14}" UpgradeCode="{3C9A1F5E-7B2D-4E6A-8F0C-5D1B4A7E9C26}">
+  <CompanyDetails Name="IFC Library" />
+  <Components Description="AutoCAD 2023">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.2" SeriesMax="R24.2" />
+    <ComponentEntry AppName="IfcLibraryExport" ModuleName="./Contents/2023/IfcLibraryExport.AutoCAD.dll" LoadOnAutoCADStartup="True">
+      <Commands GroupName="IFCLIB"><Command Local="IFCLIBEXPORT" Global="IFCLIBEXPORT" /></Commands>
+    </ComponentEntry>
+  </Components>
+  <Components Description="AutoCAD 2024">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.3" SeriesMax="R24.3" />
+    <ComponentEntry AppName="IfcLibraryExport" ModuleName="./Contents/2024/IfcLibraryExport.AutoCAD.dll" LoadOnAutoCADStartup="True">
+      <Commands GroupName="IFCLIB"><Command Local="IFCLIBEXPORT" Global="IFCLIBEXPORT" /></Commands>
+    </ComponentEntry>
+  </Components>
+  <Components Description="AutoCAD 2025">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.0" SeriesMax="R25.0" />
+    <ComponentEntry AppName="IfcLibraryExport" ModuleName="./Contents/2025/IfcLibraryExport.AutoCAD.dll" LoadOnAutoCADStartup="True">
+      <Commands GroupName="IFCLIB"><Command Local="IFCLIBEXPORT" Global="IFCLIBEXPORT" /></Commands>
+    </ComponentEntry>
+  </Components>
+  <Components Description="AutoCAD 2026">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.1" SeriesMax="R25.1" />
+    <ComponentEntry AppName="IfcLibraryExport" ModuleName="./Contents/2026/IfcLibraryExport.AutoCAD.dll" LoadOnAutoCADStartup="True">
+      <Commands GroupName="IFCLIB"><Command Local="IFCLIBEXPORT" Global="IFCLIBEXPORT" /></Commands>
+    </ComponentEntry>
+  </Components>
+  <Components Description="AutoCAD 2027">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R26.0" SeriesMax="R26.0" />
+    <ComponentEntry AppName="IfcLibraryExport" ModuleName="./Contents/2027/IfcLibraryExport.AutoCAD.dll" LoadOnAutoCADStartup="True">
+      <Commands GroupName="IFCLIB"><Command Local="IFCLIBEXPORT" Global="IFCLIBEXPORT" /></Commands>
+    </ComponentEntry>
+  </Components>
+</ApplicationPackage>

@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    One project for every Revit version. Build for a version with:
+      dotnet build -c Release -p:RevitVersion=2026
+    Revit 2023-2024 run on .NET Framework 4.8, Revit 2025-2026 on .NET 8, Revit 2027 on .NET 10 (needs the .NET 10 SDK).
+    Output: bin/Release/<RevitVersion>/
+  -->
+  <PropertyGroup>
+    <RevitVersion Condition="'$(RevitVersion)' == ''">2026</RevitVersion>
+    <TargetFramework Condition="'$(RevitVersion)' &lt; '2025'">net48</TargetFramework>
+    <TargetFramework Condition="'$(RevitVersion)' &gt;= '2025' And '$(RevitVersion)' &lt; '2027'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(RevitVersion)' &gt;= '2027'">net10.0-windows</TargetFramework>
+    <RootNamespace>IfcLibraryExport.Revit</RootNamespace>
+    <AssemblyName>IfcLibraryExport.Revit</AssemblyName>
+    <OutputPath>bin\$(Configuration)\$(RevitVersion)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DefineConstants>$(DefineConstants);REVIT$(RevitVersion)</DefineConstants>
+    <DefineConstants Condition="'$(RevitVersion)' &gt;= '2024'">$(DefineConstants);REVIT2024_OR_GREATER</DefineConstants>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Revit API reference assemblies (not shipped with the add-in; Revit provides them at run time). -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitVersion).*" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitVersion).*" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <!-- Windows Forms for the export window. Referenced directly (not UseWindowsForms) so the add-in
+       also builds with a plain .NET SDK, e.g. on Linux CI. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\core\IfcLibraryExport.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="IfcLibraryExport.addin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

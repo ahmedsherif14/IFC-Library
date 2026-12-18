@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../core/IfcLibraryExport.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- AutoCAD's class rules have no AutoCAD dependency, so they are tested here. -->
+    <Compile Include="../../autocad/ClassMap.cs" Link="ClassMap.cs" />
+  </ItemGroup>
+</Project>
