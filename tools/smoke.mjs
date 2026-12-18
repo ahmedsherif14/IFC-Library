@@ -125,6 +125,7 @@ await step('Settings search, theme and UI size', async () => { const w = ms => n
 await step('Quick Access, ribbon tabs, layout undo, tour', async () => { const w = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s), out = [];
   q('#m-orb').dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, clientX: 300, clientY: 80})); await w(150);
   const add = q('.qamenu:not([hidden]) [data-qam]'); if (!add) throw new Error('no Quick Access menu'); add.click(); await w(200);
+  q('.ribtabs [data-rib-t="qa"]')?.click(); await w(150);   // Quick Access is its own ribbon tab
   const cp = q('.qagrp:not([hidden]) [data-qa="m-orb"]'); if (!cp) throw new Error('not in Quick Access'); cp.click(); await w(150); if (!q('#m-orb').classList.contains('on')) throw new Error('Quick Access copy did not run Orbit'); q('#m-sel').click(); out.push('qa');
   q('.ribset').click(); await w(200); q('[data-ssec="panels"]').click(); await w(150);
   const rb = q('[data-ribshow="view"]'); rb.checked = false; rb.dispatchEvent(new Event('change', {bubbles: true})); await w(150); if (!q('[data-rib-t="view"]').hidden) throw new Error('View tab not hidden');

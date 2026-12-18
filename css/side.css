@@ -106,7 +106,7 @@ body.ui-large .mute{font-size:14px}
 #setq{width:auto;flex:0 1 220px;margin-left:auto;margin-right:6px}
 .setqoff{display:none!important}
 /* Quick Access, tour and What's new: ui/quick.js, ui/tour.js */
-.qagrp{border-right:1px solid var(--line)}
+.qagrp{border-right:0}
 #palette .palist li .palstar{min-height:0;padding:0 4px;border:0;background:none;color:inherit;font-size:15px;line-height:1;opacity:.7}
 #palette .palist li .palstar:hover{opacity:1}
 .tourcard,.wncard{position:fixed;z-index:97;width:min(320px,92vw);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.28);padding:12px 14px;font-size:13.5px}

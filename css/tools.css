@@ -1174,3 +1174,19 @@ body.phone .wmap{width:150px}body.phone .wmap .wmc{width:150px;height:150px}
 .mkgl[hidden]{display:none}
 .mkgl .tb{flex-direction:row;justify-content:flex-start;gap:8px;min-height:34px;padding:4px 10px 4px 6px;font-size:12px}
 .mkgl .tb svg{width:18px;height:18px}
+
+/* ===== Toolbar: one height on every tab, group names on one line (tool placement, 18 Dec) =====
+   Every group has a fixed tool row (--tbh) and its name in a row under it, so switching tabs never moves the 3D view
+   and every name sits on the same baseline. Tall controls (a select with a caption, Compare's check boxes) fit the row. */
+.bar{--tbh:46px}
+body.ui-compact:not(.phone) .bar{--tbh:40px}
+body.ui-large:not(.phone) .bar{--tbh:52px}
+body.phone .bar{--tbh:52px}
+.bar .tools>.tgp:not(.phonly),body.phone .bar .tools>.tgp.phonly{display:grid;grid-template-rows:var(--tbh) 15px;justify-items:center;align-items:center;padding:2px 6px 1px}
+.bar .tools>.tgp>.tbs{height:var(--tbh);align-items:center;flex-wrap:nowrap}
+.bar .tools>.tgp>small{align-self:end;line-height:15px;padding:0;white-space:nowrap;font-size:10.5px;letter-spacing:.01em}
+.bar .tsel{gap:1px;padding:0 4px;line-height:1.1}.bar .tsel>span{font-size:10.5px;line-height:12px}
+.bar .tgp[data-rib=compare] .tbs{flex-wrap:wrap;align-content:center;row-gap:0;max-width:440px}
+.bar .tgp[data-rib=compare] .cxk{padding:0 6px;font-size:11.5px;line-height:20px;height:21px}
+.bar .tgp[data-rib=compare] .tbs>.tsel{flex-direction:row}
+.qanote{font-size:11.5px;max-width:300px;white-space:normal;line-height:1.3;padding:0 6px;text-align:center}
